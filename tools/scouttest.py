@@ -16,6 +16,8 @@ out/, and nhl94 runs headless there (the disc is looked for in the working folde
      talks stops his voice that frame and the picture fades out once, never brighter again, until the
      game's next song (the wide rink's new width faded the old picture out, then flashed it back, over and
      over: 0.3.x builds before this test).
+  5. A roster set of other teams (mods/rosters-modern's 2025-26): no clip of his at all (the disc's write-ups are its own
+     1993-94 teams': Keenan's Rangers, Ranford's Oilers, #290), the cartridge's teams his clips as ever.
 """
 import os
 import re
@@ -92,16 +94,18 @@ def make_disc(path):
         f.write(img)
 
 
-def run(script, frames):
+def run(script, frames, extra=(), voices=None):
     with open(os.path.join(OUT, 'input.txt'), 'w') as f:
         f.write(script + '\n')
     env = dict(os.environ, SEGACD_LOG='1')
     r = subprocess.run([NHL94, '--rom', ROM, '--headless', '--frames', str(frames), '--input', 'input.txt', '--segacd-voice', '1',
-                        '--sram', 'scout.srm'], cwd=OUT, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+                        '--sram', 'scout.srm'] + list(extra), cwd=OUT, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     if r.returncode:
         sys.exit('nhl94 failed (%d):\n%s' % (r.returncode, r.stderr[-2000:]))
     if not re.search(r'Sega CD disc: .*scout\.iso', r.stderr):
         sys.exit('the made-up disc was not the one found (a disc beside build/nhl94 comes first):\n' + r.stderr[-2000:])
+    if voices is not None:
+        voices.extend(re.findall(r'segacd: frame \d+ voice (\S+)', r.stderr))
     return [(int(m.group(1)), m.group(2), int(m.group(3), 16))
             for m in re.finditer(r'segacd: frame (\d+) (\w+) ([0-9A-F]+)', r.stderr)]
 
@@ -144,7 +148,8 @@ def main():
         fails += not ok
 
     clip = int((int(VOICE_RATE * CLIP) + 1) * 60 / VOICE_RATE + 0.999)
-    ev = run('1200:START,1206:,1320:START,1326:', 2400)
+    heard = []
+    ev = run('1200:START,1206:,1320:START,1326:', 2400, voices=heard)
     opened = [f for f, e, n in ev if e == 'song' and n == 0x7A]
     paras = [(f, n) for f, e, n in ev if e == 'paragraph']
     check(opened and paras, 'the scouting report opens and his paragraphs come (%d)' % len(paras))
@@ -155,6 +160,10 @@ def main():
         gaps = [b - a for a, b in zip(voiced, voiced[1:])]
         check(len(gaps) >= 4 and all(clip <= g <= clip + 60 for g in gaps[:4]),
               'each next paragraph after the clip before it (%d frames), no longer: %s' % (clip, gaps[:4]))
+    modern = []
+    ev2 = run('1200:START,1206:,1320:START,1326:', 2400, ['--rosters', os.path.join(ROOT, 'mods', 'rosters-modern', 'sets', 'current')], modern)
+    check(heard and not modern and any(e == 'paragraph' for _, e, _ in ev2),
+          "a roster set of other teams: no clip of his (%d; the cartridge's teams: %d), the report as the cartridge has it" % (len(modern), len(heard)))
     ev = run('1200:START,1206:,1320:START,1326:,1700:START,1706:', 2000)
     off = [f for f, e, n in ev if e == 'turnoff' and f > 1700]
     song = [f for f, e, n in ev if e == 'song' and f > 1700]

@@ -312,7 +312,8 @@ static int scout_hook(int what)
         size = ob_cd_file_size(S.cd, name);
         return size > 0 ? (int)((size * 60 + VOICE_RATE - 1) / VOICE_RATE) : 0;
     }
-    return SDL_AtomicGet(&S.voice) && segacd_disc() && !SDL_AtomicGet(&S.session) && scout_load() && ST.n > 0xEA + 0x1B;
+    /* (the disc's write-ups and his clips are of its own teams: a roster set of other teams gets the cartridge's report, #290) */
+    return SDL_AtomicGet(&S.voice) && segacd_disc() && !SDL_AtomicGet(&S.session) && rosters_classic_teams() && scout_load() && ST.n > 0xEA + 0x1B;
 }
 
 static int clip_name(int n, char *name, size_t size)
@@ -335,6 +336,7 @@ static int clip_load(int n)
     if (!clip_name(n, name, sizeof name)) return 0;
     long size = ob_cd_read_file(S.cd, name, &b);
     if (size <= 0) return 0;
+    if (cd_log()) fprintf(stderr, "segacd: frame %ld voice %s\n", native_frames(), name);   /* (Ron Barr's clip, as heard) */
     int16_t *c = SDL_malloc((size_t)size * sizeof *c);
     long len = 0;
     if (c)
@@ -374,6 +376,7 @@ static void voice_next(void)
 static void paragraph(int n)
 {
     char name[24];
+    if (!rosters_classic_teams()) return;                 /* (his clips are of the disc's teams: none for a roster set of others, #290) */
     if (!SDL_AtomicGet(&S.voice) || !segacd_disc() || !clip_name(n, name, sizeof name) || ob_cd_file_size(S.cd, name) <= 0) return;
     if (S.clip && S.clip_id == n) return;                 /* (a frame played again) */
     for (int i = 0; i < S.nqueue; i++) if (S.queue[i] == n) return;
