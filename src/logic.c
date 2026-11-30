@@ -557,7 +557,7 @@ void doinput(uint16_t d0, uint16_t d1, uint16_t d2, uint16_t d3, int16_t d4, str
         return;
     }
     if ((g.sflags & HI(sfhor)) && !(d0 & 8)) d0 = (uint16_t)((d0 + 2) & 7);
-    if (g.sflags2 & HI(sf2faceoff)) { faceoffinput(d0, d1, o); return; }
+    if (g.sflags2 & HI(sf2faceoff)) { if (hold_skip(d1)) return; faceoffinput(d0, d1, o); return; }   /* (RULE_SKIP: B or C ends NHL 95 PC's between-play, mods/hold.c) */
     if (o->pflags2 & 8) { lineinput(d0, d1, d2, o); return; }
     if (!PFLAG(o, pfjoycon)) return;
     if (onetimer_input(d1, o)) return;                    /* (RULE_ONETIMER 1: NHL 95 PC's one-timer, mods/pass.c) */
@@ -1712,6 +1712,7 @@ void assstanley(struct Team *tm, struct SortObj *o)
  * celebrate (the scorer pumps his arm) at a random moment. */
 void assscore(struct Team *tm, struct SortObj *o)
 {
+    if (RULE(RULE_CELEBRATE)) celebrate_drop(o);          /* (rules: NHL 95 PC's assscore, the puck left where it is, mods/cup.c) */
     if (PFLAG(o, pfalock)) return;
     if (PFLAG(o, pfna)) {
         o->pflags &= (uint8_t)~(1 << pfna);
@@ -3140,6 +3141,8 @@ void EndPenaltyShotPlay(void)
  * wait for them (WaitForFaceoffLineChanges) before puckfaceoff2. */
 void puckfaceoff(struct Team *tm, struct SortObj *o)
 {
+    if ((g.gmode & (1 << gmhl)) && hl_hold_hook && hl_hold_hook()) return;   /* (a highlight with the PC board: as NHL 95 PC's
+                                                       *  assrefgoalpa, nothing moves on to the face off while its message comes up) */
     g.sflags8 &= (uint8_t)~0x10;
     if (g.gmode2 & HI(0)) {
         g.puckvx = 0;

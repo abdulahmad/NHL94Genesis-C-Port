@@ -182,6 +182,58 @@ static int xbank(const char *path, spr *to, int lo, int hi)
     free(b);
     return got;
 }
+/* The last gaps (mods/pc-sprite-gaps, README.md there): XGAP.PPV, the cartridge frames whose PC frame of that number is another pose
+ * (the goalie's ready stance 539-562, his saves and stick slams 658-709, the wall jump 381-383, the board and bench hits 746-802),
+ * tagged by the cartridge's frame number; XBOX.PPV, the penalty box men, tagged by their crowd frame (26-28: 1Ah-1Ch, the side view of
+ * the box; 57-59: 39h-3Bh, the penalty screen's, facing the camera). Looked for beside X94G.PPV, in EA-NHL-Tools' pc_sprite_gaps, and
+ * in this repository's mods/pc-sprite-gaps from the program's folder or the working one; none found, nothing changes. */
+static spr XG[1024], XB[0x40];
+static int have_gap, have_xbox;
+static int gap_bank(const char *base, const char *file, spr *to, int lo, int hi)
+{
+    char path[900];
+    const char *d = genposes_dir();
+    const char *const at[] = { "%s/../ppv_banks/%s", "%s/../pc_sprite_gaps/%s" };
+    for (int k = 0; d && k < 2; k++) {
+        snprintf(path, sizeof path, at[k], d, file);
+        int n = xbank(path, to, lo, hi);
+        if (n) return n;
+    }
+    const char *const rel[] = { "%s/../mods/pc-sprite-gaps/%s", "%s/mods/pc-sprite-gaps/%s", "%s/../../mods/pc-sprite-gaps/%s" };
+    const char *const bases[] = { base ? base : ".", "." };
+    for (int b = 0; b < 2; b++)
+        for (int k = 0; k < 3; k++) {
+            snprintf(path, sizeof path, rel[k], bases[b], file);
+            int n = xbank(path, to, lo, hi);
+            if (n) return n;
+        }
+    return 0;
+}
+static void load_gaps(const char *base)
+{
+    int a = gap_bank(base, "XGAP.PPV", XG, 1, 1023), b = gap_bank(base, "XBOX.PPV", XB, 0x1A, 0x3B);
+    have_gap = a > 0;
+    have_xbox = XB[0x1A].px && XB[0x1B].px && XB[0x1C].px && XB[0x39].px && XB[0x3A].px && XB[0x3B].px;
+    if (a + b) fprintf(stderr, "PC sprites: %d of the cartridge's last frames and %d penalty box men drawn for the PC's style (pc-sprite-gaps)\n", a, b);
+}
+/* the XGAP picture for cartridge frame fr (*mirror: drawn mirrored), NULL none. The drawings it reuses: 757 and 789 are 773, 745 is
+ * 777, 753 is 785, 788 is 756; 786 and 787 are 754 and 755 mirrored, 816 is 802 mirrored */
+static const spr *gap_pic(int fr, int *mirror)
+{
+    *mirror = 0;
+    if (!have_gap || fr < 1 || fr >= 1024) return NULL;
+    switch (fr) {
+    case 757: case 789: fr = 773; break;
+    case 745: fr = 777; break;
+    case 753: fr = 785; break;
+    case 788: fr = 756; break;
+    case 786: fr = 754; *mirror = 1; break;
+    case 787: fr = 755; *mirror = 1; break;
+    case 816: fr = 802; *mirror = 1; break;
+    }
+    return XG[fr].px ? &XG[fr] : NULL;
+}
+
 static void load_x(void)
 {
     const char *d = genposes_dir();
@@ -498,6 +550,7 @@ static int finder(void *arg)
     char *base = arg;
     if (!genposes_load(base)) genposes_load(".");               /* (NHL 95 PC's poses in the cartridge's style: Abdul's backport, genposes.c) */
     load_x();                                                    /* (and the cartridge's own in the PC's colours) */
+    load_gaps(base);                                             /* (and the last gaps: mods/pc-sprite-gaps) */
     int ok = load(base, NULL) || load(".", NULL);
     if (!ok) {
         static const char *const need[1] = { "000_049.PPV" };
@@ -639,7 +692,12 @@ static uint16_t fade_u[64];                                 /* (while fade_on) t
 /* a game's picture (the pause screen too: its rink strip has the skaters). dfok is set by each frame of play (setvideo), so a fade the
  * game waits through (back from the pause screen, the penalty screen) has it clear: fade_rink, the fade of a game's colours (the last
  * steady colours were a game's) */
-static int game_shown(void) { return g.demoflag && ((g.disflags & HI(dfok)) || (g.sflags & HI(sfpz))); }
+static int game_drawn(void) { return g.demoflag && ((g.disflags & HI(dfok)) || (g.sflags & HI(sfpz))); }
+/* a frame the game took too long for (a goal's frame: the summary, the board) shows the last one again, dfok still clear: a game's
+ * picture held, up to 3 frames, its colours unchanged (the overlays stayed; they went for one frame on a goal: Abdul 2026-11-30) */
+static int lag_frames = -1;
+int pclayers_held(void) { return lag_frames > 0; }
+static int game_shown(void) { return game_drawn() || pclayers_held(); }
 static int rink_seen, fade_rink;
 static uint16_t game_pal[64];                               /* (rink_seen) the game's colours */
 static uint32_t fade_level(uint32_t c)
@@ -665,6 +723,9 @@ static void fade_update(const mdrt_vdp *vdp)
     static uint16_t steady[64];                             /* the colours the last time no fade ran and they were lit */
     static int have_steady;
     int lit_cur = 0, lit_tgt = 0, lit_st = 0;
+    if (game_drawn()) lag_frames = 0;
+    else if (lag_frames >= 0 && lag_frames < 3 && g.demoflag && !(g.sflags & HI(sfhor)) && !memcmp(vdp->s.cram, game_pal, sizeof game_pal)) lag_frames++;
+    else lag_frames = -1;
     for (int i = 0; i < 64; i++)
         for (int k = 0; k < 3; k++) { lit_cur += lvl(vdp->s.cram[i], k); lit_tgt += lvl(g.palfadenew[i], k); lit_st += have_steady ? lvl(steady[i], k) : 0; }
     /* (a fade whose colours have arrived, palcount not yet run out: steady, not a fade down from the colours before it, which
@@ -899,6 +960,10 @@ static int faceoff_frame(int sc, const struct SortObj *q)
 static int ref_on(void) { return SDL_AtomicGet(&R.on) || rules[RULE_REFEREE]; }
 
 static int in_game(void) { return game_shown() || fade_rink; }
+/* the rink is the picture on the screen: a game's frame, one held, the pause's fade out (sfpz set, the rink still shown) or a fade
+ * of the rink's colours, never the side view (the pause screen, the penalty screen: sfhor). Every overlay goes by this one test, so
+ * none hides (and lets the cartridge's own box show) or jumps for a fade while the others stay (Abdul 2026-11-30) */
+int pclayers_rink(void) { return in_game() && !(g.sflags & HI(sfhor)); }
 
 
 /* NHL 95 PC's referee is SortCords 10h, one of the objects checkplcoll / checkcx collide: a skater (or goalie) within 10h on
@@ -1194,33 +1259,62 @@ static int crest_flip(int v)
  * falls on their walls), so each is centred where the cartridge's own frame for him is. The PC tests its camera for the boxes being
  * in view; here the picture is drawn where find3d puts it, clipped to the screen, and in the cartridge frame's layer (behind the
  * skaters; the PC draws them over its rink layer). Not in the side view (the penalty screens), which the PC does not have: the
- * cartridge's frames stay. */
-static int box_man(int fr)
+ * cartridge's frames stay. Unless pc-sprite-gaps' box men are had: box_man_x. */
+static int box_push(shown b)
 {
-    if (!SDL_AtomicGet(&P.on) || !SDL_AtomicGet(&P.found) || !g.demoflag || !P.pushed || (g.sflags & HI(sfhor))) return 0;
-    if (fr < 0x1A || fr > 0x1F || !P.f[382].px) return 0;
-    const uint8_t *a1 = rom_ptr(ART(CrowdFrameList) + rd32(rom_ptr(ART(CrowdFrameList)) + 4));   /* (the cartridge's frame: its pieces' box) */
-    const uint8_t *a0 = a1 + rd16(a1 + fr * 2);
-    int n = (rd16(a1 + fr * 2 + 2) - rd16(a1 + fr * 2)) >> 3, x0 = 0x7FFF, y0 = 0x7FFF, x1 = -0x7FFF, y1 = -0x7FFF;
-    for (int k = 0; k < n; k++, a0 += 8) {
-        int sx = (int16_t)rd16(a0), sy = (int16_t)rd16(a0 + 2), w = ((a0[7] >> 2) & 3) * 8 + 8, h = (a0[7] & 3) * 8 + 8;
-        if (sx < x0) x0 = sx;
-        if (sy < y0) y0 = sy;
-        if (sx + w > x1) x1 = sx + w;
-        if (sy + h > y1) y1 = sy + h;
-    }
-    if (n <= 0) return 0;
-    const spr *s = &P.f[382];                             /* (the PC's picture centred there: its hot spot that far from its middle) */
-    int16_t x = (int16_t)((x0 + x1) / 2 - 0xC0 + s->xo - s->w / 2), y = (int16_t)(0x170 - (y0 + y1) / 2 + s->h / 2 - s->yo);
-    find3d(&x, &y, 0);
-    shown b = { .pc = 382, .x = (int16_t)(x + view_shift()), .y = y, .flip = 0, .away = fr < 0x1D, .sc = -1, .first = 0, .count = 0 };
-    if (y == 0x4E20) b.pc = -1;                           /* (off the screen: the cartridge's frame is only taken out) */
     int ok = 0;
     SDL_AtomicLock(&P.lock);
     if (P.ring[0].n < NSHOW) { P.ring[0].l[P.ring[0].n++] = b; ok = 1; }
     SDL_AtomicUnlock(&P.lock);
     P.box = ok;
     return ok;
+}
+/* the box of crowd frame fr's pieces (its own coordinates), 0 none */
+static int crowd_box(int fr, int *x0, int *y0, int *x1, int *y1)
+{
+    const uint8_t *a1 = rom_ptr(ART(CrowdFrameList) + rd32(rom_ptr(ART(CrowdFrameList)) + 4));
+    const uint8_t *a0 = a1 + rd16(a1 + fr * 2);
+    int n = (rd16(a1 + fr * 2 + 2) - rd16(a1 + fr * 2)) >> 3;
+    *x0 = *y0 = 0x7FFF; *x1 = *y1 = -0x7FFF;
+    for (int k = 0; k < n; k++, a0 += 8) {
+        int sx = (int16_t)rd16(a0), sy = (int16_t)rd16(a0 + 2), w = ((a0[7] >> 2) & 3) * 8 + 8, h = (a0[7] & 3) * 8 + 8;
+        if (sx < *x0) *x0 = sx;
+        if (sy < *y0) *y0 = sy;
+        if (sx + w > *x1) *x1 = sx + w;
+        if (sy + h > *y1) *y1 = sy + h;
+    }
+    return n > 0;
+}
+/* With pc-sprite-gaps' XBOX.PPV (README.md there): the cartridge's own box men drawn in the PC's style, in both views. Each picture
+ * has the pixel footprint of the cartridge frame it stands for (its origin at its bottom centre), so it is put where that frame's
+ * pieces are: crowd_frame's (video.c) place for them, the penalty screen's frame 1Fh later (39h-3Eh, facing the camera, with the
+ * crest), the home team's men (1Dh-1Fh) the same drawings as the away team's (1Ah-1Ch) in the home colours. */
+static int box_man_x(int fr)
+{
+    int hor = (g.sflags & HI(sfhor)) != 0, cf = hor ? fr + 0x1F : fr, x0, y0, x1, y1;
+    if (!crowd_box(cf, &x0, &y0, &x1, &y1)) return 0;
+    const spr *s = &XB[(hor ? 0x39 : 0x1A) + (fr - 0x1A) % 3];
+    int16_t d4 = hor ? -0x40 : view_cam(), d5 = hor ? 0x100 : (int16_t)g.Vpos;
+    int bx = x0 + 0x70 - (d4 + 0xC0 - 0x90), by = y0 + 0x70 - (0x170 - d5 - 0x80);   /* (the frame's top left in the sprite table's terms) */
+    int sw = x1 - x0, sh = y1 - y0;
+    shown b = { .pc = 0, .ps = s, .x = (int16_t)(bx + view_shift() + sw / 2 - s->w / 2 + s->xo), .y = (int16_t)(by + sh - s->h + s->yo),
+                .flip = 0, .away = fr < 0x1D, .sc = -1, .first = 0, .count = 0 };
+    if (getenv("PCPOSES_LOG")) fprintf(stderr, "PC poses: box man crowd frame %02Xh from pc-sprite-gaps at %d,%d\n", cf, b.x, b.y);
+    return box_push(b);
+}
+static int box_man(int fr)
+{
+    if (!SDL_AtomicGet(&P.on) || !SDL_AtomicGet(&P.found) || !g.demoflag || !P.pushed || fr < 0x1A || fr > 0x1F) return 0;
+    if (have_xbox) return box_man_x(fr);
+    if ((g.sflags & HI(sfhor)) || !P.f[382].px) return 0;
+    int x0, y0, x1, y1;
+    if (!crowd_box(fr, &x0, &y0, &x1, &y1)) return 0;     /* (the cartridge's frame: its pieces' box) */
+    const spr *s = &P.f[382];                             /* (the PC's picture centred there: its hot spot that far from its middle) */
+    int16_t x = (int16_t)((x0 + x1) / 2 - 0xC0 + s->xo - s->w / 2), y = (int16_t)(0x170 - (y0 + y1) / 2 + s->h / 2 - s->yo);
+    find3d(&x, &y, 0);
+    shown b = { .pc = 382, .x = (int16_t)(x + view_shift()), .y = y, .flip = 0, .away = fr < 0x1D, .sc = -1, .first = 0, .count = 0 };
+    if (y == 0x4E20) b.pc = -1;                           /* (off the screen: the cartridge's frame is only taken out) */
+    return box_push(b);
 }
 
 /* The cartridge's style (gen_mode): a skater or goalie whose pose the PC game shows (pf, as the PC's sprites would) is not the one his
@@ -1314,12 +1408,20 @@ static int hook(int ev, int sc, int16_t x, int16_t y, const struct SpriteHead *o
         int a = faceoff_frame(sc, sortobj(sc));
         if (gm && !rules[RULE_FACEOFF]) a = -1;                 /* (the cartridge's style: its own face off, but for NHL 95 PC's, RULE_FACEOFF) */
         if (a < 0) a = board_live(sortobj(sc));
-        if (a == -2) return 0;                                  /* (the cartridge's bench fall: its own sprite) */
+        if (a == -2) { int m_; if (gm || !gap_pic(shownfr, &m_)) return 0; a = -1; }   /* (the cartridge's bench fall: its own sprite, or its pose drawn for the PC's style) */
         if (gm && a >= 0 && board_kind(sortobj(sc)->SPA) >= 0 && board_kind(sortobj(sc)->SPA) != 4 && board_kind(sortobj(sc)->SPA) != 5) a = -1;   /* (the cartridge's style: its own falls into the boards) */
         if (a >= 0) pf = a;
     }
     if (hold_anthem_time() >= 0 && sc < 12 && sortobj(sc)->position > 0) pf = idle_skater(sc, hold_anthem_time());      /* (the anthem: the PC's standing picture, number 369) */
     if (gm) return gen_take(sc, x, y, o, shownfr, pf);
+    int gmir = 0;
+    if (!xs && sc < 12 && !(hold_anthem_time() >= 0 && sortobj(sc)->position > 0)) {   /* (the cartridge's pose drawn for the PC's style: XGAP, over a PC frame of another pose) */
+        const struct SortObj *q = sortobj(sc);
+        int k = board_kind(q->SPA);
+        int pcfall = (k == 4 || k == 5) && !(g.sflags2 & HI(sf2replay)) && benchfall_pc(q);   /* (NHL 95 PC's bench fall plays the PC's own frames) */
+        if (!pcfall) xs = gap_pic(shownfr, &gmir);
+        if (xs && getenv("PCPOSES_LOG")) fprintf(stderr, "PC poses: object %d frame %d from pc-sprite-gaps%s (vblank %u)\n", sc, shownfr, gmir ? " (mirrored)" : "", (unsigned)g.Vcount);
+    }
     if (!xs && (pf < 0 || pf >= NFRAMES || !P.f[pf].px) && sc < 12 && shownfr > 0 && shownfr < 1024 && X94[shownfr].px) xs = &X94[shownfr];   /* (the cartridge's own frame in the PC's colours) */
     if (xs && getenv("PCPOSES_LOG")) fprintf(stderr, "PC poses: object %d frame %d in the PC's colours\n", sc, shownfr);
     if (xs) pf = 0;
@@ -1329,7 +1431,7 @@ static int hook(int ev, int sc, int16_t x, int16_t y, const struct SpriteHead *o
     P.show[P.nshow].pc = (int16_t)pf;
     P.show[P.nshow].x = x;
     P.show[P.nshow].y = y;
-    P.show[P.nshow].flip = (o->attribute & HI(3)) != 0;
+    P.show[P.nshow].flip = ((o->attribute & HI(3)) != 0) ^ gmir;
     P.show[P.nshow].away = (sc >= 6 && sc != 12) ? 1 : 0;
     P.show[P.nshow].sc = (int16_t)sc;
     P.show[P.nshow].first = 0;
@@ -2168,7 +2270,7 @@ static void logo_draw(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uin
 /* the flag is up: the anthem on the rink, as pcspr_present draws (its files found, a game's screen, the display on, not paused) */
 static int flag_now(const mdrt_vdp *v)
 {
-    return hold_anthem_time() >= 0 && SDL_AtomicGet(&P.found) && in_game() && (v->s.reg[1] & 0x40) && !fade_black && !(g.sflags & HI(sfpz));   /* (not over the pause screen, Abdul 2026-11-29) */
+    return hold_anthem_time() >= 0 && SDL_AtomicGet(&P.found) && pclayers_rink() && (v->s.reg[1] & 0x40) && !fade_black;   /* (not over the pause screen, Abdul 2026-11-29: the side view) */
 }
 
 /* the anthem's flag over the middle of the ice, between the two lines of players, waving (the PC's four pictures, each shown for two steps of 12/100 s) */
@@ -2364,12 +2466,19 @@ static void bench_draw(const mdrt_vdp *vdp, uint32_t *pic, int w, int h, int pit
         if ((fr == 103 || fr == 104) && !have_bob) fr = 0;
         int top = BENCH[k].top, bot = BENCH[k].bottom;
         if (fr == 97 || fr == 98) {                              /* standing: to the skates (the rows below are the ice's spray) */
-            const spr *s = &P.f[fr == 97 ? 380 : 381];
+            /* The PC's 97 and 98 are its whole bench on its feet, sticks and arms up (F000_149.PPV), drawn for its own taller bench.
+             * Its skaters' face-on celebration (193: the stick up, 192: both arms up) are those men one at a time, so each man
+             * cheers with them, his skates where the standing man's (380) are; 380 / 381 (the anthem's stance) only without them.
+             * Abdul 2026-11-30: the winners' bench stood as for the anthem. */
+            const spr *st = &P.f[380], *s = &P.f[fr == 97 ? 193 : 192];
+            int up = s->px && st->px && s->h > 30 ? s->h - (st->h - 30) - 30 : 0;   /* (how much taller: the raised stick) */
+            if (!s->px || s->h <= 30) { s = &P.f[fr == 97 ? 380 : 381]; up = 0; }
+            int rows = 30 + up, dx = (st->w - s->w) / 2 - 2;
             for (int m = 0; m < BN_MEN; m++)
-                for (int j = 0; j < 30 && j < s->h; j++)
+                for (int j = 0; j < rows && j < s->h; j++)
                     for (int i = 0; i < s->w; i++) {
-                        int v = s->px[j * s->w + i];
-                        if (v != 255) bn_put(ov, BN_XOFF - 2 + i, top + bn_stand_at[m] + (fr == 97 ? 2 : 0) + j, bot, BN_X0, bn_rgb(rec, pal, v));
+                        int v = s->px[j * s->w + i], r = top + bn_stand_at[m] + (fr == 97 ? 2 : 0) + j - up;
+                        if (v != 255 && r >= top - 6) bn_put(ov, BN_XOFF + dx + i, r, bot, BN_X0, bn_rgb(rec, pal, v));
                     }
             continue;
         }

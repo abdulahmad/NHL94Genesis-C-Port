@@ -161,7 +161,34 @@ static uint32_t over(uint32_t c, uint32_t under, int fade)
     return out;
 }
 
-static int reddish(uint32_t c) { int r = c >> 16 & 0xFF, gr = c >> 8 & 0xFF, b = c & 0xFF; return r > gr + 24 && r > b + 24; }
+/* (a red or pink, not the yellow of the boards' bottom (CC AA 22): its green and blue alike. The red line went over the kickplate, Abdul
+ * 2026-11-30) */
+static int reddish(uint32_t c) { int r = c >> 16 & 0xFF, gr = c >> 8 & 0xFF, b = c & 0xFF; return r > gr + 24 && r > b + 24 && abs(gr - b) < 64; }
+
+/* the season's red line's period: the fewest pixels its pattern repeats in (its centre dot left out), so that past the picture's
+ * ends (the rink is wider than its 256) the pattern goes on: held at its end pixel, a hole or a solid stretch ran to the boards
+ * (Abdul 2026-11-30, Columbus: a hole on the left, solid on the right) */
+static int line_period(const struct rosters_full *F)
+{
+    static const struct rosters_full *last;
+    static uint32_t sum;
+    static int per;
+    int w = F->line_w, c = w / 2;
+    uint32_t s = 0;
+    for (int i = 0; i < w * ROSTERS_LINE_H; i++) s = s * 31 + F->line[i];
+    if (F == last && s == sum) return per;
+    last = F; sum = s; per = w;
+    for (int p = 1; p < w / 2 && per == w; p++) {
+        int ok = 1;
+        for (int y = 0; y < ROSTERS_LINE_H && ok; y++)
+            for (int i = 0; i + p < w && ok; i++) {
+                if (abs(i - c) <= 4 || abs(i + p - c) <= 4) continue;
+                if (F->line[y * w + i] != F->line[y * w + i + p]) ok = 0;
+            }
+        if (ok) per = p;
+    }
+    return per;
+}
 
 /* a logo's fade this frame, per component (0 .. 256): its colours on the screen (the palette line the game drew it in) against the
  * roster set's own for it (logo_colours: what the game loads there). The menus' fades and their palette loads are the game's own
@@ -356,6 +383,31 @@ static const struct tile *placed_tile(const struct tile *const *chr, uint16_t e,
     return NULL;
 }
 
+/* a cell of a placed logo whose tile is all one colour (the buffalo's white, #339: never learnt, as plain white is everywhere,
+ * so the game's own white showed there, a square of another white): the map's character there all that colour too -> its tile */
+static const struct tile *solid_tile(const mdrt_vdp *v, const struct planes *P, uint16_t e, int plane, int x, int y)
+{
+    static struct tile one;
+    const uint8_t *b = v->s.vram + 32 * (e & 0x7FF);
+    for (int i = 1; i < 32; i++) if (b[i] != b[0]) return NULL;
+    if ((b[0] >> 4) != (b[0] & 15) || !(b[0] & 15)) return NULL;
+    int w = plane == WIDE_FROM_WINDOW ? P->ww : P->pw, h = plane == WIDE_FROM_WINDOW ? 32 : P->ph;
+    for (int i = 0; i < nplaces; i++) {
+        if (places[i].kind != KIND_LOGO || places[i].plane != plane) continue;
+        const struct shape *S = &shape[KIND_LOGO][places[i].team];
+        int cx = norm(x - places[i].ox, w), cy = norm(y - places[i].oy, h);
+        if (cx >= S->cols || cy >= S->rows) continue;
+        const struct rosters_full *F = rosters_full_colour(places[i].team, NULL);
+        if (!F || !F->has_logo) continue;
+        int same = 1;
+        for (int j = 0; j < 64 && same; j++) same = (F->logo_px[(cy * 8 + j / 8) * ART_LOGO + cx * 8 + j % 8] & 15) == (b[0] & 15);
+        if (!same) continue;
+        one = (struct tile){ KIND_LOGO, 0, (uint8_t)cx, (uint8_t)cy, (uint16_t)places[i].team, 0 };
+        return &one;
+    }
+    return NULL;
+}
+
 void logocolor_present(const mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch)
 {
     int want = __atomic_load_n(&on, __ATOMIC_RELAXED);
@@ -411,6 +463,7 @@ void logocolor_present(const mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch
             int px = WIDE_AT_X(at[x]), py = WIDE_AT_Y(at[x]);
             uint16_t e = entry_at(v, &P, p, px >> 3, py >> 3);
             const struct tile *T = placed_tile(chr, e, p, px >> 3, py >> 3, &P);
+            if (!T) T = solid_tile(v, &P, e, p, px >> 3, py >> 3);
             if (!T || T->kind != KIND_LOGO) continue;
             int u = px & 7, vv = py & 7;                     /* (the character's own pixel: the map's flips undone) */
             if (e & 0x800) u = 7 - u;
@@ -446,6 +499,7 @@ void logocolor_present(const mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch
     const struct rosters_full *F = rosters_full_colour(V->team, NULL);
     if (!F || !F->has_ice || !F->ice_rw) return;
     int text = (want & 4) && F->has_text, lined = (want & 8) && F->line_w;
+    int lp = lined ? line_period(F) : 0;             /* (the line's period: its pattern past the picture's ends) */
     int PW = P.pw * 8, PH = P.ph * 8;
     int bx = V->ox * 8 + F->ice_w / 2 - F->ice_rw / 2, by = V->oy * 8 + F->ice_h / 2 - F->ice_rh / 2;
     int rx = F->ice_rw / 2 - F->ice_w / 2, ry = F->ice_rh / 2 - F->ice_h / 2;   /* (the game's own centre ice in the picture) */
@@ -526,6 +580,15 @@ void logocolor_present(const mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch
                     else if (rmark[y][x] == 0 && ++gap > 4) break;
                 }
             }
+            /* (the line's rows share its ends: a row of the game's dashed line, its white checks a gap, stopped short and left the
+             * game's own line showing past it, Abdul: 'i can see the old one') */
+            for (int y = 0; y < h; y++) {
+                if (rxc[y] == -32768) continue;
+                int y1 = y, l = lo[y], r = hi[y];
+                while (y1 + 1 < h && rxc[y1 + 1] != -32768) { y1++; if (lo[y1] < l) l = lo[y1]; if (hi[y1] > r) r = hi[y1]; }
+                for (int k = y; k <= y1; k++) lo[k] = (short)l, hi[k] = (short)r;
+                y = y1;
+            }
             for (int i = 0; i < 64; i++) if (count[i] && (ice_idx < 0 || count[i] > count[ice_idx])) ice_idx = i;
             if (ice_idx < 0) return;
             ice_u = pclayers_unfaded(v, ice_idx);
@@ -578,7 +641,8 @@ void logocolor_present(const mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch
                 if (t >> 24) out = over(t, out, 256);       /* (the lettering solid, not faded: Abdul 2026-11-29) */
                 if (lrow) {
                     int lx = x - xc + F->line_w / 2;
-                    lx = lx < 0 ? 0 : lx >= F->line_w ? F->line_w - 1 : lx;
+                    if (lx < 0) lx = lp < F->line_w ? (lx % lp + lp) % lp : 0;
+                    else if (lx >= F->line_w) lx = lp < F->line_w ? F->line_w - lp + (lx - (F->line_w - lp)) % lp : F->line_w - 1;
                     out = over(F->line[(dy - (F->ice_rh / 2 - ROSTERS_LINE_H / 2)) * F->line_w + lx], out, 256);   /* (the line as the game's: not faded) */
                 }
                 *o = pclayers_faded(out);

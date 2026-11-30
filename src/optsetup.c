@@ -22,6 +22,7 @@ static uint16_t option(uint16_t line) { return g.options[line / 2]; }   /* (line
 uint8_t setup_no_players;
 uint8_t setup_extra_mode;                                  /* (the host's sixth play mode: game.h) */
 struct Text (*setup_extra_mode_text)(void);
+int (*perlen_extra_hook)(void);
 uint16_t (*setup_extra_team)(uint16_t team, int16_t d2);
 struct Text (*setup_continue_text)(void);
 uint8_t setup_rosters_want, setup_rosters_line, setup_fast;
@@ -78,6 +79,10 @@ void GameSetUp(void)
     g.disflags &= (uint16_t)~HI(dfng);                    /* fade the screen in */
     for (;;) {
         if (setup_options_hook) setup_options_hook(SETUP_OPTS_MENU);   /* (the host's: kept for the next run) */
+        if (setup_no_players && g.OptNOP == 0) g.OptNOP = 1;   /* (no Players line, so never Demo: the playoffs' saved state, a demo
+                                                         * before or the host's options can bring 0 back, and the menu then
+                                                         * skipped Goalies and User Records as Demo does, and in a shootout
+                                                         * stopped at Team 2: Abdul 2026-11-30) */
         if (g.OptPlayMode == 4) {                         /* Shootout: line changes, penalties and user records off */
             g.OptLine = 1;
             g.OptPen = 0;
@@ -190,6 +195,20 @@ uint16_t MoveMenuFrame(uint16_t d7, int16_t d0)
         if ((int16_t)g.OptPlayMode >= 2 && g.OptPlayMode != 4 && d7 == 6) continue;
         break;
     }
+    /* (the frame's line in view: a skip over lines that are not there (continued playoffs' 1 to 6, the Players line) could step past
+     * the first line shown without scrolling, the Rosters line between them, and the frame went above the menu: Abdul 2026-11-30) */
+    if (setup_rosters_line || setup_no_players) {
+        int first = (int16_t)g.setupfirstline;
+        if (vis(d7) < first) first = vis(d7);
+        else if (vis(d7) - first > 5) first = vis(d7) - 5;
+        if (first > last_first()) first = last_first();
+        if (first < 0) first = 0;
+        if (first != (int16_t)g.setupfirstline) {
+            if (!(g.sflags5 & 4)) g.setupprevline = g.setupfirstline;
+            g.sflags5 |= 4;
+            g.setupfirstline = (uint16_t)first;
+        }
+    }
     uint16_t w, h;
     SetMenuArea(&w, &h);
     struct { uint32_t pal, map; } m = { ART(SetupMenuMap) + rd32(rom_ptr(ART(SetupMenuMap))), ART(SetupMenuMap) + rd32(rom_ptr(ART(SetupMenuMap) + 4)) };
@@ -272,6 +291,7 @@ void ChangeOption(uint16_t line, int16_t d2)
     uint16_t lo = 0, hi = rd16(rom_ptr(limits + line)), v = g.options[opt];
     if (line == 4 || line == 6) hi = rosters.teams;        /* (the roster set's; the cartridge's table says 28) */
     if (line == 0 && setup_extra_mode) hi++;               /* (the host's sixth play mode) */
+    if (line == 8 && perlen_extra_hook) hi = (uint16_t)(hi + perlen_extra_hook());   /* (Per. Length: a host's 30 and 5 seconds) */
     if (line == 4 && g.OptPlayMode == 5 && setup_extra_team) {   /* (its Team 1: the host's teams) */
         g.Opt1team = setup_extra_team(g.Opt1team, d2);
         if (d2 != 0) GoNewPlayoffs();
@@ -374,6 +394,11 @@ void PrintOptionValue(uint16_t line)
     uint16_t n = option(line);
     uint32_t a0 = SYM_OptionValueOffsets + (int16_t)rd16(rom_ptr(SYM_OptionValueOffsets + line)), a1;
     if (a0 == SYM_PerLengthValues && g.OptPlayMode == 4) { print(SYM_NATxt); return; }
+    if (a0 == SYM_PerLengthValues && n == 4) {            /* (a host's 5 Seconds: perlen_extra_hook) */
+        static const uint8_t five[] = { 0, 22, '5', ' ', 'S', 'e', 'c', 'o', 'n', 'd', 's', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ' };
+        print_p((struct Text){ five, 0 });
+        return;
+    }
     if (g.FourWayPlay && line == 2) a0 += 0xB0;           /* the 4 Way Play Players list */
     do { a1 = a0; a0 += (uint32_t)(int16_t)rd16(rom_ptr(a0)); } while (n-- != 0);
     print(a1);
@@ -422,7 +447,9 @@ void PrintOptionNames(void)
     for (int name = 0;; g.printy += 2, name++) {
         if (setup_rosters_line && name == 1) {            /* (the host's Rosters line, before Players) */
             if ((int16_t)g.printy >= 0xF && (int16_t)g.printy <= 0x19) {
-                static const uint8_t word[] = { 0, 10, 'R', 'o', 's', 't', 'e', 'r', 's', 0 };   /* (a String: its length word, the letters, a 0) */
+                static const uint8_t word[] = { 0, 16, 'R', 'o', 's', 't', 'e', 'r', 's', ' ', ' ', ' ', ' ', ' ', 0, 0 };   /* (a String: its length word, the
+                                                     * letters, a 0; spaces to the longest name's length, as the cartridge's names
+                                                     * are: a scroll printed it over Play Mode and left "Rostersde") */
                 g.printx = 3;
                 g.printa = 0;
                 g.printm = 0;

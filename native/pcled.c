@@ -33,6 +33,7 @@
 #include "pcled.h"
 #include "native.h"
 #include "pcspr.h"
+#include "pccrowd.h"
 #include "wide.h"
 #include "cardcolor_xfer.h"
 #include "overbar/cdimage.h"
@@ -229,11 +230,14 @@ static int finder(void *arg)
     return 0;
 }
 
+static int hl_hold(void);
+
 void pcled_start(void)
 {
     static int started;
     if (started) return;
     started = 1;
+    hl_hold_hook = hl_hold;
     pcspr_start();                                       /* (its sprite pass hook calls pcled_tick each game frame) */
     char *base = SDL_GetBasePath();
     SDL_Thread *t = SDL_CreateThread(finder, "pcled", base ? SDL_strdup(base) : SDL_strdup("."));
@@ -302,6 +306,9 @@ typedef struct {
     int crest_ok[2];
     int hor;                                /* the horizontal rink (sfhor): the penalty screen */
     int shown;                              /* a game's rink: the overlays are up */
+    int held;                               /* paused (the pause menu): the clock and score boxes kept for the fade in after it (Abdul 2026-11-30:
+                                             * the NHL 92 score box flipped to the cartridge's at each unpause), while the clock is where it was */
+    uint16_t held_clock, held_gsp;
 } state;
 
 static struct {
@@ -311,9 +318,22 @@ static struct {
     uint16_t vcount, scorebytes, pensum, injcnt, gmode2;
     uint8_t gmode, sfhor, puckass, penbuf[0x42];
     int goal_pending, goal_wait, goalevent, goal_ref;
+    uint8_t saved[12];                       /* (puckgoalie's big save flag, SortCords +63h, by object) */
+    int16_t carrier, pvx, pvy;               /* (the puck's carrier and its speed the frame before) */
+    int fanlevel;                            /* the fan-o-meter's Crowdlevel (pccrowd_fanometer), 0 none */
+    int hl, hlclock;                         /* (a highlight: gmode gmhl; its clock stopped the last frame) */
     int s3flag, periodend, period_gsp;       /* (CrowdOnStoppage's sflags3 bit 7 and periodendtime, per period) */
     uint32_t rnd;
 } T;
+
+/* the PC board's message still to come or still coming up (ovltimer below 100h; a goal's, until the referee's call). NHL 95 PC's
+ * referee holds after a goal while it does (assrefgoalpa), and in a highlight (gmode 10h) the goal call then ends it (exitgame), so
+ * the highlight lasts until the message is fully up. Abdul 2026-11-30: the LED board's highlights as the PC's, the cartridge's
+ * board keeps its 180 frames after the clock stops (StartHL2, puckfaceoff: hl_hold_hook) */
+static int hl_hold(void)
+{
+    return pcled_found() && opt(PCLED_BOARD) && ((T.s.ovltimer >= 0 && T.s.ovltimer < 0x100) || T.goal_pending);
+}
 
 /* pc_randomd0(n): 0 .. n-1, from a sequence of this file's own (the game's generator is never read or moved) */
 static int pc_randomd0(int n)
@@ -345,7 +365,9 @@ static void pc_UpdateTextOverlay(void)
     state *s = &T.s;
     if (s->ovltimer < 0) return;
     if ((int16_t)g.PenCntDwn >= 0x100 && (int16_t)g.PenCntDwn <= 0x140 && !(g.gmode & 0x40)) return;
-    /* (overlay 0's Crowdlevel boost in its first steps: the PC's crowd sound, not drawn) */
+    if (s->ovlseq == 0 && s->ovlstep < 5)                 /* (overlay 0, the fan-o-meter, raises Crowdlevel in its first steps:
+                                                           *  the crowd's swell, pccrowd.c's bed; the meter drawn from it) */
+        T.fanlevel = pccrowd_fanometer(s->ovlstepidx);
     if (s->ovltimer == 0x10 && s->ovlseq != -1) {
         if (--s->ovlsteptimer >= 0) return;
         const uint8_t *sc = ovlscripts[s->ovlseq];
@@ -460,7 +482,7 @@ static void pc_PostPenaltyEvent(int side, int pl, int type, int mins, int t, con
 {
     int min, sec;
     event_time(t, &min, &sec);
-    if (T.s.ovltimer == -1 && type != 0x11) {
+    if (T.s.ovltimer == -1 && type != 0x11 && !(g.gmode & (1 << gmhl))) {   /* (gmode 10h: no animation in a highlight) */
         if (side != 0 && pc_randomd0(4) == 0) pc_LoadTeamPPV(0xA);
         else if (type == 4) { if (pc_randomd0(3) == 0) pc_LoadTeamPPV(6); }
         else if (type == 6) { if (pc_randomd0(3) == 0) pc_LoadTeamPPV(7); }
@@ -503,7 +525,7 @@ static void pc_PostInjuryEvent(int side, int pl, int game, int t)
  * that the PC plays in place of an overlay still takes the overlay's place. Speech and music on, a sound card: the PC's defaults */
 static int pc_CrowdOnStoppage(int refpen)
 {
-    if (T.s.ovltimer != -1) return 0;
+    if ((g.gmode & (1 << gmhl)) || T.s.ovltimer != -1) return 0;   /* (gmode 10h: not in a highlight) */
     if (refpen != 0x1D && refpen != 0x1E && refpen != 3 && refpen != 4 && refpen != 8 && refpen != 6) return 0;
     if (g.PerTimeTotal >> 1 > g.gameclock && g.gameclock >= 0x3C && T.s3flag) { T.s3flag = 0; return 0; }
     if (g.gsp == 2 && (int)g.gameclock <= T.periodend) { T.periodend = -1; return 0; }
@@ -562,7 +584,7 @@ static void reset_all(void)
     T.goalevent = 0;
 }
 
-static int in_rink(void) { return g.demoflag && (g.disflags & HI(dfok)) && !(g.sflags & HI(sfpz)); }   /* (the picture: a game's frame, not the pause) */
+static int in_rink(void) { return g.demoflag && pclayers_rink(); }   /* (the picture: the rink, the pause's fades too; not the pause screen) */
 static int in_play(void) { return g.demoflag && !(g.sflags & HI(sfpz)); }   /* (setvideo's sprite pass: a game's frame being made, dfok still clear) */
 
 static int crowd_pc(void)                                 /* the PC's Crowdlevel of the cartridge's crowd (pcsfx.c's crowd bed) */
@@ -588,7 +610,7 @@ static void read_board(void)
     s->min = g.gameclock / 60;
     s->sec = g.gameclock % 60;
     s->hund = (int)(((uint32_t)g.gamejiffy * 100) >> 16);
-    s->crowdlevel = crowd_pc();
+    s->crowdlevel = s->ovlseq == 0 && T.fanlevel ? T.fanlevel : crowd_pc();
     s->hor = (g.sflags & HI(sfhor)) != 0;
     /* printscores1: the period label (PerLabels, PerLabels2's 5th in a penalty shot or shootout), the small font's 12h-14h
      * being its ST, ND, RD; showclock: the game clock (the shootout's in a penalty shot or shootout), its minutes' tens
@@ -620,12 +642,18 @@ void pcled_tick(void)
     if (!pcled_active() || !in_play() || (g.sflags2 & HI(sf2replay))) {
         if (!in_play() || (g.sflags2 & HI(sf2replay))) {
             SDL_AtomicLock(&T.lock);
+            T.snap.held = T.snap.held || T.snap.shown;
+            if (!g.demoflag || (g.sflags2 & HI(sf2replay))) T.snap.held = 0;
             T.snap.shown = 0;
             SDL_AtomicUnlock(&T.lock);
         }
         if (!g.demoflag) T.seen = 0;
         return;
     }
+    int hl = (g.gmode & (1 << gmhl)) != 0, hlclock = (g.gmode & (1 << gmclock)) != 0;
+    if (T.seen && (hl != T.hl || (hl && T.hlclock && !hlclock))) T.seen = 0;   /* (StartHL2's ovltimer -1: a highlight's start or end,
+                                                           *  the next highlight's clock started, clears the board) */
+    T.hl = hl; T.hlclock = hlclock;
     const struct SortObj *puck = sortobj(puckscnum);
     uint8_t puckass = puck->assnum >= 0 && puck->assnum < 8 ? puck->asslist[puck->assnum] : 0;
     uint8_t gmode = g.gmode, hor = (g.sflags & HI(sfhor)) != 0;
@@ -640,12 +668,23 @@ void pcled_tick(void)
         memcpy(T.penbuf, g.PenBuf, sizeof T.penbuf);
         T.goal_pending = T.goal_ref = T.goalevent = 0;
         T.period_gsp = -1;
+        T.fanlevel = 0;
+        memset(T.saved, 0, sizeof T.saved); T.carrier = -1;
         T.rnd = 0x5EED0000u ^ g.Vcount;
     } else {
         int d = (uint16_t)(g.Vcount - T.vcount);
         steps = d < 1 ? 1 : d > 8 ? 8 : d;
     }
     T.vcount = g.Vcount;
+    {                                                     /* (RULE_SKIP: puckfaceoff2's skip frees the overlay and clears the banner and the lines) */
+        static unsigned skips_seen;
+        if (hold_skips() != skips_seen) {
+            skips_seen = hold_skips();
+            T.s.ovltimer = T.s.ovlseq = T.s.ovlstep = T.s.bannermsg = -1;
+            T.s.bannertimer = 0;
+            clear_lines();
+        }
+    }
     if (T.period_gsp != g.gsp) {                          /* (ResetClock and the period's start: CrowdOnStoppage's two one-time sounds) */
         T.period_gsp = g.gsp;
         T.s3flag = g.gsp < 2;
@@ -690,7 +729,27 @@ void pcled_tick(void)
         int pen = g.PenBuf[0], minutes = 0;
         for (int i = 0; i < 0x40 && g.PenBuf[i]; i += 2) minutes |= pen_has_minutes(g.PenBuf[i]);
         if (minutes && T.s.bannermsg != -1) T.s.bannertimer = 0x50;   /* (checkfornewpen: the referee's signal) */
-        if (pen && pen != 0xE && !pc_CrowdOnStoppage(pen / 2)) close_shown();   /* (assrefwhistle) */
+        int16_t c = (int16_t)puck_carrier();
+        if (pen / 2 == 4 && c >= 0 && c < 12 && T.saved[c] && T.s.ovltimer == -1) {   /* (assrefgoalpa, RefPen 4: the goalie covers
+                                                           *  after a big save, the SAVED animation; else CrowdOnStoppage's) */
+            T.saved[c] = 0;
+            pc_LoadTeamPPV(8);
+            if (T.s.ovlseq != -1) pc_CloseTextOverlay();
+        } else if (pen && pen != 0xE && !pc_CrowdOnStoppage(pen / 2)) close_shown();   /* (assrefwhistle) */
+    }
+    {                                                     /* puckgoalie (57096): a goalie who catches a shot from the other team's
+                                                           * man (shotplayer) past 58h on the goalie's own end, the puck's |vx| + |vy|
+                                                           * over 4268h, not in a highlight (the PC's fall-back saves, slower, are not
+                                                           * the cartridge's); assgoalie clears it when he no longer has the puck */
+        int16_t c = (int16_t)puck_carrier();
+        if (c != T.carrier && c >= 0 && c < 12 && sortobj(c)->position == 0 && T.carrier < 0 && !(gmode & (1 << gmhl))) {
+            const struct SortObj *gl = sortobj(c), *sh = (int16_t)g.shotplayer >= 0 && g.shotplayer < 12 ? sortobj(g.shotplayer) : NULL;
+            T.saved[c] = sh && ((c < 6) ^ (g.shotplayer < 6)) && (sh->Ypos < 0 ? -sh->Ypos : sh->Ypos) > 0x58
+                         && ((sh->Ypos > 0) ^ ((gl->pflags & 0x80) != 0))
+                         && (T.pvx < 0 ? -T.pvx : T.pvx) + (T.pvy < 0 ? -T.pvy : T.pvy) > 0x4268;
+        }
+        for (int i = 0; i < 12; i++) if (i != c) T.saved[i] = 0;
+        T.carrier = c; T.pvx = puck->Xvel; T.pvy = puck->Yvel;
     }
     if (hor && !T.sfhor && T.s.bannertimer == 0) T.s.bannermsg = -1;   /* (chkprogress: play stopped for the penalty) */
     if (puckass != T.puckass) {
@@ -724,6 +783,9 @@ void pcled_tick(void)
     read_board();
     if (getenv("PCLED_LOG") && (T.s.ovltimer >= 0 || T.s.bannermsg >= 0)) fprintf(stderr, "pcled: %u timer %d seq %d step %d banner %d/%d clk %d\n", g.Vcount, T.s.ovltimer, T.s.ovlseq, T.s.ovlstep, T.s.bannermsg, T.s.bannertimer, !!(gmode & 1));
     T.s.shown = 1;
+    T.s.held = (g.disflags & HI(dfok)) ? 0 : T.snap.held;   /* (kept until the game's own frames are up again: Pausemode's setvideo, then its fade in) */
+    T.s.held_clock = g.gameclock;
+    T.s.held_gsp = g.gsp;
     SDL_AtomicLock(&T.lock);
     T.snap = T.s;
     SDL_AtomicUnlock(&T.lock);
@@ -785,33 +847,38 @@ static int wanted(int kind)
     return opt(PCLED_BOARD);
 }
 
+/* 2: the overlays are up; 1: only the clock and score boxes, held from before the pause for its fade in (the game's clock and period as
+ * they were, or a second or two on); 0: none */
+static int held_ok(const state *s) { return s->held && g.demoflag && !(g.sflags2 & HI(sf2replay)) && (uint16_t)(s->held_clock - g.gameclock) <= 2 && g.gsp == s->held_gsp; }   /* (the clock runs again in the fade in) */
 static int frame_on(void)
 {
     SDL_AtomicLock(&T.lock);
-    int on = T.snap.shown;
+    int on = (T.snap.shown || (T.snap.held && held_ok(&T.snap))) && in_rink() ? 2 : 0;   /* (paused: the boxes as they were, all of them: the game is still) */
     SDL_AtomicUnlock(&T.lock);
     return on;
 }
+static int held_kind(int on, int kind) { return on == 2 || kind == BX_CLOCK || kind == BX_SCORE; }
 
 const mdrt_vdp *pcled_hide(const mdrt_vdp *vdp, const uint16_t **px, int *pitch_px, uint32_t *pic, int w, int h, int pitch)
 {
     nboxes = 0;
     clockpic_set = 0;
     memset(scorepic_seen, 0, sizeof scorepic_seen);
-    if (!pcled_active() || !frame_on() || !in_rink() || w > 320 || h > 240) return vdp;
+    int on = frame_on();
+    if (!pcled_active() || !on || w > 320 || h > 240) return vdp;   /* (held: the pause's fades, the boxes found or not) */
     int cells[4] = { 32, 64, 32, 128 };
     int pw = cells[vdp->s.reg[16] & 3], ph = cells[(vdp->s.reg[16] >> 4) & 3];
     int width = mdrt_vdp_width(vdp);
     find_boxes(vdp, WIDE_FROM_A, (uint32_t)(vdp->s.reg[2] & 0x38) << 10, pw, ph);
     find_boxes(vdp, WIDE_FROM_WINDOW, width == 320 ? (uint32_t)(vdp->s.reg[3] & 0x3C) << 10 : (uint32_t)(vdp->s.reg[3] & 0x3E) << 10, width == 320 ? 64 : 32, 32);
     int any = 0;
-    for (int i = 0; i < nboxes; i++) any |= wanted(boxes[i].kind);
+    for (int i = 0; i < nboxes; i++) any |= wanted(boxes[i].kind) && held_kind(on, boxes[i].kind);
     if (!any) return vdp;
     static mdrt_vdp hid;
     hid = *vdp;
     for (int i = 0; i < nboxes; i++) {
         const obox *b = &boxes[i];
-        if (!wanted(b->kind)) continue;
+        if (!wanted(b->kind) || !held_kind(on, b->kind)) continue;
         uint32_t base = b->plane == WIDE_FROM_A ? (uint32_t)(vdp->s.reg[2] & 0x38) << 10
                       : width == 320 ? (uint32_t)(vdp->s.reg[3] & 0x3C) << 10 : (uint32_t)(vdp->s.reg[3] & 0x3E) << 10;
         int bw = b->w;
@@ -1243,12 +1310,12 @@ static void box92(const obox *b, const state *s)
 
 void pcled_draw(uint32_t *pic, int w, int h, int pitch)
 {
-    if (!pcled_active() || !in_rink()) return;
+    if (!pcled_active()) return;
     state s;
     SDL_AtomicLock(&T.lock);
     s = T.snap;
     SDL_AtomicUnlock(&T.lock);
-    if (!s.shown) return;
+    if (!(s.shown || (s.held && held_ok(&s))) || !in_rink()) return;   /* (the pause's fades: everything as before it) */
     D_pic = pic; D_pitch = pitch; D_w = w; D_h = h;
     clip(0, w, 0, h);
     for (int c = 0; c < 256; c++) gp[c] = rgb(A.pal[c]);  /* (the PC's game palette: LoadTeamPalette) */

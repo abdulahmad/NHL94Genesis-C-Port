@@ -65,6 +65,8 @@ int hold_skate_ref_pose(int own, int sx, int sy, int vx, int vy, struct hold_ref
 int hold_skate_pending(void) { return 0; }
 void hold_tick(void) {}
 int hold_wait(void) { return 0; }
+int hold_skip(uint16_t d1) { (void)d1; return 0; }
+unsigned hold_skips(void) { return 0; }
 void hold_reset(void) {}
 
 /* mods/penalties.c: NHL 96 Genesis's double minors. The cartridge's penalties are its Penaltylist's minutes, and a power
@@ -120,6 +122,7 @@ void cup_tick(void) {}
 int cup_camera(void) { return 0; }
 void cup_stanley(struct Team *tm, struct SortObj *o) { (void)tm; (void)o; }
 void cup_score_spot(struct SortObj *o) { (void)o; }
+void celebrate_drop(struct SortObj *o) { (void)o; }
 void cup_end(void) {}
 int cup_on(void) { return 0; }
 int cup_presenter_pc(void) { return -1; }

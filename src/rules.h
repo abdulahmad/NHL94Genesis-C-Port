@@ -80,6 +80,12 @@ enum {
     RULE_PCLINES,               /* 1: NHL 95 PC's lines (mods/pclines.c): four forward lines and three defence pairs, a pair turning over with each
                                  * forward line change (tmlcnt); the box's A B C the forward lines not last on; the computer's CompLine and
                                  * coach (coachlinetab, UpdateCoachModes) */
+    RULE_CELEBRATE,             /* 1: NHL 95 PC's assscore (mods/cup.c celebrate_drop): a skater who starts to celebrate with the puck (the final
+                                 * horn of a win) leaves it there, puckc -1 and the puck from 18h to 1Ah; the cartridge's keeps it, and one
+                                 * whose shot wind up the celebration cut off cannot skate until C is pressed again (ShotMode waits) */
+    RULE_SKIP,                  /* 1: NHL 95 PC's skip between plays (mods/hold.c hold_skip): B or C on a player's pad while the face off is set up
+                                 * and held for the PC's between-play (the skate to the spots, the announcer, the anthem) ends it at once, as
+                                 * doinput's introskipped and puckfaceoff2 do: everyone at his spot, a fade in, the board's message gone */
     RULE_COUNT
 };
 /* the original's values */
@@ -141,6 +147,10 @@ int hold_anthem_ref(int *x, int *y, int *dir, int *moving);   /* the anthem's re
 void hold_goal_after_song(int frames, struct Team *tm, int player, int a1, int a2);
 void hold_tick(void);
 int hold_wait(void);
+/* RULE_SKIP: d1 the pad's new presses (doinput's): 1 when B or C ended the between-play hold (the press is taken: nothing else
+ * sees it, as the PC's doinput returns), 0 nothing to skip. hold_skips counts the skips (the host's board and anthem stop, not the game's) */
+int hold_skip(uint16_t d1);
+unsigned hold_skips(void);
 void hold_reset(void);
 /* the pause's state (mods/hold.c) and the face off's held back assignments (src/logic.c), kept in every state: HOLD_STATE_SIZE bytes.
  * hold_state_load(NULL): none (a state from before them); -1 for bytes that are not this game's, nothing changed */
@@ -331,6 +341,8 @@ void cup_tick(void);
 int cup_camera(void);
 void cup_stanley(struct Team *tm, struct SortObj *o);
 void cup_score_spot(struct SortObj *o);
+/* RULE_CELEBRATE (mods/cup.c): NHL 95 PC's assscore's start: player o, if he has the puck, leaves it (assscore) */
+void celebrate_drop(struct SortObj *o);
 void cup_end(void);
 int cup_on(void);
 int cup_presenter_pc(void);
@@ -363,6 +375,7 @@ int16_t pclines_choice(int16_t choice, int16_t d2, struct Team *tm, const uint8_
 void pclines_name(uint16_t line);
 uint16_t pclines_edit(const struct Team *tm);
 void pclines_compline(struct Team *team, struct Team *o);
+void pclines_distinct(struct Team *tm);      /* InitTeamLines: lines 1-3 and the pairs with no man twice (the cartridge's own sets share men) */
 extern int (*pclines_f4_hook)(uint16_t team, uint8_t f4[3]);
 #define PCLINES_STATE_SIZE 16
 size_t pclines_state_save(uint8_t *out);

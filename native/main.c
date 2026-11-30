@@ -907,6 +907,11 @@ void native_frame_done(long frame, int wait)
         /* (before the first frame a test keeps, every frame composed all the same: the host's pictures carry state from frame
          * to frame, the fades' most of all, as in the window) */
         write_ppm(frame >= shots_from ? path : NULL);
+        if (frame >= shots_from && getenv("NHL94_SHOTS_STATE")) {   /* (a test's: each shot's game state, f*.txt: paused (sfpz), the side view (sfhor), the men in the boxes (PBnum), in a game, gmode, the clock, the period, a fight on, the skate to the spots) */
+            snprintf(path, sizeof path, "%s/f%06ld.txt", shots_dir, frame);
+            FILE *st = fopen(path, "w");
+            if (st) { fprintf(st, "pz %d hor %d pb %02x demo %d gmode %x clock %d gsp %d fight %d skate %d\n", !!(g.sflags & HI(sfpz)), !!(g.sflags & HI(sfhor)), (unsigned)(uint8_t)(g.PBnum >> 8), !!g.demoflag, g.gmode, g.gameclock, (int16_t)g.gsp, !!(sortobj(puckscnum)->pflags2 & (1 << pf2fight)), hold_skating()); fclose(st); }
+        }
     }
     if (restart_frame >= 0 && frame >= restart_frame) {   /* --restart-at: back to main, which starts it again */
         restart_frame = -1;
@@ -1098,6 +1103,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--hashes") && i + 1 < argc) hashes_path = argv[++i];
         else if (!strcmp(argv[i], "--play-hashes") && i + 1 < argc) play_hashes_path = argv[++i];
         else if (!strcmp(argv[i], "--setup-options") && i + 1 < argc) setup_opts = argv[++i];
+        else if (!strcmp(argv[i], "--no-players-line")) { extern uint8_t setup_no_players; setup_no_players = 1; }   /* (headless: the setup menu without its Players line, as the window's controller setup at start makes it) */
         else if (!strcmp(argv[i], "--rosters-line")) rosters_line = 1;   /* (headless: the setup menu's Rosters line, a change there powers on again with them) */
         else if (!strcmp(argv[i], "--state") && i + 1 < argc) { state_file = argv[++i]; state_given = 1; }
         else if (!strcmp(argv[i], "--record") && i + 1 < argc) record_dir = argv[++i];
