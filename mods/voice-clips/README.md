@@ -80,7 +80,10 @@ against its SHA-256 (it exits 0 when all match; about 13 s); `make voicetest` ch
 ## End-of-game anthems (organ, no words)
 
 Twelve short organ endings of the national anthems of the 2026 Olympic teams, for an end-of-game anthem played for the winning
-national team (or both teams). They are music only, with no voice. Nothing plays them yet: these are assets only, and no game code reads them.
+national team. They are music only, with no voice. The Game page's **Winner's anthem** row plays them (on in Recommended, off in
+Cartridge and Sega CD; `--winner-anthem` / `--no-winner-anthem` on the command line): after a game between two national teams that
+has a winner, the winner's anthem once the final horn and the announcer are done, the crowd and music lowered under it. Never after
+a tie or for a club team; B, C or Start skips it. Sound only: off, or with no folder, nothing changes (`make anthemtest`).
 
 ```
 mods/voice-clips/anthems/
@@ -98,5 +101,7 @@ mods/voice-clips/tools/anthems/
 
 Each file is the anthem's last line (about 10 s) through the final cadence, starting at the beginning of a phrase and ending on the final chord with
 about 1.3 s of decay. No recording was used. The rows are kept out of `clips.csv` on purpose: `native/voiceclips.c` refuses a row with
-an unknown role, and logs it. A player for the anthems should read `anthems/anthems.csv` itself. The game files can be checked with the existing verifier, which already accepts them (mono, 16 bit, under its 40 s and 4 MB limits; the largest is 0.6 MB):
-`nhl94 --voice-clips mods/voice-clips --voice-verify mods/voice-clips/anthems/pcm_sha256.csv`.
+an unknown role, and logs it. `native/voiceclips.c` reads `anthems/anthems.csv` with its own reader (whatever rows it has; the team
+column is the code looked up, `voiceclips_anthem("CAN")`), checks each file as it does a clip (mono, 16 bit, 44100 Hz, under 40 s and
+4 MB) and resamples it to the output's rate as it plays, as it does the other clips. `--voice-verify mods/voice-clips/pcm_sha256.csv`
+checks `anthems/pcm_sha256.csv` too.
