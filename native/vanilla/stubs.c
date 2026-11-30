@@ -140,3 +140,11 @@ int voiceclips_scout_frames(int idx) { (void)idx; return 0; }
 const uint8_t *voiceclips_scout_text(int idx) { (void)idx; return NULL; }
 void voiceclips_coverage(void) {}
 int voiceclips_verify(const char *csv) { (void)csv; return 1; }
+void voiceclips_anthems_set(int on) { (void)on; }
+int voiceclips_anthems_on(void) { return 0; }
+const int16_t *voiceclips_anthem(const char *team, long *len) { (void)team; *len = 0; return NULL; }
+void voiceclips_anthem_game_end(void) {}
+void voiceclips_anthem_pads(const uint16_t *b, int n) { (void)b; (void)n; }
+void voiceclips_anthem_skip(void) {}
+int voiceclips_anthem_active(void) { return 0; }
+void voiceclips_anthem_mix(int16_t *out, int frames, unsigned rate, int voice_busy) { (void)out; (void)frames; (void)rate; (void)voice_busy; }

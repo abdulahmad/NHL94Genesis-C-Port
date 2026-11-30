@@ -41,3 +41,17 @@ int voiceclips_verify(const char *csv);                     /* (--voice-verify F
 void voiceclips_coverage(void);                            /* (VOICE_COVERAGE=1) which matchup players have their own clip */
 int voiceclips_scout_frames(int idx);                      /* its length in game frames (60 a second) */
 const uint8_t *voiceclips_scout_text(int idx);             /* its words for the text player: ASCII, "\r\n" at the end */
+
+/* ---- the end-of-game anthem (the Game page's "Winner's anthem" row): anthems/anthems.csv, read with the folder ----
+ * Played after a game between two national teams that has a winner (not a tie, never for a club team): the winner's anthem once
+ * the final horn and the announcer are done, the rest of the sound lowered under it; B, C or Start skips it. Sound only. */
+void voiceclips_anthems_set(int on);                       /* the row */
+int voiceclips_anthems_on(void);                           /* the row is on and the folder was found */
+const int16_t *voiceclips_anthem(const char *team, long *len);   /* a team code's ("CAN") anthem: 44100 Hz mono; NULL none */
+void voiceclips_anthem_game_end(void);                     /* (the game's thread) the game ended (pccrowd_hook PCC_GAMEEND) */
+void voiceclips_anthem_pads(const uint16_t *b, int n);     /* (the game's thread, each frame) the pads: B, C or Start skips it */
+void voiceclips_anthem_skip(void);                         /* stop it (a fade), or never start it */
+int voiceclips_anthem_active(void);                        /* waiting to play, playing, or the sound coming back up */
+/* (the sound's thread) the anthem into out, the rest of out lowered while it plays; voice_busy: the announcer or Ron Barr speaks
+ * (it waits for them to start, and plays under them). Mix the voices after it */
+void voiceclips_anthem_mix(int16_t *out, int frames, unsigned rate, int voice_busy);
