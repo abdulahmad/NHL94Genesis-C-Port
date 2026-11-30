@@ -56,12 +56,16 @@ The Olympic coaches have no clip (`EA-NHL-Tools/Voice-Clips/missing/ron_barr_seg
 No retail clips are here, and the port needs the player's own copies for the words these clips do not replace (numbers, "goal
 number", "take you now to"): NHL 95 PC's `XBRUCE2.VIV` and `XRBARR2.VIV`, and the Sega CD disc. The text, facts, scripts and
 style sheets that made the clips are in EA-NHL-Tools (`Voice-Clips/generated/`). `CLAUDE_PROMPT.md` is the brief for
-the port's side. The files here are mono 16-bit FLAC (lossless), 525 MB in all (the Sega CD game files are about 514 MB of it).
+the port's side. The files here are mono 16-bit FLAC (lossless), 711 MB in all (the Sega CD game files are about 699 MB of it).
+
+## Voices (final settings)
+
+The clips were regenerated with the voices chosen from the round-4 comparison reels: the rink announcer with the round-3 settings, the highlights host and the scouting host with the round-2 settings (`EA-NHL-Tools/Voice-Clips/generated/tools/voice2_params.json`, `ROUND2.md`). Same file names, paths, rates and `clips.csv` rows as before; only the audio, `length in seconds`, and `pcm_sha256.csv` changed. A rink or highlights clip is never longer than the longest retail clip of its kind (a take that ran longer was re-rendered up to 55% faster until it fit).
 
 ## Format: FLAC, not WAV
 
-Every file is **lossless FLAC** (ffmpeg's flac encoder, compression level 12, no tags), 60.6% of the size of the WAVs they replace
-(865.7 MB to 524.5 MB; `game file` and `master file` in `clips.csv` name `.flac` files). The sample rate (11025, 16276 or 44100 Hz),
+Every file is **lossless FLAC** (ffmpeg's flac encoder, compression level 12, no tags), 71.8% of the size of the WAV data they hold
+(990.0 MB to 710.5 MB; `game file` and `master file` in `clips.csv` name `.flac` files). The sample rate (11025, 16276 or 44100 Hz),
 the mono layout and the 16-bit samples are unchanged. Each of the 1,779 files was checked against its WAV before the WAV was
 removed: the decoded PCM (by ffmpeg, and again by libsndfile) is byte for byte the WAV's data chunk, with the same rate, channel
 count and sample count. A player or a port that decodes a file therefore gets exactly the samples the WAV had; nothing about the
