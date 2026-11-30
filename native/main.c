@@ -97,6 +97,7 @@
 #include "segacd.h"
 #include "announcer.h"
 #include "voiceclips.h"
+#include "classicjersey.h"
 #include "pcsfx.h"
 #include "sfxall.h"
 #include "whiteice.h"
@@ -1033,7 +1034,8 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--sides-shot") && i + 1 < argc) sides_shot_path = argv[++i];
         else if (!strcmp(argv[i], "--sram") && i + 1 < argc) { sram = argv[++i]; sram_given = 1; }
         else if (!strcmp(argv[i], "--rosters") && i + 1 < argc) rosters_arg = rosters_folder(argv[++i]);
-        else if (!strcmp(argv[i], "--olympics") && i + 1 < argc) olympics_set(atoi(argv[++i]));   /* (the Game page's Olympic tournament row: 0 off, 1 on) */
+        else if (!strcmp(argv[i], "--olympics") && i + 1 < argc) olympics_set(atoi(argv[++i]));
+        else if (!strcmp(argv[i], "--classic-jerseys") && i + 1 < argc) classicjersey_set(atoi(argv[++i]));   /* (the Game page's Classic jersey edits: rosters/jerseyfixes-classic.txt) */   /* (the Game page's Olympic tournament row: 0 off, 1 on) */
         else if (!strcmp(argv[i], "--export-rosters") && i + 1 < argc) export_dir = argv[++i];
         else if (!strcmp(argv[i], "--fight-ratings")) fight_report = i + 1 < argc && argv[i + 1][0] != '-' ? argv[++i] : "";
         else if (!strcmp(argv[i], "--check-rosters") && i + 1 < argc) check_dir = rosters_folder(argv[++i]);
@@ -1273,6 +1275,7 @@ int main(int argc, char **argv)
     } else if (pcled_cli[PCLED_SCORE] == PCLED_SCORE_92) { pcled_start(); pcled_wait(); pcled_set(PCLED_SCORE, PCLED_SCORE_92); }   /* (NHL 92's score box: no PC files needed) */
     pcstars_start(); pcstars_wait();                          /* (the PC three stars' overlay fonts: drawn only while rules.three_stars runs them) */
     if (pcspr_cli) { pcspr_start(); pcspr_wait(); if (!pcspr_found()) { fprintf(stderr, "--pc-sprites: no NHL 95 PC sprite files found\n"); return 2; } pcspr_set(1); }
+    if (pcspr_cli && getenv("PCSPR_CLIPCHECK")) return pcspr_clip_report() ? 1 : 0;   /* (the sprite pictures cut at their box: tools/clipcheck) */
     if (pcsong_cli || pcsong_wav) {
         pcsong_start(); pcsong_wait();
         if (!pcsong_found()) { fprintf(stderr, "--pc-anthems: no NHL 95 PC files found\n"); return 2; }

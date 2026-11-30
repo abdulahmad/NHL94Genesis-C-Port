@@ -148,3 +148,10 @@ void voiceclips_anthem_pads(const uint16_t *b, int n) { (void)b; (void)n; }
 void voiceclips_anthem_skip(void) {}
 int voiceclips_anthem_active(void) { return 0; }
 void voiceclips_anthem_mix(int16_t *out, int frames, unsigned rate, int voice_busy) { (void)out; (void)frames; (void)rate; (void)voice_busy; }
+
+/* Abdul's edits to the classic sets' jerseys (native/classicjersey.c, the Game page's "Classic jersey edits"): none, the games' own */
+#include "classicjersey.h"
+void classicjersey_set(int on) { (void)on; }
+void classicjersey_load(const char *season, const char *path, const char *const *abbr, int teams) { (void)season; (void)path; (void)abbr; (void)teams; }
+int classicjersey_pc_has(int tm, int which) { (void)tm; (void)which; return 0; }
+int classicjersey_pc(int tm, int which, uint8_t rgb[112][3]) { (void)tm; (void)which; (void)rgb; return 0; }
