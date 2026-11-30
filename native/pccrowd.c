@@ -38,6 +38,7 @@
 #include "pcsfx.h"
 #include "pcsong.h"
 #include "pccrowd.h"
+#include "voiceclips.h"
 #include "announcer.h"
 
 
@@ -275,6 +276,8 @@ static void hook(int ev, int arg)
     SDL_UnlockMutex(C.lock);
     if (ev == PCC_SONG) { pcsong_song_moment(arg, fresh); return; }   /* (each time, a rollback's frames too: which source sounds it) */
     if (fresh && ev != PCC_TICK) pcsong_crowd_event(ev, arg);   /* (the rink organ's cues: native/pcsong.c) */
+    if (fresh && ev == PCC_GAMEEND) voiceclips_anthem_game_end();   /* (the winner's anthem after a national teams' game: voiceclips.c) */
+    if (fresh && ev == PCC_PERIOD && g.gsp == 0) voiceclips_anthem_skip();   /* (a new game: the last one's anthem stops) */
 }
 
 /* the sound's thread: the game's crowd stopped (the pause, the menus): CrowdFadeOut, 50 a tick of 100 Hz with Crowd_Noise(2),

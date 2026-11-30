@@ -95,6 +95,10 @@ pausetest: build/nhl94$(EXE)
 voicetest: build/nhl94$(EXE)
 	$(PY) tools/voicetest.py
 
+# the winner's anthem after a national teams' game (native/voiceclips.c): the real mods/voice-clips/anthems in headless games (tools/anthemtest.py)
+anthemtest: build/nhl94$(EXE)
+	$(PY) tools/anthemtest.py
+
 # the window's save RAM between runs started from other working folders (tools/sramtest.py: SDL's dummy drivers)
 sramtest: build/nhl94$(EXE)
 	$(PY) tools/sramtest.py
@@ -344,5 +348,5 @@ gen-pin:
 
 clean:
 	rm -rf build/captest build/oracle_shim.o build/nhl94 build/obj build/cross build/relaytest
-.PHONY: rulestest replaymousetest rosterstest scouttest logocolortest redlinetest clipcheck pausetest fadetest voicetest sramtest setupoptstest test oracle clean nhl94 relaytest mdrt vectors lockstep lockstep-vanilla runtime-check runtime-selfcheck golden golden-check \
+.PHONY: rulestest replaymousetest rosterstest scouttest logocolortest redlinetest clipcheck pausetest fadetest voicetest anthemtest sramtest setupoptstest test oracle clean nhl94 relaytest mdrt vectors lockstep lockstep-vanilla runtime-check runtime-selfcheck golden golden-check \
 	golden-cross golden-ubsan netplay-check gen gen-pin release FORCE

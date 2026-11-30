@@ -654,6 +654,10 @@ def flac_only(check):
     summ = re.search(r'voice verify: .*', p.stdout)
     check(p.returncode == 0 and summ and ', 0 mismatched; ' in summ.group(0) and summ.group(0).endswith(' 0 refused'),
           'the real folder: --voice-verify exits 0 (%s, %.1f s)' % (summ.group(0) if summ else p.stdout[-300:], t))
+    anth = re.search(r'voice verify anthems .*: (\d+) files, (\d+) mismatched', p.stdout)
+    if os.path.exists(os.path.join(real, 'anthems', 'pcm_sha256.csv')):
+        check(anth and int(anth.group(1)) > 0 and anth.group(2) == '0' and re.search(r'; [1-9]\d* anthems read, 0 refused$', summ.group(0) if summ else ''),
+              'the real folder: its anthems/pcm_sha256.csv verified too (%s)' % (anth.group(0) if anth else 'not checked'))
     print('  note the real folder: %s' % ', '.join(sorted(set(re.findall(r' (flac|wav)$', p.stdout, re.M)))))
     # the decode time of its longest scouting clip: 21 decodes less 1, by 20
     longest = max((l.split(',') for l in open(sha, encoding='utf-8').read().splitlines()[1:] if l.split(',')[1] == '16276'),

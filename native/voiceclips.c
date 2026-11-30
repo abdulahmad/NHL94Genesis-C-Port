@@ -31,6 +31,8 @@
 #define SCOUT_RATE 16276                    /* the scouting host's (the Sega CD's RF5C164, native/segacd.c's VOICE_RATE) */
 #define SCOUT_BYTES (24L << 20)             /* the scouting clips held at once (a report needs at most 14, about 11 MB) */
 #define PATHMAX 1024
+#define ANTHEM_RATE 44100                   /* the anthems' (anthems/anthems.csv): played at the output's rate as the others are */
+#define ANTHEMS_MAX 64                      /* (the folder has 12) */
 
 enum { K_TEA, K_FRM, K_PEN, K_COR, K_RNK, K_AWA, K_HOM, K_WELCOME, K_TEAM, K_PLAYER, K_KINDS };
 static const char *const kind_name[K_KINDS] = { "TEA", "FRM", "PEN", "COR", "RNK", "AWA", "HOM", "welcome", "team", "player" };
@@ -63,6 +65,9 @@ static struct {
     /* the report on screen: the paragraphs that take a new clip, in the order the screen says them */
     struct { int n, idx, used, silent; } want[16];   /* (silent: a modern set's paragraph with no clip says nothing) */
     int nwant, gen;
+    /* the end-of-game anthems (anthems/anthems.csv: its own rows, by team code), read with the folder */
+    struct anthem { char team[8]; int16_t *pcm; long len; } anth[ANTHEMS_MAX];
+    int nanth, anth_refused;
 } V;
 
 void voiceclips_log(const char *fmt, ...)
@@ -380,21 +385,93 @@ static void free_rows(void)
     V.n = 0;
 }
 
+static void free_anthems(void)
+{
+    for (int i = 0; i < V.nanth; i++) free(V.anth[i].pcm);
+    V.nanth = 0;
+}
+
+/* the folder's anthems/anthems.csv (clips.csv's 12 columns; role anthem-organ, kind anthem, the team its code: "CAN"), each file
+ * checked as a clip's (mono, 16 bit, 44100 Hz, at most 40 s) and read now (about 1 MB each). Its own reader: clips.csv's refuses
+ * the role. Whatever rows the file has are used, none named here. Returns the anthems read (into a, n of them) */
+static int load_anthems(const char *dir, struct anthem *a, int *refused_out)
+{
+    char path[PATHMAX];
+    *refused_out = 0;
+    if (!join_path(path, sizeof path, dir, "anthems/anthems.csv")) return 0;
+    FILE *f = fopen(path, "rb");
+    if (!f) return 0;
+    static char line[LINE_MAX + 2];
+    static char fl[12][LINE_MAX / 4];
+    static char was[PATHMAX];
+    static struct row r;
+    int nf, lineno = 0, n = 0, refused = 0;
+    while (fgets(line, sizeof line, f)) {
+        lineno++;
+        size_t len = strlen(line);
+        if (len >= LINE_MAX && line[len - 1] != '\n') {
+            int ch;
+            while ((ch = fgetc(f)) != EOF && ch != '\n') {}
+            if (lineno == 1) break;
+            refused++;
+            voiceclips_log("REFUSED anthems.csv line %d: too long", lineno);
+            continue;
+        }
+        while (len && (line[len - 1] == '\n' || line[len - 1] == '\r')) line[--len] = 0;
+        if (lineno == 1) {
+            if (!strncmp(line, "\xEF\xBB\xBF", 3)) memmove(line, line + 3, strlen(line + 3) + 1);
+            int ok = csv_fields(line, fl, &nf) && nf == 12;
+            for (int i = 0; ok && i < 12; i++) ok = !strcmp(fl[i], columns[i]);
+            if (!ok) { fprintf(stderr, "New voice clips: %s does not start with clips.csv's columns, no anthems\n", path); break; }
+            continue;
+        }
+        if (!len) continue;
+        if (n >= ANTHEMS_MAX) break;
+        const char *why = NULL;
+        memset(&r, 0, sizeof r);
+        if (!csv_fields(line, fl, &nf) || nf != 12) why = "a bad line";
+        else if (strcmp(fl[1], "anthem-organ")) why = "an unknown role";
+        else if (strcmp(fl[2], "anthem")) why = "an unknown kind";
+        else if (!fl[4][0] || strlen(fl[4]) >= sizeof a->team) why = "a bad team";
+        else if (!safe_path(fl[10])) why = "a path outside the folder";
+        for (int i = 0; !why && i < n; i++) if (!strcmp(a[i].team, fl[4])) why = "a second anthem for its team";
+        if (!why && !join_path(r.path, sizeof r.path, dir, fl[10])) why = "a path too long";
+        if (!why && clip_check(&r, ANTHEM_RATE, was, sizeof was, &why)) why = NULL;
+        int16_t *pcm = why ? NULL : clip_read(&r);
+        if (!why && !pcm) why = "unreadable";
+        if (why) {
+            if (!refused++) fprintf(stderr, "New voice clips: %s line %d (%s) refused: %s (VOICE_LOG lists every one)\n", path, lineno, nf > 0 ? fl[0] : "?", why);
+            voiceclips_log("REFUSED anthems.csv line %d %s: %s", lineno, nf > 0 ? fl[0] : "?", why);
+            continue;
+        }
+        snprintf(a[n].team, sizeof a[n].team, "%s", fl[4]);
+        a[n].pcm = pcm;
+        a[n].len = r.samples;
+        voiceclips_log("LOADED anthem %s: %s %s %.2f s", a[n].team, r.flac ? "flac" : "wav", r.path, (double)r.samples / ANTHEM_RATE);
+        n++;
+    }
+    fclose(f);
+    *refused_out = refused;
+    return n;
+}
+
 /* the folder's clips.csv and the WAVs it names; the rows kept (every clip refused says why, once, in the log) */
 static int load(const char *dir)
 {
     char path[PATHMAX];
+    static struct anthem anth[ANTHEMS_MAX];
+    int anth_refused, nanth = load_anthems(dir, anth, &anth_refused);
     snprintf(path, sizeof path, "%s/clips.csv", dir);
     FILE *f = fopen(path, "rb");
-    if (!f) return 0;
+    if (!f && !nanth) return 0;
     static char line[LINE_MAX + 2];
     static char fl[12][LINE_MAX / 4];
     static char was[PATHMAX];                               /* (a clip's file as named, when the other extension's was used) */
     int nf, lineno = 0, refused = 0;
     struct row *rows = calloc(ROWS_MAX, sizeof *rows);
     int n = 0;
-    if (!rows) { fclose(f); return 0; }
-    while (fgets(line, sizeof line, f)) {
+    if (!rows) { if (f) fclose(f); for (int i = 0; i < nanth; i++) free(anth[i].pcm); return 0; }
+    while (f && fgets(line, sizeof line, f)) {
         lineno++;
         size_t len = strlen(line);
         if (len >= LINE_MAX && line[len - 1] != '\n') {      /* (a line too long: refused, and the rest of it read past) */
@@ -453,18 +530,22 @@ static int load(const char *dir)
         }
         n++;
     }
-    fclose(f);
+    if (f) fclose(f);
     V.refused = refused;
-    if (!n) { free(rows); return 0; }
+    if (!n && !nanth) { free(rows); return 0; }
     SDL_LockMutex(V.lock);
     free_rows();
+    free_anthems();
+    memcpy(V.anth, anth, (size_t)nanth * sizeof *anth);
+    V.nanth = nanth;
+    V.anth_refused = anth_refused;
     V.rows = rows;
     V.n = n;
     V.nwant = 0;
     V.scout_bytes = 0;
     snprintf(V.dir, sizeof V.dir, "%s", dir);
     SDL_UnlockMutex(V.lock);
-    fprintf(stderr, "New voice clips: %s (%d clips%s)\n", dir, n, refused ? ", some refused" : "");
+    fprintf(stderr, "New voice clips: %s (%d clips, %d anthems%s)\n", dir, n, nanth, refused || anth_refused ? ", some refused" : "");
     return 1;
 }
 
@@ -864,11 +945,11 @@ static void sha_hex(struct sha256 *c, char out[65])
     for (int i = 0; i < 8; i++) snprintf(out + 8 * i, 9, "%08x", (unsigned)c->h[i]);
 }
 
-int voiceclips_verify(const char *csv)
+/* one pcm_sha256.csv: its files (counted into *files, the mismatched into *bad); 0 when it could not be opened */
+static int verify_file(const char *csv, int *files_out, int *bad_out)
 {
     FILE *f = fopen(csv, "rb");
-    if (!f) { fprintf(stderr, "--voice-verify: %s: no file\n", csv); return 2; }
-    if (!V.n) { fprintf(stderr, "--voice-verify: no clips read (--voice-clips DIR first)\n"); fclose(f); return 2; }
+    if (!f) return 0;
     static char line[LINE_MAX + 2];
     static char fl[12][LINE_MAX / 4];
     int nf = 0, lineno = 0, files = 0, bad = 0;
@@ -905,6 +986,152 @@ int voiceclips_verify(const char *csv)
         if (why) { bad++; printf("VOICE VERIFY MISMATCH line %d %s: %s\n", lineno, nf > 0 ? fl[0] : "?", why); }
     }
     fclose(f);
-    printf("voice verify: %d files, %d mismatched; %d rows read, %d refused\n", files, bad, V.n, V.refused);
-    return bad || V.refused || !files ? 1 : 0;
+    *files_out += files;
+    *bad_out += bad;
+    return 1;
+}
+
+/* the csv given, then the folder's anthems/pcm_sha256.csv when it has one (and it is not the csv given) */
+int voiceclips_verify(const char *csv)
+{
+    if (!V.n && !V.nanth) { fprintf(stderr, "--voice-verify: no clips read (--voice-clips DIR first)\n"); return 2; }
+    int files = 0, bad = 0;
+    if (!verify_file(csv, &files, &bad)) { fprintf(stderr, "--voice-verify: %s: no file\n", csv); return 2; }
+    char anth[PATHMAX];
+    if (!join_path(anth, sizeof anth, V.dir, "anthems/pcm_sha256.csv")) anth[0] = 0;
+    struct stat a, b;
+    int same = stat(anth, &a) == 0 && stat(csv, &b) == 0 && a.st_dev == b.st_dev && a.st_ino == b.st_ino;
+    if (!same && stat(anth, &a) == 0) {
+        int af = 0, ab = 0;
+        verify_file(anth, &af, &ab);
+        printf("voice verify anthems %s: %d files, %d mismatched\n", anth, af, ab);
+        files += af;
+        bad += ab;
+    }
+    printf("voice verify: %d files, %d mismatched; %d rows read, %d refused; %d anthems read, %d refused\n", files, bad, V.n, V.refused, V.nanth, V.anth_refused);
+    return bad || V.refused || V.anth_refused || !files ? 1 : 0;
+}
+
+/* ---- the end-of-game anthem (the Game page's "Winner's anthem" row) ----
+ * A game between two national teams (a roster set's Olympic teams: city and nickname the same words, rosters_national) that ends
+ * with a winner: the winner's anthems/anthems.csv anthem, once the final horn has sounded (ANTHEM_DELAY) and the rink announcer and
+ * Ron Barr are quiet. While it plays the rest of the sound (the music, the crowd, the effects) is lowered to ANTHEM_DUCK, the
+ * announcer's voice is not, and the anthem itself is lowered while he speaks. B, C or Start on any pad fades it out
+ * (ANTHEM_FADE). Sound only: nothing here is game state, a rule, a saved state or part of online play's sync. Off, with no
+ * anthems folder, after a tie or for a club team: nothing is played and the mix is not touched. */
+#define ANTHEM_DELAY 1.5                    /* seconds after the game's end (the final horn) */
+#define ANTHEM_DUCK 0.35f                   /* the rest of the sound while it plays */
+#define ANTHEM_UNDER_VOICE 0.5f             /* the anthem while the announcer speaks */
+#define ANTHEM_RAMP 0.4                     /* seconds the duck takes to go down or back */
+#define ANTHEM_FADE 0.6                     /* seconds a skip takes to fade it out */
+enum { AN_IDLE, AN_WAIT, AN_PLAY, AN_FADE, AN_RELEASE };
+static struct {
+    SDL_atomic_t on;                        /* the row */
+    int state;
+    const int16_t *pcm;
+    long len;
+    double at, wait, gain, duck;            /* (at: its sample; wait: seconds left before it may start) */
+    char team[8];
+    uint16_t last_pads[4];
+} P;
+
+void voiceclips_anthems_set(int on) { SDL_AtomicSet(&P.on, on ? 1 : 0); if (!on) voiceclips_anthem_skip(); }
+int voiceclips_anthems_on(void) { return SDL_AtomicGet(&P.on) && voiceclips_found(); }
+
+const int16_t *voiceclips_anthem(const char *team, long *len)
+{
+    *len = 0;
+    if (!team || !voiceclips_found()) return NULL;
+    for (int i = 0; i < V.nanth; i++) if (ieq(V.anth[i].team, team)) { *len = V.anth[i].len; return V.anth[i].pcm; }
+    return NULL;
+}
+
+int voiceclips_anthem_active(void)
+{
+    if (!V.lock) return 0;
+    SDL_LockMutex(V.lock);
+    int a = P.state != AN_IDLE;
+    SDL_UnlockMutex(V.lock);
+    return a;
+}
+
+void voiceclips_anthem_skip(void)
+{
+    if (!V.lock) return;
+    SDL_LockMutex(V.lock);
+    if (P.state == AN_WAIT) P.state = AN_RELEASE;
+    else if (P.state == AN_PLAY) P.state = AN_FADE;
+    SDL_UnlockMutex(V.lock);
+}
+
+void voiceclips_anthem_game_end(void)
+{
+    if (!voiceclips_anthems_on() || !g.demoflag) return;
+    voiceclips_log("anthem: the game's end (%d-%d)", (int16_t)team_struct(0)->tmscore, (int16_t)team_struct(1)->tmscore);
+    struct Team *h = team_struct(0), *a = team_struct(1);
+    int16_t d = (int16_t)(h->tmscore - a->tmscore);
+    if (!d) { voiceclips_log("anthem: none (a tie)"); return; }
+    if (!rosters_national(h->tmteam) || !rosters_national(a->tmteam)) { voiceclips_log("anthem: none (a club team)"); return; }
+    uint16_t win = d > 0 ? h->tmteam : a->tmteam;
+    char abbr[8] = "";
+    plain(&rosters_team(win)->abbr, abbr, sizeof abbr);
+    long len;
+    const int16_t *pcm = voiceclips_anthem(abbr, &len);
+    if (!pcm) { voiceclips_log("anthem: none for %s (no file)", abbr); return; }
+    SDL_LockMutex(V.lock);
+    P.pcm = pcm;
+    P.len = len;
+    P.at = 0;
+    P.wait = ANTHEM_DELAY;
+    P.gain = 1;
+    if (P.state == AN_IDLE) P.duck = 1;
+    P.state = AN_WAIT;
+    snprintf(P.team, sizeof P.team, "%s", abbr);
+    SDL_UnlockMutex(V.lock);
+    voiceclips_log("anthem: %s won, its anthem after the horn (%.2f s)", abbr, (double)len / ANTHEM_RATE);
+}
+
+void voiceclips_anthem_pads(const uint16_t *b, int n)
+{
+    if (n > 4) n = 4;
+    uint16_t want = 0x10 | 0x20 | 0x80;                     /* (B, C, Start: MDRT_PAD_B, _C, _START) */
+    int press = 0;
+    for (int i = 0; i < n; i++) { if (b[i] & ~P.last_pads[i] & want) press = 1; P.last_pads[i] = b[i]; }
+    if (press && voiceclips_anthem_active()) { voiceclips_log("anthem: skipped"); voiceclips_anthem_skip(); }
+}
+
+void voiceclips_anthem_mix(int16_t *out, int frames, unsigned rate, int voice_busy)
+{
+    if (!V.lock || !rate) return;
+    SDL_LockMutex(V.lock);
+    if (P.state == AN_IDLE) { SDL_UnlockMutex(V.lock); return; }
+    if (P.state == AN_WAIT) {
+        P.wait -= (double)frames / rate;
+        if (P.wait <= 0 && !voice_busy) { P.state = AN_PLAY; voiceclips_log("anthem: %s plays", P.team); }
+    }
+    double step = (double)ANTHEM_RATE / rate, ramp = 1.0 / (ANTHEM_RAMP * rate), fade = 1.0 / (ANTHEM_FADE * rate);
+    int sounding = P.state == AN_PLAY || P.state == AN_FADE;
+    float under = voice_busy ? ANTHEM_UNDER_VOICE : 1.0f;
+    for (int i = 0; i < frames; i++) {
+        double target = sounding ? ANTHEM_DUCK : 1.0;
+        if (P.duck > target) { P.duck -= ramp; if (P.duck < target) P.duck = target; }
+        else if (P.duck < target) { P.duck += ramp; if (P.duck > target) P.duck = target; }
+        float v = 0;
+        if (sounding) {
+            long j = (long)P.at;
+            if (j + 1 >= P.len || P.gain <= 0) { sounding = 0; P.state = AN_RELEASE; voiceclips_log("anthem: %s ends", P.team); }
+            else {
+                double frac = P.at - j;
+                v = (float)((P.pcm[j] + (P.pcm[j + 1] - P.pcm[j]) * frac) * P.gain * under);
+                P.at += step;
+                if (P.state == AN_FADE) P.gain -= fade;
+            }
+        }
+        for (int c = 0; c < 2; c++) {
+            float x = out[2 * i + c] * (float)P.duck + v;
+            out[2 * i + c] = (int16_t)(x > 32767 ? 32767 : x < -32768 ? -32768 : x);
+        }
+    }
+    if (P.state == AN_RELEASE && P.duck >= 1.0) P.state = AN_IDLE;
+    SDL_UnlockMutex(V.lock);
 }

@@ -1824,6 +1824,7 @@ static int city_is_nickname(uint16_t team)
     int n = a[0] << 8 | a[1];
     return n > 2 && n == (b[0] << 8 | b[1]) && !memcmp(a + 2, b + 2, (size_t)(n - 2));
 }
+int rosters_national(uint16_t team) { return team < rosters.teams && city_is_nickname(team); }
 /* (anthem_skip_hook) a game with a national team in it: no anthem (Abdul) */
 extern int (*anthem_skip_hook)(uint16_t home, uint16_t away);
 static int international(uint16_t home, uint16_t away) { return city_is_nickname(home) || city_is_nickname(away); }
