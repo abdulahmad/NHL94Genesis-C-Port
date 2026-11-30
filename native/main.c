@@ -704,6 +704,7 @@ static void script_source(void *user, uint16_t b[MDRT_PADS])
     for (int pad = 0; pad < MDRT_PADS; pad++) b[pad] = script_buttons(pad, frame);
     if (b[0] & MDRT_NET_RESET_BIT) script_reset = frame + 1;
     b[0] &= (uint16_t)~MDRT_NET_RESET_BIT;               /* (no pad's button) */
+    voiceclips_anthem_pads(b, MDRT_PADS);                /* (B, C or Start skips the winner's anthem) */
 }
 
 /* the console powered on again in place (mdrt_power_on done: the host's reset, MDRT_NET_RESET, or a
@@ -964,13 +965,16 @@ static void wav_audio(void *user, const int16_t *s, int n)
                         (unsigned long long)fnv(FNV0, s, (size_t)n * 4), n);
     if (!wav) { if (sfxall_cli) sfxall_mix(NULL, n, wav_rate); return; }
     static int16_t mixed[2 * 4096];
-    if ((segacd_on || announcer_file || pcsfx_on || pcsong_cli || pccrowd_cli || sfxall_cli) && n > 0 && n <= 4096) {   /* (the Sega CD disc's music and crowd, the rink announcer: after the golden line, which is the game's) */
+    if ((segacd_on || announcer_file || pcsfx_on || pcsong_cli || pccrowd_cli || sfxall_cli || voiceclips_anthem_active()) && n > 0 && n <= 4096) {   /* (the Sega CD disc's music and crowd, the rink announcer: after the golden line, which is the game's) */
         memcpy(mixed, s, (size_t)n * 4);
         if (segacd_on) segacd_mix(mixed, n, wav_rate);
         if (sfxall_cli) sfxall_mix(mixed, n, wav_rate);
-        if (announcer_file) announcer_mix(mixed, n, wav_rate);
+        int anthem = voiceclips_anthem_active();           /* (the winner's anthem: the rest lowered under it, the voices over it) */
+        if (announcer_file && !anthem) announcer_mix(mixed, n, wav_rate);
         if (pcsfx_on) pcsfx_mix(mixed, n, wav_rate);
         if (pcsong_cli || pccrowd_cli) pcsong_mix(mixed, n, wav_rate);
+        if (anthem) voiceclips_anthem_mix(mixed, n, wav_rate, (announcer_file && announcer_speaking()) || segacd_voice_busy());
+        if (announcer_file && anthem) announcer_mix(mixed, n, wav_rate);
         s = mixed;
     }
     fwrite(s, 4, (size_t)n, wav);                         /* (a little-endian host) */
@@ -1071,6 +1075,8 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--announcer") && i + 1 < argc) announcer_file = argv[++i];
         else if (!strcmp(argv[i], "--voice-clips") && i + 1 < argc) voice_dir = argv[++i];
         else if (!strcmp(argv[i], "--voice-verify") && i + 1 < argc) voice_verify = argv[++i];
+        else if (!strcmp(argv[i], "--winner-anthem")) frontend_winner_anthem = 1;     /* (the Game page's Winner's anthem row on: with --voice-clips headless) */
+        else if (!strcmp(argv[i], "--no-winner-anthem")) frontend_winner_anthem = 0;
         else if (!strcmp(argv[i], "--voice-log")) voiceclips_set_log(1);   /* (VOICE_LOG=1 too: a line a clip said, or MISSING and what) */
         else if (!strcmp(argv[i], "--pc-sfx") && i + 1 < argc) { pcsfx_file = argv[++i]; rules_arg("goal_siren=1"); }   /* (RULE_SIREN: the announcer's wait for it) */
         else if (!strcmp(argv[i], "--pc-siren")) pcsiren_cli = 1;
@@ -1295,6 +1301,7 @@ int main(int argc, char **argv)
         if (!voiceclips_load_dir(voice_dir)) fprintf(stderr, "--voice-clips: no clips read from %s (the retail voices as they are)\n", voice_dir);
         voiceclips_set(1);
         if (voice_verify) return voiceclips_verify(voice_verify);
+        if (frontend_winner_anthem == 1) { voiceclips_anthems_set(1); pccrowd_start(); }   /* (the game's end: pccrowd_hook PCC_GAMEEND; its sound joins the --wav) */
         if (SDL_getenv("VOICE_COVERAGE") && !test_frame_hook) test_frame_hook = coverage_frame;   /* (at the first frame of a game in play: the roster set is in play by then) */
     }
     if (announcer_file) {
