@@ -72,3 +72,27 @@ The port's loader (`native/voiceclips.c`) reads these FLAC files with dr_flac (`
 read by its first bytes, and a row's file that is not there is tried with the other extension, so an old folder of WAVs still plays.
 `nhl94 --voice-clips mods/voice-clips --voice-verify mods/voice-clips/pcm_sha256.csv` decodes all 1,779 files and checks every one
 against its SHA-256 (it exits 0 when all match; about 13 s); `make voicetest` checks the loader on made-up WAV and FLAC files.
+
+## End-of-game anthems (organ, no words)
+
+Twelve short organ endings of the national anthems of the 2026 Olympic teams, for an end-of-game anthem played for the winning
+national team (or both teams). They are music only, with no voice. Nothing plays them yet: these are assets only, and no game code reads them.
+
+```
+mods/voice-clips/anthems/
+  anthems.csv            the 12 rows, in clips.csv's 12 columns: clip ANTHEM/<CC>, role anthem-organ, kind anthem, set "all sets",
+                         team = the Olympic set's abbreviation (CAN CZE DEN FIN FRA GER ITA LAT SUI SVK SWE USA), what is played, length, files
+  game/<CC>.flac         what a port would play: mono 16-bit FLAC, 44100 Hz, -16 LUFS, 10.9 to 12.7 s
+  master/<CC>.flac       the stereo 44100 Hz masters (the rendered mix, lossless)
+  pcm_sha256.csv         the game files' decoded PCM SHA-256, in pcm_sha256.csv's format (paths from mods/voice-clips/)
+  SOURCES.md             the score sources (all public-domain melodies), the soundfont's licence (FluidR3_GM, MIT), arrangement notes
+mods/voice-clips/tools/anthems/
+  make_anthems.py        the generator: melodies transcribed by hand from public-domain scores, original 4-part harmony, FluidSynth
+  check_melodies.py      the melody check against the scores, plus a pitch-tracked check of the rendered melody; CHECK.md is its report
+  midi/<country>.mid     the arrangements as MIDI
+```
+
+Each file is the anthem's last line (about 10 s) through the final cadence, starting at the beginning of a phrase and ending on the final chord with
+about 1.3 s of decay. No recording was used. The rows are kept out of `clips.csv` on purpose: `native/voiceclips.c` refuses a row with
+an unknown role, and logs it. A player for the anthems should read `anthems/anthems.csv` itself. The game files can be checked with the existing verifier, which already accepts them (mono, 16 bit, under its 40 s and 4 MB limits; the largest is 0.6 MB):
+`nhl94 --voice-clips mods/voice-clips --voice-verify mods/voice-clips/anthems/pcm_sha256.csv`.
