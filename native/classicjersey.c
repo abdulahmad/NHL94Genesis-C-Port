@@ -2,7 +2,8 @@
  *
  *     season team jersey what=value ...
  *
- * season 1992-93-cart (the cartridge's teams), 1992-93-segacd (the Sega CD's) or 1993-94 (the built-in 1993-94 sets, both);
+ * season 1992-93-cart (the cartridge's teams, and the Sega CD's too), 1992-93-segacd (the Sega CD's only, over the cartridge's
+ * lines: a jersey it has different) or 1993-94 (the built-in 1993-94 sets, both);
  * team the cartridge's abbreviation (ANH BOS ... LA NJ OTW ... WPG); jersey home or away; then
  *   gen.N=XXXX    the Genesis palette's colour N (0 ... 15) that word, or gen.N=RRGGBB the nearest
  *   px.XX=RRGGBB  NHL 95 PC's colour number XX (90 ... FF, hex) exactly that; px.XX=- the body's (A5)
@@ -46,6 +47,8 @@ static void apply_gen(void)
                 roster_team[t].colours[j][k] = on && ed[t].gen_set[j][k] ? ed[t].gen[j][k] : orig[t][j][k];
 }
 
+static void read_lines(FILE *f, const char *path, const char *season, const char *const *abbr);
+
 void classicjersey_set(int v) { on = v != 0; apply_gen(); }
 
 void classicjersey_load(const char *season, const char *path, const char *const *abbr, int teams)
@@ -55,6 +58,15 @@ void classicjersey_load(const char *season, const char *path, const char *const 
     for (int t = 0; t < nteams; t++) memcpy(orig[t], roster_team[t].colours, sizeof orig[t]);
     FILE *f = season && path ? fopen(path, "r") : NULL;
     if (!f) { nteams = 0; return; }
+    /* (the Sega CD's: the cartridge's lines, then its own over them; Abdul 2026-11-30, a jersey alike on both is written once) */
+    if (!SDL_strcasecmp(season, "1992-93-segacd")) { read_lines(f, path, "1992-93-cart", abbr); rewind(f); }
+    read_lines(f, path, season, abbr);
+    fclose(f);
+    apply_gen();
+}
+
+static void read_lines(FILE *f, const char *path, const char *season, const char *const *abbr)
+{
     char line[4096];
     int n = 0;
     while (fgets(line, sizeof line, f)) {
@@ -85,8 +97,6 @@ void classicjersey_load(const char *season, const char *path, const char *const 
             } else fprintf(stderr, "%s:%d: %s: not an edit (gen.N, px.XX)\n", path, n, w);
         }
     }
-    fclose(f);
-    apply_gen();
 }
 
 int classicjersey_pc_has(int tm, int which) { return on && tm >= 0 && tm < nteams && which >= 0 && which < 2 && ed[tm].any[which]; }
