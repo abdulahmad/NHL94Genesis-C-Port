@@ -1575,6 +1575,26 @@ static void game_page_init(void)
     pv[2][CD_DEDITHER] = OB_POSTFX_LIVE;                                       /* (the movie without the dither) */
     pv[2][CD_MOVIELOOK] = 1;                                                   /* (its own look: soft CRT unless changed on Scaling (Movie)) */
     for (int k = 0; k < CD_ROWS; k++) if (!strcmp(cd_rows[k].key, "cd_clear_shots")) pv[2][k] = 1;   /* (the one fix) */
+    /* Recommended = Abdul's own settings (Abdul 2026-12-01: "my current settings should be recommended"), but for the Debug rows and
+     * the Sega CD's 50/50 movie demo, off in every preset */
+    static const char *const abdul[][2] = {
+        { "cd_corners", "on" }, { "cd_penalty_shot_box", "on" }, { "cd_colours", "on" }, { "cd_sounds", "on" }, { "cd_songs", "on" },
+        { "cd_period_end", "on" }, { "hold_play", "on" }, { "fighting", "hybrid" }, { "announce_timing", "after the goal song" },
+        { "double_minors", "NHL 96 Genesis" }, { "fake_shot", "NHL 95 Genesis" }, { "drop_pass", "NHL 95 Genesis" },
+        { "shot_block", "NHL 95 PC" }, { "ticker_highlights", "from the pregame" },
+        { "one_timers", "NHL 95 PC" }, { "bench_fall", "random" }, { "pc_lines", "NHL 95 PC" }, { "celebration_puck", "cartridge" },
+        { "cd_music", "Sega CD" }, { "cd_sfx", "NHL 95 PC" }, { "cd_voice", "speech and music" }, { "cd_dedither", "cached" },
+        { "cd_smooth", "30 fps" }, { "cd_colour", "enhanced" }, { "white_ice", "on" }, { "pc_sprites", "on" },
+        { "pc_anthems", "NHL 96 PC" }, { "crowd_cart_vol", "15%" }, { "crowd_cd_vol", "15%" }, { "crowd_pc", "on" },
+        { "pc_referee_bumps", "full" }, { "crowd_react", "NHL 95 PC" }, { "pc_clock_score", "Cartridge" }, { "olympics", "on" },
+        { "pc_sfx", "NHL 95 PC" }, { "pc_score_box", "NHL 92" },
+    };
+    for (size_t a = 0; a < sizeof abdul / sizeof *abdul; a++)
+        for (int k = 0; k < CD_OPTS; k++)
+            if (cd_opts[k].key && !strcmp(cd_opts[k].key, abdul[a][0]))
+                for (int c = 0; c < cd_opts[k].nchoices; c++) if (!strcmp(cd_opts[k].choices[c], abdul[a][1])) pv[2][k] = (signed char)c;
+    for (int k = 1 + ROSTERS_BUILTINS; k < cd_opts[CD_ROSTERS].nchoices; k++)   /* (his roster set, Current, where the rosters folder has it) */
+        if (strstr(cd_opts[CD_ROSTERS].choices[k], "Current")) { pv[2][CD_ROSTERS] = (signed char)k; break; }
     static const ob_game_preset presets[3] = { { "Recommended", pv[2] }, { "Cartridge", pv[0] }, { "Sega CD", pv[1] } };
     /* the page's rows by what they change (Abdul: 'group similar game options together'), each group headed; the rows keep their
      * places in cd_opts (the ini keys, the presets, online play) */
