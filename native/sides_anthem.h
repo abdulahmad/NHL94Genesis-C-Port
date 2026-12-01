@@ -1,7 +1,7 @@
 /* NHL 95 PC's anthem skater (its frame 369, a skater standing on his line facing the camera, his crest showing) backported to
  * NHL 94 Genesis colours: EA-NHL-Tools NHL-exclusive-sprites-PC-colors/pc_to_genesis_backport/idx/pc_369_g94idx.png (abdulahmad,
  * StaticEck, chaos, McMarkis (Mhopkinsinc), Drezz; thanks to smozoma and kingraph). Each character is the pixel's colour in the
- * team's sprite palette (1-15, the cartridge's jersey numbers), 0 clear. Generated from the backport's latest idx (94G-style shading, solid top waist line); the select-sides screen draws it (frontend.c). */
+ * team's sprite palette (1-15, the cartridge's jersey numbers), 0 clear. Generated from the backport's latest idx (94G-style shading, solid dark top waist stripe); the select-sides screen draws it (frontend.c). */
 #define SIDES_ANTHEM_W 20
 #define SIDES_ANTHEM_H 36
 static const char sides_anthem[SIDES_ANTHEM_H][SIDES_ANTHEM_W + 1] = {
@@ -18,9 +18,9 @@ static const char sides_anthem[SIDES_ANTHEM_H][SIDES_ANTHEM_W + 1] = {
     "0000cbbcccccccbbbc00",
     "0000cbbbccccccbbbc00",
     "0000988bccccccb88900",
-    "0000aaabcbbbbbbaaa00",
-    "0000988cbcbcbc888900",
-    "0000cbb88888884bbc00",
+    "0000aaabcbbbbb8aaa00",
+    "00008888888888888800",
+    "0000cbb89999984bbc00",
     "0000cb945555549bbc00",
     "0000cb445545554bbc00",
     "00002224544455422200",
