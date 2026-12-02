@@ -25,6 +25,8 @@
 #include "pcspr.h"
 #include "pcpalfix.h"
 #include "whiteice.h"
+#include "shadows.h"
+#define PC_SHADOW 0x63                                      /* (NHL 95 PC's rink palette: the skaters' and the referee's ice shadow, light blue) */
 #include "benchfloor.h"
 #include "fight93.h"
 #include "anim_gen.h"
@@ -1371,7 +1373,10 @@ static int hook(int ev, int sc, int16_t x, int16_t y, const struct SpriteHead *o
     if (ev == SPR_END) {
         ref_tick();
         pcled_tick();                                                      /* (NHL 95 PC's board, scoreboard and banners: their timers, pcled.c) */
-        if (!P.nshow && (g.sflags & HI(sfpz))) return 0;                   /* (the pause: a pass that took none keeps the last ones) */
+        if (!P.nshow && (g.sflags & HI(sfpz)) && !(g.sflags & HI(sfhor))) return 0;   /* (the pause's fade out: a pass that took none keeps the
+                                                                 * last ones. Not once the pause's side view is up: its box men are drawn
+                                                                 * after this (SPR_BOX), on a pass of their own; kept out, the intermission's
+                                                                 * box men stayed the cartridge's, Abdul 2026-12-02) */
         P.pushed = 1;
         SDL_AtomicLock(&P.lock);
         memmove(&P.ring[1], &P.ring[0], sizeof P.ring - sizeof P.ring[0]);
@@ -1667,6 +1672,8 @@ static void gen_blit(const genpic *gp, int x0, int y0, int flip, int away, const
             int px_ = x0 + x, py = y0 + y;
             if (px_ < 0 || px_ >= w || py < 0 || py >= h || (mask && !mask[py * 320 + px_])) continue;
             if (away && v >= 32 && v < 48) v += 16;
+            if (v >= 32 && (v & 15) == 15 && shadows_on()) { shadows_pc(px_, py, 1); continue; }   /* (a team's colour 15: the ice shadow, see-through: shadows.c) */
+            shadows_pc(px_, py, 0);
             pic[(long)py * pitch + px_] = pclayers_rgb(gen_vdp, v);
             if (w <= 320) layers_mask[py * 320 + px_] = 1, layers_masked = 1;
             sprite_mark(px_, py, w);
@@ -1730,6 +1737,8 @@ static void ref_draw(uint32_t *pic, int w, int h, int pitch, const uint8_t *drop
                 if (near < 4) continue;                              /* (a straight edge has 3 over it at most) */
             }
             int r = v < 0x80 ? rec[192 + v] : rec[320 + v - 0x80];
+            if (r == PC_SHADOW && shadows_on()) { shadows_pc(px_, py, 1); continue; }   /* (his ice shadow, see-through: shadows.c) */
+            shadows_pc(px_, py, 0);
             pic[(long)py * pitch + px_] = fadec(0xFF000000u | (uint32_t)P.pal[r][0] << 16 | (uint32_t)P.pal[r][1] << 8 | P.pal[r][2]);
             sprite_mark(px_, py, w);
             if (w <= 320) layers_mask[py * 320 + px_] = 1, layers_masked = 1;   /* (his: the centre ice never over him, pclayers_drawn) */
@@ -2691,6 +2700,8 @@ void pcspr_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uint32
                 if (px_ < 0 || px_ >= w || py < 0 || py >= h || !mask[py * 320 + px_]) continue;   /* (something in front of him there) */
                 if (list[i].flip) v = crest_flip(v);
                 int r = rec[192 + v];
+                if (r == PC_SHADOW && shadows_on()) { shadows_pc(px_, py, 1); continue; }   /* (his ice shadow, see-through: shadows.c) */
+                shadows_pc(px_, py, 0);
                 pic[(long)py * pitch + px_] = fadec(0xFF000000u | (uint32_t)pal[r][0] << 16 | (uint32_t)pal[r][1] << 8 | pal[r][2]);
                 sprite_mark(px_, py, w);
                 if (w <= 320) layers_mask[py * 320 + px_] = 1, layers_masked = 1;   /* (his, whatever its colour: pclayers_drawn) */

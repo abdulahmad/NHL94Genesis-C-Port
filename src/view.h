@@ -44,6 +44,14 @@ static inline int16_t view_shift(void)
 {
     return view_wide() && (g.disflags & HI(df32c)) && !(g.sflags & HI(sfhor)) ? VIEW_SHIFT : 0;
 }
+/* the side view's place in the wide view (SetHor's Hscroll, and its plane B cleared beside it): the 256-wide horizontal rink in the
+ * middle of the 40 columns (the penalty screen, and the side view again after a pause), at the left in the pause's 32 columns (sfpz).
+ * Not view_shift(), which is 0 once sfhor is set: SetHor sets sfhor first, so the penalty screen after a fight stood at the left of
+ * the 320 with the rink's own tiles beside it (Abdul 2026-12-02) */
+static inline int16_t view_hor_shift(void)
+{
+    return view_wide() && (g.disflags & HI(df32c)) && !(g.sflags & HI(sfpz)) ? VIEW_SHIFT : 0;
+}
 /* the clock box and the score box (plane A's rows VIEW_BOX_ROW on, at the left and the right of the
  * 256 the game places them for) keep their gaps to the screen's edges in the wide view: VIEW_SHIFT
  * further out each. Those rows of plane A scroll by VIEW_BOX_SCROLL instead of VIEW_SHIFT (the
