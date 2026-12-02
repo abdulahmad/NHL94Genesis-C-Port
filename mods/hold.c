@@ -1185,6 +1185,13 @@ int hold_skip(uint16_t d1)
         int done = anth_len + anth_skate();
         anth_t0 = (uint16_t)(g.Vcount - done);
         anthem_pose();
+        /* (one skip only: the anthem's wait ends here, as hold_wait would end it, and the face off's count runs out on the next
+         * frame (puckfaceoff2: then its window and the usual time to the drop). Left pending, the wait lasted until the count set up
+         * before the anthem ran down, and every B or C in that time was a skip again: another black and fade in.) */
+        pending = 0;
+        anth = 0;
+        if (anth_lock) { g.sflags &= (uint16_t)~HI(sfslock); anth_lock = 0; }
+        sortobj(puckscnum)->temp1 = 0;
     }
     if (sk_on) { sk_t0 = (uint16_t)(g.Vcount - sk_dur); skate_pose(); }   /* (the walk's last frame: all at their spots, the view on the dot) */
     if (sg.on) sg.frames = 0;                           /* (the speech after the goal song: no wait for it) */
