@@ -2500,6 +2500,36 @@ static void bench_cols(const mdrt_vdp *vdp, uint32_t *pic, int pitch, int x0, in
             *d = c;
         }
 }
+/* The goal creases in NHL 95 PC's colour, part of PC sprites (Abdul 2026-12-02). The cartridge fills its creases (and the net's floor between
+ * the posts) with two pale blues dithered together, palette 0's colours 13 ($EA8) and 15 ($EC8); NHL 95 PC fills its creases with one
+ * blue, RINK.QFS's colour 23 (RINKPAL.QFS: 30, 29, 63, 6 bit: 120, 116, 252 as drawn), read from the disc with the rest of its palette.
+ * The same two colours draw the cartridge's blue lines and centre circle, and the creases are the only of them past the blue lines: so a
+ * plane B pixel of either colour more than CREASE_R rows from the red line is the crease's. Done on the finished picture, as the bench
+ * floors are (benchfloor.c): nothing in the game changes. A pixel the picture shows otherwise (a skater, the PC's pictures, plane A) is
+ * left as it is. want / put as benchfloor_cols's. */
+#define CREASE_R 180
+#define CREASE_PC 23
+static void crease_cols(const mdrt_vdp *vdp, uint32_t *pic, int pitch, int x0, int x1, int h, int front, const uint8_t *drawn,
+                        uint32_t (*want_of)(const mdrt_vdp *, int), uint32_t (*put)(uint32_t))
+{
+    uint32_t c = 0xFF000000u | (uint32_t)P.pal[CREASE_PC][0] << 16 | (uint32_t)P.pal[CREASE_PC][1] << 8 | P.pal[CREASE_PC][2];
+    if (put) c = put(c);
+    for (int y = 0; y < h; y++)
+        for (int x = x0; x < x1; x++) {
+            int px, r, b = benchfloor_rink(vdp, x, y, &px, &r);
+            if ((b != 0x0D && b != 0x0F) || (r > -CREASE_R && r < CREASE_R)) continue;
+            if (drawn && x >= 0 && x < 320 && drawn[y * 320 + x]) continue;   /* (the PC's pictures there) */
+            uint32_t *d = &pic[(long)y * pitch + x];
+            uint32_t want = want_of ? want_of(vdp, b) : 0xFF000000u | mdrt_vdp_rgb(vdp->s.cram[b], MDRT_RGB_GPGX);
+            if ((*d | 0xFF000000u) != (want | 0xFF000000u) || (front && benchfloor_front(vdp, x, y))) continue;   /* (covered: a skater, the HUD) */
+            *d = c;
+        }
+}
+static int crease_now(int w, int h) { return SDL_AtomicGet(&P.on) && SDL_AtomicGet(&P.found) && benchfloor_view() && w <= 320 && h <= 240; }
+static void crease_draw(const mdrt_vdp *vdp, uint32_t *pic, int w, int h, int pitch)
+{
+    if (crease_now(w, h) && (vdp->s.reg[1] & 0x40) && !fade_black) crease_cols(vdp, pic, pitch, 0, w, h, 1, layers_masked ? layers_mask : NULL, NULL, NULL);
+}
 static void bench_draw(const mdrt_vdp *vdp, uint32_t *pic, int w, int h, int pitch)
 {
     bn_tick();
@@ -2714,6 +2744,7 @@ void pclayers_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uin
         pcspr_present(vdp, px, pitch_px, pic, w, h, pitch);
         bench_draw(vdp, pic, w, h, pitch);
         if (mark) mark_end(pic, w, h, pitch);
+        crease_draw(vdp, pic, w, h, pitch);
         if (w <= 320 && h <= 240) benchfloor_present(vdp, pic, w, h, pitch);
         whiteice_present(pic, w, h, pitch);
         if (w <= 320 && h <= 240 && flag_now(vdp)) { mark_begin(pic, w, h, pitch); flag_draw(pic, w, h, pitch); mark_end(pic, w, h, pitch); }   /* (over the benches' men too: Abdul) */
@@ -2740,6 +2771,7 @@ void pclayers_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uin
     pcspr_present(&u, upx, 320, upic, w, h, 320);
     bench_draw(&u, upic, w, h, 320);
     mark_end(upic, w, h, 320);
+    crease_draw(&u, upic, w, h, 320);
     benchfloor_present(&u, upic, w, h, 320);
     whiteice_present(upic, w, h, 320);
     if (flag_now(vdp)) { mark_begin(upic, w, h, 320); flag_draw(upic, w, h, 320); mark_end(upic, w, h, 320); }
@@ -2785,6 +2817,7 @@ void pclayers_sides(const mdrt_vdp *vdp, uint32_t *out, int opitch, int M, int w
     pcspr_sides(pic, opitch, -M, 0, h);
     pcspr_sides(pic, opitch, w, w + M, h);
     if (!benchfloor_view()) return;
+    if (crease_now(w, h)) { crease_cols(vdp, pic, opitch, -M, 0, h, 0, NULL, pclayers_rgb, side_put); crease_cols(vdp, pic, opitch, w, w + M, h, 0, NULL, pclayers_rgb, side_put); }
     if (BN.drawn) { bench_cols(vdp, pic, opitch, -M, 0, h, 0, pclayers_rgb, side_put); bench_cols(vdp, pic, opitch, w, w + M, h, 0, pclayers_rgb, side_put); }
     benchfloor_cols(vdp, pic, opitch, -M, 0, h, 0, pclayers_rgb, side_put);
     benchfloor_cols(vdp, pic, opitch, w, w + M, h, 0, pclayers_rgb, side_put);
