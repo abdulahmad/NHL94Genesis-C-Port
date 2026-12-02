@@ -37,6 +37,7 @@
 #include "pcled.h"
 #include "genposes.h"
 #include "classicjersey.h"
+#include "wide.h"
 
 #define NFRAMES 1150
 #define NTEAMS 28
@@ -1570,24 +1571,19 @@ int pcspr_logos(void) { return LGO.L[0].have || LGO.L[1].have ? 1 + LGO.L[1].hav
  *   a skater, goalie or net        his own sprite's place in the link order, at its priority;
  *   the referee                    a low sprite, in the link order by his depth among the PC's skaters;
  *   the anthem's flag box          over everything (the PC's text overlay).
- * Where a picture shows is the VDP's own answer: solid pieces covering the picture's whole box are put into a copy of the sprite table at
- * its place (the cartridge's sprites the PC's replace taken out), the lines drawn twice with the pieces in two colours, and where the two
- * differ the piece shows. Nothing of the PC's picture is cut to the shape of the cartridge's sprite: only what is in front of it covers it. */
-static int free_tiles(const mdrt_vdp *v, uint16_t *out, int max);
+ * Where a picture shows is worked out by the VDP's own rules from the frame's sprite table (the cartridge's sprites the PC's replace
+ * taken out), the picture put in it at its place (layer_mask). Nothing of the PC's picture is cut to the shape of the cartridge's sprite:
+ * only what is in front of it covers it. */
 static struct {
     const mdrt_vdp *src;
-    mdrt_vdp v;                             /* the frame's VDP, palette 0's colours 14 and 15 the marks */
     uint8_t order[80];                      /* the sprite chain in link order */
-    int n, total, cw, ch, ok;
-    unsigned sat, tile;                     /* tile: cw x ch free tiles in a row, a piece's */
+    int n, total;
+    unsigned sat;
 } LM;
-static uint16_t lm_a[320 * 240], lm_b[320 * 240];
 
 static void layer_begin(const mdrt_vdp *vdp)
 {
-    static uint16_t fr[2048];
     int h40 = mdrt_vdp_width(vdp) == 320;
-    LM.ok = 0;
     LM.src = vdp;
     LM.sat = (unsigned)(mdrt_vdp_reg(vdp, 5) & (h40 ? 0x7E : 0x7F)) << 9;
     LM.total = h40 ? 80 : 64;
@@ -1597,64 +1593,54 @@ static void layer_begin(const mdrt_vdp *vdp)
         e = vdp->sat[e * 8 + 3] & 0x7F;
         if (!e || e >= LM.total) break;
     }
-    int nf = free_tiles(vdp, fr, 2048);
-    static const int shapes[4][2] = { { 4, 4 }, { 2, 4 }, { 1, 4 }, { 1, 1 } };   /* (the biggest piece the free tiles allow) */
-    for (int s = 0; s < 4 && !LM.ok; s++) {
-        int need = shapes[s][0] * shapes[s][1];
-        for (int i = 0, run = 0; i < nf && !LM.ok; i++) {
-            run = i && fr[i] == fr[i - 1] + 1 ? run + 1 : 1;
-            if (run >= need) { LM.tile = fr[i - need + 1]; LM.cw = shapes[s][0]; LM.ch = shapes[s][1]; LM.ok = 1; }
-        }
-    }
-    if (!LM.ok) { if (getenv("PCSPR_LOG")) fprintf(stderr, "pcspr: no free tiles for the layer masks\n"); return; }
-    LM.v = *vdp;
-    LM.v.s.cram[15] = 0x0E0E;
-    LM.v.s.cram[14] = 0x00E0;
 }
 
 /* where a picture in the box x0, y0, w x h (screen pixels) shows when it is a sprite put into the link order just before entry `before`
  * (-1: after the last), at priority pri, with the entries drop[e] taken out: out[y * 320 + x] = 1 there, 0 elsewhere in the box (only
- * the box is written). 0 when it cannot be told (no free tiles, no room in the sprite table). */
+ * the box is written). 0 when it cannot be told (nothing of the box on the screen).
+ * The VDP's own rules, without its limits: the first opaque sprite pixel in the link order is in front, a low priority one is behind
+ * plane A's, the window's and plane B's high priority pixels, a high priority one in front of everything. The VDP's 20 sprites and 320
+ * pixels a line (16 and 256 in 32 columns) are not applied: the PC never had them, and with them a crowded line (a face off's men, a
+ * fight's, the 16:9 rink's wider line) cut a picture off where they ran out or put the man behind in front (Abdul 2026-12-02). Once
+ * the VDP itself drew these masks with pieces in its sprite table, and its limits cut them. */
 static int layer_mask(const uint8_t *drop, int before, int pri, int x0, int y0, int w, int h, int sw, int sh, uint8_t *out)
 {
-    if (!LM.ok) return 0;
-    int bx0 = x0 < 0 ? 0 : x0, by0 = y0 < 0 ? 0 : y0, bx1 = x0 + w > sw ? sw : x0 + w, by1 = y0 + h > sh ? sh : y0 + h;
-    if (bx0 >= bx1 || by0 >= by1) return 0;
     const mdrt_vdp *v = LM.src;
-    uint8_t ent[80][8];
-    int m = 0, placed = 0, pw = LM.cw * 8, ph = LM.ch * 8;
-    for (int k = 0; k <= LM.n; k++) {
-        int e = k < LM.n ? LM.order[k] : -1;
-        if (!placed && (e == before || e < 0)) {          /* the pieces: from the box's on screen corner, so no piece is at X 0 (the VDP's line mask) */
-            placed = 1;
-            for (int y = by0; y < by1; y += ph)
-                for (int x = bx0; x < bx1; x += pw) {
-                    if (m >= LM.total) return 0;
-                    uint8_t *a = ent[m++];
-                    a[0] = (uint8_t)((y + 128) >> 8); a[1] = (uint8_t)(y + 128); a[2] = (uint8_t)((LM.cw - 1) << 2 | (LM.ch - 1)); a[3] = 0;
-                    a[4] = (uint8_t)((pri ? 0x80 : 0) | LM.tile >> 8); a[5] = (uint8_t)LM.tile;
-                    a[6] = (uint8_t)((x + 128) >> 8); a[7] = (uint8_t)(x + 128);
-                }
-        }
-        if (e < 0) break;
+    if (!v) return 0;
+    int bx0 = x0 < 0 ? 0 : x0, by0 = y0 < 0 ? 0 : y0, bx1 = x0 + w > sw ? sw : x0 + w, by1 = y0 + h > sh ? sh : y0 + h;
+    int vw = mdrt_vdp_width(v);
+    if (bx1 > vw) bx1 = vw;
+    if (by1 > 240) by1 = 240;
+    if (bx0 >= bx1 || by0 >= by1) return 0;
+    static uint8_t hi[WIDE_MAX_W];
+    int lcb = (mdrt_vdp_reg(v, 0) & 0x20) != 0;              /* (the left column blanked) */
+    for (int y = by0; y < by1; y++) {
+        int on = wide_hi_line(v, y, hi);
+        for (int x = bx0; x < bx1; x++) out[y * 320 + x] = (uint8_t)(on && (pri || !hi[x]) && !(lcb && x < 8));
+    }
+    for (int k = 0; k < LM.n; k++) {                        /* the sprites before it in the link order: in front of it where they are opaque */
+        int e = LM.order[k];
+        if (e == before) break;
         if (drop && drop[e]) continue;
-        if (m >= LM.total) return 0;
-        memcpy(ent[m], v->sat + e * 8, 4);
-        memcpy(ent[m] + 4, v->s.vram + ((LM.sat + (unsigned)e * 8 + 4) & 0xFFFF), 4);
-        m++;
+        const uint8_t *c = v->sat + e * 8;
+        unsigned a = LM.sat + (unsigned)e * 8;
+        uint16_t t = (uint16_t)(v->s.vram[(a + 4) & 0xFFFF] << 8 | v->s.vram[(a + 5) & 0xFFFF]);
+        int sy = ((c[0] << 8 | c[1]) & 0x3FF) - 128, shh = (c[2] & 3) + 1, sww = ((c[2] >> 2) & 3) + 1;
+        int sx = ((v->s.vram[(a + 6) & 0xFFFF] << 8 | v->s.vram[(a + 7) & 0xFFFF]) & 0x1FF) - 128;
+        int ya = sy > by0 ? sy : by0, yb = sy + shh * 8 < by1 ? sy + shh * 8 : by1;
+        int xa = sx > bx0 ? sx : bx0, xb = sx + sww * 8 < bx1 ? sx + sww * 8 : bx1;
+        for (int y = ya; y < yb; y++) {
+            int row = y - sy;
+            if (t & 0x1000) row = shh * 8 - 1 - row;
+            for (int x = xa; x < xb; x++) {
+                if (!out[y * 320 + x]) continue;
+                int cx = x - sx, tx = (t & 0x0800) ? sww * 8 - 1 - cx : cx;
+                uint32_t tile = (uint32_t)(((t & 0x7FF) + (tx >> 3) * shh + (row >> 3)) & 0x7FF);
+                uint8_t b = v->s.vram[(tile << 5) + (uint32_t)((row & 7) << 2) + (uint32_t)((tx & 7) >> 1)];
+                if ((tx & 1) ? (b & 0xF) : (b >> 4)) out[y * 320 + x] = 0;
+            }
+        }
     }
-    for (int j = 0; j < m; j++) {
-        ent[j][3] = (uint8_t)(j + 1 < m ? j + 1 : 0);
-        for (int b = 0; b < 8; b++) LM.v.s.vram[(LM.sat + (unsigned)j * 8 + (unsigned)b) & 0xFFFF] = ent[j][b];
-        memcpy(LM.v.sat + j * 8, ent[j], 4);
-    }
-    size_t tb = (size_t)LM.cw * (size_t)LM.ch * 32;
-    memset(LM.v.s.vram + LM.tile * 32, 0xFF, tb);
-    mdrt_vdp_render_lines(&LM.v, lm_a, 320, by0, by1);
-    memset(LM.v.s.vram + LM.tile * 32, 0xEE, tb);
-    mdrt_vdp_render_lines(&LM.v, lm_b, 320, by0, by1);
-    for (int y = by0; y < by1; y++)
-        for (int x = bx0; x < bx1; x++) out[y * 320 + x] = lm_a[y * 320 + x] != lm_b[y * 320 + x];
     return 1;
 }
 
@@ -1673,6 +1659,9 @@ static int entry_after(const shown *s)
  * a team's line 2 the visitors' line 3; only where mask (320 a row) lets it show */
 static const mdrt_vdp *gen_vdp;
 static uint8_t layers_mask[320 * 240];                     /* (pclayers_drawn's: below) */
+static uint8_t sprite_px[320 * 240];                       /* (pclayers_sprites': the pixels of the pictures standing on the rink) */
+static int sprite_any;
+static inline void sprite_mark(int x, int y, int w) { if (w <= 320 && x >= 0 && x < 320 && y >= 0 && y < 240) sprite_px[y * 320 + x] = 1, sprite_any = 1; }
 static int layers_masked;
 static void gen_blit(const genpic *gp, int x0, int y0, int flip, int away, const uint8_t *mask, uint32_t *pic, int w, int h, int pitch)
 {
@@ -1688,6 +1677,7 @@ static void gen_blit(const genpic *gp, int x0, int y0, int flip, int away, const
             shadows_pc(px_, py, 0);
             pic[(long)py * pitch + px_] = pclayers_rgb(gen_vdp, v);
             if (w <= 320) layers_mask[py * 320 + px_] = 1, layers_masked = 1;
+            sprite_mark(px_, py, w);
         }
 }
 /* the referee's picture in the cartridge's style: his PC frame's redraw, or (the few the backport left to a cartridge look-alike, a
@@ -1751,6 +1741,8 @@ static void ref_draw(uint32_t *pic, int w, int h, int pitch, const uint8_t *drop
             if (r == PC_SHADOW && shadows_on()) { shadows_pc(px_, py, 1); continue; }   /* (his ice shadow, see-through: shadows.c) */
             shadows_pc(px_, py, 0);
             pic[(long)py * pitch + px_] = fadec(0xFF000000u | (uint32_t)P.pal[r][0] << 16 | (uint32_t)P.pal[r][1] << 8 | P.pal[r][2]);
+            sprite_mark(px_, py, w);
+            if (w <= 320) layers_mask[py * 320 + px_] = 1, layers_masked = 1;   /* (his: the centre ice never over him, pclayers_drawn) */
         }
 }
 
@@ -1782,6 +1774,8 @@ static void pres_draw(const int *pres, uint32_t *pic, int w, int h, int pitch, c
             if (px_ < 0 || px_ >= w || py < 0 || py >= h || !m[py * 320 + px_]) continue;
             int r = rec[192 + v];
             pic[(long)py * pitch + px_] = fadec(0xFF000000u | (uint32_t)pal[r][0] << 16 | (uint32_t)pal[r][1] << 8 | pal[r][2]);
+            sprite_mark(px_, py, w);
+            if (w <= 320) layers_mask[py * 320 + px_] = 1, layers_masked = 1;
         }
 }
 
@@ -2710,6 +2704,7 @@ void pcspr_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uint32
                 if (r == PC_SHADOW && shadows_on()) { shadows_pc(px_, py, 1); continue; }   /* (his ice shadow, see-through: shadows.c) */
                 shadows_pc(px_, py, 0);
                 pic[(long)py * pitch + px_] = fadec(0xFF000000u | (uint32_t)pal[r][0] << 16 | (uint32_t)pal[r][1] << 8 | pal[r][2]);
+                sprite_mark(px_, py, w);
                 if (w <= 320) layers_mask[py * 320 + px_] = 1, layers_masked = 1;   /* (his, whatever its colour: pclayers_drawn) */
             }
         if (i == rk) ref_draw(pic, w, h, pitch, drop, ref_before);
@@ -2743,11 +2738,14 @@ const uint8_t *pclayers_drawn(void) { return layers_masked ? layers_mask : NULL;
  * the box is written); 0 when it cannot be told. pclayers_mask_begin first, once a frame, with the VDP the picture shows */
 void pclayers_mask_begin(const mdrt_vdp *vdp) { layer_begin(vdp); }
 int pclayers_mask_low(int x0, int y0, int w, int h, int sw, int sh, uint8_t *out) { return layer_mask(NULL, -1, 0, x0, y0, w, h, sw, sh, out); }
+const uint8_t *pclayers_sprites(void) { return sprite_any ? sprite_px : NULL; }
 void pclayers_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uint32_t *pic, int w, int h, int pitch)
 {
     layers_vdp = NULL;
     if (layers_masked) memset(layers_mask, 0, sizeof layers_mask);
     layers_masked = 0;
+    if (sprite_any) memset(sprite_px, 0, sizeof sprite_px);
+    sprite_any = 0;
     memset(layers_restored, 0, sizeof layers_restored);
     fade_update(vdp);
     whiteice_fade_rink(fade_rink);
@@ -2803,13 +2801,27 @@ void pclayers_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uin
  * bench players and the bench floors there too, as in the middle (the men bench_draw placed this frame). The sides show the planes'
  * colours through pclayers_rgb, and no plane A. */
 static uint32_t side_put(uint32_t c) { return fadec(c); }
-/* the PC's pictures of this frame (pcspr_present's, not those in the cartridge's style) in columns x0..x1 of the screen, past its
+/* the PC's pictures of this frame (pcspr_present's, those in the cartridge's style too) in columns x0..x1 of the screen, past its
  * edges (pic: its column 0): the 16:9 instant replay's sides, which wide.c draws from the VDP without the cartridge sprites they
  * replace (pclayers_vdp). A man in a penalty box going past the 256's edge showed as the PC's picture on one side of it and the
- * cartridge's sprite on the other, both at once, Abdul 2026-11-29 */
+ * cartridge's sprite on the other, both at once, Abdul 2026-11-29; a pose in the cartridge's style (genposes.c) was not drawn past the
+ * edge at all, its cartridge sprite taken out there (Abdul 2026-12-02: sprites to the 16:9 edge, Genesis or PC) */
 static void pcspr_sides(uint32_t *pic, int pitch, int x0, int x1, int h)
 {
     for (int i = side_n - 1; i >= 0; i--) {
+        if (side_list[i].gp && gen_vdp) {
+            const genpic *gp = side_list[i].gp;
+            int gx0 = side_list[i].x - 128 - (side_list[i].flip ? gp->w - 1 - gp->xo : gp->xo), gy0 = side_list[i].y - 128 - gp->yo;
+            if (gx0 + gp->w <= x0 || gx0 >= x1) continue;
+            for (int y = 0; y < gp->h; y++)
+                for (int x = 0; x < gp->w; x++) {
+                    int v = gp->px[y * gp->w + (side_list[i].flip ? gp->w - 1 - x : x)], X = gx0 + x, Y = gy0 + y;
+                    if (!v || X < x0 || X >= x1 || Y < 0 || Y >= h) continue;
+                    if (side_list[i].away && v >= 32 && v < 48) v += 16;
+                    pic[(long)Y * pitch + X] = pclayers_rgb(gen_vdp, v);
+                }
+            continue;
+        }
         if (side_list[i].gp || side_list[i].pc < 0) continue;
         const spr *s = side_list[i].ps ? side_list[i].ps : &P.f[side_list[i].pc];
         if (!s->px) continue;
