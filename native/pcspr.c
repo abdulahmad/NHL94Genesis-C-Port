@@ -25,6 +25,8 @@
 #include "pcspr.h"
 #include "pcpalfix.h"
 #include "whiteice.h"
+#include "shadows.h"
+#define PC_SHADOW 0x63                                      /* (NHL 95 PC's rink palette: the skaters' and the referee's ice shadow, light blue) */
 #include "benchfloor.h"
 #include "fight93.h"
 #include "anim_gen.h"
@@ -1678,6 +1680,8 @@ static void gen_blit(const genpic *gp, int x0, int y0, int flip, int away, const
             int px_ = x0 + x, py = y0 + y;
             if (px_ < 0 || px_ >= w || py < 0 || py >= h || (mask && !mask[py * 320 + px_])) continue;
             if (away && v >= 32 && v < 48) v += 16;
+            if (v >= 32 && (v & 15) == 15 && shadows_on()) { shadows_pc(px_, py, 1); continue; }   /* (a team's colour 15: the ice shadow, see-through: shadows.c) */
+            shadows_pc(px_, py, 0);
             pic[(long)py * pitch + px_] = pclayers_rgb(gen_vdp, v);
             if (w <= 320) layers_mask[py * 320 + px_] = 1, layers_masked = 1;
         }
@@ -1740,6 +1744,8 @@ static void ref_draw(uint32_t *pic, int w, int h, int pitch, const uint8_t *drop
                 if (near < 4) continue;                              /* (a straight edge has 3 over it at most) */
             }
             int r = v < 0x80 ? rec[192 + v] : rec[320 + v - 0x80];
+            if (r == PC_SHADOW && shadows_on()) { shadows_pc(px_, py, 1); continue; }   /* (his ice shadow, see-through: shadows.c) */
+            shadows_pc(px_, py, 0);
             pic[(long)py * pitch + px_] = fadec(0xFF000000u | (uint32_t)P.pal[r][0] << 16 | (uint32_t)P.pal[r][1] << 8 | P.pal[r][2]);
         }
 }
@@ -2667,6 +2673,8 @@ void pcspr_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uint32
                 if (px_ < 0 || px_ >= w || py < 0 || py >= h || !mask[py * 320 + px_]) continue;   /* (something in front of him there) */
                 if (list[i].flip) v = crest_flip(v);
                 int r = rec[192 + v];
+                if (r == PC_SHADOW && shadows_on()) { shadows_pc(px_, py, 1); continue; }   /* (his ice shadow, see-through: shadows.c) */
+                shadows_pc(px_, py, 0);
                 pic[(long)py * pitch + px_] = fadec(0xFF000000u | (uint32_t)pal[r][0] << 16 | (uint32_t)pal[r][1] << 8 | pal[r][2]);
                 if (w <= 320) layers_mask[py * 320 + px_] = 1, layers_masked = 1;   /* (his, whatever its colour: pclayers_drawn) */
             }

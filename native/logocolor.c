@@ -14,6 +14,7 @@
  * ice too) and darkened as the background is darkened (the game's fades). */
 #include <stdlib.h>
 #include <string.h>
+#include "shadows.h"
 #include "native.h"
 #include "logocolor.h"
 #include "wide.h"
@@ -417,7 +418,9 @@ void logocolor_present(const mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch
     const mdrt_vdp *shown = pclayers_vdp();              /* (the PC's skaters: the VDP without the cartridge's sprites they replace) */
     const uint8_t *drawn = pclayers_drawn();             /* (and the pixels they drew: theirs, never the picture's) */
     const mdrt_vdp *v0 = v;                              /* (its colours as shown: the copy pclayers gives has them without a fade) */
-    if (shown) v = shown;
+    const mdrt_vdp *sv = shadows_vdp();                   /* (the translucent shadows: the VDP without their pixels, drawn from shown) */
+    if (sv) v = sv;
+    else if (shown) v = shown;
     static const struct tile *chr[2048];
     int any = 0;
     for (int c = 0; c < 2048; c++) {                    /* (each character in video RAM: one of the pictures' tiles, or none) */
