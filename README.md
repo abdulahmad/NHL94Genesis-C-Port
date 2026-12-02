@@ -159,6 +159,11 @@ on or off, and each machine in an online game can set it for itself. The sounds 
 - **White ice**: the rink drawn white, as on the PC games, in place of the cartridge's pale cyan (and the glass's sheen in white). It needs no
   files from anywhere and changes only the picture, in the 4:3 and the wide rink; menus and the opening film keep their colours. Off in every
   preset (a taste). Headless: `--white-ice`.
+- **Transparent shadows**: the skaters', goalies', puck's and referee's shadows on the ice drawn as 30% black over what is under them (the
+  ice, the lines, the crease, the centre ice, its full-colour picture too), in place of the game's solid light-blue ones; with the PC's
+  sprites too. It changes only the picture. On in Recommended, off in Cartridge and Sega CD. Headless: `--shadows`.
+- **Star shadow**: a soft 25% black shadow 1 pixel right and 1 down under the control star, and its number and position's hard grey
+  shadow drawn as 25% black. It changes only the picture. On in Recommended, off in Cartridge and Sega CD. Headless: `--star-shadow`.
 - **Bench/box floor** (Genesis / PC): the cartridge leaves the floors of the benches, the penalty boxes and the timekeeper's stall in the ice's
   colour. PC draws them grey, as NHL 95 PC's are: the benches mid grey with a darker band along the boards, the boxes and the stall dark grey,
   the seats' tan ends grey, the gap between the benches dark grey: NHL 95 PC's own greys (97, 65, 32), with anti-aliased edges against the painted walls. It needs no files and changes only the picture (the normal view; the reverse angle keeps the Genesis's). PC in
