@@ -1218,6 +1218,18 @@ static void vc_no_file(void)
     cd_opts[CD_VOICECLIPS].label = label;
 }
 
+/* the hats' row says so when no NHL 94 SNES ROM was found beside the program (the hats are its sprites) */
+static void hats_no_file(void)
+{
+    static int done;
+    static char label[64];
+    if (done || !hats_searched()) return;
+    done = 1;
+    if (hats_found()) return;
+    snprintf(label, sizeof label, "%s (no NHL 94 SNES ROM found)", cd_opts[CD_HATS].label);
+    cd_opts[CD_HATS].label = label;
+}
+
 /* the PC sprites' row says so when no NHL 95 PC sprite files were found */
 static void pcspr_no_file(void)
 {
@@ -1432,7 +1444,7 @@ static void game_page_init(void)
                                                                                                          * first face off; off by default: RULE_ANTHEM's wait changes the game, on in Recommended) */
     cd_opts[CD_WINANTHEM] = (ob_game_opt){ "winner_anthem", "Winner's anthem", cd_off_on, 2, 0, 0, 4 };   /* (the winner's anthem on the organ after a game of two national
                                                                                                          * teams, mods/voice-clips/anthems; this machine's sound only; off by default, on in Recommended) */
-    cd_opts[CD_HATS] = (ob_game_opt){ "snes_hats", "Hat trick hats", cd_off_on, 2, 1, 0, 4 };   /* (NHL 94 SNES's throws, the port's own art: RULE_HATS) */
+    cd_opts[CD_HATS] = (ob_game_opt){ "snes_hats", "Hat trick hats", cd_off_on, 2, 1, 0, 4 };   /* (NHL 94 SNES's throws and hat sprites, from its ROM: RULE_HATS) */
     cd_opts[CD_WHITEICE] = (ob_game_opt){ "white_ice", "White ice", cd_off_on, 2, 0, 0, 4 };   /* (the PC games' white rink in place of the cartridge's pale cyan) */
     cd_opts[CD_SHADOWS] = (ob_game_opt){ "transparent_shadows", "Transparent shadows", cd_off_on, 2, 0, 0, 4 };   /* (the skaters', puck's and referee's ice shadows at 30% black) */
     cd_opts[CD_STARSHADOW] = (ob_game_opt){ "star_shadow", "Star shadow", cd_off_on, 2, 0, 0, 4 };   /* (the control star's 25% drop shadow, its label's shadow at 25%) */
@@ -1467,7 +1479,7 @@ static void game_page_init(void)
         game_help[CD_PCLOGO] = "The logo at centre ice: the cartridge's, NHL 95 PC's, or NHL 94 PC's (NHL 95's where 94 has none) from your PC game files, or Realistic: the home team's centre ice as the team paints it that season, in full colour, where the roster set has it (the cartridge's elsewhere).";
         game_help[CD_PCANTHEM] = "The national anthems before the first face off: NHL 95 PC's songs or NHL 96 PC's recordings, from your PC game discs (the other when one is missing). The crowd cheers over the last bars, as the PC's does.";
         game_help[CD_WINANTHEM] = "After a game between two national teams (a roster set's Olympic teams), the winning country's anthem on the organ (the voice-clips folder's anthems): after the final horn, once the announcer is done, with the crowd and music lowered under it. Not after a tie, and never for club teams. B, C or Start skips it.";
-        game_help[CD_HATS] = "Hats thrown on the ice after a home skater's third goal, in the replay too. With the PC between-play pause, the hats stay out while the announcer speaks, then the picture fades out to the face off (a game rule: online, the host's).";
+        game_help[CD_HATS] = "NHL 94 SNES's hats thrown on the ice after a home skater's third goal (its sprites, from your NHL 94 SNES ROM beside the program), in the replay too. With the PC between-play pause, the hats stay out while the announcer speaks, then the picture fades out to the face off (a game rule: online, the host's).";
         game_help[CD_WHITEICE] = "The PC games' white rink instead of the pale cyan one.";
         game_help[CD_SHADOWS] = "The players', the puck's and the referee's shadows on the ice see-through (30% black), with the PC's sprites too. Off: the game's solid shadows.";
         game_help[CD_STARSHADOW] = "A soft shadow under the control star (25% black, 1 pixel right and down), and its number and position's grey shadow see-through. Off: the game's own.";
@@ -1544,7 +1556,7 @@ static void game_page_init(void)
     pv[1][CD_PCREFPHYS] = 0;                                                   /* (the PC games' look: not the Sega CD's) */
     pv[2][CD_PCREFPHYS] = 1;                                                   /* (visual only in Recommended: Full changes play) */
     pv[1][CD_PCSPR] = 0;                                                       /* (the PC games' look: not the Sega CD's; off in Recommended until tried) */
-    pv[2][CD_HATS] = 1;                                                        /* (on in Recommended) */
+    pv[2][CD_HATS] = 1;                                                        /* (on in Recommended; no hats without the SNES ROM) */
     pv[0][CD_SHADOWS] = pv[1][CD_SHADOWS] = 0; pv[2][CD_SHADOWS] = 1;       /* (the translucent shadows: on in Recommended, Abdul 2026-12-02; off as the cartridge and the disc are) */
     pv[0][CD_STARSHADOW] = pv[1][CD_STARSHADOW] = 0; pv[2][CD_STARSHADOW] = 1;
     pv[1][CD_WHITEICE] = 0;                                                    /* (the PC games' look: not the Sega CD's; off in Recommended too, it is a taste) */
@@ -2156,6 +2168,7 @@ int mdrt_sdl_run(mdrt_config *cfg, const mdrt_sdl_options *o, mdrt_game_fn game,
         cd_no_disc();
         pa_no_file();
         vc_no_file();
+        hats_no_file();
         pcspr_no_file();
         pcsfx_no_file();
         pcsfx_no_progs();

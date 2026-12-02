@@ -947,6 +947,7 @@ static int pcled_cli[PCLED_N];                            /* --pc-board, --pc-cl
 static int timing_cli;                                    /* --music-timing-pc: the In-game music timing row at NHL 95 PC (native/pcsong.c) */
 static int pcsfx_cli;                                    /* --pc-sound-effects: the Sound effects row at NHL 95 PC (native/pcsfx.c) */
 static int pcreact_cli;                                  /* --pc-crowd-react: NHL 95 PC's crowd reactions (native/pccrowd.c) */
+static const char *hats_rom;                              /* --hats-rom FILE: the hat trick hats' art from this NHL 94 SNES ROM */
 static int pcspr_cli;                                    /* --pc-sprites: NHL 95 PC's skater sprites, found beside the program
  */
 static int pcsfx_on;                                      /* the PC sounds join the --wav: --pc-sfx FILE, or --pc-anthems / --pc-crowd (PCFF001.DIG found as the program does) */
@@ -1012,13 +1013,14 @@ static void make_parent(const char *path)
 
 int main(int argc, char **argv)
 {
-    if (argc == 3 && !strcmp(argv[1], "--hats-sheet")) {      /* (testing: every hat trick hat's picture, a PPM) */
-        static uint32_t sheet[22 * 36 * 20 * 6];
-        FILE *f = fopen(argv[2], "wb");
+    if (argc == 4 && !strcmp(argv[1], "--hats-sheet")) {      /* (testing: --hats-sheet SNESROM FILE, the ten SNES hat frames, a PPM) */
+        static uint32_t sheet[100 * 10];
+        if (!hats_load_file(argv[2])) { fprintf(stderr, "--hats-sheet: %s is not an NHL 94 SNES ROM\n", argv[2]); return 2; }
+        FILE *f = fopen(argv[3], "wb");
         if (!f) return 1;
-        hats_sheet(sheet, 22 * 36, 20 * 6);
-        fprintf(f, "P6\n%d %d\n255\n", 22 * 36, 20 * 6);
-        for (int i = 0; i < 22 * 36 * 20 * 6; i++) { uint8_t c[3] = { (uint8_t)(sheet[i] >> 16), (uint8_t)(sheet[i] >> 8), (uint8_t)sheet[i] }; fwrite(c, 1, 3, f); }
+        hats_sheet(sheet, 100, 10);
+        fprintf(f, "P6\n%d %d\n255\n", 100, 10);
+        for (int i = 0; i < 100 * 10; i++) { uint8_t c[3] = { (uint8_t)(sheet[i] >> 16), (uint8_t)(sheet[i] >> 8), (uint8_t)sheet[i] }; fwrite(c, 1, 3, f); }
         fclose(f);
         return 0;
     }
@@ -1060,6 +1062,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--wav") && i + 1 < argc) wav_path = argv[++i];
         else if (!strcmp(argv[i], "--announcer-find")) announcer_find = 1;   /* (looks beside the program as the window does, then says what it found) */
         else if (!strcmp(argv[i], "--hats")) rules_arg("hat_trick_hats=1");   /* (RULE_HATS, as --rule hat_trick_hats=1) */
+        else if (!strcmp(argv[i], "--hats-rom") && i + 1 < argc) hats_rom = argv[++i];   /* (the SNES ROM the hats' art is read from, in place of the search) */
         else if (!strcmp(argv[i], "--white-ice")) whiteice_set(1);
         else if (!strcmp(argv[i], "--shadows")) shadows_set(1);           /* (the Game page's Transparent shadows: shadows.c) */
         else if (!strcmp(argv[i], "--star-shadow")) shadows_star_set(1);  /* (and its Star shadow) */
@@ -1279,7 +1282,9 @@ int main(int argc, char **argv)
     if (wav) wav_header(c.audio_rate);
     if (segacd_on) { wav_rate = c.audio_rate ? c.audio_rate : 48000; segacd_start(); segacd_wait(); }
     if (sfxall_cli || getenv("SFXALL_CHECK")) { wav_rate = c.audio_rate ? c.audio_rate : 48000; sfxall_start(); sfxall_set(sfxall_cli); sfxall_cli = 1; }   /* (after segacd_start: it follows the game's sound events after it) */
-    hats_start();                                         /* (RULE_HATS: draws nothing while the rule is off) */
+    if (hats_rom && !hats_load_file(hats_rom)) { fprintf(stderr, "--hats-rom: %s is not an NHL 94 SNES ROM\n", hats_rom); return 2; }
+    hats_start();                                         /* (RULE_HATS: draws nothing while the rule is off, or without the SNES ROM) */
+    hats_wait();
     if (pcled_cli[0] || pcled_cli[1] || pcled_cli[2]) {
         pcled_start(); pcled_wait();
         if (!pcled_found()) { fprintf(stderr, "--pc-board / --pc-clock / --pc-clock-led* / --pc-popups: no NHL 95 PC disc image found\n"); return 2; }
