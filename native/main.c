@@ -101,6 +101,7 @@
 #include "pcsfx.h"
 #include "sfxall.h"
 #include "whiteice.h"
+#include "shadows.h"
 #include "benchfloor.h"
 #include "hats.h"
 #include "pcspr.h"
@@ -846,8 +847,11 @@ static void write_ppm(const char *path)
     }
     for (int i = 0; i < h; i++)
         for (int x = 0; x < w; x++) pic[i * 320 + x] = screen_frame ? screen_px[i * 320 + x] : 0xFF000000u | mdrt_vdp_rgb(px[i * 320 + x], 1);
+    shadows_begin();
     if (!screen_frame) pclayers_present(v, px, 320, pic, w, h, 320);   /* (the PC's sprites and white ice) */
+    if (!screen_frame) shadows_present(v, pic, w, h, 320);     /* (the translucent shadows: what is under them, shadows.c) */
     if (!screen_frame) logocolor_present(v, pic, w, h, 320);   /* (the roster set's logos and centre ice in full colour: under the PC's skaters and the hats) */
+    if (!screen_frame) shadows_finish(pic, w, h, 320);
     if (!screen_frame) hats_present(v, pic, w, h, 320);
     if (!screen_frame) cardcolor_present(v, pic, w, h, 320);   /* (--pc-photos) */
     if (!screen_frame) pcstars_present(pic, w, h, 320);        /* (the PC three stars' text overlay: rules.three_stars) */
@@ -1057,6 +1061,8 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--announcer-find")) announcer_find = 1;   /* (looks beside the program as the window does, then says what it found) */
         else if (!strcmp(argv[i], "--hats")) rules_arg("hat_trick_hats=1");   /* (RULE_HATS, as --rule hat_trick_hats=1) */
         else if (!strcmp(argv[i], "--white-ice")) whiteice_set(1);
+        else if (!strcmp(argv[i], "--shadows")) shadows_set(1);           /* (the Game page's Transparent shadows: shadows.c) */
+        else if (!strcmp(argv[i], "--star-shadow")) shadows_star_set(1);  /* (and its Star shadow) */
         else if (!strcmp(argv[i], "--pc-bench-floor")) benchfloor_set(1);
         else if (!strcmp(argv[i], "--pc-sprites")) pcspr_cli = 1;
         else if (!strcmp(argv[i], "--pc-board")) pcled_cli[PCLED_BOARD] = 1;
