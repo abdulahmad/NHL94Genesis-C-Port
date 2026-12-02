@@ -23,6 +23,8 @@ enum { WIDE_FROM_A = 1, WIDE_FROM_B, WIDE_FROM_WINDOW };
 #define WIDE_AT_X(a) ((int)((a) & 1023))
 #define WIDE_AT_Y(a) ((int)(((a) >> 10) & 1023))
 void wide_line_at(const mdrt_vdp *v, int line, uint8_t *idx, uint32_t *at);
+/* the screen's line (no sides): 1 in hi[x] where a high priority pixel of plane A, the window or plane B shows -> the display is on */
+int wide_hi_line(const mdrt_vdp *v, int line, uint8_t *hi);
 
 /* the frame pic (w x h, ARGB, rows pitch apart) made wide into out (rows opitch apart) -> its width.
  * sega_cd: pic is a Sega CD screen drawn by the port (segacd_present), not the VDP's */

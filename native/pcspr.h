@@ -27,6 +27,9 @@ uint32_t pclayers_rgb(const struct mdrt_vdp *vdp, int i);   /* colour RAM entry 
  * row) the PC's skaters, referee, presenter, bench players and LED boxes drew (NULL: none) */
 const struct mdrt_vdp *pclayers_vdp(void);
 const uint8_t *pclayers_drawn(void);
+/* (after pclayers_present) the pixels (320 a row) of the pictures standing on the rink: the PC's skaters, goalies, referee, presenter,
+ * the poses in the cartridge's style (NULL: none). The 4:3 crop of a 16:9 rink (wide.c) takes these from the picture */
+const uint8_t *pclayers_sprites(void);
 /* the game's fade as pclayers_present found it this frame: colour RAM entry i as it is without the fade (white ice too), and a colour
  * without the fade as the fade shows it now (logocolor.c: its pictures blended over the colours the fade comes from, then faded alike) */
 uint32_t pclayers_unfaded(const struct mdrt_vdp *vdp, int i);

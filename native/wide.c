@@ -154,6 +154,41 @@ static void compose(const mdrt_vdp *v, int line, int M, int what, uint8_t *idx, 
 }
 
 void wide_line(const mdrt_vdp *v, int line, int M, int what, uint8_t *idx) { compose(v, line, M, what, idx, NULL); }
+/* the screen's line (no sides): where plane A (or the window) or plane B shows a high priority pixel, hi[x] = 1 (0 elsewhere), and
+ * whether the line shows at all (the display on): what is in front of a low priority sprite there (pcspr.c's layer masks) */
+int wide_hi_line(const mdrt_vdp *v, int line, uint8_t *hi)
+{
+    int width = mdrt_vdp_width(v);
+    memset(hi, 0, (size_t)width);
+    if (!(v->s.reg[1] & 0x40)) return 0;
+    uint32_t ta = (uint32_t)(v->s.reg[2] & 0x38) << 10, tb = (uint32_t)(v->s.reg[4] & 7) << 13;
+    uint32_t tw = width == 320 ? (uint32_t)(v->s.reg[3] & 0x3C) << 10 : (uint32_t)(v->s.reg[3] & 0x3E) << 10;
+    uint32_t hs = (uint32_t)(v->s.reg[13] & 0x3F) << 10;
+    int wcells = width == 320 ? 64 : 32;
+    static struct layer a, b;
+    int hl = 0;
+    if ((v->s.reg[11] & 3) == 2) hl = line & ~7;
+    else if ((v->s.reg[11] & 3) == 3) hl = line;
+    int hsa = vword(v, hs + (uint32_t)(hl << 2)) & 0x3FF, hsb = vword(v, hs + (uint32_t)(hl << 2) + 2) & 0x3FF;
+    plane_line(v, line, tb, hsb, 1, width, 0, &b);
+    plane_line(v, line, ta, hsa, 0, width, 0, &a);
+    int wy = (v->s.reg[18] & 0x1F) * 8, w0, w1;
+    if ((v->s.reg[18] & 0x80) ? line >= wy : line < wy) { w0 = 0; w1 = width; }
+    else {
+        int wx = (v->s.reg[17] & 0x1F) * 16;
+        if (wx > width) wx = width;
+        if (v->s.reg[17] & 0x80) { w0 = wx; w1 = width; } else { w0 = 0; w1 = wx; }
+    }
+    for (int x = w0; x < w1; x++) {
+        uint16_t e = vword(v, tw + (uint32_t)(((line >> 3) * wcells + (x >> 3)) << 1));
+        int c = tile_pixel(v, e, x & 7, line & 7);
+        a.col[x] = (uint8_t)(c ? (((e >> 13) & 3) << 4) | c : 0);
+        a.pri[x] = (uint8_t)(e >> 15);
+    }
+    for (int x = 0; x < width; x++) hi[x] = (uint8_t)((a.col[x] && a.pri[x]) || (b.col[x] && b.pri[x]));
+    return 1;
+}
+
 void wide_line_at(const mdrt_vdp *v, int line, uint8_t *idx, uint32_t *at) { compose(v, line, 0, WIDE_ALL, idx, at); }
 
 uint32_t wide_rgb(const mdrt_vdp *v, uint8_t c)
@@ -584,15 +619,21 @@ int wide_crop(const mdrt_vdp *v, const uint32_t *pic, int h, int pitch, uint32_t
     if (!cam_known) wide_crop_follow();
     int x0 = 32 + cam - hp, boxes = view_boxes();
     static uint8_t idx[WIDE_MAX_W], am[WIDE_MAX_W];
+    const uint8_t *spr = pclayers_sprites();
+    const mdrt_vdp *rv = spr && pclayers_vdp() ? pclayers_vdp() : v;   /* (without the cartridge sprites the PC's replaced) */
     for (int y = 0; y < h; y++) {
         const uint32_t *p = pic + (long)y * pitch;
         uint32_t *o = out + (long)y * opitch;
-        wide_line(v, y, 0, WIDE_BS, idx);                 /* the rink: plane B and the sprites */
+        wide_line(rv, y, 0, WIDE_BS, idx);                 /* the rink: plane B and the sprites */
         wide_line(v, y, 0, WIDE_A, am);                   /* plane A (and the window): the overlays */
         int boxrow = boxes && y >= VIEW_BOX_ROW * 8;
         for (int x = 0; x < 256; x++) {
             int ax = boxrow ? (x < 128 ? x : x + 64) : x + 32;
-            o[x] = am[ax] ? p[ax] : wide_rgb(v, idx[x0 + x]);   /* (an overlay with what is drawn over it: the faceoff box's players) */
+            o[x] = am[ax] ? p[ax]                                  /* (an overlay with what is drawn over it: the faceoff box's players) */
+                 : spr && !am[x0 + x] && spr[y * 320 + x0 + x] ? p[x0 + x]   /* (the PC's skaters, referee... as the 16:9 picture drew them, where
+                                                                          * no overlay sits over them there: a 4:3 machine in a mixed session
+                                                                          * shows the sprites it chose, Abdul 2026-12-02) */
+                 : wide_rgb(rv, idx[x0 + x]);                       /* (the rink and the cartridge's sprites the PC's did not replace) */
         }
     }
     return 256;
