@@ -49,6 +49,7 @@ int hold_anthem_pending(void) { return 0; }
 int hold_anthem_frames(int set, int home_art) { (void)set; (void)home_art; return 0; }
 int hold_anthem_song(void) { return 0; }
 int hold_nofade(void) { return 0; }
+int hold_hats_out(void) { return 0; }
 int hold_anthem_time(void) { return -1; }
 int hold_anthem_ref(int *x, int *y, int *dir, int *moving) { (void)x; (void)y; (void)dir; (void)moving; return 0; }
 void hold_siren(void) {}

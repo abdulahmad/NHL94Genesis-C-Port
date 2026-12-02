@@ -3456,6 +3456,7 @@ void puckfaceoff2(struct Team *tm, struct SortObj *o)
         }
         if (o->temp1 >= 0) { updatefaceoff(o); return; }
         EndArenaAnim();
+        if (hat_hook) hat_hook(HAT_END, 0);                  /* (the hats kept through the PC's between-play: gone at the drop at the latest) */
         Endfaceoff(o);
         return;
     }
@@ -3468,11 +3469,12 @@ void puckfaceoff2(struct Team *tm, struct SortObj *o)
     }
     hold_skate_begin();                                      /* (RULE_HOLD: where the skaters were) */
     int nofade = hold_nofade();
-    if (hat_hook) hat_hook(HAT_END, 0);                      /* (the SNES clears its hats here) */
+    int hats_stay = nofade == 1 && hold_hats_out();          /* (RULE_HATS, RULE_HOLD: on the ice till the announcer is done, mods/hold.c) */
     g.BA_PS_flags &= (uint16_t)~(HI(2) | HI(5));
     g.sflags4 &= (uint16_t)~(HI(0) | HI(1));
     g.DelayedPen &= (uint8_t)~7;
     if (!nofade) forceblack();
+    if (hat_hook && !hats_stay) hat_hook(HAT_END, 0);       /* (the SNES clears its hats here; here once the fade is over) */
     while (g.disflags & HI(dfok)) hal_wait_vblank();      /* wait for dfok clear */
     uint16_t sr = cpu_get_sr();
     g.holdreset = 0x3C;

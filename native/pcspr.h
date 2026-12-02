@@ -15,6 +15,7 @@ int pcspr_skater(int tm, int which, int side, uint32_t *out, int ow, int oh);   
 int pcspr_gen_found(void);
 int pcspr_clip_report(void);              /* (PCSPR_CLIPCHECK) the sprite pictures whose pixels reach an edge of their box: their count */
 void pcspr_gen_report(void);              /* (PCPOSES_REPORT) the PC frames the port can show the cartridge has none of, and their pictures */                 /* 1 when that backport was read (after the search) */
+int pcspr_on(void);                        /* 1: the PC's skater sprites are on and were found */
 void pcspr_set(int on);                    /* the Game page: 0 off (the cartridge's sprites), 1 on (the PC's, the cartridge's where the PC has none) */
 struct mdrt_vdp;
 void pcspr_present(const struct mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uint32_t *pic, int w, int h, int pitch);   /* draw the PC's sprites over a finished picture (px: its VDP colours) */
@@ -31,6 +32,8 @@ const uint8_t *pclayers_drawn(void);
  * without the fade as the fade shows it now (logocolor.c: its pictures blended over the colours the fade comes from, then faded alike) */
 uint32_t pclayers_unfaded(const struct mdrt_vdp *vdp, int i);
 uint32_t pclayers_faded(uint32_t c);
+void pclayers_mask_begin(const struct mdrt_vdp *vdp);   /* (hats.c) the masks below for this frame's VDP */
+int pclayers_mask_low(int x0, int y0, int w, int h, int sw, int sh, uint8_t *out);   /* where a box shows as the last low sprite: out[y * 320 + x]; 0 unknown */
 int pclayers_held(void);                     /* (after pclayers_present's start) a game's frame shown again: the game took longer than a frame */
 int pclayers_rink(void);                     /* the rink is on the screen (play, a held frame, the pause's fade out, a fade of the rink): every overlay's test */
 #endif

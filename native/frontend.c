@@ -347,7 +347,7 @@ static void present(void *user, const uint16_t *px, int w, int h, int pitch)
         for (int x = 0; x < w; x++) pic[y * 320 + x] = 0xFF000000u | mdrt_vdp_rgb(px[y * pitch + x], MDRT_RGB_GPGX);
     if (w <= 320 && h <= 240) pclayers_present(vdp, px, pitch, pic, w, h, 320);   /* (NHL 95 PC's skater sprites and white ice, when on) */
     if (w <= 320 && h <= 240) logocolor_present(vdp, pic, w, h, 320);   /* (the roster set's logos and centre ice in full colour: under the PC's skaters, which it reads from pclayers, and the hats) */
-    if (w <= 320 && h <= 240) hats_present(pic, w, h, 320);                      /* (the SNES's hat trick hats, when on) */
+    if (w <= 320 && h <= 240) hats_present(vdp, pic, w, h, 320);                 /* (the hat trick hats, RULE_HATS) */
     if (w <= 320 && h <= 240) cardcolor_present(vdp, pic, w, h, 320);   /* (the players' photos in colour, when on) */
     if (w <= 320 && h <= 240) pcstars_present(pic, w, h, 320);          /* (NHL 95 PC's three stars' text overlay, while they run) */
     int cd = w <= 320 && h <= 224 && segacd_present(pic, w, h);   /* (the Sega CD's opening screens, when they are on) */
@@ -823,7 +823,7 @@ static const struct { int rule; const char *key; int group; } cd_rows[] = {
 #define CD_ANNOUNCER (CD_ROWS + 15)                        /* (NHL 95 PC's rink announcer, its own files: group 4) */
 #define CD_PCPHOTOS (CD_ROWS + 14)                        /* (the cartridge's photos in colour, from the player's PC files: cardcolor.c) */
 #define CD_WHITEICE (CD_ROWS + 16)                         /* (white ice: group 4) */
-#define CD_HATS (CD_ROWS + 17)                            /* (NHL 94 SNES's hat trick hats, its own ROM: group 4) */
+#define CD_HATS (CD_ROWS + 17)                            /* (the hat trick hats: RULE_HATS, group 4) */
 #define CD_WIDESCREEN (CD_ROWS + 18)                      /* (the picture 4:3 or 16:9: Overbar's host.widescreen, also on its Scaling page) */
 #define CD_PCSPR (CD_ROWS + 19)                            /* (NHL 95 PC's skater sprites, its own files: group 4) */
 #define CD_PCSIREN (CD_ROWS + 20)                          /* (NHL 95 PC's goal siren, its own file: group 4) */
@@ -1012,7 +1012,7 @@ static void cd_changed(void *ctx, int index, int value)
     }
     if (index == CD_WHITEICE) { whiteice_set(value); return; }
     if (index == CD_BENCHFLOOR) { benchfloor_set(value); return; }
-    if (index == CD_HATS) { hats_set(value); return; }
+    if (index == CD_HATS) { rule_from_row("hat_trick_hats", RULE_HATS, value != 0); return; }   /* (a game rule: with the PC's between-play its fade to the face off) */
     if (index == CD_PCSPR) { pcspr_set(value); return; }
     if (index == CD_PCREF) { pcspr_ref_set(value); return; }
     if (index == CD_FIGHTCHEAT) { SDL_AtomicSet(&fight_cheat_on, value); return; }
@@ -1208,18 +1208,6 @@ static void vc_no_file(void)
     if (voiceclips_found()) return;
     snprintf(label, sizeof label, "%s (no voice clips found)", cd_opts[CD_VOICECLIPS].label);
     cd_opts[CD_VOICECLIPS].label = label;
-}
-
-/* the hats' row says so when no NHL 94 SNES ROM was found beside the program */
-static void hats_no_file(void)
-{
-    static int done;
-    static char label[64];
-    if (done || !hats_searched()) return;
-    done = 1;
-    if (hats_found()) return;
-    snprintf(label, sizeof label, "%s (no NHL 94 SNES ROM found)", cd_opts[CD_HATS].label);
-    cd_opts[CD_HATS].label = label;
 }
 
 /* the PC sprites' row says so when no NHL 95 PC sprite files were found */
@@ -1436,7 +1424,7 @@ static void game_page_init(void)
                                                                                                          * first face off; off by default: RULE_ANTHEM's wait changes the game, on in Recommended) */
     cd_opts[CD_WINANTHEM] = (ob_game_opt){ "winner_anthem", "Winner's anthem", cd_off_on, 2, 0, 0, 4 };   /* (the winner's anthem on the organ after a game of two national
                                                                                                          * teams, mods/voice-clips/anthems; this machine's sound only; off by default, on in Recommended) */
-    cd_opts[CD_HATS] = (ob_game_opt){ "snes_hats", "Hat trick hats", cd_off_on, 2, 1, 0, 4 };   /* (NHL 94 SNES: hats on the ice after a home skater's third goal) */
+    cd_opts[CD_HATS] = (ob_game_opt){ "snes_hats", "Hat trick hats", cd_off_on, 2, 1, 0, 4 };   /* (NHL 94 SNES's throws, the port's own art: RULE_HATS) */
     cd_opts[CD_WHITEICE] = (ob_game_opt){ "white_ice", "White ice", cd_off_on, 2, 0, 0, 4 };   /* (the PC games' white rink in place of the cartridge's pale cyan) */
     static const char *const floor_look[2] = { "Genesis", "PC" };
     cd_opts[CD_BENCHFLOOR] = (ob_game_opt){ "bench_floor", "Bench/box floor", floor_look, 2, 0, 0, 4 };   /* (NHL 95 PC's grey floors in place of the ice's colour) */
@@ -1469,7 +1457,7 @@ static void game_page_init(void)
         game_help[CD_PCLOGO] = "The logo at centre ice: the cartridge's, NHL 95 PC's, or NHL 94 PC's (NHL 95's where 94 has none) from your PC game files, or Realistic: the home team's centre ice as the team paints it that season, in full colour, where the roster set has it (the cartridge's elsewhere).";
         game_help[CD_PCANTHEM] = "The national anthems before the first face off: NHL 95 PC's songs or NHL 96 PC's recordings, from your PC game discs (the other when one is missing). The crowd cheers over the last bars, as the PC's does.";
         game_help[CD_WINANTHEM] = "After a game between two national teams (a roster set's Olympic teams), the winning country's anthem on the organ (the voice-clips folder's anthems): after the final horn, once the announcer is done, with the crowd and music lowered under it. Not after a tie, and never for club teams. B, C or Start skips it.";
-        game_help[CD_HATS] = "Hats thrown on the ice after a home skater's third goal.";
+        game_help[CD_HATS] = "Hats thrown on the ice after a home skater's third goal, in the replay too. With the PC between-play pause, the hats stay out while the announcer speaks, then the picture fades out to the face off (a game rule: online, the host's).";
         game_help[CD_WHITEICE] = "The PC games' white rink instead of the pale cyan one.";
         game_help[CD_BENCHFLOOR] = "The floors of the benches, the penalty boxes and the timekeeper's stall: the Genesis's (the ice's colour) or NHL 95 PC's greys. Drawn only: play is unchanged.";
         game_help[CD_PCPHOTOS] = "Player photos in colour.";
@@ -1544,7 +1532,7 @@ static void game_page_init(void)
     pv[1][CD_PCREFPHYS] = 0;                                                   /* (the PC games' look: not the Sega CD's) */
     pv[2][CD_PCREFPHYS] = 1;                                                   /* (visual only in Recommended: Full changes play) */
     pv[1][CD_PCSPR] = 0;                                                       /* (the PC games' look: not the Sega CD's; off in Recommended until tried) */
-    pv[2][CD_HATS] = 1;                                                        /* (on in Recommended; it does nothing without the SNES ROM) */
+    pv[2][CD_HATS] = 1;                                                        /* (on in Recommended) */
     pv[1][CD_WHITEICE] = 0;                                                    /* (the PC games' look: not the Sega CD's; off in Recommended too, it is a taste) */
     pv[0][CD_BENCHFLOOR] = pv[1][CD_BENCHFLOOR] = 0; pv[2][CD_BENCHFLOOR] = 1;   /* (NHL 95 PC's grey floors: the Genesis's in Cartridge and Sega CD, the PC's in Recommended, Abdul) */
     pv[2][CD_ANNOUNCER] = 1;                                                  /* (on in Recommended; it does nothing without 95 PC's files) */
@@ -2154,7 +2142,6 @@ int mdrt_sdl_run(mdrt_config *cfg, const mdrt_sdl_options *o, mdrt_game_fn game,
         cd_no_disc();
         pa_no_file();
         vc_no_file();
-        hats_no_file();
         pcspr_no_file();
         pcsfx_no_file();
         pcsfx_no_progs();
