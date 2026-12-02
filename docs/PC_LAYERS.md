@@ -38,12 +38,14 @@ Each PC picture takes the place of the cartridge picture it stands for:
 | referee (`--pc-ref`) | a low-priority sprite, put in the link order by depth among the PC's skaters (in front of those farther up the screen, behind the nearer ones) | behind the windows, banners and boxes, and in depth order with the players |
 | anthem flag box | over everything, like the PC's text overlay | on top |
 
-How it is done: `layer_mask` copies the VDP and takes out the cartridge sprites that the PC pictures replace. It puts solid
-pieces covering the PC picture's whole box into the copied sprite table at that place and priority, using tiles nothing else
-uses (`free_tiles`). It then draws the lines twice, with the pieces in two colours. Where the two drawings differ, the piece shows,
-so the PC picture shows there. The VDP itself decides what is in front, so every rule above, the window plane and the line limits
-included, comes out the same as for the cartridge's own sprites. The cartridge sprite's leftover pixels are still given back their
-background from a drawing without them.
+How it is done: `layer_mask` works out, for each pixel of the PC picture's box, what the VDP would put in front of a sprite at
+that place and priority. A low-priority picture is hidden where plane A, the window or plane B shows a high-priority pixel
+(`wide_hi_line`); any picture is hidden where a cartridge sprite still on the screen and earlier in the link order (in front of it)
+has an opaque pixel, and in the left 8 columns when the game masks them. The PC pictures' own cartridge sprites are left out. This
+needs nothing from the screen's spare tiles or sprite slots, so it works for every picture anywhere on the screen, at the 16:9
+edges too (Abdul 2026-12-02: before, a copy of the VDP with stand-in pieces was drawn, and when it ran short a picture fell back
+to its cartridge sprite's own pixels: a sliver at the screen's edge, or a player cut into by the one behind him at a face off).
+The cartridge sprite's leftover pixels are still given back their background from a drawing without them.
 
 The PC pictures are drawn back to front: the logo, then the skaters from the last listed to the first, with the referee at his
 depth, then the flag box. The PC pictures in front of one another are layered by that drawing order, not by the masks.
