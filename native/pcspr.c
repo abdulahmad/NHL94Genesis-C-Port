@@ -1370,7 +1370,10 @@ static int hook(int ev, int sc, int16_t x, int16_t y, const struct SpriteHead *o
     if (ev == SPR_END) {
         ref_tick();
         pcled_tick();                                                      /* (NHL 95 PC's board, scoreboard and banners: their timers, pcled.c) */
-        if (!P.nshow && (g.sflags & HI(sfpz))) return 0;                   /* (the pause: a pass that took none keeps the last ones) */
+        if (!P.nshow && (g.sflags & HI(sfpz)) && !(g.sflags & HI(sfhor))) return 0;   /* (the pause's fade out: a pass that took none keeps the
+                                                                 * last ones. Not once the pause's side view is up: its box men are drawn
+                                                                 * after this (SPR_BOX), on a pass of their own; kept out, the intermission's
+                                                                 * box men stayed the cartridge's, Abdul 2026-12-02) */
         P.pushed = 1;
         SDL_AtomicLock(&P.lock);
         memmove(&P.ring[1], &P.ring[0], sizeof P.ring - sizeof P.ring[0]);
