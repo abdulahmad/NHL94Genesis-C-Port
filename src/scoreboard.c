@@ -78,10 +78,10 @@ void SetHor(void)
 {
     g.sflags |= HI(sfhor);
     while (g.disflags & HI(dfok)) hal_wait_vblank();      /* wait for dfok clear */
-    g.Hscroll = (uint16_t)view_shift();                   /* (the wide view: the 256-wide rink in the middle) */
+    g.Hscroll = (uint16_t)view_hor_shift();               /* (the wide view: the 256-wide rink in the middle) */
     g.Vscroll = 0;
     SprSort();
-    if (view_shift()) DoFill(0x800, g.maps[1].vram, 0x7FF);     /* (and nothing beside it) */
+    if (view_hor_shift()) DoFill(0x800, g.maps[1].vram, 0x7FF);   /* (and nothing beside it) */
     view_rows_scroll();
     printz(str_SetHor_1, sizeof str_SetHor_1);
     uint32_t a1 = ART(HorRinkMap) + rd32(rom_ptr(ART(HorRinkMap)) + 4);
