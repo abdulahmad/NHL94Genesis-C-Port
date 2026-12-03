@@ -8,6 +8,7 @@
 #include "rules.h"
 
 static const char *const off_on[2] = { "off", "on" };
+static const char *const hats_names[3] = { "off", "snes", "genesis" };   /* (RULE_HATS: native/hats.c) */
 static const char *const fight_names[4] = { "off", "NHL 93", "NHL 92", "hybrid" };   /* (fighting: mods/fight.c) */
 static const char *const announce_names[3] = { "talks over the face off", "right after the goal", "after the goal song" };
 static const char *const view_names[3] = { "classic", "wide", "wide play" };   /* (src/view.h: wide the picture alone, wide play the game too) */
@@ -67,7 +68,7 @@ const mdrt_sdl_option rule_options[RULE_COUNT] = {
     [RULE_CUP] = { "rules.cup_celebration", "Stanley Cup celebration", 2, cup_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_PCLINES] = { "rules.pc_lines", "Lines", 2, pclines_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_CELEBRATE] = { "rules.celebration_puck", "Celebrating with the puck", 2, celebrate_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
-    [RULE_HATS] = { "rules.hat_trick_hats", "Hat trick hats", 2, off_on, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_HATS] = { "rules.hat_trick_hats", "Hat trick hats", 3, hats_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_SKIP] = { "rules.skip_between_plays", "Skip between plays", 2, skip_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
 };
 

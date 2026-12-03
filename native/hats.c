@@ -8,13 +8,12 @@
  * has no hat trick picture).
  *
  * Changes from the SNES (Abdul 2026-12-02):
- *  - The art is the SNES's own hat sprites in its own colours (OBJ palette 0), read from the player's NHL 94 SNES ROM beside
+ *  - The art is the SNES's own hat sprites in its own colours (OBJ palette 1), read from the player's NHL 94 SNES ROM beside
  *    the program (none found: no hats), with PC sprites on or off.
  *  - The hats lie on the rink, not on the screen: they stay where they landed as the view moves.
  *  - The instant replay shows them: each game frame's hats are kept with the replay frame being recorded (as the PC
  *    referee is, pcspr.c), and the replay draws the frame on show's.
- *  - Their shadows (the SNES's shadow sprite's shape) are the cartridge skaters' shadow colour, or see-through with
- *    Transparent shadows.
+ *  - Their shadows are the SNES's shadow sprite, or its shape see-through with Transparent shadows.
  *  - They fade with the game's fades.
  * The game is not touched: the hats have a random generator of their own, and the SNES's 10 frame wait before the next
  * face off is not added. (RULE_HATS's one change to play, the fade to the face off after the announcer with the PC's
@@ -32,6 +31,9 @@
 #include "hats.h"
 #include "pcspr.h"
 #include "shadows.h"
+#include "native.h"
+#include "rom.h"
+#include "symbols_gen.h"
 
 #define NHATS 10
 
@@ -42,6 +44,15 @@ static struct {
 } H;
 
 static int rule_on(void) { return rules[RULE_HATS] != 0; }
+static int snes_on(void) { return rules[RULE_HATS] == 1; }      /* (1: NHL 94 SNES's hats) */
+static int gen_on(void) { return rules[RULE_HATS] == 2; }       /* (2: the cartridge's own, its arena animation 0) */
+
+/* The cartridge's own hats: on a home hat trick ShowGoalBox starts arena animation 0 (ArenaAnims: ArenaFrames8, 15 frames of
+ * fans in the stands throwing hats that land on the ice, the last held), drawn by AddArenaAnimSprite at fixed places at the
+ * rink's top end, where the view seldom is (and never in a replay). Here the same frames' hats (the game's own arenaframe; not
+ * the fans, who would stand on the ice) where the picture was at the hat trick, falling in from its top, kept on the rink there, until the face off (the cartridge ends it after its last frame); the cartridge's
+ * own is not drawn while RULE_HATS is on (src/period.c). */
+static struct { int ax, ay, frame; } G;
 
 /* ---- UpdateHatTrick ---- */
 static unsigned rnd(void)
@@ -120,7 +131,7 @@ static void frame(int steps)
 #define REP_END 0xFFFFAF54u
 #define REP_N ((REP_END - RAM_BASE) / REP_FRAME)
 typedef struct { uint8_t step, kind; int16_t x, y, z; } rhat;
-static struct { uint8_t active; rhat h[NHATS]; } REP[REP_N];
+static struct { uint8_t active, gframe; int16_t ax, ay; rhat h[NHATS]; } REP[REP_N];
 static int rep_last = -1;
 
 static int rep_slot(uint32_t a) { return a >= RAM_BASE && a < REP_END && (a - RAM_BASE) % REP_FRAME == 0 ? (int)((a - RAM_BASE) / REP_FRAME) : -1; }
@@ -142,6 +153,7 @@ static void record(void)
     int k = rep_slot(g.recbpr);
     if (k < 0) return;
     REP[k].active = (uint8_t)H.active;
+    REP[k].gframe = (uint8_t)G.frame; REP[k].ax = (int16_t)G.ax; REP[k].ay = (int16_t)G.ay;
     for (int i = 0; i < NHATS; i++)
         REP[k].h[i] = (rhat){ (uint8_t)H.h[i].step, (uint8_t)H.h[i].kind, H.h[i].x, H.h[i].y, H.h[i].z };
 }
@@ -163,13 +175,15 @@ static void hook(int ev, int arg)
         memset(H.h, 0, sizeof H.h);
         if (!H.seed) H.seed = 2463534242u;
         H.active = 1;
+        G.ax = view_cam(); G.ay = (int16_t)g.Vpos; G.frame = 0;
     } else if (ev == HAT_END) H.active = 0;
     else if (ev == HAT_FRAME) {
         static int demo = -1;
         if (demo < 0) demo = SDL_getenv("HATS_DEMO") != NULL;   /* (testing: the hats from the first frame, as after a home hat trick) */
         if (!rule_on()) H.active = 0;
         else if (demo && !H.active && g.demoflag) hook(HAT_START, 0);
-        frame(arg > 0 ? arg : 1);
+        if (snes_on()) frame(arg > 0 ? arg : 1);
+        if (H.active && g.arenaanim == 0 && (int16_t)g.arenaframe > 0 && !(g.sflags2 & HI(sf2replay))) G.frame = (int16_t)g.arenaframe;   /* (the last kept after it ends) */
         if (rule_on() && !(g.sflags2 & HI(sf2replay))) { record(); rep_last = -1; }
     }
 }
@@ -177,13 +191,14 @@ static void hook(int ev, int arg)
 /* ---- the art: NHL 94 SNES's own hat sprites, from the player's ROM ---- */
 /* The hats are 8 x 8 tiles, the last of SpriteFrames' bank $8E: 61 bytes a frame (29 of header and piece, 32 of tile) from the
  * first hat's tile at $8E8000 + 22098, the 3 spin steps of the cap, the toque and the cowboy hat, then the shadow.
- * UpdateHatTrick draws them with OBJ palette 0 ($2000: priority 2, palette 0), which holds the rink's BG palette 0 (setupice copies
- * RinkPalette to palbuffer and palbuffer + $100; SetTeamColors never touches row 8): a pink cap, a grey toque, a gold and blue
- * cowboy hat. RinkPalette is at $9AD0B6 (LoROM, 1 MB). The ROM is the player's own, found beside the program, never shipped. */
+ * Each frame's one piece has tile word $0200 (palette 1), which DrawSprite adds to the frame's tile and xors with UpdateHatTrick's
+ * $2000 (priority 2): OBJ palette 1, CGRAM row 9, which holds the rink's BG palette 1 (setupice copies RinkPalette to palbuffer
+ * and palbuffer + $100; SetTeamColors never touches row 9): a blue cap, an orange toque, a brown cowboy hat with a dark band,
+ * a grey shadow. RinkPalette is at $9AD0B6 (LoROM, 1 MB), its row 1 32 bytes on. The ROM is the player's own, found beside the program, never shipped. */
 #define HAT_TILE  (0x70000 + 22098)         /* hat 0's tile (file offset, no header) */
 #define HAT_STRIDE 61
 #define HAT_FRAMES 10                       /* nine hats, then the shadow */
-#define PAL_AT    0xD50B6                   /* RinkPalette: BG palette 0 = OBJ palette 0 on the rink */
+#define PAL_AT    (0xD50B6 + 32)            /* RinkPalette's row 1: OBJ palette 1 on the rink */
 #define PATHMAX 1024
 #define LISTMAX 2048
 #define WALK_DEPTH 3
@@ -317,10 +332,8 @@ static uint32_t over(uint32_t dst, uint32_t src)                   /* src premul
     }
     return o;
 }
-/* the shadow: the SNES's shadow sprite's shape, in the cartridge's skaters' shadow colour (team palette colour 15: the SNES's own
- * colours for it are its ice's), or with Transparent shadows (shadows.c) black at its 30% */
+/* the shadow: the SNES's shadow sprite in its own greys, or with Transparent shadows (shadows.c) its shape in black at 30% */
 #define SHADOW_A 30
-static uint32_t shadow_solid(const struct mdrt_vdp *vdp) { return pclayers_unfaded(vdp, 47); }
 
 typedef struct { int sx, sy, sz, frame; } shown;
 
@@ -337,26 +350,93 @@ static void visible(const shown *s, int w, int h)
 static int shows(int x, int y) { return (!vis_ok || vis[y * 320 + x]) && !(drawn && drawn[y * 320 + x]); }
 
 /* one SNES tile at x0, y0 (UpdateHatTrick's: the hat at x - 2, y - z - 4, its shadow at x - 2, y) */
-static void tile(uint32_t *pic, int w, int h, int pitch, int k, int x0, int y0, int shadow, uint32_t solid, int see)
+static void tile(uint32_t *pic, int w, int h, int pitch, int k, int x0, int y0, int shadow, int see)
 {
     for (int y = 0; y < 8; y++)
         for (int x = 0; x < 8; x++) {
             int c = R.tile[k][y * 8 + x], px = x0 + x, py = y0 + y;
             if (!c || px < 0 || px >= w || py < 0 || py >= h || !shows(px, py)) continue;
             uint32_t *p = &pic[(long)py * pitch + px];
-            if (!shadow) *p = pclayers_faded(R.rgb[c]);
-            else if (see) *p = over(*p, (uint32_t)(SHADOW_A * 255 / 100) << 24);   /* (black, see-through) */
-            else *p = solid;
+            if (shadow && see) *p = over(*p, (uint32_t)(SHADOW_A * 255 / 100) << 24);   /* (black, see-through) */
+            else *p = pclayers_faded(R.rgb[c]);
         }
+}
+
+/* ---- the cartridge's own hats (RULE_HATS 2) ---- */
+#define GEN_TILES 512
+static uint8_t gtiles[GEN_TILES * 32];                              /* (the animation's tiles, as RunArenaAnim unpacked them into VRAM) */
+static int gtiles_n, gtiles_ok;
+static const uint8_t *gen_list(void)                                /* ArenaAnims[0]'s sprite list (AddArenaAnimSprite's a1) */
+{
+    const uint8_t *a1 = rom_ptr(rd32(rom_ptr(SYM_ArenaAnims) + 4));
+    return a1 + rd32(a1 + 4);
+}
+static int gen_pieces(int f, const uint8_t **at)
+{
+    const uint8_t *a = gen_list();
+    int o = rd16(a + f * 2), n = (rd16(a + f * 2 + 2) - o) >> 3;
+    *at = a + o;
+    return n < 0 || n > 64 ? 0 : n;
+}
+/* the tiles, copied from VRAM while the animation is loaded (not in a replay, from its second frame: the DMA done) */
+static void gen_cache(const struct mdrt_vdp *vdp, int replay)
+{
+    if (replay || !vdp || g.arenaanim != 0 || !g.arenaspritelist || (int16_t)g.arenaframe < 2) return;
+    if (!gtiles_n)
+        for (int f = 1; f <= 15; f++) {
+            const uint8_t *a;
+            int n = gen_pieces(f, &a);
+            for (int i = 0; i < n; i++, a += 8) {
+                int sz = a[7], end = (rd16(a + 4) & 0x7FF) + (((sz >> 2) & 3) + 1) * ((sz & 3) + 1);
+                if (end > gtiles_n) gtiles_n = end > GEN_TILES ? GEN_TILES : end;
+            }
+        }
+    const mdrt_vdp *v = (const mdrt_vdp *)vdp;
+    for (int i = 0; i < gtiles_n * 32; i++) gtiles[i] = v->s.vram[((uint32_t)g.arenaanimchars * 32 + (uint32_t)i) & 0xFFFF];
+    gtiles_ok = 1;
+}
+static void gen_present(const struct mdrt_vdp *vdp, uint32_t *pic, int w, int h, int pitch, const void *slot, int rev)
+{
+    int f = G.frame, ax = G.ax, ay = G.ay;
+    if (slot) { const __typeof__(REP[0]) *r = slot; f = r->gframe; ax = r->ax; ay = r->ay; }
+    if (!gtiles_ok || f < 1 || f > 15) return;
+    const uint8_t *a;
+    int n = gen_pieces(f, &a);
+    int cam = view_cam(), shift = view_shift(), vpos = (int16_t)g.Vpos;
+    const struct mdrt_vdp *shown_vdp = pclayers_vdp();
+    pclayers_mask_begin(shown_vdp ? shown_vdp : vdp);
+    drawn = pclayers_drawn();
+    for (int i = 0; i < n; i++, a += 8) {
+        int px = (int16_t)rd16(a), py = (int16_t)rd16(a + 2), t0 = rd16(a + 4) & 0x7FF, at = rd16(a + 6) & 0xF800, sz = a[7];
+        int cw = ((sz >> 2) & 3) + 1, ch = (sz & 3) + 1, pal = (at >> 13) & 3, hf = (at >> 11) & 1, vf = (at >> 12) & 1;
+        if (sz) continue;                                           /* (the fans who throw them, 16 x 16 and bigger: in the stands, not here) */
+        int rx = ax + px - 136, ry = ay + 112 - py;                 /* (the box where the picture was at the hat trick: its x middle 136 at the
+                                                                     * picture's, its y as the picture's, the hats landing at 77 to 94, under the goal box) */
+        if (rev) { rx = -rx; ry = -ry; }
+        int x0 = rx - cam + 128 + shift, y0 = 112 - (ry - vpos);
+        vis_ok = w <= 320 && h <= 240 && pclayers_mask_low(x0, y0, cw * 8, ch * 8, w, h, vis);
+        for (int y = 0; y < ch * 8; y++)
+            for (int x = 0; x < cw * 8; x++) {
+                int tx = hf ? cw * 8 - 1 - x : x, ty = vf ? ch * 8 - 1 - y : y;
+                int t = t0 + (tx >> 3) * ch + (ty >> 3);
+                if (t >= gtiles_n) continue;
+                uint8_t b = gtiles[t * 32 + (ty & 7) * 4 + ((tx & 7) >> 1)];
+                int c = (tx & 1) ? b & 15 : b >> 4;
+                int sx = x0 + x, sy = y0 + y;
+                if (!c || sx < 0 || sx >= w || sy < 0 || sy >= h || !shows(sx, sy)) continue;
+                pic[(long)sy * pitch + sx] = pclayers_faded(pclayers_unfaded(vdp, pal * 16 + c));
+            }
+    }
 }
 
 void hats_present(const struct mdrt_vdp *vdp, uint32_t *pic, int w, int h, int pitch)
 {
-    if (!rule_on() || !hats_found() || !g.demoflag || !pclayers_rink()) return;
+    if (!rule_on() || !g.demoflag || !pclayers_rink()) return;
     int replay = (g.sflags2 & HI(sf2replay)) != 0, rev = (g.sflags4 & HI(4)) != 0;
     int active = H.active, k = -1;
     if (replay) { k = replay_slot(); active = k >= 0 && REP[k].active; }
-    if (!active) return;
+    if (gen_on()) { gen_cache(vdp, replay); if (active) gen_present(vdp, pic, w, h, pitch, replay ? &REP[k] : NULL, rev); return; }
+    if (!hats_found() || !active) return;
     shown list[NHATS];
     int n = 0;
     int cam = view_cam(), shift = view_shift(), vpos = (int16_t)g.Vpos;
@@ -371,12 +451,11 @@ void hats_present(const struct mdrt_vdp *vdp, uint32_t *pic, int w, int h, int p
         list[j] = s;
     }
     int see = shadows_on();
-    uint32_t solid = pclayers_faded(shadow_solid(vdp));
     const struct mdrt_vdp *shown_vdp = pclayers_vdp();
     pclayers_mask_begin(shown_vdp ? shown_vdp : vdp);
     drawn = pclayers_drawn();
-    for (int i = 0; i < n; i++) { visible(&list[i], w, h); tile(pic, w, h, pitch, 9, list[i].sx - 2, list[i].sy, 1, solid, see); }
-    for (int i = 0; i < n; i++) { visible(&list[i], w, h); tile(pic, w, h, pitch, list[i].frame, list[i].sx - 2, list[i].sy - list[i].sz - 4, 0, 0, 0); }
+    for (int i = 0; i < n; i++) { visible(&list[i], w, h); tile(pic, w, h, pitch, 9, list[i].sx - 2, list[i].sy, 1, see); }
+    for (int i = 0; i < n; i++) { visible(&list[i], w, h); tile(pic, w, h, pitch, list[i].frame, list[i].sx - 2, list[i].sy - list[i].sz - 4, 0, 0); }
 }
 
 /* testing: the ten SNES frames (the 3 kinds' 3 steps, then the shadow) in the ROM's colours, 10 pixels apart on a grey sheet */

@@ -1061,7 +1061,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--every") && i + 1 < argc) shots_every = atol(argv[++i]);
         else if (!strcmp(argv[i], "--wav") && i + 1 < argc) wav_path = argv[++i];
         else if (!strcmp(argv[i], "--announcer-find")) announcer_find = 1;   /* (looks beside the program as the window does, then says what it found) */
-        else if (!strcmp(argv[i], "--hats")) rules_arg("hat_trick_hats=1");   /* (RULE_HATS, as --rule hat_trick_hats=1) */
+        else if (!strcmp(argv[i], "--hats")) rules_arg("hat_trick_hats=1");   /* (RULE_HATS 1, the SNES's: as --rule hat_trick_hats=1; =2 the cartridge's own) */
         else if (!strcmp(argv[i], "--hats-rom") && i + 1 < argc) hats_rom = argv[++i];   /* (the SNES ROM the hats' art is read from, in place of the search) */
         else if (!strcmp(argv[i], "--white-ice")) whiteice_set(1);
         else if (!strcmp(argv[i], "--shadows")) shadows_set(1);           /* (the Game page's Transparent shadows: shadows.c) */
