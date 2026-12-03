@@ -1468,6 +1468,7 @@ void pcspr_wait(void) { while (!SDL_AtomicGet(&P.searched)) SDL_Delay(5); }
 int pcspr_searched(void) { return SDL_AtomicGet(&P.searched); }
 int pcspr_found(void) { return SDL_AtomicGet(&P.searched) && SDL_AtomicGet(&P.found); }
 void pcspr_set(int on) { SDL_AtomicSet(&P.on, on ? 1 : 0); }
+int pcspr_on(void) { return SDL_AtomicGet(&P.on) && SDL_AtomicGet(&P.found); }
 /* PCPOSES_REPORT: every NHL 95 PC frame the port can show where the cartridge has no frame of its own (the PC's moves, goalie and Cup
  * animations, mods/anims.c; the face off's stances; the anthem's; the referee's; the presenter's; the PC's bench falls), and the
  * picture each gets in the cartridge's style: the backport's, a cartridge frame the PC's redraws, or none */
@@ -2732,6 +2733,11 @@ static void mark_end(const uint32_t *pic, int w, int h, int pitch)
 }
 const mdrt_vdp *pclayers_vdp(void) { return layers_vdp; }
 const uint8_t *pclayers_drawn(void) { return layers_masked ? layers_mask : NULL; }
+/* (hats.c) where a picture in the box x0, y0, w x h shows as a low sprite at the back of the link order: over plane B's low tiles (the
+ * ice) and plane A's low ones, under every sprite and every high tile (the windows, the boxes, the near boards). out[y * 320 + x] (only
+ * the box is written); 0 when it cannot be told. pclayers_mask_begin first, once a frame, with the VDP the picture shows */
+void pclayers_mask_begin(const mdrt_vdp *vdp) { layer_begin(vdp); }
+int pclayers_mask_low(int x0, int y0, int w, int h, int sw, int sh, uint8_t *out) { return layer_mask(NULL, -1, 0, x0, y0, w, h, sw, sh, out); }
 const uint8_t *pclayers_sprites(void) { return sprite_any ? sprite_px : NULL; }
 void pclayers_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uint32_t *pic, int w, int h, int pitch)
 {
