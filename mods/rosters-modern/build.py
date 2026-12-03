@@ -17,7 +17,7 @@ SETS = {'opening': ('2025-26 Opening Night', 'opening', '2025-26', 20252026),
         'opening27': ('2026-27 Opening Night', 'opening27', '2026-27', 20262027),
         'current': ('2026-27 Current', 'current', '2026-27', 20262027)}
 ORDER = {'opening': 1, 'deadline': 2, 'opening27': 3, 'current': 4}   # (rosters.ini's order: the game's list by season, Abdul 2026-11-29)
-EDGE_SEASONS = {'opening': (20242025, 20252026), 'deadline': (20252026,), 'opening27': (20252026, 20262027), 'current': (20262027, 20252026, 20242025)}
+EDGE_SEASONS = {'opening': (20242025, 20252026), 'deadline': (20252026,), 'opening27': (20252026, 20242025, 20262027), 'current': (20262027, 20252026, 20242025)}
 # the cartridge team whose songs, matchup colours and banner art a team borrows
 ART = {'ANA': 'ANH', 'BOS': 'BOS', 'BUF': 'BUF', 'CAR': 'HFD', 'CBJ': 'NYR', 'CGY': 'CGY', 'CHI': 'CHI', 'COL': 'QUE',
        'DAL': 'DAL', 'DET': 'DET', 'EDM': 'EDM', 'FLA': 'FLA', 'LAK': 'LA', 'MIN': 'DAL', 'MTL': 'MTL', 'NJD': 'NJ',
@@ -95,7 +95,7 @@ def edge_of(key, pid):
 # player's form over his last five NHL seasons: half his best season's goals, assists and points a game (20 games or more: a
 # star back from injury is rated on his healthy form), half the last four's weighted to the latest (MULTI_W), each shrunk
 # toward his group's average over MULTI_PRIOR games. It weighs in offensive awareness, stick handling, shooting, passing, agility.
-MULTI = {'current': 20262027}
+MULTI = {'current': 20262027, 'opening27': 20252026}   # (and the last season counted: 2026-27 Opening Night's 2025-26)
 MULTI_W = (2.0, 2.0, 1.5, 1.0, 0.0)                      # (the set's season, the one before ...: the recent form)
 MULTI_PRIOR = 30.0
 MULTI_PEAK_GP = 20
@@ -208,9 +208,9 @@ def skater_ratings(key, P, pos):
         ms_g, ms_a, ms_p = nz(f['ms_gpg']), nz(f['ms_apg']), nz(f['ms_ppg'])
         score.update({
             'agility': 0.6 * spd_z + 0.25 * nz(f['tk60']) + 0.15 * ms_p,
-            'off_awareness': 0.3 * nz(f['pts60']) + 0.4 * ms_p + 0.15 * nz(f['satrel']) + 0.15 * nz(f['pptoi']),
+            'off_awareness': 0.15 * nz(f['pts60']) + 0.6 * ms_p + 0.1 * nz(f['satrel']) + 0.15 * nz(f['pptoi']),
             'shot_power': 0.6 * nz(f['shot_power']) + 0.4 * ms_g,
-            'stick_handling': 0.3 * nz(f['pts60']) + 0.3 * ms_p + 0.2 * nz(f['pptoi']) + 0.2 * spd_z,
+            'stick_handling': 0.1 * nz(f['pts60']) + 0.55 * ms_p + 0.2 * nz(f['pptoi']) + 0.15 * spd_z,
             'shot_accuracy': 0.25 * nz(f['shpct']) + 0.15 * nz(f['g60']) + 0.6 * ms_g,
             'pass_accuracy': 0.4 * nz(f['a1_60']) + 0.3 * nz(f['a60']) + 0.3 * ms_a,
         })
