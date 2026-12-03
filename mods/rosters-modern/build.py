@@ -17,7 +17,7 @@ SETS = {'opening': ('2025-26 Opening Night', 'opening', '2025-26', 20252026),
         'opening27': ('2026-27 Opening Night', 'opening27', '2026-27', 20262027),
         'current': ('2026-27 Current', 'current', '2026-27', 20262027)}
 ORDER = {'opening': 1, 'deadline': 2, 'opening27': 3, 'current': 4}   # (rosters.ini's order: the game's list by season, Abdul 2026-11-29)
-EDGE_SEASONS = {'opening': (20242025, 20252026), 'deadline': (20252026,), 'opening27': (20252026, 20262027), 'current': (20262027, 20252026)}
+EDGE_SEASONS = {'opening': (20242025, 20252026), 'deadline': (20252026,), 'opening27': (20252026, 20242025, 20262027), 'current': (20262027, 20252026, 20242025)}
 # the cartridge team whose songs, matchup colours and banner art a team borrows
 ART = {'ANA': 'ANH', 'BOS': 'BOS', 'BUF': 'BUF', 'CAR': 'HFD', 'CBJ': 'NYR', 'CGY': 'CGY', 'CHI': 'CHI', 'COL': 'QUE',
        'DAL': 'DAL', 'DET': 'DET', 'EDM': 'EDM', 'FLA': 'FLA', 'LAK': 'LA', 'MIN': 'DAL', 'MTL': 'MTL', 'NJD': 'NJ',
@@ -78,10 +78,52 @@ def pick(key, rep, pid):
     return best
 
 def edge_of(key, pid):
+    if key in MULTI:                                     # (its seasons together: the fastest and hardest of them, the bursts of all their games)
+        es = [e for e in (edge.get(f'{pid}_{se}') for se in EDGE_SEASONS[key]) if e and e.get('spd')]
+        if not es: return None
+        return dict(spd=max(e['spd'] for e in es), shot=max((e.get('shot') or 0) for e in es) or None,
+                    b20=sum(e.get('b20') or 0 for e in es), gp=sum(e.get('gp') or 0 for e in es))
     for se in EDGE_SEASONS[key]:
         e = edge.get(f'{pid}_{se}')
         if e and e.get('spd'): return e
     return None
+
+# the sets rated on more than their window (Abdul 2026-12-02: "why is Matthews rated so low? ... he should be 81 or even higher
+# ... he's one of the best scorers in the league ... Matthews was injured for like 2 years ... he's finally healthy"): Current's
+# window is the last 12 months, and its EDGE season a quarter played (a top speed of 25 games ranks with the last full season's
+# only r = 0.52). So its EDGE numbers are its last three seasons' (the fastest, the hardest shot), and its scoring is also each
+# player's form over his last five NHL seasons: half his best season's goals, assists and points a game (20 games or more: a
+# star back from injury is rated on his healthy form), half the last four's weighted to the latest (MULTI_W), each shrunk
+# toward his group's average over MULTI_PRIOR games. It weighs in offensive awareness, stick handling, shooting, passing, agility.
+MULTI = {'current': 20262027, 'opening27': 20252026}   # (and the last season counted: 2026-27 Opening Night's 2025-26)
+MULTI_W = (2.0, 2.0, 1.5, 1.0, 0.0)                      # (the set's season, the one before ...: the recent form)
+MULTI_PRIOR = 30.0
+MULTI_PEAK_GP = 20
+def multi_season(L, last):
+    """his last five NHL regular seasons up to last (landing's seasonTotals): [(seasons back, goals, assists, points, games)]"""
+    out = {}
+    for s in L.get('seasonTotals') or []:
+        if s.get('leagueAbbrev') != 'NHL' or s.get('gameTypeId') != 2 or not s.get('season') or s['season'] > last: continue
+        k = last // 10000 - s['season'] // 10000
+        if k >= len(MULTI_W): continue
+        o = out.setdefault(k, [0, 0, 0, 0])             # (a season with two teams: both)
+        for i, n in enumerate(('goals', 'assists', 'points', 'gamesPlayed')): o[i] += s.get(n) or 0
+    return [(k,) + tuple(v) for k, v in sorted(out.items())]
+
+def multi_rates(seasons):
+    """each player's form (multi_season's): [goals, assists, points] a game, half his best season, half his weighted recent"""
+    tot = np.zeros(4)
+    for ss in seasons:
+        for k, g, a, p, n in ss: tot += (g, a, p, n)
+    m = tot[:3] / max(1.0, tot[3])                       # (the group's a game)
+    out = []
+    for ss in seasons:
+        w = np.zeros(4)
+        for k, g, a, p, n in ss: w += MULTI_W[k] * np.array((g, a, p, n), float)
+        recent = (w[:3] + MULTI_PRIOR * m) / (w[3] + MULTI_PRIOR)
+        best = [max([(x[i + 1] + MULTI_PRIOR * m[i]) / (x[4] + MULTI_PRIOR) for x in ss if x[4] >= MULTI_PEAK_GP] or [recent[i]]) for i in range(3)]
+        out.append(0.5 * np.array(best) + 0.5 * recent)
+    return np.array(out).reshape(-1, 3)
 
 # ---- who plays ---------------------------------------------------------------------------------------
 def roster(key, team):
@@ -135,7 +177,12 @@ def skater_scores(key, P):
         f['a60'].append(rate(sm.get('assists')))
         f['shootsR'].append(1 if (L.get('shootsCatches') or 'L') == 'R' else 0)
         f['sop'].append(S_ / (S_ + 3 * (sm.get('assists') or 0)) if (S_ + (sm.get('assists') or 0)) else np.nan)
-    return {k: np.array(v, float) for k, v in f.items()}
+        if key in MULTI: f['_ms'].append(multi_season(L, MULTI[key]))
+    ms = f.pop('_ms', None)
+    out = {k: np.array(v, float) for k, v in f.items()}
+    if ms is not None:
+        r = multi_rates(ms); out['ms_gpg'], out['ms_apg'], out['ms_ppg'] = r[:, 0], r[:, 1], r[:, 2]
+    return out
 
 def skater_ratings(key, P, pos):
     f = skater_scores(key, P); n = len(P)
@@ -157,6 +204,16 @@ def skater_ratings(key, P, pos):
         'pass_accuracy': 0.6 * nz(f['a1_60']) + 0.4 * nz(f['a60']),
         'aggressiveness': 0.6 * nz(f['hit60']) + 0.4 * nz(f['pim60']),
     }
+    if key in MULTI:                                     # (with the last five seasons' scoring: MULTI)
+        ms_g, ms_a, ms_p = nz(f['ms_gpg']), nz(f['ms_apg']), nz(f['ms_ppg'])
+        score.update({
+            'agility': 0.6 * spd_z + 0.25 * nz(f['tk60']) + 0.15 * ms_p,
+            'off_awareness': 0.15 * nz(f['pts60']) + 0.6 * ms_p + 0.1 * nz(f['satrel']) + 0.15 * nz(f['pptoi']),
+            'shot_power': 0.6 * nz(f['shot_power']) + 0.4 * ms_g,
+            'stick_handling': 0.1 * nz(f['pts60']) + 0.55 * ms_p + 0.2 * nz(f['pptoi']) + 0.15 * spd_z,
+            'shot_accuracy': 0.25 * nz(f['shpct']) + 0.15 * nz(f['g60']) + 0.6 * ms_g,
+            'pass_accuracy': 0.4 * nz(f['a1_60']) + 0.3 * nz(f['a60']) + 0.3 * ms_a,
+        })
     out = np.zeros((n, 14), int)
     for i, k in enumerate(SK):
         if k == 'handed_fighting':

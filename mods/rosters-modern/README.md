@@ -82,6 +82,10 @@ hardest shot (shot power), even strength points per 60, shot attempts for and ag
 and defensive awareness), takeaways and giveaways, hits, blocked shots, penalty kill and power play ice time,
 shooting percentage, primary assists, fighting majors, height and weight. Goalies: save percentage (shrunk toward
 the league's over 600 shots), quality starts, goals against, age; a goalie's starts share sets how often he starts.
+The 2026-27 sets (Opening Night and Current) also rate each skater on his form, not only their window (`build.MULTI`): half his best NHL season's
+goals, assists and points a game (20 games or more, so a star back from injury is rated on his healthy form), half his last
+four seasons' weighted to the latest, in offensive awareness, stick handling, shooting, passing and agility; and its EDGE
+numbers are the fastest and hardest of their last three seasons.
 Team ratings come from points percentage, goals for and against, power play and penalty kill.
 
 ## The jerseys
