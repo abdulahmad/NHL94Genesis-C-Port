@@ -86,6 +86,10 @@ enum {
     RULE_SKIP,                  /* 1: NHL 95 PC's skip between plays (mods/hold.c hold_skip): B or C on a player's pad while the face off is set up
                                  * and held for the PC's between-play (the skate to the spots, the announcer, the anthem) ends it at once, as
                                  * doinput's introskipped and puckfaceoff2 do: everyone at his spot, a fade in, the board's message gone */
+    RULE_HATS,                  /* hat trick hats (native/hats.c draws them): 1 NHL 94 SNES's, 2 the cartridge's own arena animation 0 where the
+                                 * view is (either way the cartridge's is not drawn at its own place: src/period.c); with RULE_HOLD the face off
+                                 * after a home hat trick comes by a fade out once the announcer is done (mods/hold.c hold_hats_fade), the hats
+                                 * on the ice till then */
     RULE_COUNT
 };
 /* the original's values */
@@ -139,6 +143,7 @@ int hold_anthem_song(void);                         /* 1 while the anthem's song
 void hold_skate_puck(int *x, int *y, int *pickup);  /* where the referee picks up the puck (pickup 0: he comes on with it) */
 int hold_skate_pstart(void);                         /* 1 while the skaters (and the referee) come on at the start of a period */
 int hold_skating(void);                             /* 1 while the skaters walk to the spots (the drop's time waits for them) */
+int hold_hats_out(void);                            /* RULE_HATS: the face off after a home hat trick (the hats out: mods/hold.c) */
 int hold_nofade(void);                             /* RULE_HOLD, a face off in the middle of play: no fade to black (1); RULE_PENCALL, back from the penalty screen: a cut (2) */
 int hold_anthem_ref(int *x, int *y, int *dir, int *moving);   /* the anthem's referee: its place on the rink (1 while the anthem and the skate to the spots last);
                                                                  * moving: 0 standing, else his picture (REF_SKATE, REF_STOP) */

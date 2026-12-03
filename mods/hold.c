@@ -1156,6 +1156,31 @@ void hold_tick(void)
     pending = 1;
 }
 
+/* RULE_HATS: the hats are out (a home skater's third goal, ShowGoalBox's HAT TRICK!, and this is the face off after it). From the
+ * game's own state alone, so every machine agrees: the last goal's entry is the home team's, its scorer a skater (past the goalies,
+ * as ShowGoalBox counts them) now on 3 goals, at the clock as it is now (it has not run since), and the face off is at centre ice */
+int hold_hats_out(void)
+{
+    if (!RULE(RULE_HATS) || g.ScoreSumbytes < 6 || g.fox != 0 || g.foy != 0) return 0;
+    const uint8_t *e = g.ScoreSum + g.ScoreSumbytes - 6;
+    struct Team *tm = team_struct(0);
+    return !(e[2] & 0x80) && tm->tmteam == g.HomeTeam && e[3] < 26 && tm->tmgoals[e[3]] == 3 && e[3] >= g.homegoalies
+           && rd16(e) == GetPeriodTimeRemaining();
+}
+
+/* RULE_HATS with RULE_HOLD: the hats stay on the ice through the skate to the spots and the announcer (puckfaceoff2 keeps them),
+ * and when he is done the picture fades out (the cartridge's forceblack), the hats are gone, and it fades back in on the face off
+ * (palcount 18h, as 95 PC's skip between plays: puckfaceoff2's fadeinpending) as the puck drops. Not after a skip (its own fade
+ * in is still running: palcount) */
+static void hats_fade(void)
+{
+    if (!RULE(RULE_HOLD) || !hold_hats_out() || (int16_t)g.palcount >= 0) return;
+    if (getenv("HOLDLOG")) fprintf(stderr, "hold: frame %d the hats' fade to the face off\n", g.Vcount);
+    forceblack();
+    if (hat_hook) hat_hook(HAT_END, 0);
+    g.palcount = 0x18;
+}
+
 int hold_wait(void)
 {
     if (sk_on) return 1;                                /* (the players are still skating to the spots) */
@@ -1165,6 +1190,7 @@ int hold_wait(void)
     pending = 0;
     anth = 0;
     if (anth_lock) { g.sflags &= (uint16_t)~HI(sfslock); anth_lock = 0; }
+    hats_fade();
     return 0;
 }
 
@@ -1231,6 +1257,7 @@ int hold_skip(uint16_t d1)
     if (sg.on) sg.frames = 0;                           /* (the speech after the goal song: no wait for it) */
     until = g.Vcount;
     forceblack2();                                      /* (fadeinpending: black, then the fade in) */
+    if (hat_hook) hat_hook(HAT_END, 0);                 /* (RULE_HATS: the hats gone in the dark) */
     g.palcount = 0x18;
     skips++;
     return 1;
