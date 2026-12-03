@@ -86,7 +86,8 @@ enum {
     RULE_SKIP,                  /* 1: NHL 95 PC's skip between plays (mods/hold.c hold_skip): B or C on a player's pad while the face off is set up
                                  * and held for the PC's between-play (the skate to the spots, the announcer, the anthem) ends it at once, as
                                  * doinput's introskipped and puckfaceoff2 do: everyone at his spot, a fade in, the board's message gone */
-    RULE_HATS,                  /* 1: hat trick hats (native/hats.c draws them: NHL 94 SNES's throws, the port's own art); with RULE_HOLD the face off
+    RULE_HATS,                  /* hat trick hats (native/hats.c draws them): 1 NHL 94 SNES's, 2 the cartridge's own arena animation 0 where the
+                                 * view is (either way the cartridge's is not drawn at its own place: src/period.c); with RULE_HOLD the face off
                                  * after a home hat trick comes by a fade out once the announcer is done (mods/hold.c hold_hats_fade), the hats
                                  * on the ice till then */
     RULE_COUNT
