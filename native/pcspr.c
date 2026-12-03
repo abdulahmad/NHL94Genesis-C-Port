@@ -1673,7 +1673,7 @@ static void gen_blit(const genpic *gp, int x0, int y0, int flip, int away, const
             int px_ = x0 + x, py = y0 + y;
             if (px_ < 0 || px_ >= w || py < 0 || py >= h || (mask && !mask[py * 320 + px_])) continue;
             if (away && v >= 32 && v < 48) v += 16;
-            if (v >= 32 && (v & 15) == 15 && shadows_on()) { shadows_pc(px_, py, 1); continue; }   /* (a team's colour 15: the ice shadow, see-through: shadows.c) */
+            if (v >= 32 && (v & 15) == 15 && shadows_on()) { if (!layers_mask[py * 320 + px_]) shadows_pc(px_, py, 1); continue; }   /* (a team's colour 15: the ice shadow, see-through: shadows.c) */
             shadows_pc(px_, py, 0);
             pic[(long)py * pitch + px_] = pclayers_rgb(gen_vdp, v);
             if (w <= 320) layers_mask[py * 320 + px_] = 1, layers_masked = 1;
@@ -1738,7 +1738,7 @@ static void ref_draw(uint32_t *pic, int w, int h, int pitch, const uint8_t *drop
                 if (near < 4) continue;                              /* (a straight edge has 3 over it at most) */
             }
             int r = v < 0x80 ? rec[192 + v] : rec[320 + v - 0x80];
-            if (r == PC_SHADOW && shadows_on()) { shadows_pc(px_, py, 1); continue; }   /* (his ice shadow, see-through: shadows.c) */
+            if (r == PC_SHADOW && shadows_on()) { if (!layers_mask[py * 320 + px_]) shadows_pc(px_, py, 1); continue; }   /* (his ice shadow, see-through: shadows.c) */
             shadows_pc(px_, py, 0);
             pic[(long)py * pitch + px_] = fadec(0xFF000000u | (uint32_t)P.pal[r][0] << 16 | (uint32_t)P.pal[r][1] << 8 | P.pal[r][2]);
             sprite_mark(px_, py, w);
@@ -2701,7 +2701,7 @@ void pcspr_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uint32
                 if (px_ < 0 || px_ >= w || py < 0 || py >= h || !mask[py * 320 + px_]) continue;   /* (something in front of him there) */
                 if (list[i].flip) v = crest_flip(v);
                 int r = rec[192 + v];
-                if (r == PC_SHADOW && shadows_on()) { shadows_pc(px_, py, 1); continue; }   /* (his ice shadow, see-through: shadows.c) */
+                if (r == PC_SHADOW && shadows_on()) { if (!layers_mask[py * 320 + px_]) shadows_pc(px_, py, 1); continue; }   /* (his ice shadow, see-through: shadows.c) */
                 shadows_pc(px_, py, 0);
                 pic[(long)py * pitch + px_] = fadec(0xFF000000u | (uint32_t)pal[r][0] << 16 | (uint32_t)pal[r][1] << 8 | pal[r][2]);
                 sprite_mark(px_, py, w);
@@ -2728,7 +2728,10 @@ static void mark_end(const uint32_t *pic, int w, int h, int pitch)
     for (int y = 0; y < h; y++)
         for (int x = 0; x < w; x++) {
             uint32_t c = pic[(long)y * pitch + x];
-            if (c != layers_before[y * 320 + x] && c != layers_restored[y * 320 + x]) layers_mask[y * 320 + x] = 1, layers_masked = 1;
+            if (c != layers_before[y * 320 + x] && c != layers_restored[y * 320 + x]) {
+                layers_mask[y * 320 + x] = 1, layers_masked = 1;
+                shadows_pc(x, y, 0);                             /* (a layer drawn over a see-through shadow: the anthem's flag, the LED board; shadows.c) */
+            }
         }
 }
 const mdrt_vdp *pclayers_vdp(void) { return layers_vdp; }
