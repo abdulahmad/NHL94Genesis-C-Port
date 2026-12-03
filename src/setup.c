@@ -250,10 +250,13 @@ uint16_t setupTeamBlocksMap(uint16_t chars)
     return (uint16_t)(g.basetileoffset + 0x2C);
 }
 
-/* the wide view (view.h): the rink in 40 columns, plane A's overlays VIEW_SHIFT to the right */
+/* the wide view (view.h): the rink in 40 columns, plane A's overlays VIEW_SHIFT to the right. Not in the instant replay,
+ * which stays in the cartridge's 32 columns (its icons on the window plane, the sides drawn by native/wide.c): the reverse
+ * angle's ReloadRinkGraphics put it in 40, where the window plane's rows are twice as long and showed the scroll table and
+ * the sprite tiles as junk over the lower part of the rink (Abdul 2026-12-02) */
 void view_rink_mode(void)
 {
-    if (!view_wide()) return;
+    if (!view_wide() || (g.sflags2 & HI(sf2replay))) return;
     uint16_t saved = g.disflags;
     g.disflags |= HI(dfng);
     vdp_ctrl16(SYM_VDPR_MODE4 + 0x81);
