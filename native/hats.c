@@ -8,13 +8,12 @@
  * has no hat trick picture).
  *
  * Changes from the SNES (Abdul 2026-12-02):
- *  - The art is the SNES's own hat sprites in its own colours (OBJ palette 0), read from the player's NHL 94 SNES ROM beside
+ *  - The art is the SNES's own hat sprites in its own colours (OBJ palette 1), read from the player's NHL 94 SNES ROM beside
  *    the program (none found: no hats), with PC sprites on or off.
  *  - The hats lie on the rink, not on the screen: they stay where they landed as the view moves.
  *  - The instant replay shows them: each game frame's hats are kept with the replay frame being recorded (as the PC
  *    referee is, pcspr.c), and the replay draws the frame on show's.
- *  - Their shadows (the SNES's shadow sprite's shape) are the cartridge skaters' shadow colour, or see-through with
- *    Transparent shadows.
+ *  - Their shadows are the SNES's shadow sprite, or its shape see-through with Transparent shadows.
  *  - They fade with the game's fades.
  * The game is not touched: the hats have a random generator of their own, and the SNES's 10 frame wait before the next
  * face off is not added. (RULE_HATS's one change to play, the fade to the face off after the announcer with the PC's
@@ -177,13 +176,14 @@ static void hook(int ev, int arg)
 /* ---- the art: NHL 94 SNES's own hat sprites, from the player's ROM ---- */
 /* The hats are 8 x 8 tiles, the last of SpriteFrames' bank $8E: 61 bytes a frame (29 of header and piece, 32 of tile) from the
  * first hat's tile at $8E8000 + 22098, the 3 spin steps of the cap, the toque and the cowboy hat, then the shadow.
- * UpdateHatTrick draws them with OBJ palette 0 ($2000: priority 2, palette 0), which holds the rink's BG palette 0 (setupice copies
- * RinkPalette to palbuffer and palbuffer + $100; SetTeamColors never touches row 8): a pink cap, a grey toque, a gold and blue
- * cowboy hat. RinkPalette is at $9AD0B6 (LoROM, 1 MB). The ROM is the player's own, found beside the program, never shipped. */
+ * Each frame's one piece has tile word $0200 (palette 1), which DrawSprite adds to the frame's tile and xors with UpdateHatTrick's
+ * $2000 (priority 2): OBJ palette 1, CGRAM row 9, which holds the rink's BG palette 1 (setupice copies RinkPalette to palbuffer
+ * and palbuffer + $100; SetTeamColors never touches row 9): a blue cap, an orange toque, a brown cowboy hat with a dark band,
+ * a grey shadow. RinkPalette is at $9AD0B6 (LoROM, 1 MB), its row 1 32 bytes on. The ROM is the player's own, found beside the program, never shipped. */
 #define HAT_TILE  (0x70000 + 22098)         /* hat 0's tile (file offset, no header) */
 #define HAT_STRIDE 61
 #define HAT_FRAMES 10                       /* nine hats, then the shadow */
-#define PAL_AT    0xD50B6                   /* RinkPalette: BG palette 0 = OBJ palette 0 on the rink */
+#define PAL_AT    (0xD50B6 + 32)            /* RinkPalette's row 1: OBJ palette 1 on the rink */
 #define PATHMAX 1024
 #define LISTMAX 2048
 #define WALK_DEPTH 3
@@ -317,10 +317,8 @@ static uint32_t over(uint32_t dst, uint32_t src)                   /* src premul
     }
     return o;
 }
-/* the shadow: the SNES's shadow sprite's shape, in the cartridge's skaters' shadow colour (team palette colour 15: the SNES's own
- * colours for it are its ice's), or with Transparent shadows (shadows.c) black at its 30% */
+/* the shadow: the SNES's shadow sprite in its own greys, or with Transparent shadows (shadows.c) its shape in black at 30% */
 #define SHADOW_A 30
-static uint32_t shadow_solid(const struct mdrt_vdp *vdp) { return pclayers_unfaded(vdp, 47); }
 
 typedef struct { int sx, sy, sz, frame; } shown;
 
@@ -337,16 +335,15 @@ static void visible(const shown *s, int w, int h)
 static int shows(int x, int y) { return (!vis_ok || vis[y * 320 + x]) && !(drawn && drawn[y * 320 + x]); }
 
 /* one SNES tile at x0, y0 (UpdateHatTrick's: the hat at x - 2, y - z - 4, its shadow at x - 2, y) */
-static void tile(uint32_t *pic, int w, int h, int pitch, int k, int x0, int y0, int shadow, uint32_t solid, int see)
+static void tile(uint32_t *pic, int w, int h, int pitch, int k, int x0, int y0, int shadow, int see)
 {
     for (int y = 0; y < 8; y++)
         for (int x = 0; x < 8; x++) {
             int c = R.tile[k][y * 8 + x], px = x0 + x, py = y0 + y;
             if (!c || px < 0 || px >= w || py < 0 || py >= h || !shows(px, py)) continue;
             uint32_t *p = &pic[(long)py * pitch + px];
-            if (!shadow) *p = pclayers_faded(R.rgb[c]);
-            else if (see) *p = over(*p, (uint32_t)(SHADOW_A * 255 / 100) << 24);   /* (black, see-through) */
-            else *p = solid;
+            if (shadow && see) *p = over(*p, (uint32_t)(SHADOW_A * 255 / 100) << 24);   /* (black, see-through) */
+            else *p = pclayers_faded(R.rgb[c]);
         }
 }
 
@@ -371,12 +368,11 @@ void hats_present(const struct mdrt_vdp *vdp, uint32_t *pic, int w, int h, int p
         list[j] = s;
     }
     int see = shadows_on();
-    uint32_t solid = pclayers_faded(shadow_solid(vdp));
     const struct mdrt_vdp *shown_vdp = pclayers_vdp();
     pclayers_mask_begin(shown_vdp ? shown_vdp : vdp);
     drawn = pclayers_drawn();
-    for (int i = 0; i < n; i++) { visible(&list[i], w, h); tile(pic, w, h, pitch, 9, list[i].sx - 2, list[i].sy, 1, solid, see); }
-    for (int i = 0; i < n; i++) { visible(&list[i], w, h); tile(pic, w, h, pitch, list[i].frame, list[i].sx - 2, list[i].sy - list[i].sz - 4, 0, 0, 0); }
+    for (int i = 0; i < n; i++) { visible(&list[i], w, h); tile(pic, w, h, pitch, 9, list[i].sx - 2, list[i].sy, 1, see); }
+    for (int i = 0; i < n; i++) { visible(&list[i], w, h); tile(pic, w, h, pitch, list[i].frame, list[i].sx - 2, list[i].sy - list[i].sz - 4, 0, 0); }
 }
 
 /* testing: the ten SNES frames (the 3 kinds' 3 steps, then the shadow) in the ROM's colours, 10 pixels apart on a grey sheet */
