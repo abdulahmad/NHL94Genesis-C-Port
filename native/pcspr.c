@@ -28,6 +28,7 @@
 #include "shadows.h"
 #define PC_SHADOW 0x63                                      /* (NHL 95 PC's rink palette: the skaters' and the referee's ice shadow, light blue) */
 #include "benchfloor.h"
+#include "icefx.h"
 #include "fight93.h"
 #include "anim_gen.h"
 #include "pcsong.h"
@@ -2798,6 +2799,7 @@ void pclayers_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uin
     fade_update(vdp);
     whiteice_fade_rink(fade_rink);
     benchfloor_fade_rink(fade_rink);
+    icefx_fade_rink(fade_rink);
     int led = pcled_active() && !fade_black && (vdp->s.reg[1] & 0x40) && w <= 320 && h <= 240;
     if (led) vdp = pcled_hide(vdp, &px, &pitch_px, pic, w, h, pitch);   /* (the cartridge's boxes the PC's overlays replace: pcled.c) */
     int layers = led || whiteice_on() || benchfloor_on() || ((SDL_AtomicGet(&P.on) || ref_on() || SDL_AtomicGet(&LGO.on) || hold_anthem_time() >= 0) && SDL_AtomicGet(&P.found));
