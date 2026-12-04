@@ -2455,6 +2455,8 @@ static void bn_tick(void)
         for (int k = 0; k < 2; k++) { BN.s[k].live = 0; BN.s[k].timer = bn_random(0x64); }
         d = 0;
     }
+    if (replay && !((g.sflags3 >> sf3rmplay) & 1)) d = 0;       /* (the instant replay stopped: a still picture, the benches too; else a spot of the
+                                                                  * bench looked different each time the camera came back to it, tools/rendercheck.py) */
     BN.vcount = g.Vcount;
     for (BN.acc += d; BN.acc >= 2; BN.acc -= 2)                  /* (a PC tick each two of the game's frames) */
         for (int k = 0; k < 2; k++) {
@@ -2764,7 +2766,7 @@ void pclayers_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uin
         if (mark) mark_end(pic, w, h, pitch);
         crease_draw(vdp, pic, w, h, pitch);
         if (w <= 320 && h <= 240) benchfloor_present(vdp, pic, w, h, pitch);
-        whiteice_present(pic, w, h, pitch);
+        whiteice_present(vdp, pic, w, h, pitch);
         if (w <= 320 && h <= 240 && flag_now(vdp)) { mark_begin(pic, w, h, pitch); flag_draw(pic, w, h, pitch); mark_end(pic, w, h, pitch); }   /* (over the benches' men too: Abdul) */
         if (led) { mark_begin(pic, w, h, pitch); pcled_draw(pic, w, h, pitch); mark_end(pic, w, h, pitch); }
         return;
@@ -2791,7 +2793,7 @@ void pclayers_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uin
     mark_end(upic, w, h, 320);
     crease_draw(&u, upic, w, h, 320);
     benchfloor_present(&u, upic, w, h, 320);
-    whiteice_present(upic, w, h, 320);
+    whiteice_present(&u, upic, w, h, 320);
     if (flag_now(vdp)) { mark_begin(upic, w, h, 320); flag_draw(upic, w, h, 320); mark_end(upic, w, h, 320); }
     if (led) { mark_begin(upic, w, h, 320); pcled_draw(upic, w, h, 320); mark_end(upic, w, h, 320); }
     fade_on = 1;

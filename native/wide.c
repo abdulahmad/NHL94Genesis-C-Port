@@ -190,6 +190,7 @@ int wide_hi_line(const mdrt_vdp *v, int line, uint8_t *hi)
 }
 
 void wide_line_at(const mdrt_vdp *v, int line, uint8_t *idx, uint32_t *at) { compose(v, line, 0, WIDE_ALL, idx, at); }
+void wide_line_at_m(const mdrt_vdp *v, int line, int M, uint8_t *idx, uint32_t *at) { compose(v, line, M, WIDE_ALL, idx, at); }
 
 uint32_t wide_rgb(const mdrt_vdp *v, uint8_t c)
 {
@@ -479,15 +480,18 @@ static const mdrt_vdp *rw_windows(const mdrt_vdp *v, int *from, int *to)
     return &W;
 }
 /* draw the moved cells, 32 pixels out: out is the 16:9 picture, M its sides */
+static uint8_t rw_mask[240][WIDE_MAX_W];                 /* (the pixels rw_draw drew this frame: wide_moved_at) */
+int wide_moved_at(int x, int y) { return y >= 0 && y < 240 && x >= 0 && x < WIDE_MAX_W && rw_mask[y][x]; }
 static void rw_draw(const mdrt_vdp *v, uint32_t *out, int opitch, int M, int w, int h)
 {
+    memset(rw_mask, 0, sizeof rw_mask);
     for (int y = 0; y < h && y < 224; y++)
         for (int x = 0; x < 32; x++) {
             uint16_t e = RW.e[y >> 3][x];
             if (!RW.dir[y >> 3][x]) continue;
             for (int px = 0; px < 8; px++) {
                 int c = tile_pixel(v, e, px, y & 7), ox = M + x * 8 + px + 32 * RW.dir[y >> 3][x];
-                if (c && ox >= 0 && ox < w + 2 * M) out[(long)y * opitch + ox] = wide_rgb(v, (uint8_t)((((e >> 13) & 3) << 4) | c));
+                if (c && ox >= 0 && ox < w + 2 * M) out[(long)y * opitch + ox] = wide_rgb(v, (uint8_t)((((e >> 13) & 3) << 4) | c)), rw_mask[y][ox] = 1;
             }
         }
 }
@@ -533,8 +537,10 @@ int wide_frame(const mdrt_vdp *v, const uint32_t *pic, int w, int h, int pitch, 
                                                                  * without the cartridge sprites the PC's pictures replace: pcspr.c draws those) */
         for (int x = 0; x < M; x++) { o[x] = wide_rgb(v, idx[x]); o[w + M + x] = wide_rgb(v, idx[w + M + x]); }
     }
+    whiteice_sides(v, out, ow, h, opitch, M);                /* (white ice's starbursts in the sides as in the middle) */
     if (replay) pclayers_sides(v, out, opitch, M, w, h);   /* (the bench players and floors past the edges: pcspr.c) */
-    if (replay && RW.on && v == &W) rw_draw(v, out, opitch, M, w, h);   /* (its icon and banner at their 4:3 gaps, over all) */
+    if (replay && RW.on && v == &W) rw_draw(v, out, opitch, M, w, h);
+    else memset(rw_mask, 0, sizeof rw_mask);   /* (its icon and banner at their 4:3 gaps, over all) */
     return ow;
 }
 
