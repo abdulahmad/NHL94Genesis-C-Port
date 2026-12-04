@@ -16,3 +16,5 @@ void logocolor_ice_line(int on);
 
 /* the frame pic (w x h, ARGB, rows pitch apart) with the roster set's full-colour logos and centre ice; nothing to the game */
 void logocolor_present(const mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch);
+/* the instant replay's 16:9 sides (wide_frame: out is M + w + M wide): the centre ice and its red line there as in the middle */
+void logocolor_sides(const mdrt_vdp *v, uint32_t *out, int opitch, int M, int w, int h);

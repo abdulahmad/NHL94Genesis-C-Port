@@ -19,6 +19,7 @@
 #   make icefadetest    the ice's reflections, shimmer and wear through the fades: dimmed with the picture, no starbursts back
 #   make rendercheck    the replay stopped, the camera over every place: each spot of the rink looks the same at the
 #                       middle, the 4:3 edge and the 16:9 sides (4:3 / 16:9, Genesis / PC sprites; docs/RENDERING.md)
+#   make centreicecheck  the Realistic centre ice and red line drawn in every view: edges, 16:9 sides, the reverse angle
 #   make benchcheck     the PC's bench players in each of their pictures: no painted man of the cartridge's, none of the
 #                       PC's ice on the benches (4:3 / 16:9; needs NHL 95 PC's files, skipped without)
 #   make presencecheck  each option on, in every mode (play, pause, replay, reverse angle stopped and playing; 4:3 / 16:9):
@@ -93,6 +94,11 @@ icefadetest: build/nhl94$(EXE)
 # a spot of the rink that looks different at the screen's edge or in the 16:9 sides fails (tools/rendercheck.py, docs/RENDERING.md)
 rendercheck: build/nhl94$(EXE)
 	$(PY) tools/rendercheck.py
+
+# the Realistic centre ice and red line drawn, and the same, at the screen's edges, in the 16:9 sides and in the reverse angle
+# (tools/centreicecheck.py, docs/RENDERING.md)
+centreicecheck: build/nhl94$(EXE)
+	$(PY) tools/centreicecheck.py
 
 # the PC's bench players: no painted man of the cartridge's and none of the PC's ice on the benches, in every bench picture
 # (tools/benchcheck.py, docs/RENDERING.md)
