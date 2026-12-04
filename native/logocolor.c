@@ -1,17 +1,17 @@
 /* Team logos and centre ice in full colour (logocolor.h). Abdul 2026-11-28: the logos at the game's own resolution, in as many
  * colours as they need, blended into whatever they are on (the setup screen's white, the ice).
  *
- * The game draws the roster set's 16-colour logo and centre ice as it always has (the vanilla game is untouched). Each frame,
- * the characters in video RAM are matched against the tiles of every team's logo and centre ice the roster set has in full
- * colour (each of the 4 ways a tile can be flipped: the rink's map flips some of its centre ice tiles). A picture counts as on
- * a plane only where the plane's map lays out the game's own 16-colour picture whole (placed()): three quarters of its cells,
- * and of those no other team's picture has, each at its place and the way it is flipped. A tile alike somewhere else (a
- * faceoff circle's, the rink's corner, a menu's) is never a picture (#290: another team's centre ice on the setup screen, in
- * the rink's corners, over the players). Where a plane shows a picture so placed, the pixel the full-colour picture has at
- * that place goes on the screen instead of the game's: when the
- * game's own pixel there is the colour index the tile has (so the picture is really there, in its own palette line), blended
- * over what is behind the picture (its clear pixels' colour as this frame shows it: white on the setup screen, the ice, white
- * ice too) and darkened as the background is darkened (the game's fades). */
+ * The game draws the roster set's 16-colour logo and centre ice as it always has (the vanilla game is untouched).
+ *
+ * The logos (the menus', the scoreboard's): each frame, the characters in video RAM are matched against the tiles of every
+ * team's logo the roster set has in full colour (each of the 4 ways a tile can be flipped). A logo counts as on a plane only
+ * where the plane's map lays out the game's own 16-colour picture whole (placed()): three quarters of its cells, and of those
+ * no other team's picture has, each at its place and the way it is flipped. Where a plane shows a logo so placed, the pixel
+ * the full-colour picture has at that place goes on the screen instead of the game's, blended over what is behind it and
+ * darkened as the game's own logo is (the menus' fades).
+ *
+ * The centre ice and the Realistic red line are not matched or looked for: they are at one place of the rink, which plane B's
+ * scroll gives for every pixel of the screen (see "the centre ice" below; tools/centreicecheck.py holds it). */
 #include <stdlib.h>
 #include <string.h>
 #include "shadows.h"
@@ -22,7 +22,7 @@
 #include "game.h"
 #include "symbols_gen.h"
 
-enum { KIND_LOGO, KIND_ICE };
+enum { KIND_LOGO };
 struct tile { uint8_t kind, flip, cx, cy; uint16_t team; uint64_t key; };   /* one of a picture's tiles, flipped flip (1 h, 2 v) */
 
 static struct tile *tiles;           /* every full-colour picture's tiles, each of its 4 flips, sorted by key */
@@ -33,7 +33,7 @@ static int on;                       /* (the options: 1 the logos, logocolor_set
 /* each picture's cells (kind, team): its size in cells, those not of one colour (which the game's own picture shows), and of
  * those the ones no other team's picture of its kind has (the cells that tell one team's picture from another's) */
 #define CELLS 256                            /* (ROSTERS_FULL_ICE: 16 x 16 cells) */
-static struct shape { uint8_t cols, rows; uint16_t used, own; uint8_t cell[CELLS]; } shape[2][ROSTERS_MAX];   /* (cell: 1 used, 3 own) */
+static struct shape { uint8_t cols, rows; uint16_t used, own; uint8_t cell[CELLS]; } shape[1][ROSTERS_MAX];   /* (cell: 1 used, 3 own) */
 
 static void set_bit(int bit, int v) { if (v) __atomic_or_fetch(&on, bit, __ATOMIC_RELAXED); else __atomic_and_fetch(&on, ~bit, __ATOMIC_RELAXED); }
 void logocolor_set(int v) { set_bit(1, v); }
@@ -117,7 +117,7 @@ static void learn(void)
         }
         i = j;
     }
-    for (int k = 0; k < 2; k++)
+    for (int k = 0; k < 1; k++)
         for (int t = 0; t < ROSTERS_MAX; t++)
             for (int c = 0; c < CELLS; c++) { shape[k][t].used += shape[k][t].cell[c] != 0; shape[k][t].own += shape[k][t].cell[c] == 3; }
     known_any = 1;

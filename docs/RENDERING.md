@@ -52,6 +52,43 @@ moving while the replay was stopped (a spot of the bench changed each time the c
 angle: a starburst's centre left grey where its sheen was under the replay's icon (white ice told it by the picture's
 pixels beside it; now by the rink's own, `rink_b`).
 
+## The views: every feature in every one
+
+A feature the host draws is done when it is drawn in every view below, and a check that would fail without it says so.
+The standing rules are in AGENTS.md ("Anything that draws"). The table is what holds each cell today; fill a cell in when
+you add its check, and treat "sameness only" and "none" as work owed, not as passing.
+
+| View | How to get it headless | Realistic centre ice and red line | Everything else the host draws |
+|---|---|---|---|
+| 4:3 live play | `full_game_30s.txt` | drawn: `logocolortest` | sameness only |
+| 16:9 wide rink, live play | `--widescreen` | none (by hand against main, 2026-12-04) | none |
+| Screen's edge rows and columns | the replay's camera sweep | drawn and the same: `centreicecheck` | sameness: `rendercheck` |
+| Instant replay, 4:3 | pause, Instant Replay, `NHL94_TEST_REPLAYCAM` | drawn and the same: `centreicecheck` | sameness: `rendercheck` |
+| Instant replay, 16:9 sides | the same with `--widescreen` | drawn and the same: `centreicecheck` | sameness: `rendercheck` |
+| Reverse angle | the replay's banner, then C | drawn, the same, turned round: `centreicecheck` | sameness: `rendercheck` |
+| Fades (into the game, the pause out and back) | each frame kept | `fadetest`, `logocolortest` (4:3) | `pausetest`, `icefadetest` (4:3) |
+| Pause and penalty side views | START in play | not drawn there (another map of the rink) | none |
+
+"Sameness" means `rendercheck`: a spot looks the same wherever it is on the screen. It does not show the feature is there.
+
+## The centre ice: `make centreicecheck`
+
+The Realistic centre ice and red line (native/logocolor.c) are not looked for on the screen. Plane B is the rink, so plane
+B's scroll says which place of the rink every pixel is; the picture's box is at one place of it (its middle at x 192, y 112
+of plane B's coordinates, the line on rows 109 to 114 from x 56 to 327), turned half a turn about the same middle in the
+reverse angle. That plane B holds the rink at all is told by its rows against the rink's map in the ROM (Rinktilelist, or
+RevRinkTilelist) at that scroll, which also says which angle it is. Nothing depends on how much of the picture is in view.
+
+`tools/centreicecheck.py` runs the replay sweep with the current roster set (the Rangers at home), in 4:3 and 16:9, with the
+cartridge's sprites and the PC's, in both angles, and fails when: the picture or the line each side of it is not drawn
+(against the same frame without `--real-ice --ice-line`); any pixel of them differs from the frame with the centre ice in
+the screen's middle, wherever the camera puts it (the top and bottom edges, the 16:9 sides); the reverse angle's picture is
+not the normal one turned round; or the sweep never reached an edge (the check would be testing nothing).
+
+Found and fixed when it was written (2026-12-04, Abdul: "centre ice is not rendering when it should"): the picture was found
+by matching its tiles, three quarters of them in view, so it went when only its outer ring was on the screen; it was never
+drawn in the reverse angle (the tiles are turned) or in the replay's 16:9 sides, where the game's own dotted line showed.
+
 ## The benches: `make benchcheck`
 
 With PC sprites on, the benches' men are NHL 95 PC's (`bench_draw` in native/pcspr.c): the cartridge's painted men on plane B
@@ -66,7 +103,7 @@ the dark blue by the blade) as specks round the skates and between the men. `bn_
 
 ## When you change the picture
 
-* Run `make rendercheck` (and `make benchcheck` for the benches) before merging anything that draws (native/wide.c, pcspr.c, logocolor.c, shadows.c, whiteice.c,
+* Run `make rendercheck` (and `make benchcheck` for the benches, `make centreicecheck` for the centre ice and the sides) before merging anything that draws (native/wide.c, pcspr.c, logocolor.c, shadows.c, whiteice.c,
   hats.c, stands.c, benchfloor.c, the present path). It must print `ok` for every variant it can run.
 * Draw by what a pixel is (its plane, its cell, its sprite's object), not by where it is on the screen. When a rule needs a
   pixel's neighbours, ask the VDP for the ones past the picture's edge (`wide_line` with a margin), as `whiteice_present`
