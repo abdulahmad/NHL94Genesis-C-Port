@@ -1263,6 +1263,23 @@ int hold_skip(uint16_t d1)
     return 1;
 }
 
+static uint16_t replay_v0;
+static int replay_on;
+void hold_replay(int end)
+{
+    if (!end) { replay_v0 = g.Vcount; replay_on = 1; return; }
+    if (!replay_on) return;
+    replay_on = 0;
+    uint16_t d = (uint16_t)(g.Vcount - replay_v0);
+    if (!d) return;
+    if (getenv("HOLDLOG")) fprintf(stderr, "hold: the replay took %u vblanks: the pause's clocks wait for them (walk %d, anthem %d)\n", d, sk_on, anth);
+    sk_t0 = (uint16_t)(sk_t0 + d);
+    anth_t0 = (uint16_t)(anth_t0 + d);
+    if (pending) until = (uint16_t)(until + d);
+    sg.limit = (uint16_t)(sg.limit + d);
+    siren.t0 = (uint16_t)(siren.t0 + d);
+}
+
 void hold_reset(void) { siren.on = 0; if (sk_lock) { g.sflags &= (uint16_t)~HI(sfslock); sk_lock = 0; } sk_on = 0; sk_cap = 0; pending = 0; anth = 0; anth_pose = 0; sg.on = 0; face_set = 0; }
 
 /* The pause's state, kept in every state (native/rules.c's part): a rollback, or a machine that joins, goes on with the wait,

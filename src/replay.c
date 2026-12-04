@@ -26,6 +26,7 @@ static const int16_t replay_dirtab[16] = { 0, 2, 2, 2, 2, 0, 2, -2, 0, -2, -2, -
 void ReplayMode(void)
 {
     g.sflags5 &= (uint8_t)~1;
+    hold_replay(0);                                       /* (native: the between-play pause's clock stops, mods/hold.c) */
     forceblack();
     uint16_t saved = g.disflags;
     g.sflags2 |= HI(sf2replay);
@@ -172,6 +173,7 @@ void ReplayMode(void)
     RestoreReplayFrame(a4, cam);
     SprSort();
     g.sflags2 &= (uint16_t)~HI(sf2replay);
+    hold_replay(1);                                       /* (... and goes on from where it was) */
     g.disflags = saved;
     ReloadRinkGraphics();
     setupEASportsMap();
