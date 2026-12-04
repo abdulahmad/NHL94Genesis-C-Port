@@ -7,9 +7,7 @@
  *
  * RULE_VIEW 1 (what 16:9 Widescreen gives) is the picture alone: the game plays by the cartridge's
  * 256, its camera (Hpos) going $3C either way and its players off screen where the cartridge's
- * are (a pad's goalie taken as on the cartridge); only the picture is wide. RULE_VIEW 2 ("wide
- * play", an option of its own) also plays by the 320: the camera goes VIEW_HPOS, and players
- * count as off screen VIEW_SHIFT further out. */
+ * are (a pad's goalie taken as on the cartridge); only the picture is wide. */
 #pragma once
 #include "game.h"
 #include "rules.h"
@@ -18,16 +16,10 @@
 #define VIEW_SHIFT 32
 #define VIEW_HPOS 0x20
 
-/* the picture is the wide view's (RULE_VIEW 1 or 2) */
+/* the picture is the wide view's (RULE_VIEW 1) */
 static inline int view_wide(void) { return RULE(RULE_VIEW) != 0; }
-/* the game plays by the wide view (RULE_VIEW 2): its camera's reach and what counts as on screen */
-static inline int view_play_wide(void) { return RULE(RULE_VIEW) == 2; }
 /* the picture's extra room each side, for what is drawn (sprites, the crowd, the arrows) */
 static inline int16_t view_more(void) { return view_wide() ? VIEW_SHIFT : 0; }
-/* the game's extra room each side, for what counts as on screen in play (a pad's goalie) */
-static inline int16_t view_play_more(void) { return view_play_wide() ? VIEW_SHIFT : 0; }
-/* the game's camera's reach either way (Hpos): the cartridge's $3C unless the game plays by the wide view */
-static inline int16_t view_hpos(void) { return view_play_wide() ? VIEW_HPOS : 0x3C; }
 /* the picture's camera: the game's Hpos, kept within the wide picture's reach (VIEW_HPOS) in the wide view.
  * What is drawn on the rink goes by this; what is played, by Hpos */
 static inline int16_t view_cam(void)

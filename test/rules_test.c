@@ -1090,8 +1090,8 @@ static void defaults(void)
 
 /* the wide view (src/view.h): 16:9 makes the picture wide (RULE_VIEW 1) and nothing of the play. The game's camera keeps the
  * cartridge's reach ($3C) and a pad's goalie is off screen where the cartridge's is; the picture's camera (view_cam) stays within
- * the wide picture. Wide play (2), an option of its own, plays by the 320, and 16:9 leaves it so. A state from before version 14,
- * whose 1 was played by the wide view, loads as wide play */
+ * the wide picture. Wide play (2), taken out on 2026-12-04, is not a value the rule takes: a state with it loads as the wide
+ * picture */
 static void wide_view(void)
 {
     int v[RULE_COUNT] = { 0 };
@@ -1099,16 +1099,14 @@ static void wide_view(void)
     rules_next(v, NULL);
     rules_widescreen(1);
     rules_power_on();
-    CHECK(rules[RULE_VIEW] == 1 && view_wide() && !view_play_wide());
+    CHECK(rules[RULE_VIEW] == 1 && view_wide());
     uint8_t sent[RULE_COUNT];
     rules_next_send(sent);
     CHECK(sent[RULE_VIEW] == 1);
-    v[RULE_VIEW] = 2;
+    v[RULE_VIEW] = 2;                                      /* (wide play, taken out: Classic, then 16:9's wide picture) */
     rules_next(v, NULL);
     rules_power_on();
-    CHECK(rules[RULE_VIEW] == 2 && view_play_wide());
-    rules_next_send(sent);
-    CHECK(sent[RULE_VIEW] == 2);
+    CHECK(rules[RULE_VIEW] == 1);
     v[RULE_VIEW] = 0;
     rules_next(v, NULL);
     net_on = 1;                                            /* (a session: the host's settings say it) */
@@ -1118,11 +1116,11 @@ static void wide_view(void)
     rules_widescreen(0);
     rules_power_on();
     CHECK(rules[RULE_VIEW] == 0);
-    CHECK(rules_arg("view=wide play") == NULL && rules_arg("view=wide") == NULL && rules_arg("view=3") != NULL && rules_arg("view=0") == NULL);
+    CHECK(rules_arg("view=wide play") != NULL && rules_arg("view=wide") == NULL && rules_arg("view=2") != NULL && rules_arg("view=0") == NULL);
 
     /* the game's camera: the target far to the right, the view followed until it stops */
-    static const int reach[3] = { 0x3C, 0x3C, VIEW_HPOS }, pic[3] = { 0x3C, VIEW_HPOS, VIEW_HPOS };
-    for (int view = 0; view < 3; view++) {
+    static const int reach[2] = { 0x3C, 0x3C }, pic[2] = { 0x3C, VIEW_HPOS };
+    for (int view = 0; view < 2; view++) {
         classic_rules();
         rules[RULE_VIEW] = (uint8_t)view;
         g.sflags |= HI(sfslock);
@@ -1135,9 +1133,9 @@ static void wide_view(void)
         g.sflags &= (uint16_t)~HI(sfslock);
     }
 
-    /* a pad's goalie $80 right of the view's middle: off screen on the cartridge's 256 (the computer takes him over), on it in
-     * wide play's 320 */
-    for (int view = 0; view < 3; view++) {
+    /* a pad's goalie $80 right of the view's middle: off screen on the cartridge's 256 (the computer takes him over), with the
+     * wide picture too */
+    for (int view = 0; view < 2; view++) {
         classic_rules();
         rules[RULE_VIEW] = (uint8_t)view;
         struct SortObj *gk = sortobj(0);
@@ -1146,24 +1144,22 @@ static void wide_view(void)
         gk->Xpos = 0x80; gk->Ypos = 0x100;                    /* (not in front of his net: no stoppage) */
         g.Hpos = 0; g.Vpos = 0x100;
         assgoaliectrl(&g.teams[0], gk);
-        CHECK(!(gk->pflags3 & (1 << pf3gctrl)) == (view == 2));
+        CHECK(gk->pflags3 & (1 << pf3gctrl));
     }
     rules[RULE_VIEW] = 1;
-    CHECK(view_play_more() == 0 && view_more() == VIEW_SHIFT);
-    rules[RULE_VIEW] = 2;
-    CHECK(view_play_more() == VIEW_SHIFT && view_hpos() == VIEW_HPOS);
+    CHECK(view_more() == VIEW_SHIFT);
     rules[RULE_VIEW] = 0;
-    CHECK(view_play_more() == 0 && view_more() == 0 && view_hpos() == 0x3C);
+    CHECK(view_more() == 0);
 
     /* the state's part: version 18 is 19 without NHL 95 PC lines' part; version 17 keeps 1 and 2; 16 is it with the referee's part before his picture; version 15 is that with the walk
      * before the announcer's byte; version 14 is that
-     * without the goalie's part; version 13's 1 (the wide view played by) loads as 2 */
+     * without the goalie's part; version 13's 1 loads as 1, and a 2 (wide play, taken out) as 1 */
     classic_rules();
     hold_state_load(NULL);
     referee_state_load(NULL, 0);
     moves_state_load(NULL);
     static uint8_t st[4096];
-    for (int view = 0; view < 3; view++) {
+    for (int view = 0; view < 2; view++) {
         classic_rules();
         rules[RULE_VIEW] = (uint8_t)view;
         size_t n = rules_state_save(NULL, NULL);
@@ -1194,7 +1190,10 @@ static void wide_view(void)
         CHECK(rules_state_load(NULL, st, n - GOALIE_STATE_SIZE) == 0 && rules[RULE_VIEW] == view && rules_state_load(NULL, st, n) < 0);
         st[0] = 13;
         classic_rules();
-        CHECK(rules_state_load(NULL, st, n - GOALIE_STATE_SIZE) == 0 && rules[RULE_VIEW] == (view ? 2 : 0));
+        CHECK(rules_state_load(NULL, st, n - GOALIE_STATE_SIZE) == 0 && rules[RULE_VIEW] == view);
+        st[2 + RULE_VIEW] = 2;                             /* (wide play, taken out: the wide picture) */
+        classic_rules();
+        CHECK(rules_state_load(NULL, st, n - GOALIE_STATE_SIZE) == 0 && rules[RULE_VIEW] == 1);
     }
     st[0] = 20;
     CHECK(rules_state_load(NULL, st, rules_state_save(NULL, NULL)) < 0);

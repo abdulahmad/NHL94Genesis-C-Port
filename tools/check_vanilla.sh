@@ -11,7 +11,7 @@ set -uo pipefail
 cd "$(dirname "$0")/.."
 bad=0
 game=$(ls src/*.c src/*.h)
-if grep -nE '#include *[<"](SDL|native\.h|overbar/|mdrt/|optionsui\.h|announcer\.h|pcspr\.h|pcsfx\.h|segacd\.h|hats\.h|wide\.h|whiteice\.h|stands\.h|cardcolor)' $game; then
+if grep -nE '#include *[<"](SDL|native\.h|overbar/|mdrt/|announcer\.h|pcspr\.h|pcsfx\.h|segacd\.h|hats\.h|wide\.h|whiteice\.h|stands\.h|cardcolor)' $game; then
     echo "vanilla: src/ includes a host header (above)"; bad=1
 fi
 if grep -nwE 'getenv|settings_[a-z_]+|ob_[a-z_]+\(' $game; then

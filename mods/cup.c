@@ -121,7 +121,7 @@ int cup_camera(void)
     if (d0 < -ym) d1 = (int16_t)pc_y(0x14);
     else if (d0 > ym) d1 = (int16_t)pc_y(0xA);
     if (absw(d0) > ym && d1 != vp) g.Vpos = (uint16_t)(vp + (d1 > vp ? 1 : -1));   /* (a step a tick: the gap, at most 20h, >> 5, at least 1) */
-    int16_t left = (int16_t)-view_hpos(), hp = (int16_t)g.Hpos;   /* (x: to -20h, the PC's leftmost view: the cartridge's) */
+    int16_t left = -0x3C, hp = (int16_t)g.Hpos;   /* (x: to -20h, the PC's leftmost view: the cartridge's) */
     if (hp != left) g.Hpos = (uint16_t)(hp + (left > hp ? 1 : -1));
     return 1;
 }
@@ -231,7 +231,7 @@ static void benchside(struct SortObj *pr)
 {
     if (pr->pflags & (1 << pfna)) {
         puckshadow(NULL, pr);
-        if ((int16_t)g.Hpos > (int16_t)-view_hpos()) return;  /* (camx > -20h: the PC's leftmost view, the cartridge's) */
+        if ((int16_t)g.Hpos > -0x3C) return;  /* (camx > -20h: the PC's leftmost view, the cartridge's) */
         if (absw((int16_t)g.Vpos) > pc_dy(0x14)) return;
         pr->pflags &= (uint8_t)~(1 << pfna);
         pr->Xpos = (int16_t)pc_x(-0xBE);

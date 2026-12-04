@@ -1079,7 +1079,7 @@ static void skate_pose(void)
             ty = (int16_t)sk_view[2] + (int)((int64_t)(qy - (int16_t)sk_view[2]) * fr >> 16);
         }
         g.yleader = 0;
-        int vh = view_hpos();
+        int vh = 0x3C;
         if (ty < -0xC8) ty = -0xC8;
         if (ty > 0x100) ty = 0x100;
         if (tx > vh) tx = vh;
@@ -1231,7 +1231,7 @@ int hold_skip(uint16_t d1)
         skate_pose();
         /* (the walk's view only glides, 4 a frame at most, and its last frame gave it one step: the game's camera then held it where it
          * was, the dot off the middle of the screen. Behind the black it goes onto the dot at once, as the walk would have left it) */
-        int ty = (int16_t)g.foy, tx = (int16_t)g.fox, vh = view_hpos();
+        int ty = (int16_t)g.foy, tx = (int16_t)g.fox, vh = 0x3C;
         if (ty < -0xC8) ty = -0xC8;
         if (ty > 0x100) ty = 0x100;
         if (tx > vh) tx = vh;
