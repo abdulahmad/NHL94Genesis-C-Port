@@ -28,6 +28,7 @@ uint32_t pclayers_rgb(const struct mdrt_vdp *vdp, int i);   /* colour RAM entry 
  * row) the PC's skaters, referee, presenter, bench players and LED boxes drew (NULL: none) */
 const struct mdrt_vdp *pclayers_vdp(void);
 const uint8_t *pclayers_drawn(void);
+void pclayers_bench_audit(const struct mdrt_vdp *vdp, const uint32_t *pic, int w, int h, int pitch, int *painted, int *ice);   /* (a test's: tools/benchcheck.py) */
 /* (after pclayers_present) the pixels (320 a row) of the pictures standing on the rink: the PC's skaters, goalies, referee, presenter,
  * the poses in the cartridge's style (NULL: none). The 4:3 crop of a 16:9 rink (wide.c) takes these from the picture */
 const uint8_t *pclayers_sprites(void);

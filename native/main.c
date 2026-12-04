@@ -871,6 +871,11 @@ static void write_ppm(const char *path)
     if (!screen_frame) cardcolor_present(v, pic, w, h, 320);   /* (--pc-photos) */
     if (!screen_frame) pcstars_present(pic, w, h, 320);        /* (the PC three stars' text overlay: rules.three_stars) */
     if (!screen_frame) olympics_present(pic, w, h, 320);       /* (the Olympic tournament's page: its flags and medal) */
+    if (!screen_frame && getenv("NHL94_TEST_BENCH")) {     /* (a test's: the benches' men, tools/benchcheck.py) */
+        int painted, ice;
+        pclayers_bench_audit(v, pic, w, h, 320, &painted, &ice);
+        if (painted || ice) fprintf(stderr, "TEST bench frame %ld: painted %d ice %d\n", (long)mdrt_frame_count(native_m), painted, ice);
+    }
     int pitch = 320;
     const uint32_t *src = pic;
     if (shots_wide) { w = wide_frame(v, pic, w, h, 320, wide, WIDE_MAX_W, screen_frame); src = wide; pitch = WIDE_MAX_W; }

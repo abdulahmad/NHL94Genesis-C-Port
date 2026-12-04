@@ -45,9 +45,21 @@ screen's edge rows and columns (the neighbour rule saw nothing past the edge; it
 `whiteice_present`, `whiteice_sides`), so the box floor's white edge went missing in the sides; the PC benches went on
 moving while the replay was stopped (a spot of the bench changed each time the camera came back).
 
+## The benches: `make benchcheck`
+
+With PC sprites on, the benches' men are NHL 95 PC's (`bench_draw` in native/pcspr.c): the cartridge's painted men on plane B
+go to the floor and the PC's are drawn over it. `tools/benchcheck.py` forces each of their pictures (`PCBENCH_FRAME`: seated,
+the two cheers, a head turned back, a head down, the bottle, the drink), in 4:3 and 16:9 with Abdul's look, runs the game and
+the instant replay with its camera down the benches, and the program counts in the finished picture (`NHL94_TEST_BENCH`,
+`pclayers_bench_audit`): a painted man's pixel still shown where no PC man is, and the PC's ice colours on a bench. Any fails.
+
+Found and fixed when it was written (2026-12-04, Abdul: "the underneath background layer shows" on bench animations): the
+standing men are the PC's skaters' celebrations, drawn on the ice, and brought its ice with them (the light blue shadow and
+the dark blue by the blade) as specks round the skates and between the men. `bn_rgb` now leaves those out.
+
 ## When you change the picture
 
-* Run `make rendercheck` before merging anything that draws (native/wide.c, pcspr.c, logocolor.c, shadows.c, whiteice.c,
+* Run `make rendercheck` (and `make benchcheck` for the benches) before merging anything that draws (native/wide.c, pcspr.c, logocolor.c, shadows.c, whiteice.c,
   hats.c, stands.c, benchfloor.c, the present path). It must print `ok` for every variant it can run.
 * Draw by what a pixel is (its plane, its cell, its sprite's object), not by where it is on the screen. When a rule needs a
   pixel's neighbours, ask the VDP for the ones past the picture's edge (`wide_line` with a margin), as `whiteice_present`
