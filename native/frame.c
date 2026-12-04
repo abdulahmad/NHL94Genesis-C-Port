@@ -27,3 +27,15 @@ int frame_rink(int kind)
 }
 
 int frame_replay_sides(int w) { return w == 256 && frame_wide_view() && frame_replay() && !frame_sideview(); }
+int frame_wide_rink(int w) { return w == 320 && frame_wide_view() && (g.disflags & HI(df32c)) && !frame_sideview(); }
+int frame_wide_hor(int w) { return w == 320 && frame_wide_view() && frame_sideview() && (int16_t)g.Hscroll == VIEW_SHIFT; }
+
+int frame_sides(int w, int sega_cd)
+{
+    if (!sega_cd && frame_wide_rink(w)) return FRAME_SIDES_NONE;
+    if (!sega_cd && frame_wide_hor(w)) return FRAME_SIDES_HOR;
+    if (sega_cd) return FRAME_SIDES_SEGACD;
+    if (w != 256) return FRAME_SIDES_SCREEN;
+    if (frame_replay_sides(w)) return FRAME_SIDES_REPLAY;
+    return frame_sideview() ? FRAME_SIDES_SIDEVIEW : FRAME_SIDES_BARS;
+}
