@@ -44,9 +44,24 @@ static int ring_sheen(const mdrt_vdp *v, int x, int y, int w, int h)
     return c == SHEEN || c == WHITE_SHEEN;
 }
 
+/* plane B's own colour at a screen pixel (the rink, whatever covers it; one pixel past the edges too): a starburst's centre is told
+ * by the rink's sheen beside it, and the sheen may be under the replay's icon or a box at one camera place and not at the next
+ * (tools/rendercheck.py's reverse angle) */
+static int rb_at[3];                       /* (rink_b's lines: their rows; whiteice_present starts them afresh) */
+static uint32_t rink_b(const mdrt_vdp *v, int x, int y, int w)
+{
+    static uint8_t idx[3][WIDE_MAX_W + 2];
+    if (!v || w != mdrt_vdp_width(v) || w + 2 > WIDE_MAX_W || x < -1 || x > w) return 0;
+    int k = ((y % 3) + 3) % 3;
+    if (rb_at[k] != y) { wide_line(v, y, 1, WIDE_B, idx[k]); rb_at[k] = y; }
+    uint32_t c = wide_rgb(v, idx[k][x + 1]) | 0xFF000000u;
+    return c == WHITE_SHEEN ? SHEEN : c == WHITE_BRIGHT ? BRIGHT : c;
+}
+
 void whiteice_present(const mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch)
 {
     if (!on || !rink_up()) return;
+    rb_at[0] = rb_at[1] = rb_at[2] = -9999;
     for (int y = 0; y < h; y++)                          /* (a bright pixel next to the sheen is a starburst's centre; elsewhere it is a box or text) */
         for (int x = 0; x < w; x++) {
             uint32_t c = pic[(long)y * pitch + x];
@@ -58,6 +73,12 @@ void whiteice_present(const mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch)
                     if (xx >= 0 && xx < w && yy >= 0 && yy < h) { if (pic[(long)yy * pitch + xx] == SHEEN) { near_sheen = 1; break; } }
                     else if (ring_sheen(v, xx, yy, w, h)) { near_sheen = 1; break; }   /* (past the edge: the VDP's own pixel there) */
                 }
+            if (!near_sheen && rink_b(v, x, y, w) == BRIGHT)     /* (the rink's own pixel, its sheen under something: the replay's icon, a HUD box) */
+                for (int dy = -1; dy <= 1 && !near_sheen; dy++)
+                    for (int dx = -1; dx <= 1; dx++) {
+                        uint32_t n = rink_b(v, x + dx, y + dy, w);
+                        if (n == SHEEN) { near_sheen = 1; break; }
+                    }
             if (near_sheen) pic[(long)y * pitch + x] = WHITE_BRIGHT;
         }
     for (int y = 0; y < h; y++)
