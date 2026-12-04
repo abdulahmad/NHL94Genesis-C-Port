@@ -410,6 +410,88 @@ static int bars_screen(const mdrt_vdp *v)
     return 0;
 }
 
+/* ---- the instant replay's icon and banner on the 16:9 screen ------------------------------------------
+ * The instant replay stays in the cartridge's 32 columns, the 16:9 sides drawn round them (wide_frame), and its icon and its banner
+ * (Options, Reverse Angle, Start = return to game) are on the window plane, which covers its whole screen and cannot scroll. So on a
+ * 16:9 screen they stood 32 pixels further from the screen's left edge than on the 4:3 one. Here, in the picture only, each of them
+ * (a run of the window plane's cells) nearer one side than the other is taken off the window plane (wide_windows: the 256 drawn again
+ * without it) and drawn 32 pixels out to that side, into the sides (wide_frame), so it keeps its 4:3 gap (Abdul 2026-12-03) */
+static mdrt_vdp W;                                        /* (the VDP with the windows taken off or moved: wide_windows) */
+static struct { int on; uint16_t e[28][32]; int8_t dir[28][32]; } RW;   /* (the replay's moved cells: their map words, the way they go) */
+static int rw_screen(const mdrt_vdp *v)
+{
+    return mdrt_vdp_width(v) == 256 && mdrt_vdp_height(v) == 224 && view_wide() && (g.sflags2 & HI(sf2replay)) && !(g.sflags & HI(sfhor))
+        && (v->s.reg[1] & 0x40) && !(v->s.reg[18] & 0x80) && (v->s.reg[18] & 0x1F) >= 28;   /* (the window plane over the whole screen) */
+}
+static const mdrt_vdp *rw_windows(const mdrt_vdp *v, int *from, int *to)
+{
+    uint32_t tw = (uint32_t)(v->s.reg[3] & 0x3E) << 10;
+    static uint8_t occ[28][32];
+    static int8_t lab[28][32];
+    static int stack[28 * 32];
+    for (int r = 0; r < 28; r++)
+        for (int x = 0; x < 32; x++) {
+            uint16_t e = vword(v, tw + (uint32_t)((r * 32 + x) << 1));
+            const uint8_t *t = v->s.vram + ((uint32_t)(e & 0x7FF) << 5);
+            occ[r][x] = 0;
+            lab[r][x] = -1;
+            for (int k = 0; k < 32 && !occ[r][x]; k++) occ[r][x] = t[k] != 0;
+        }
+    int dirs[64], n = 0, moved = 0;
+    for (int r = 0; r < 28; r++)
+        for (int x = 0; x < 32; x++) {
+            if (!occ[r][x] || lab[r][x] >= 0 || n >= 64) continue;
+            int x0 = x, x1 = x, sp = 0;
+            stack[sp++] = r * 32 + x;
+            lab[r][x] = (int8_t)n;
+            while (sp) {
+                int c = stack[--sp], cr = c / 32, cx = c % 32;
+                if (cx < x0) x0 = cx;
+                if (cx > x1) x1 = cx;
+                static const int d[4][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
+                for (int k = 0; k < 4; k++) {
+                    int nr = cr + d[k][1], nx = cx + d[k][0];
+                    if (nr < 0 || nr >= 28 || nx < 0 || nx >= 32 || !occ[nr][nx] || lab[nr][nx] >= 0) continue;
+                    lab[nr][nx] = (int8_t)n;
+                    stack[sp++] = nr * 32 + nx;
+                }
+            }
+            int left = x0, right = 31 - x1;
+            dirs[n] = left + 2 < right ? -1 : right + 2 < left ? 1 : 0;
+            if (dirs[n]) moved = 1;
+            n++;
+        }
+    if (!moved) return v;
+    W = *v;
+    RW.on = 1;
+    for (int r = 0; r < 28; r++)
+        for (int x = 0; x < 32; x++) {
+            RW.e[r][x] = 0;
+            RW.dir[r][x] = 0;
+            if (lab[r][x] < 0 || !dirs[lab[r][x]]) continue;
+            uint32_t a = tw + (uint32_t)((r * 32 + x) << 1);
+            RW.e[r][x] = vword(v, a);
+            RW.dir[r][x] = (int8_t)dirs[lab[r][x]];
+            W.s.vram[a & 0xFFFF] = 0x07; W.s.vram[(a + 1) & 0xFFFF] = 0xFF;   /* (the blank the replay fills its window plane with) */
+            if (r * 8 < *from) *from = r * 8;
+            if (r * 8 + 8 > *to) *to = r * 8 + 8;
+        }
+    return &W;
+}
+/* draw the moved cells, 32 pixels out: out is the 16:9 picture, M its sides */
+static void rw_draw(const mdrt_vdp *v, uint32_t *out, int opitch, int M, int w, int h)
+{
+    for (int y = 0; y < h && y < 224; y++)
+        for (int x = 0; x < 32; x++) {
+            uint16_t e = RW.e[y >> 3][x];
+            if (!RW.dir[y >> 3][x]) continue;
+            for (int px = 0; px < 8; px++) {
+                int c = tile_pixel(v, e, px, y & 7), ox = M + x * 8 + px + 32 * RW.dir[y >> 3][x];
+                if (c && ox >= 0 && ox < w + 2 * M) out[(long)y * opitch + ox] = wide_rgb(v, (uint8_t)((((e >> 13) & 3) << 4) | c));
+            }
+        }
+}
+
 int wide_frame(const mdrt_vdp *v, const uint32_t *pic, int w, int h, int pitch, uint32_t *out, int opitch, int sega_cd)
 {
     int M = w == 256 ? 32 : 40;
@@ -452,6 +534,7 @@ int wide_frame(const mdrt_vdp *v, const uint32_t *pic, int w, int h, int pitch, 
         for (int x = 0; x < M; x++) { o[x] = wide_rgb(v, idx[x]); o[w + M + x] = wide_rgb(v, idx[w + M + x]); }
     }
     if (replay) pclayers_sides(v, out, opitch, M, w, h);   /* (the bench players and floors past the edges: pcspr.c) */
+    if (replay && RW.on && v == &W) rw_draw(v, out, opitch, M, w, h);   /* (its icon and banner at their 4:3 gaps, over all) */
     return ow;
 }
 
@@ -530,10 +613,11 @@ const mdrt_vdp *wide_windows(const mdrt_vdp *v, int *from, int *to)
     static struct ww_win wins[64];
     static int8_t lab[WW_ROWS][WW_COLS];
     static int pc_of[WW_ROWS][WW_COLS];
-    static mdrt_vdp W;
     uint32_t ta = 0;
-    int n = ww_scan(v, wins, 64, lab, pc_of, &ta), moved = 0;
     *from = 240; *to = 0;
+    RW.on = 0;
+    if (rw_screen(v)) return rw_windows(v, from, to);     /* (the instant replay's icon and banner) */
+    int n = ww_scan(v, wins, 64, lab, pc_of, &ta), moved = 0;
     for (int i = 0; i < n; i++) {
         if (!wins[i].dir) continue;
         if (!moved) W = *v;

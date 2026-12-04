@@ -84,8 +84,9 @@ void shadows_present(const struct mdrt_vdp *vdp, uint32_t *pic, int w, int h, in
     unsigned sat = (unsigned)(mdrt_vdp_reg(v0, 5) & (mdrt_vdp_width(v0) == 320 ? 0x7E : 0x7F)) << 9;
     uint16_t pad_lo = g.pads[0].VRchar, pad_hi = g.pads[6].VRchar;   /* (the six pads' characters: the stars and their labels; not the gloves) */
     uint16_t sh_lo = sortobj(15)->VRchar;                      /* (the puck's shadow, object 15: its one character) */
-    static uint8_t kind[80];                                   /* 0 a sprite over the pads (before them in the list), 1 a pad, 2 under them */
+    static uint8_t kind[80], man[80];                          /* kind: 0 a sprite over the pads (before them in the list), 1 a pad, 2 under them; man: a skater's or a goalie's */
     memset(kind, 0, sizeof kind);
+    memset(man, 0, sizeof man);
     static mdrt_vdp u;
     u = *v0;
     memcpy(u.s.cram, vdp->s.cram, sizeof u.s.cram);            /* (the colours as shown: a fade's) */
@@ -97,20 +98,23 @@ void shadows_present(const struct mdrt_vdp *vdp, uint32_t *pic, int w, int h, in
         seen_pad |= pad;
         kind[e] = (uint8_t)(pad ? 1 : seen_pad ? 2 : 0);
         if (sk && !pad && tile == sh_lo) { for (int c = 1; c < 16; c++) clear_colour(&u, v0, sat, e, c); any = 1; }   /* (the puck's shadow: all of it) */
-        else if (sk && !pad && line >= 2) { clear_colour(&u, v0, sat, e, 15); any = 1; }   /* (a skater's or a goalie's: his team's colour 15) */
+        else if (sk && !pad && line >= 2) { clear_colour(&u, v0, sat, e, 15); any = 1; man[e] = 1; }   /* (a skater's or a goalie's: his team's colour 15) */
         if (st && pad && line == 1) { clear_colour(&u, v0, sat, e, LABEL_SHADOW & 15); any = 1; }
         int link = v0->sat[e * 8 + 3] & 0x7F;
         if (!link || link >= 80) break;
         e = link;
     }
     if (!any) return;
-    static mdrt_vdp a, b;
-    static uint16_t A[320 * 240], U[320 * 240], C[320 * 240];
+    static mdrt_vdp a, b, m;
+    static uint16_t A[320 * 240], U[320 * 240], C[320 * 240], M[320 * 240];
     a = *v0; as_idx(&a);
     b = u; as_idx(&b);
+    m = b;                                                     /* (and without the men: a shadow is on the ice, under every man) */
+    for (int k = 0; k < 80; k++) if (man[k]) hide(&m, sat, k);
     mdrt_vdp_render(&a, A, 320);
     mdrt_vdp_render(&b, U, 320);
     mdrt_vdp_render(&u, C, 320);
+    mdrt_vdp_render(&m, M, 320);
     const uint8_t *drawn = pclayers_drawn();                   /* (the host's pictures: the PC's skaters, over the cartridge's picture) */
     for (int y = 0; y < h; y++)
         for (int x = 0; x < w; x++) {
@@ -119,9 +123,10 @@ void shadows_present(const struct mdrt_vdp *vdp, uint32_t *pic, int w, int h, in
             int k = idx_of(A[i]);
             uint32_t was = 0xFF000000u | mdrt_vdp_rgb(vdp->s.cram[k], MDRT_RGB_GPGX);
             if (pic[(long)y * pitch + x] != was) continue;     /* (something of the host's drawn there) */
+            pic[(long)y * pitch + x] = whiteice_rgb(0xFF000000u | mdrt_vdp_rgb(C[i], MDRT_RGB_GPGX));
+            if (U[i] != M[i]) continue;                        /* (another man under it: he shows, not darkened) */
             mask[i] = (uint8_t)(k == LABEL_SHADOW ? STAR_A : SKATER_A);
             masked = 1;
-            pic[(long)y * pitch + x] = whiteice_rgb(0xFF000000u | mdrt_vdp_rgb(C[i], MDRT_RGB_GPGX));
         }
     have_under = 1;
     under = u;

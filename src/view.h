@@ -42,7 +42,10 @@ static inline int16_t view_cam(void)
  * face off window, the line change box, the referee's) back at their 4:3 places for those fades (Abdul 2026-11-30) */
 static inline int16_t view_shift(void)
 {
-    return view_wide() && (g.disflags & HI(df32c)) && !(g.sflags & HI(sfhor)) ? VIEW_SHIFT : 0;
+    /* (not in the instant replay: it stays in the cartridge's 32 columns, the 16:9 sides drawn round it by native/wide.c, so
+     * shifting its rink and sprites 32 to the right put the picture 32 pixels left of the game's: at the rink's left end the
+     * left side showed the plane past the rink's map as junk, Abdul 2026-12-03) */
+    return view_wide() && (g.disflags & HI(df32c)) && !(g.sflags & HI(sfhor)) && !(g.sflags2 & HI(sf2replay)) ? VIEW_SHIFT : 0;
 }
 /* the side view's place in the wide view (SetHor's Hscroll, and its plane B cleared beside it): the 256-wide horizontal rink in the
  * middle of the 40 columns (the penalty screen, and the side view again after a pause), at the left in the pause's 32 columns (sfpz).
