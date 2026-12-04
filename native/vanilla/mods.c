@@ -68,6 +68,7 @@ void hold_tick(void) {}
 int hold_wait(void) { return 0; }
 int hold_skip(uint16_t d1) { (void)d1; return 0; }
 unsigned hold_skips(void) { return 0; }
+void hold_replay(int end) { (void)end; }
 void hold_reset(void) {}
 
 /* mods/penalties.c: NHL 96 Genesis's double minors. The cartridge's penalties are its Penaltylist's minutes, and a power

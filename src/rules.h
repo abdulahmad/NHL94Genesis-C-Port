@@ -157,6 +157,10 @@ int hold_wait(void);
 int hold_skip(uint16_t d1);
 unsigned hold_skips(void);
 void hold_reset(void);
+/* the instant replay from the pause (src/replay.c): 0 as it starts, 1 as it ends. The vblanks it took (Vcount runs on through it, the game's
+ * own timers count elapsed frames and do not see them) are not the pause's: its waits, the anthem and the walk to the spots go on from where
+ * they were. Before, a replay as long as the walk ended it: back in the game the players were at their spots at once */
+void hold_replay(int end);
 /* the pause's state (mods/hold.c) and the face off's held back assignments (src/logic.c), kept in every state: HOLD_STATE_SIZE bytes.
  * hold_state_load(NULL): none (a state from before them); -1 for bytes that are not this game's, nothing changed */
 #define HOLD_STATE_SIZE 372

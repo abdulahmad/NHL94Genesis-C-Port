@@ -24,6 +24,7 @@ static int anth;                                      /* the wait is the anthems
 static int anth_pose, anth_len, anth_lock;
 #define ANTH_REF_X pc_x(0x8E)                           /* (the PC's referee for the anthem: FadeOutPalCycle, x 8Eh, y 0) */
 #define ANTH_FACE 4                                     /* (the anthem's lines face the viewer: vtoa(0, 100)) */
+#define ANTH_GLIDE 48                                   /* (frames the view takes from the anthem's to the dot) */
 #define ANTH_VPOS (-18)                                 /* (the PC shows centre ice half way down its rink view) */                        /* the anthem's line up (1 once the spots are taken); the anthem's own frames */
 static uint16_t anth_t0;
 static int ez_frames(const struct SortObj *pl, int ax, int ay, int bx, int by, int f, int f0);   /* (the PC's skate to a spot: below) */
@@ -32,6 +33,7 @@ static int rw_anth(int t, int tx, int ty, int *x, int *y, int *dir, int *moving)
 static int dot_face(const struct SortObj *pl, int x, int y);
 static void stance(struct SortObj *pl, int f);
 static struct { int16_t x, y; } spot[12];
+static unsigned skips;
 static int16_t spot_face[12];
 static int face_set;                         /* the way each faced at his spot as the game set him up */
 
@@ -246,12 +248,18 @@ static void anthem_pose(void)
         pl->Xvel = 0;
         pl->Yvel = 0;
     }
-    if (!skating) {                                     /* (the PC's view: centre ice half way down the rink view, held still) */
-        g.sflags |= HI(sfslock);
-        g.Vpos = g.yc1 = ANTH_VPOS;
-        g.Hpos = g.xc1 = 0;
-        anth_lock = 1;
-    } else if (anth_lock) { g.sflags &= (uint16_t)~HI(sfslock); anth_lock = 0; }
+    int v = ANTH_VPOS;                                  /* (the PC's view: centre ice half way down the rink view, held still) */
+    if (skating) {                                      /* (then, as they skate to the spots, it glides onto the dot: the PC's drop, no lead.
+                                                         * Left to the game's camera it kept the 3Ch lead of its start of play and stopped
+                                                         * short, centre ice low on the screen) */
+        int k = t - anth_len;
+        v = k >= ANTH_GLIDE ? (int16_t)g.foy : ANTH_VPOS + ((int16_t)g.foy - ANTH_VPOS) * (k * (2 * ANTH_GLIDE - k)) / (ANTH_GLIDE * ANTH_GLIDE);
+        g.yleader = 0;
+    }
+    g.sflags |= HI(sfslock);                            /* (held until the wait ends: hold_wait) */
+    g.Vpos = g.yc1 = (uint16_t)v;
+    g.Hpos = g.xc1 = 0;
+    anth_lock = 1;
 }
 
 /* NHL 95 PC's between-play: the skaters do not appear at the face off spots; each skates there from where he was when
@@ -1196,7 +1204,6 @@ int hold_wait(void)
  * wait ends (his speech goes on; one held for the goal song still comes, but play does not wait for it), the picture goes black and
  * fades in (forceblack2, palcount 18h: the cartridge's own fade in after a face off's set up), and the host's board drops its
  * message (pcled.c) and the anthem stops (pcsong.c) by hold_skips. All from the game's own state and pad, so every copy agrees. */
-static unsigned skips;
 unsigned hold_skips(void) { return skips; }
 int hold_skip(uint16_t d1)
 {
@@ -1211,8 +1218,42 @@ int hold_skip(uint16_t d1)
         int done = anth_len + anth_skate();
         anth_t0 = (uint16_t)(g.Vcount - done);
         anthem_pose();
+        /* (one skip only: the anthem's wait ends here, as hold_wait would end it, and the face off's count runs out on the next
+         * frame (puckfaceoff2: then its window and the usual time to the drop). Left pending, the wait lasted until the count set up
+         * before the anthem ran down, and every B or C in that time was a skip again: another black and fade in.) */
+        pending = 0;
+        anth = 0;
+        if (anth_lock) { g.sflags &= (uint16_t)~HI(sfslock); anth_lock = 0; }
+        sortobj(puckscnum)->temp1 = 0;
     }
-    if (sk_on) { sk_t0 = (uint16_t)(g.Vcount - sk_dur); skate_pose(); }   /* (the walk's last frame: all at their spots, the view on the dot) */
+    if (sk_on) {                                        /* (the walk's last frame: all at their spots, the view on the dot) */
+        sk_t0 = (uint16_t)(g.Vcount - sk_dur);
+        skate_pose();
+        /* (the walk's view only glides, 4 a frame at most, and its last frame gave it one step: the game's camera then held it where it
+         * was, the dot off the middle of the screen. Behind the black it goes onto the dot at once, as the walk would have left it) */
+        int ty = (int16_t)g.foy, tx = (int16_t)g.fox, vh = view_hpos();
+        if (ty < -0xC8) ty = -0xC8;
+        if (ty > 0x100) ty = 0x100;
+        if (tx > vh) tx = vh;
+        if (tx < -vh) tx = -vh;
+        g.yleader = 0;
+        g.Vpos = g.yc1 = (uint16_t)ty;
+        g.Hpos = g.xc1 = (uint16_t)tx;
+    }
+    {                                                   /* (the goalies in their nets: the walk leaves them to the game, whose goalie skates
+                                                         * back over the wait; with the wait skipped one still out of his net, after a save or
+                                                         * a penalty's whistle, stood there for the drop. Where the game's own set ups put
+                                                         * him, src/logic.c: x 0, y FAh from the end he defends) */
+        struct SortObj *pl = sortobj(0);
+        for (int i = 0; i < 12; i++, pl++) {
+            if (pl->position != 0 || pl->asslist[pl->assnum & 7] != agoalie) continue;
+            int16_t gy = PFLAG(pl, pfgoal) ? -0xFA : 0xFA;
+            if (pl->Xpos == 0 && pl->Ypos == gy) continue;
+            if (getenv("HOLDLOG")) fprintf(stderr, "hold: skip puts goalie %d from %d,%d in his net (0,%d)\n", i, pl->Xpos, pl->Ypos, gy);
+            pl->Xpos = 0; pl->Ypos = gy;
+            pl->Xvel = 0; pl->Yvel = 0;
+        }
+    }
     if (sg.on) sg.frames = 0;                           /* (the speech after the goal song: no wait for it) */
     until = g.Vcount;
     forceblack2();                                      /* (fadeinpending: black, then the fade in) */
@@ -1220,6 +1261,23 @@ int hold_skip(uint16_t d1)
     g.palcount = 0x18;
     skips++;
     return 1;
+}
+
+static uint16_t replay_v0;
+static int replay_on;
+void hold_replay(int end)
+{
+    if (!end) { replay_v0 = g.Vcount; replay_on = 1; return; }
+    if (!replay_on) return;
+    replay_on = 0;
+    uint16_t d = (uint16_t)(g.Vcount - replay_v0);
+    if (!d) return;
+    if (getenv("HOLDLOG")) fprintf(stderr, "hold: the replay took %u vblanks: the pause's clocks wait for them (walk %d, anthem %d)\n", d, sk_on, anth);
+    sk_t0 = (uint16_t)(sk_t0 + d);
+    anth_t0 = (uint16_t)(anth_t0 + d);
+    if (pending) until = (uint16_t)(until + d);
+    sg.limit = (uint16_t)(sg.limit + d);
+    siren.t0 = (uint16_t)(siren.t0 + d);
 }
 
 void hold_reset(void) { siren.on = 0; if (sk_lock) { g.sflags &= (uint16_t)~HI(sfslock); sk_lock = 0; } sk_on = 0; sk_cap = 0; pending = 0; anth = 0; anth_pose = 0; sg.on = 0; face_set = 0; }
