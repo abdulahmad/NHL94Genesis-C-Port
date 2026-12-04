@@ -269,17 +269,17 @@ A few things the cartridge never offered, for every player and the whole game. T
 before a game starts (a change made during one shows from the next Reset), and a saved state
 keeps its game's rules. Off, the game is the original exactly.
 
-- **Weight bug fix**: the original sums a check's weights in a byte that wraps, so a heavy
-  skater checked by a lighter player falls easily. On, the weights are summed in full.
+- **Weight bug fix** (Game page row, Gameplay; off in Cartridge and Sega CD, on in Recommended): the
+  original sums a check's weights in a byte that wraps, so a heavy skater checked by a lighter player
+  falls easily. On, the weights are summed in full.
 - **Rink view**: 320 wide instead of the cartridge's 256, showing the whole width of the ice with
   the scoreboard and overlays in the middle (the pause screen stays 256 wide, as on the cartridge).
   *Wide* is the picture alone, what 16:9 Widescreen gives: the game plays by the cartridge's 256 (its
   camera goes as far as the cartridge's, the picture's stops at the wide rink's edge, and a pad's
   goalie is off screen where the cartridge's is), so a 4:3 and a 16:9 player play the same game.
-  *Wide play* also plays by the 320: the camera moves less and players count as off screen further
-  out (a pad keeps his goalie longer).
+  The Widescreen row (16:9) sets it; it has no row of its own.
 
-`settings.ini` takes `rules.weight_fix = on` and `rules.view = wide` (or `wide play`); `--rule weight_fix=on` and
+`settings.ini` takes `rules.weight_fix = on` and `rules.view = wide`; `--rule weight_fix=on` and
 `--rule view=wide` take the same.
 
 ### Online play

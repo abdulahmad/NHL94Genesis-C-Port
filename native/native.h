@@ -120,7 +120,6 @@ int rules_next_set(const uint8_t *v, int count);         /* count of them (the r
 /* the menu's page: the rules (its options_use and options_changed) */
 const mdrt_sdl_option *rules_page(int *count);
 /* the menu's pages of them: Game rules, Speed */
-const mdrt_sdl_page *rules_pages(int *count);
 void rules_page_use(const int *values, void *user);
 int rules_page_changed(int which, int *values, void *user);
 int rules_page_session(int *values, void *user);        /* the session's choices, for the pages (options_session) */

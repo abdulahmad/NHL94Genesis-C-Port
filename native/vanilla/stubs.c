@@ -19,7 +19,6 @@ const char *rules_arg(const char *arg) { (void)arg; return not_here; }
 int rules_classic(void) { return 1; }
 void rules_power_on(void) { memcpy(rules, rule_classic, sizeof rules); }
 const mdrt_sdl_option *rules_page(int *count) { *count = 0; return NULL; }
-const mdrt_sdl_page *rules_pages(int *count) { *count = 0; return NULL; }
 void rules_widescreen(int on) { (void)on; }
 int rules_widescreen_on(void) { return 0; }
 void rules_page_use(const int *values, void *user) { (void)values; (void)user; }

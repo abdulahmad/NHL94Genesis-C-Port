@@ -71,7 +71,7 @@
  * and never in a netplay session (the session's are the host's).
  * --smooth (the default) is one vblank a game-loop pass. --original / --slowdown / --speed original
  * is the cartridge's slowdown (a 68k cost model: a pass can take extra vblanks, elapsed > 1). The
- * window's Speed page and settings.ini game.speed keep the same choice (Smooth until changed).
+ * settings.ini's game.speed keeps the window's choice (Smooth unless it says original; no menu row).
  * --lockstep with --original checks lag frames (plan E6) instead of resyncing; Smooth still resyncs. */
 #include <setjmp.h>
 #include <stdio.h>
@@ -912,7 +912,6 @@ void native_frame_done(long frame, int wait)
     long run = (long)mdrt_frame_count(native_m) + run_offset;   /* (the game's frames, on through a reset in place: the console's go on, and a rollback puts them back) */
     if (wait) lockstep_check(frame);
     if (segacd_screens) segacd_frame();
-    if (!shots_wide && shots_dir && shots_crop(mdrt_vdp_width(mdrt_get_vdp(native_m)))) wide_crop_follow();
     if (golden) golden_wait();
     if (hashes) {
         static uint8_t ram[RAM_SIZE];
@@ -1307,7 +1306,6 @@ int main(int argc, char **argv)
                                .options_use = rules_page_use, .options_changed = rules_page_changed, .sram_file = sram_for };
         sram_base = sram;
         o.options = rules_page(&o.noptions);
-        o.pages = rules_pages(&o.npages);
         o.net_identity = native_net_identity("");        /* (the menu's Online page) */
         o.net_settings = window_settings;
         o.net_reset = 1;                                  /* (the host's Reset in a session: the console for everyone, MDRT_NET_RESET) */

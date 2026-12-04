@@ -509,7 +509,7 @@ static void stars_start(void)
     g.sflags &= (uint16_t)~HI(sfpz);
     DoFill(0x800, g.maps[0].vram, 0x7FF);
     g.sflags |= HI(sfslock);                                  /* (the camera at (-20h, 0): the PC's leftmost view, the cartridge's) */
-    g.xc1 = (uint16_t)-view_hpos();
+    g.xc1 = (uint16_t)-0x3C;
     g.yc1 = 0;
     g.Hpos = g.xc1;
     g.Vpos = 0;

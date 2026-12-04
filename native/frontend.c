@@ -27,7 +27,6 @@
 #include "overbar/net.h"
 #include "native.h"
 #include "replaymouse.h"
-#include "optionsui.h"
 #include "rules.h"
 #include "overbar/postfx.h"
 #include "overbar/screen.h"
@@ -150,6 +149,35 @@ static void settings_load(void)
             "# player 3 or 4 has keys or a controller at power on.\n";
         mdrt_settings_parse(F.set, head, sizeof head - 1);
     }
+}
+
+/* settings.ini lines nothing reads any more dropped (the old window's video, audio, key and netplay lines, and the
+ * rules taken out on 2026-11-25): kept are the options' (the rules, the roster set, game.speed), the pads' and
+ * controllers' bindings and sides.at_start */
+static int settings_read(const char *key)
+{
+    static const char *const prefixes[] = { "pad", "player", "controller.", "sides.at_start" };
+    for (size_t k = 0; k < sizeof prefixes / sizeof *prefixes; k++) if (!strncmp(key, prefixes[k], strlen(prefixes[k]))) return 1;
+    for (int i = 0; i < F.o->noptions; i++) if (F.o->options[i].key && !strcmp(key, F.o->options[i].key)) return 1;
+    return 0;
+}
+
+static void settings_prune(void)
+{
+    size_t n = mdrt_settings_format(F.set, NULL, 0);
+    char *text = malloc(n), *line, *next;
+    if (!text) return;
+    mdrt_settings_format(F.set, text, n);
+    for (line = text; line && *line; line = next) {
+        next = strchr(line, '\n');
+        if (next) *next++ = 0;
+        char *eq = strchr(line, '=');
+        if (line[0] == '#' || line[0] == ';' || !eq) continue;
+        while (eq > line && eq[-1] == ' ') eq--;
+        *eq = 0;
+        if (line[0] && !settings_read(line)) mdrt_settings_remove(F.set, line);
+    }
+    free(text);
 }
 
 static const char *pads_get(const char *key, const char *def)
@@ -344,7 +372,7 @@ static void present(void *user, const uint16_t *px, int w, int h, int pitch)
     F.wide = host.widescreen;
     rules_widescreen(host.widescreen);           /* (the wide rink from the next power on: rules.c) */
     if (F.wide) w = wide_frame(vdp, pic, w, h, 320, F.picture, WIDE_MAX_W, cd);   /* (the sides: wide.c) */
-    else if (!cd && native_net_on() && (wide_rink_frame(w) || wide_hor_frame(w))) wide_crop_follow(), w = wide_crop(mdrt_get_vdp(F.m), pic, h, 320, F.picture, WIDE_MAX_W);   /* (a 16:9 player's wide rink, here 4:3) */
+    else if (!cd && native_net_on() && (wide_rink_frame(w) || wide_hor_frame(w))) w = wide_crop(mdrt_get_vdp(F.m), pic, h, 320, F.picture, WIDE_MAX_W);   /* (a 16:9 player's wide rink, here 4:3) */
     else for (int y = 0; y < h; y++) memcpy(F.picture + y * WIDE_MAX_W, pic + y * 320, (size_t)w * 4);
     {   /* a new picture width (the 320-wide screens and the 256-wide ones, or the wide rink's: the window's shape changes): the old picture
          * fades out first, then black while the game's own picture is still fading out (no flash of it back), then the new one fades in,
@@ -530,9 +558,9 @@ static const uint32_t *hook_frame(int *w, int *h)
 
 /* a widescreen picture is 5 / 4 as wide as the 4:3 one, whatever its width (wide.h) */
 static void hook_wide(int *num, int *den) { if (F.wide) { *num = 5; *den = 4; } }
-static int hook_captures(void) { return ob_pads_setup_active() || ob_pads_sides_active() || options_ui_active(); }
-static void hook_raw_key(int sc) { if (options_ui_active()) options_ui_key(sc); else ob_pads_setup_key(sc); }
-static void hook_raw_button(int slot, int b) { if (options_ui_active()) options_ui_button(slot, b); else ob_pads_setup_button(slot, b); }
+static int hook_captures(void) { return ob_pads_setup_active() || ob_pads_sides_active(); }
+static void hook_raw_key(int sc) { ob_pads_setup_key(sc); }
+static void hook_raw_button(int slot, int b) { ob_pads_setup_button(slot, b); }
 static int hook_action(int id) { if (id == OB_ID_CONTROLLERS) ob_pads_setup_open(-1); return 1; }
 /* ---- the mouse in the instant replay (replaymouse.h): its own gestures there, not Overbar's mouse pad (quiet while the replay runs) ---- */
 static SDL_Rect pic_dst;                              /* where the picture was drawn in the window (the last draw) */
@@ -637,7 +665,7 @@ static void mouse_draw(const SDL_Rect *dst)
     ob_pads_mouse_draw(dst);
     if (hl) ob_pads_mouse_mode(1);
 }
-static void hook_draw_over(const SDL_Rect *dst) { pic_dst = *dst; ob_pads_setup_draw(dst); mouse_draw(dst); options_ui_draw(dst); }
+static void hook_draw_over(const SDL_Rect *dst) { pic_dst = *dst; ob_pads_setup_draw(dst); mouse_draw(dst); }
 static void hook_changed(void) { settings_write(); }
 /* the game stopped, its save RAM and the settings written */
 static void shutdown_game(void)
@@ -774,6 +802,7 @@ static const struct { int rule; const char *key; int group; } cd_rows[] = {
     { RULE_PCLINES, "pc_lines", 4 },                     /* (NHL 95 PC's lines: four forward lines, three pairs: mods/pclines.c) */
     { RULE_CELEBRATE, "celebration_puck", 4 },           /* (NHL 95 PC's assscore: a celebrating skater leaves the puck: mods/cup.c) */
     { RULE_SKIP, "skip_between_plays", 4 },              /* (NHL 95 PC's skip between plays, B or C: mods/hold.c) */
+    { RULE_WEIGHT_FIX, "weight_fix", 4 },                /* (the weight bug fix: a check's weights summed in full, src/collide.c CheckWeightOdds) */
 };
 #define CD_ROWS ((int)(sizeof cd_rows / sizeof cd_rows[0]))
 #define CD_HOLD 9                                          /* (RULE_HOLD) */
@@ -795,6 +824,7 @@ static const struct { int rule; const char *key; int group; } cd_rows[] = {
 #define CD_PCLINES 27                                      /* (RULE_PCLINES) */
 #define CD_CELEBRATE 28                                    /* (RULE_CELEBRATE) */
 #define CD_SKIP 29                                         /* (RULE_SKIP) */
+#define CD_WEIGHT 30                                       /* (RULE_WEIGHT_FIX) */
 #define CD_ROSTERS CD_ROWS                                /* (the roster set: the cartridge's, or a built-in one, list entries 1-3) */
 #define CD_MUSIC (CD_ROWS + 1)                            /* (this machine's sound only: the disc's music, its crowd bed) */
 #define CD_CROWD (CD_ROWS + 2)
@@ -1294,7 +1324,7 @@ static void game_page_init(void)
                                                   "Sega CD playoff password", "Sega CD shot data fix", "Sega CD uniforms",
                                                   "Sega CD sound choices", "Sega CD song timing", "Sega CD period end", "PC between-play pause", "Fighting", "Fight ratings", "Rink announcer: when he speaks",
                                                   "Double minors and majors", "Fake shot", "Drop pass", "Shot blocking", "Goalie saves",
-                                                  "Ticker highlights", "Penalty call", "PC animation timing", "Face-offs", "Three stars", "Passing", "One-timers", "Bench fall", "Stanley Cup celebration", "Lines", "Celebrating with the puck", "Skip between plays" };
+                                                  "Ticker highlights", "Penalty call", "PC animation timing", "Face-offs", "Three stars", "Passing", "One-timers", "Bench fall", "Stanley Cup celebration", "Lines", "Celebrating with the puck", "Skip between plays", "Weight bug fix" };
     for (int k = 0; k < CD_ROWS; k++) {
         char key[64];
         snprintf(key, sizeof key, "rules.%s", cd_rows[k].key);
@@ -1377,7 +1407,8 @@ static void game_page_init(void)
             "When the cup is won. Cartridge: at the final horn of the game that wins the Stanley Cup, a winning skater skates to the middle with the cup overhead. NHL 95 PC: as in NHL 95 PC, the camera goes to the bench, the winning skater nearest the bench door skates there and turns to face it, the presenter brings the cup out and hands it over, the winner lifts it and skates off with it while the presenter applauds, and his team-mates gather in the middle. The presenter shows only with PC player sprites on (the cartridge has no picture of him).",
             "How a team's lines go. Cartridge: three even strength lines (Sc1, Sc2, Chk), each with its own defence pair. NHL 95 PC: as in NHL 95 PC, four forward lines (Ln1 to Ln4) and three defence pairs; each forward line change puts the next pair on, so the pairs turn over on their own. At even strength the line change box offers A, B and C: the three forward lines not just on. Lines 1 to 3 and the pairs are the line editor's Sc1, Sc2 and Chk (their forwards, their defence), with no man on two of them: where the roster's own lines share a man, the best one left takes his place. Line 4 is the roster set's fourth line, or the best three forwards left. The computer changes lines by the PC coach: four lines when the score is close, the top lines late when behind.",
             "The puck at the final horn of a win. Cartridge: the winner who has it keeps it while his team celebrates, and if a celebration cuts off a shot he was winding up, he cannot skate until C is pressed again. NHL 95 PC: as in NHL 95 PC, he leaves the puck where it is at the horn and skates between celebrations like the others.",
-            "Skipping the wait between plays. Off: you watch it. B or C (NHL 95 PC): as in NHL 95 PC, pressing B or C while the PC between-play pause holds the face off (the skate to the spots, the announcer, the anthem) ends it: the picture fades in with everyone at his spot and the board's message gone. The announcer finishes his line. The three stars after the game are skipped with B or C too, as in NHL 95 PC." };
+            "Skipping the wait between plays. Off: you watch it. B or C (NHL 95 PC): as in NHL 95 PC, pressing B or C while the PC between-play pause holds the face off (the skate to the spots, the announcer, the anthem) ends it: the picture fades in with everyone at his spot and the board's message gone. The announcer finishes his line. The three stars after the game are skipped with B or C too, as in NHL 95 PC.",
+            "The cartridge's weight bug. Off: as on the cartridge, when you check someone the game adds up the two players' weights in a number that runs out at 255 and wraps round, so the heaviest players are the easiest to knock down. On: the weights are added up in full, so a heavy player is harder to knock down than a light one, as the ratings mean." };
         for (int k = 0; k < CD_ROWS; k++) game_help[k] = hp[k];
         game_help[CD_ROSTERS] = "Who plays: the cartridge's rosters (1992-93 at the trade deadline), the Sega CD's (1992-93 after the expansion draft), or 1993-94's on opening night or after the trade deadline, or a set of rosters in the rosters folder (the game restarts to change them).";
         game_help[CD_ROSTERMENU] = "A Rosters line on the game's own setup menu, under Play Mode, to choose the rosters there (not in an online game).";
@@ -1509,6 +1540,7 @@ static void game_page_init(void)
     pv[1][CD_VOICE] = 1;
     pv[1][CD_PCPHOTOS] = 0;                                                    /* (not the disc's: the PC games') */
     pv[1][CD_ANNOUNCER] = 1;                                                  /* (95 PC's voice with the disc's sound, Abdul: they work together; it does nothing without 95 PC's files) */
+    pv[1][CD_WEIGHT] = 0;                                                      /* (the weight bug fix: the disc has the bug too; on in Recommended, Abdul 2026-12-04) */
     pv[1][CD_HOLD] = 0;                                                        /* (95 PC's pause: not the Sega CD's) */
     pv[2][CD_HOLD] = 0;                                                        /* (the PC between-play pause: a taste, off in Recommended) */
     pv[1][CD_ANNOUNCE] = 2;                                                    /* (after the goal song: the disc's goal song plays at the goal, then he speaks) */
@@ -1605,7 +1637,7 @@ static void game_page_init(void)
         { "cd_smooth", "30 fps" }, { "cd_colour", "enhanced" }, { "white_ice", "on" }, { "pc_sprites", "on" },
         { "pc_anthems", "NHL 96 PC" }, { "crowd_cart_vol", "15%" }, { "crowd_cd_vol", "15%" }, { "crowd_pc", "on" },
         { "pc_referee_bumps", "full" }, { "crowd_react", "NHL 95 PC" }, { "pc_clock_score", "Cartridge" }, { "olympics", "on" },
-        { "pc_sfx", "NHL 95 PC" }, { "pc_score_box", "NHL 92" },
+        { "pc_sfx", "NHL 95 PC" }, { "pc_score_box", "NHL 92" }, { "weight_fix", "on" },
     };
     for (size_t a = 0; a < sizeof abdul / sizeof *abdul; a++)
         for (int k = 0; k < CD_OPTS; k++)
@@ -1622,7 +1654,7 @@ static void game_page_init(void)
         { CD_ROSTERS, 0 }, { CD_ROSTERMENU, 0 }, { CD_ALTJERSEY, 0 }, { CD_CLASSICJERSEY, 0 }, { CD_PCLINES, 0 }, { CD_OLYMPICS, 0 },
         { CD_HOLD, 1 }, { CD_SKIP, 1 }, { CD_PASSING, 1 }, { CD_ONETIMER, 1 }, { CD_FACEOFF, 1 }, { CD_FAKESHOT, 1 }, { CD_FAKESHOT + 1, 1 },
         { CD_FAKESHOT + 2, 1 }, { CD_GOALIE, 1 }, { CD_PCTIMING, 1 }, { CD_BENCHFALL, 1 }, { CD_PENALTIES, 1 }, { CD_FIGHT, 1 },
-        { CD_FIGHTRATE, 1 },
+        { CD_FIGHTRATE, 1 }, { CD_WEIGHT, 1 },
         { CD_PCREF, 2 }, { CD_PCREFPHYS, 2 }, { CD_PENCALL, 2 },
         { CD_PCSPR, 3 }, { CD_WIDESCREEN, 3 }, { CD_WHITEICE, 3 }, { CD_SHADOWS, 3 }, { CD_STARSHADOW, 3 }, { CD_ICEGLARE, 3 }, { CD_ICESHIMMER, 3 }, { CD_ICEWEAR, 3 }, { CD_BENCHFLOOR, 3 }, { CD_FULLLOGOS, 3 }, { CD_PCLOGO, 3 },
         { CD_ICETEXT, 3 }, { CD_ICELINE, 3 }, { CD_HATS, 3 },
@@ -2007,12 +2039,12 @@ int mdrt_sdl_run(mdrt_config *cfg, const mdrt_sdl_options *o, mdrt_game_fn game,
                                  .get = pads_get, .set = pads_set, .save = settings_write,
                                  .team_name = { "Away", "Home" }, .skin = &sides_skin, .mouse_btn = { 6, 7, 5 } });   /* the mouse: left B, right C, middle A */
     F.adaptor = ob_pads_extra() ? MDRT_ADAPTOR_EA4WAY : MDRT_ADAPTOR_NONE;
+    settings_prune();
     options_from_settings();
     settings_write();
     ob_host_init(&host, OB_PORT_GENESIS, profile);
     ob_host_load_ini_beside(&host, "overbar.ini");   /* the Overbar settings stay set between runs */
     rules_widescreen(host.widescreen);
-    options_ui_init(o, F.opt_values, F.set, user, settings_write);
     game_page_init();                                 /* (after overbar.ini: its game_ lines are kept until the rows are known) */
     {
         extern const bx_scene BOX_GEN94;              /* box_gen94.c: the box on the first launch (experimental) */
@@ -2178,7 +2210,7 @@ int mdrt_sdl_run(mdrt_config *cfg, const mdrt_sdl_options *o, mdrt_game_fn game,
         pcsfx_no_progs();
         pcsong_no_file();
         pc_no_files();
-        hold_other = ob_pads_setup_active() || (ob_pads_sides_active() && !SDL_AtomicGet(&sides_state)) || options_ui_active() || host.overlay_open;   /* (the sides screen a new game asked for: the game waits on it itself, its song playing on) */
+        hold_other = ob_pads_setup_active() || (ob_pads_sides_active() && !SDL_AtomicGet(&sides_state)) || host.overlay_open;   /* (the sides screen a new game asked for: the game waits on it itself, its song playing on) */
         hold_state = hold_other || ob_screen_up();
         ob_plat_present();
         ob_plat_frame_done(SDL_AtomicSet(&F.fresh, 0));

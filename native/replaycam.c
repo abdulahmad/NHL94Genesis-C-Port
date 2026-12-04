@@ -30,8 +30,8 @@ static void camera_to(int16_t x, int16_t y, struct RinkObj *cam)
     if (g.sflags4 & HI(7)) { x = (int16_t)-x; y = (int16_t)-y; }
     cam->Xpos = x;
     cam->Ypos = y;
-    if (!(x < view_hpos())) x = view_hpos();             /* (wide play's rink: less far, as the game's) */
-    if (!(x > -view_hpos())) x = (int16_t)-view_hpos();
+    if (!(x < 0x3C)) x = 0x3C;
+    if (!(x > -0x3C)) x = -0x3C;
     g.Hpos = (uint16_t)x;
     if (!(y < 0x100)) y = 0x100;
     if (!(y > -0xC8)) y = -0xC8;
@@ -50,10 +50,9 @@ static void go_free(struct RinkObj *cam)
 
 /* where the free camera may be: as far as the view goes (no travel with nothing moving). The view's reach is the
  * game's own (UpdateCameraPos, checkwindow): Hpos -$3C..$3C on the cartridge's 256 and with the wide picture alone
- * (view_cam keeps that picture within its 320), -VIEW_HPOS..VIEW_HPOS in wide play (its 320, or the 16:9 replay's 256
- * with 32 of plane B each side), Vpos -$C8..$100; past them the
+ * (view_cam keeps that picture within its 320), Vpos -$C8..$100; past them the
  * picture shows the plane's columns past the rink's 48 (never written) or the stands' last rows */
-static int16_t clampx(int v) { int h = view_hpos(); return (int16_t)(v > h ? h : v < -h ? -h : v); }
+static int16_t clampx(int v) { int h = 0x3C; return (int16_t)(v > h ? h : v < -h ? -h : v); }
 static int16_t clampy(int v) { return (int16_t)(v > 0x100 ? 0x100 : v < -0xC8 ? -0xC8 : v); }
 
 void replaycam_pass(unsigned entries)

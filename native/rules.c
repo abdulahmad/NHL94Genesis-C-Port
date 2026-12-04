@@ -11,8 +11,8 @@ static const char *const off_on[2] = { "off", "on" };
 static const char *const hats_names[3] = { "off", "snes", "genesis" };   /* (RULE_HATS: native/hats.c) */
 static const char *const fight_names[4] = { "off", "NHL 93", "NHL 92", "hybrid" };   /* (fighting: mods/fight.c) */
 static const char *const announce_names[3] = { "talks over the face off", "right after the goal", "after the goal song" };
-static const char *const view_names[3] = { "classic", "wide", "wide play" };   /* (src/view.h: wide the picture alone, wide play the game too) */
-static const char *const view_labels[3] = { "256 wide", "320 wide (the picture)", "320 wide (played by it)" };
+static const char *const view_names[2] = { "classic", "wide" };   /* (src/view.h: wide the picture alone, which 16:9 gives) */
+static const char *const view_labels[2] = { "256 wide", "320 wide (the picture)" };
 static const char *const anthem_names[3] = { "off", "NHL 95 PC", "NHL 96 PC" };
 static const char *const fight_rating_names[2] = { "cartridge", "NHLPA 93 + NHL 96" };   /* (RULE_FIGHT_RATINGS: native/fightrate.c) */
 static const char *const siren_names[2] = { "cartridge", "NHL 95 PC" };
@@ -34,7 +34,7 @@ static const char *const goalie_names[5] = { "NHL 94 Genesis", "NHL 95 PC", "NHL
 /* the rules */
 const mdrt_sdl_option rule_options[RULE_COUNT] = {
     [RULE_WEIGHT_FIX] = { "rules.weight_fix", "Weight bug fix", 2, off_on, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
-    [RULE_VIEW] = { "rules.view", "Rink view", 3, view_names, view_labels, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_VIEW] = { "rules.view", "Rink view", 2, view_names, view_labels, 0, 0, 0, 0, NULL, NULL, NULL },
     /* the Sega CD's changes (the overlay's Game page: native/frontend.c) */
     [RULE_CD_SKATING] = { "rules.cd_skating", "Sega CD skating", 2, off_on, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_CD_CORNERS] = { "rules.cd_corners", "Sega CD corner bounce", 2, off_on, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
@@ -83,9 +83,10 @@ static int valid(int rule, long v)
     return v >= 0 && v < op->count ? (int)v : -1;
 }
 
-/* the options: the roster set (the cartridge's or the Sega CD's, chosen on the overlay's Game page),
- * then the rules, then Game Speed (Smooth the default; Original the cartridge's slowdown). Speed is
- * a host setting, not a game rule: Classic hashes stay the same. */
+/* the options kept in settings.ini: the roster set (chosen on the overlay's Game page), then the rules
+ * (the Game page's rows set them), then Game Speed (Smooth, the default, has no row: Original, the
+ * cartridge's slowdown, is settings.ini's game.speed = original or --speed). Speed is a host setting,
+ * not a game rule: Classic hashes stay the same. */
 enum { P_ROSTERS, P_RULES };
 #define P_SPEED (P_RULES + RULE_COUNT)
 mdrt_sdl_option rule_page[P_SPEED + 1];
@@ -108,20 +109,6 @@ const mdrt_sdl_option *rules_page(int *count)
     page_init();
     *count = P_SPEED + 1;
     return rule_page;
-}
-
-/* the Game rules page, and Speed (Smooth the default). The roster set is not a page: the overlay's
- * Game page turns the Sega CD's on and off. */
-static const mdrt_sdl_page pages[2] = {
-    { "Game rules", "Classic: the original game", P_RULES, RULE_COUNT },
-    { "Speed", "Smooth: one vblank a pass (the default). Original: the cartridge's slowdown", P_SPEED, 1 },
-};
-
-const mdrt_sdl_page *rules_pages(int *count)
-{
-    page_init();
-    *count = 2;
-    return pages;
 }
 
 /* a rule changed: nothing else follows it */
@@ -187,7 +174,7 @@ void rules_next_get(uint8_t *v) { memcpy(v, next, sizeof next); }
 void rules_next_send(uint8_t *v)
 {
     rules_next_get(v);
-    if (widescreen && !v[RULE_VIEW]) v[RULE_VIEW] = 1;   /* (the wide picture; wide play stays) */
+    if (widescreen && !v[RULE_VIEW]) v[RULE_VIEW] = 1;   /* (the wide picture) */
 }
 
 int rules_next_set(const uint8_t *v, int count)
@@ -252,8 +239,8 @@ const char *rules_arg(const char *arg)
  * pause's HOLD_STATE_SIZE (RULE_HOLD, the anthems: mods/hold.c), then (version 8) the goal siren's
  * HOLD_SIREN_SIZE (RULE_SIREN: mods/hold.c), then (version 9) NHL 95's moves' MOVES_STATE_SIZE (mods/moves.c), then (version 13) the referee's walk's HOLD_WALK_SIZE (mods/hold.c, with the announcer's from version 16), then (version 15) the goalie's GOALIE_STATE_SIZE (mods/goalie.c), then (version 18) the one-timer's PASS_STATE_SIZE (RULE_ONETIMER: mods/pass.c), then (version 19) the PC lines' PCLINES_STATE_SIZE (RULE_PCLINES: mods/pclines.c). The
  * roster set's tables are in the ROM the state's RAM points into, so a state loads with its own
- * roster set or not at all. Version 18 is this layout; version 17 is it without the one-timer's part (none then, none armed); version 16 is it with the referee's part before his picture (REFEREE_STATE_SIZE_12 bytes); version 15 is that with the walk's part before the announcer's (HOLD_WALK_SIZE_13 bytes); version 14 is that without the goalie's part (none then); version 13 is that with RULE_VIEW's 1 the wide view played by (now 2,
- * "wide play": a state from before loads as it was played; 1 is now the wide picture alone); version 12 is it without the referee's walk (none then); version 11 is it with the referee's part before his penalty call (REFEREE_STATE_SIZE_11 bytes); version 10 is it with the referee's part before his fight watch (REFEREE_STATE_SIZE_10 bytes); version 9 is it with the referee's part before his skating (REFEREE_STATE_SIZE_9 bytes); version 8 is it without the moves (none then); version 7 is it without the siren (none then); version 6 without the pause (none then),
+ * roster set or not at all. Version 18 is this layout; version 17 is it without the one-timer's part (none then, none armed); version 16 is it with the referee's part before his picture (REFEREE_STATE_SIZE_12 bytes); version 15 is that with the walk's part before the announcer's (HOLD_WALK_SIZE_13 bytes); version 14 is that without the goalie's part (none then); version 13 is that with RULE_VIEW's 1 the wide view played by (a RULE_VIEW of 1 or 2, the
+ * "wide play" taken out on 2026-12-04, loads as the wide picture alone); version 12 is it without the referee's walk (none then); version 11 is it with the referee's part before his penalty call (REFEREE_STATE_SIZE_11 bytes); version 10 is it with the referee's part before his fight watch (REFEREE_STATE_SIZE_10 bytes); version 9 is it with the referee's part before his skating (REFEREE_STATE_SIZE_9 bytes); version 8 is it without the moves (none then); version 7 is it without the siren (none then); version 6 without the pause (none then),
  * version 5 without the referee too (he starts off the ice). Version 4 (before the game's own extras
  * were taken out) held 24 rules and 64 bytes of plus/minus stats; it loads when those extras are at
  * their original values (OLD4: each old rule's place now, or -1 and the original value it needs). */
@@ -340,9 +327,8 @@ int rules_state_load(void *user, const uint8_t *in, size_t size)
             }
         }
         int r = in[0] == 4 ? old4[i].now : i;
-        int x = valid(r, in[2 + i]);
+        int x = valid(r, r == RULE_VIEW && in[2 + i] == 2 ? 1 : in[2 + i]);   /* (wide play, taken out: the wide picture) */
         if (x < 0) { fprintf(stderr, "the state: a rule out of range\n"); return -1; }
-        if (r == RULE_VIEW && in[0] < 14 && x == 1) x = 2;   /* (before version 14 the wide view was played by: wide play) */
         v[r] = (uint8_t)x;
     }
     const uint8_t *referee = in[0] >= 6 ? in + at + 9 + in[at + 8] : NULL;   /* (before version 6: none, he starts off the ice) */
