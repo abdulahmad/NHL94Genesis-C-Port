@@ -1254,6 +1254,24 @@ int hold_skip(uint16_t d1)
             pl->Xvel = 0; pl->Yvel = 0;
         }
     }
+    {                                                   /* (nothing of the play carried to the drop: the face off's set up already stops every
+                                                         * skater and puts him in a glide (src/logic.c), and the walk's last frame stops those
+                                                         * it moves, but a skip lands at any frame. A burst's or check's speed, its locked
+                                                         * picture and the after-the-whistle impact are cleared here for all, so a C pressed
+                                                         * at the wrong moment can never send anyone off at the drop) */
+        struct SortObj *pl = sortobj(0);
+        for (int i = 0; i < 12; i++, pl++) {
+            if (pl->position <= 0) continue;
+            int s = pl->SPA;
+            int moving = s == SPAburst || s == SPAshoulderchkl || s == SPAshoulderchkr || s == SPAhipchkl || s == SPAhipchkr
+                      || s == SPAhook || s == SPAHold;
+            if (getenv("HOLDLOG") && (pl->Xvel || pl->Yvel || moving || pl->impact))
+                fprintf(stderr, "hold: skip stops skater %d (speed %d,%d, animation %x, impact %d)\n", i, pl->Xvel, pl->Yvel, s, pl->impact);
+            pl->Xvel = 0; pl->Yvel = 0;
+            pl->impact = 0;
+            if (moving) stance(pl, pl->facedir);
+        }
+    }
     if (sg.on) sg.frames = 0;                           /* (the speech after the goal song: no wait for it) */
     until = g.Vcount;
     forceblack2();                                      /* (fadeinpending: black, then the fade in) */
