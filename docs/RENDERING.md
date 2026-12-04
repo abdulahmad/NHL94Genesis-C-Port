@@ -81,8 +81,9 @@ the dark blue by the blade) as specks round the skates and between the men. `bn_
    plane's columns past the rink (the camera past the rink); the 16:9 middle of a 256 screen the same as the 4:3 picture
    (pause, intermission, three stars, menus, the penalty side view); overlay windows the same content as 4:3 at their 4:3
    gap; every fade frame the same picture darker; leaving the replay puts the game back as it was (no skip on Resume).
-3. One function puts the picture together for the window, the headless pictures and the tests (today `frontend.c`'s
-   `present` and `main.c`'s `write_ppm` are two copies, and they already differ).
+3. One function puts the picture together for the window, the headless pictures and the tests (done 2026-12-04:
+   `native/compose.c`, `compose_windows` and `compose_layers`; the two copies had drifted: the window never drew the
+   Olympic page's flags and medal). A new layer goes in `compose_layers`, nowhere else.
 4. One record per frame of what is on the screen (the screen's kind and width, the sides, the camera, replay / reverse
    angle / side view, the fade), worked out once; no layer asks the game's flags on its own.
 5. One layer renderer for the whole width, the sides included, that keeps for each pixel its layer and what it belongs
