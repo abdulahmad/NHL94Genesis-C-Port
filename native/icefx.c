@@ -280,6 +280,17 @@ static float line_gain(int sh, int x, int y, int rx, int ry, int vs, int hsy, co
     return gain;
 }
 
+/* Patches: how much of a line shows at screen pixel x, y (0 gone, 1 the art's, up to 1.6 glowing), soft patches that drift at half the
+ * ice's speed as the camera moves (Abdul 2026-12-04: the lines come and go; the art's lines, a little anti-aliased) */
+static float patch_v(int x, int y, int hb, int vs)
+{
+    float px = (float)x + 0.5f * (float)hb, py = (float)y + 0.5f * (float)vs;
+    float n = sinf(px * 0.071f + 1.3f) * sinf(py * 0.083f + 0.4f) + 0.6f * sinf((px + py) * 0.047f + 2.1f) * sinf((px - py) * 0.039f);
+    float v = n < 0.2f ? 0.0f : (n - 0.2f) * 1.4f;
+    return v > 1.6f ? 1.6f : v;
+}
+#define PATCH_AA 0.3f                              /* (a line's colour on the pixels beside it: its anti-aliasing) */
+
 void icefx_present(const mdrt_vdp *vdp, uint32_t *pic, int w, int h, int pitch)
 {
     int gl = __atomic_load_n(&glare, __ATOMIC_RELAXED), sh = __atomic_load_n(&shimmer, __ATOMIC_RELAXED);
@@ -447,6 +458,43 @@ void icefx_present(const mdrt_vdp *vdp, uint32_t *pic, int w, int h, int pitch)
             }
         }
 
+    /* Patches: the art's lines faded, shown or glowing by place, the ice (or the boards' shadow) under them where they fade, and their
+     * colour a little on the pixels beside them */
+    if (sh == ICEFX_SHIMMER_PATCHES) {
+        static float aa[320 * 240];
+        static uint32_t ac[320 * 240];
+        static uint8_t isl[320 * 240];
+        memset(aa, 0, sizeof aa);
+        int hb0 = hs[h / 2];
+        for (int i = 0; i < 320 * h; i++) isl[i] = ice[i] && cl[i] == C_SHEEN && !box[i];
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++) {
+                int i = y * 320 + x;
+                if (!isl[i]) continue;
+                uint32_t *p = &pic[(long)y * pitch + x], orig = *p, bg = ice_o;   /* (under the line: the colour beside it, the boards' shadow at the edge) */
+                if (x + 1 < w && ice[i + 1] && !isl[i + 1]) bg = p[1];
+                else if (x > 0 && ice[i - 1] && !isl[i - 1]) bg = p[-1];
+                float v = patch_v(x, y, hb0, vs);
+                if (we) { int wv = WORN(x - hs[y], y + vs); v *= 0.4f + 0.6f * (float)dull_all / 256.0f * (float)(320 - (wv > 320 ? 320 : wv)) / 320.0f; }
+                if (ice[i] == 2 && v > 1.0f) v = 1.0f;     /* (in a shadow: no glow) */
+                uint32_t c = v <= 1.0f ? blend(bg, orig, (int)(v * 256.0f)) : blend(orig, white_o, (int)((v - 1.0f) * 0.6f * 256.0f));
+                *p = c;
+                float av = (v > 1.0f ? 1.0f : v) * PATCH_AA;
+                static const int ox[4] = { 1, -1, 0, 0 }, oy[4] = { 0, 0, 1, -1 };
+                for (int k = 0; k < 4; k++) {
+                    int xx = x + ox[k], yy = y + oy[k];
+                    if (xx < 0 || xx >= w || yy < 0 || yy >= h) continue;
+                    int j = yy * 320 + xx;
+                    if (ice[j] && !isl[j] && av > aa[j]) { aa[j] = av; ac[j] = c; }
+                }
+            }
+        for (int i = 0; i < 320 * h; i++) {
+            if (isl[i] || aa[i] <= 0.003f || (i % 320) >= w) continue;
+            uint32_t *p = &pic[(long)(i / 320) * pitch + i % 320];
+            *p = blend(*p, ac[i], (int)(aa[i] * 256.0f));
+        }
+    }
+    else
     /* the lines: their pixels outside the starbursts */
     if (sh)
         for (int y = 0; y < h; y++) {
@@ -567,7 +615,13 @@ void icefx_sides(const mdrt_vdp *v, uint32_t *out, int opitch, int M, int w, int
             if (FX.lights && in_box && (c == C_SHEEN || c == C_BRIGHT)) *p = FX.ice_o;
             int wv = FX.we ? WORN(rx, ry) : 0;
             if (FX.we) *p = wear_px(*p, c, rx, ry, FX.dull_all, FX.ice_o, FX.white_o, FX.groove_o, FX.snow_o);
-            if (c == C_SHEEN && !in_box) {
+            if (c == C_SHEEN && !in_box && FX.sh == ICEFX_SHIMMER_PATCHES) {
+                int nx = ox + 1 < w + 2 * M ? ox + 1 : ox - 1;   /* (the colour beside it: the boards' shadow at the edge) */
+                uint32_t bg = FX.cls[ib[nx] & 63] != C_SHEEN && ib[nx] == is[nx] ? out[(long)y * opitch + nx] : FX.ice_o;
+                float pv = patch_v(x, y, FX.hs[h / 2], vs);
+                if (FX.we) pv *= 0.4f + 0.6f * (float)FX.dull_all / 256.0f * (float)(320 - (wv > 320 ? 320 : wv)) / 320.0f;
+                *p = pv <= 1.0f ? blend(bg, *p, (int)(pv * 256.0f)) : blend(*p, FX.white_o, (int)((pv - 1.0f) * 0.6f * 256.0f));
+            } else if (c == C_SHEEN && !in_box) {
                 if (FX.sh) {
                     float gain = line_gain(FX.sh, x, y, rx, ry, vs, FX.hs[y], FX.gx, FX.gy);
                     int dull = FX.dull_all;
