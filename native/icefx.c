@@ -19,6 +19,7 @@
 #include "../src/game.h"
 #include "pcspr.h"
 #include "whiteice.h"
+#include "shadows.h"
 #include <mdrt/vdp.h>
 #include <math.h>
 #include <stdlib.h>
@@ -219,6 +220,7 @@ void icefx_present(const mdrt_vdp *vdp, uint32_t *pic, int w, int h, int pitch)
     for (int y = 0; y < h; y++) hs[y] = (int16_t)hscroll_b(vdp, y);
     /* each pixel: 1 the ice (or a marking in it) showing, nothing in front */
     static uint8_t ice[320 * 240], cl[320 * 240], box[320 * 240];
+    const uint8_t *sm = shadows_mask();                /* (Transparent shadows: their pixels, darkened after us; the shade blocks the light) */
     for (int y = 0; y < h; y++) {
         int l, r, any = rink_span(y + vs, &l, &r);
         for (int x = 0; x < w; x++) {
@@ -226,6 +228,7 @@ void icefx_present(const mdrt_vdp *vdp, uint32_t *pic, int w, int h, int pitch)
             cl[i] = cls[idx_of(B[i]) & 63];
             box[i] = 0;
             ice[i] = any && rx >= l && rx <= r && A[i] == B[i] && !(drawn && drawn[i]);
+            if (any && rx >= l && rx <= r && sm && sm[i]) ice[i] = 2;   /* (under a see-through shadow: the ice still, in the shade) */
         }
     }
 
@@ -240,12 +243,12 @@ void icefx_present(const mdrt_vdp *vdp, uint32_t *pic, int w, int h, int pitch)
                 int px = sx + tx, py = sy + ty;
                 if (px >= 0 && px < w && py >= 0 && py < h) box[py * 320 + px] = 1;
             }
-        if (STAR_Y[s / 4] == RED_ROW || sx < 0 || sx >= w || sy < 0 || sy >= h || !ice[sy * 320 + sx]) continue;
+        if (STAR_Y[s / 4] == RED_ROW || sx < 0 || sx >= w || sy < 0 || sy >= h || ice[sy * 320 + sx] != 1) continue;
         if (cl[sy * 320 + sx] == C_BRIGHT) ok++; else bad++;
         if (!learned && cl[sy * 320 + sx] == C_BRIGHT && sx - BOX >= 0 && sx + BOX < w && sy - BOX >= 0 && sy + BOX < h) {
             int clear = 1;
             for (int ty = -BOX; ty <= BOX && clear; ty++)
-                for (int tx = -BOX; tx <= BOX; tx++) if (!ice[(sy + ty) * 320 + sx + tx]) { clear = 0; break; }
+                for (int tx = -BOX; tx <= BOX; tx++) if (ice[(sy + ty) * 320 + sx + tx] != 1) { clear = 0; break; }
             if (clear) {
                 int n = 0;
                 for (int ty = -BOX; ty <= BOX; ty++)
@@ -332,6 +335,7 @@ void icefx_present(const mdrt_vdp *vdp, uint32_t *pic, int w, int h, int pitch)
                 }
                 int dull = dull_all;
                 if (we) { int wv = WORN(rx, ry); dull = dull * (320 - (wv > 320 ? 320 : wv)) / 320; }
+                if (ice[i] == 2 && gain > 1.0f) gain = 1.0f + (gain - 1.0f) * 0.25f;   /* (in a shadow: the light that makes the glint is blocked) */
                 gain = 1.0f + (gain - 1.0f) * (float)dull / 256.0f;
                 if (we) gain *= 0.4f + 0.6f * (float)dull / 256.0f;   /* (and the lines themselves fade into the worn ice) */
                 uint32_t c = gain < 1.0f ? blend(ice_o, sheen_o, (int)(gain * 256.0f)) : blend(sheen_o, white_o, (int)((gain - 1.0f) * 256.0f));
@@ -357,12 +361,13 @@ void icefx_present(const mdrt_vdp *vdp, uint32_t *pic, int w, int h, int pitch)
                     int c = tmpl[ty + BOX][tx + BOX], x = gx[s] + tx;
                     if (!c || x < 0 || x >= w || !ice[y * 320 + x]) continue;
                     int t = c == C_BRIGHT ? 256 : 140;
+                    if (ice[y * 320 + x] == 2) t = t * 3 / 10;   /* (in a shadow: the reflected light mostly blocked, a trace of the other lights) */
                     if (we) {
                         int wv = WORN(x - hs[y], y + vs);
                         t = t * dull_all / 256 * (320 - (wv > 320 ? 320 : wv)) / 320;
                     }
                     uint32_t *p = &pic[(long)y * pitch + x];
-                    if (*p == ice_o) *p = blend(ice_o, c == C_BRIGHT ? white_o : sheen_o, c == C_BRIGHT ? t : t * 256 / 140);   /* (on bare ice: the art's own two colours) */
+                    if (*p == ice_o && t == (c == C_BRIGHT ? 256 : 140)) *p = blend(ice_o, c == C_BRIGHT ? white_o : sheen_o, c == C_BRIGHT ? t : t * 256 / 140);   /* (on bare ice: the art's own two colours) */
                     else *p = blend(*p, white_o, t);
                 }
             }

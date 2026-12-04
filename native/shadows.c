@@ -46,6 +46,7 @@ void shadows_pc(int x, int y, int shadow)
 }
 
 const struct mdrt_vdp *shadows_vdp(void) { return have_under ? &under : NULL; }
+const uint8_t *shadows_mask(void) { return masked ? mask : NULL; }
 
 /* (a game's rink up: as White ice's) */
 static int rink_up(void) { return g.demoflag && ((g.disflags & HI(dfok)) || pclayers_held() || (g.sflags & HI(sfpz))) && (g.disflags & HI(df32c)); }
