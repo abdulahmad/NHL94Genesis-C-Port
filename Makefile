@@ -16,6 +16,7 @@
 #   make scouttest      the Sega CD scouting report: Ron Barr's paragraphs paced by his clips (a made-up disc)
 #   make logocolortest  full-colour logos and centre ice: only where the game draws them, under the players, through fades
 #   make fadetest       every frame of the fades: no flicker as one ends, the centre ice back from the pause
+#   make icefadetest    the ice's reflections, shimmer and wear through the fades: dimmed with the picture, no starbursts back
 #   make rendercheck    the replay stopped, the camera over every place: each spot of the rink looks the same at the
 #                       middle, the 4:3 edge and the 16:9 sides (4:3 / 16:9, Genesis / PC sprites; docs/RENDERING.md)
 #   make benchcheck     the PC's bench players in each of their pictures: no painted man of the cartridge's, none of the
@@ -83,6 +84,10 @@ logocolortest: build/nhl94$(EXE)
 # fades frame by frame with the host's pictures on: no flicker as a fade ends, the centre ice back from the pause (tools/fadetest.py)
 fadetest: build/nhl94$(EXE)
 	$(PY) tools/fadetest.py
+
+# the ice's effects (native/icefx.c) frame by frame through the pause's fade out and in and the period's end
+icefadetest: build/nhl94$(EXE)
+	$(PY) tools/icefadetest.py
 
 # the instant replay stopped and its camera moved over every place it goes, in 4:3 and 16:9, the cartridge's sprites and the PC's:
 # a spot of the rink that looks different at the screen's edge or in the 16:9 sides fails (tools/rendercheck.py, docs/RENDERING.md)
@@ -368,5 +373,5 @@ gen-pin:
 
 clean:
 	rm -rf build/captest build/oracle_shim.o build/nhl94 build/obj build/cross build/relaytest
-.PHONY: rulestest replaymousetest rosterstest scouttest logocolortest redlinetest clipcheck pausetest fadetest rendercheck benchcheck presencecheck voicetest anthemtest sramtest setupoptstest test oracle clean nhl94 relaytest mdrt vectors lockstep lockstep-vanilla runtime-check runtime-selfcheck golden golden-check \
+.PHONY: rulestest replaymousetest rosterstest scouttest logocolortest redlinetest clipcheck pausetest fadetest icefadetest rendercheck benchcheck presencecheck voicetest anthemtest sramtest setupoptstest test oracle clean nhl94 relaytest mdrt vectors lockstep lockstep-vanilla runtime-check runtime-selfcheck golden golden-check \
 	golden-cross golden-ubsan netplay-check gen gen-pin release FORCE
