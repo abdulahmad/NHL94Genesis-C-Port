@@ -180,7 +180,7 @@ void ReplayMode(void)
     ReloadEnergyBarTiles();
     ReloadCrowdTiles();
     ReloadRefTiles();
-    if (g.disflags & HI(4)) {
+    if ((g.disflags & HI(4)) || fo_window_pending()) {   /* (RULE_HOLD: a face off window still to open needs its tiles too, Abdul 2026-12-03) */
         ReloadFaceOffMap();
         ReloadFaceOffTiles();
     }
