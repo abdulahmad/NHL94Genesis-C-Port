@@ -43,6 +43,7 @@
 #include "fightrate.h"
 #include "whiteice.h"
 #include "shadows.h"
+#include "icefx.h"
 #include "benchfloor.h"
 #include "hats.h"
 #include "pcspr.h"
@@ -350,6 +351,7 @@ static void present(void *user, const uint16_t *px, int w, int h, int pitch)
     if (w <= 320 && h <= 240) pclayers_present(vdp, px, pitch, pic, w, h, 320);   /* (NHL 95 PC's skater sprites and white ice, when on) */
     if (w <= 320 && h <= 240) shadows_present(vdp, pic, w, h, 320);     /* (the translucent shadows: what is under them) */
     if (w <= 320 && h <= 240) logocolor_present(vdp, pic, w, h, 320);   /* (the roster set's logos and centre ice in full colour: under the PC's skaters, which it reads from pclayers, and the hats) */
+    if (w <= 320 && h <= 240) icefx_present(vdp, pic, w, h, 320);      /* (the ice's reflections, shimmer and wear: over the ice and its markings, under the men) */
     if (w <= 320 && h <= 240) shadows_finish(pic, w, h, 320);           /* (then they darken it) */
     if (w <= 320 && h <= 240) hats_present(vdp, pic, w, h, 320);                 /* (the hat trick hats, RULE_HATS) */
     if (w <= 320 && h <= 240) cardcolor_present(vdp, pic, w, h, 320);   /* (the players' photos in colour, when on) */
@@ -865,7 +867,10 @@ static const struct { int rule; const char *key; int group; } cd_rows[] = {
 #define CD_WINANTHEM (CD_ROWS + 52)                      /* (the winner's anthem after a national teams' game: voiceclips.c, mods/voice-clips/anthems) */
 #define CD_SHADOWS (CD_ROWS + 53)                        /* (the ice shadows see-through: shadows.c) */
 #define CD_STARSHADOW (CD_ROWS + 54)                     /* (the control star's drop shadow, its label's see-through: shadows.c) */
-#define CD_OPTS (CD_ROWS + 55)
+#define CD_ICEGLARE (CD_ROWS + 55)                       /* (the lights' reflections in the ice move with a parallax: icefx.c) */
+#define CD_ICESHIMMER (CD_ROWS + 56)                     /* (the ice's diagonal lines catch the light: icefx.c) */
+#define CD_ICEWEAR (CD_ROWS + 57)                        /* (skate marks and snow through a period, the reflections dulling: icefx.c) */
+#define CD_OPTS (CD_ROWS + 58)
 #define CROWD_VOLS 40                                     /* (the crowd volumes: 5% to 200% in steps of 5%) */
 #define CROWD_VOL_100 19                                  /* (the choice for 100%) */
 static int crowd_vol_of(int idx) { int v = ob_game_get(&host, idx); return 5 * ((v < 0 ? 0 : v >= CROWD_VOLS ? CROWD_VOLS - 1 : v) + 1); }
@@ -1019,6 +1024,9 @@ static void cd_changed(void *ctx, int index, int value)
     if (index == CD_WHITEICE) { whiteice_set(value); return; }
     if (index == CD_SHADOWS) { shadows_set(value); return; }
     if (index == CD_STARSHADOW) { shadows_star_set(value); return; }
+    if (index == CD_ICEGLARE) { icefx_set_glare(value); return; }
+    if (index == CD_ICESHIMMER) { icefx_set_shimmer(value); return; }
+    if (index == CD_ICEWEAR) { icefx_set_wear(value); return; }
     if (index == CD_BENCHFLOOR) { benchfloor_set(value); return; }
     if (index == CD_HATS) { rule_from_row("hat_trick_hats", RULE_HATS, value); return; }   /* (a game rule: with the PC's between-play its fade to the face off) */
     if (index == CD_PCSPR) { pcspr_set(value); return; }
@@ -1449,6 +1457,12 @@ static void game_page_init(void)
     cd_opts[CD_WHITEICE] = (ob_game_opt){ "white_ice", "White ice", cd_off_on, 2, 0, 0, 4 };   /* (the PC games' white rink in place of the cartridge's pale cyan) */
     cd_opts[CD_SHADOWS] = (ob_game_opt){ "transparent_shadows", "Transparent shadows", cd_off_on, 2, 0, 0, 4 };   /* (the skaters', puck's and referee's ice shadows at 30% black) */
     cd_opts[CD_STARSHADOW] = (ob_game_opt){ "star_shadow", "Star shadow", cd_off_on, 2, 0, 0, 4 };   /* (the control star's 25% drop shadow, its label's shadow at 25%) */
+    static const char *const glare_look[ICEFX_GLARE_N] = { "Off", "Parallax", "Deep parallax" };
+    static const char *const shimmer_look[ICEFX_SHIMMER_N] = { "Off", "Sweep", "Twinkle", "Catch the lights" };
+    static const char *const wear_look[ICEFX_WEAR_N] = { "Off", "Skate marks", "Snow", "Marks and snow" };
+    cd_opts[CD_ICEGLARE] = (ob_game_opt){ "ice_reflections", "Ice reflections", glare_look, ICEFX_GLARE_N, 0, 0, 4 };   /* (each machine its own: a look) */
+    cd_opts[CD_ICESHIMMER] = (ob_game_opt){ "ice_shimmer", "Ice line shimmer", shimmer_look, ICEFX_SHIMMER_N, 0, 0, 4 };
+    cd_opts[CD_ICEWEAR] = (ob_game_opt){ "ice_wear", "Ice wear", wear_look, ICEFX_WEAR_N, 0, 0, 4 };
     static const char *const floor_look[2] = { "Genesis", "PC" };
     cd_opts[CD_BENCHFLOOR] = (ob_game_opt){ "bench_floor", "Bench/box floor", floor_look, 2, 0, 0, 4 };   /* (NHL 95 PC's grey floors in place of the ice's colour) */
     static const char *const shape[2] = { "4:3", "16:9" };
@@ -1483,6 +1497,9 @@ static void game_page_init(void)
         game_help[CD_HATS] = "Hats on the ice after a home skater's third goal, in the replay too: SNES, NHL 94 SNES's hats thrown from both sides (its sprites, from your NHL 94 SNES ROM beside the program); Genesis, the cartridge's own hat animation (which it plays at the far end of the rink, out of view), where you can see it. With the PC between-play pause, the hats stay out while the announcer speaks, then the picture fades out to the face off (a game rule: online, the host's).";
         game_help[CD_WHITEICE] = "The PC games' white rink instead of the pale cyan one.";
         game_help[CD_SHADOWS] = "The players', the puck's and the referee's shadows on the ice see-through (30% black), with the PC's sprites too. Off: the game's solid shadows.";
+        game_help[CD_ICEGLARE] = "The lights' starbursts in the ice move slower than the ice as the camera moves, like a reflection of the lights above. Parallax: at 5/8 of the ice's speed; Deep parallax: 3/8. Off: painted in the ice.";
+        game_help[CD_ICESHIMMER] = "The diagonal lines in the ice catch the light. Sweep: a band of light crosses them; Twinkle: each line glints on its own; Catch the lights: bright near the starbursts. Off: still.";
+        game_help[CD_ICEWEAR] = "Through a period the skaters scratch the ice (Skate marks), stops and turns throw snow (Snow), or both; the reflections and lines dull as it wears. Clean ice each period.";
         game_help[CD_STARSHADOW] = "A soft shadow under the control star (25% black, 1 pixel right and down), and its number and position's grey shadow see-through. Off: the game's own.";
         game_help[CD_BENCHFLOOR] = "The floors of the benches, the penalty boxes and the timekeeper's stall: the Genesis's (the ice's colour) or NHL 95 PC's greys. Drawn only: play is unchanged.";
         game_help[CD_PCPHOTOS] = "Player photos in colour.";
@@ -1560,6 +1577,9 @@ static void game_page_init(void)
     pv[2][CD_HATS] = 2;                                                        /* (the cartridge's own in Recommended: it needs no SNES ROM) */
     pv[0][CD_SHADOWS] = pv[1][CD_SHADOWS] = 0; pv[2][CD_SHADOWS] = 1;       /* (the translucent shadows: on in Recommended, Abdul 2026-12-02; off as the cartridge and the disc are) */
     pv[0][CD_STARSHADOW] = pv[1][CD_STARSHADOW] = 0; pv[2][CD_STARSHADOW] = 1;
+    pv[0][CD_ICEGLARE] = pv[1][CD_ICEGLARE] = pv[2][CD_ICEGLARE] = 0;          /* (the ice effects: off in every preset until Abdul has tried them, 2026-12-04) */
+    pv[0][CD_ICESHIMMER] = pv[1][CD_ICESHIMMER] = pv[2][CD_ICESHIMMER] = 0;
+    pv[0][CD_ICEWEAR] = pv[1][CD_ICEWEAR] = pv[2][CD_ICEWEAR] = 0;
     pv[1][CD_WHITEICE] = 0;                                                    /* (the PC games' look: not the Sega CD's; off in Recommended too, it is a taste) */
     pv[0][CD_BENCHFLOOR] = pv[1][CD_BENCHFLOOR] = 0; pv[2][CD_BENCHFLOOR] = 1;   /* (NHL 95 PC's grey floors: the Genesis's in Cartridge and Sega CD, the PC's in Recommended, Abdul) */
     pv[2][CD_ANNOUNCER] = 1;                                                  /* (on in Recommended; it does nothing without 95 PC's files) */
@@ -1621,7 +1641,7 @@ static void game_page_init(void)
         { CD_FAKESHOT + 2, 1 }, { CD_GOALIE, 1 }, { CD_PCTIMING, 1 }, { CD_BENCHFALL, 1 }, { CD_PENALTIES, 1 }, { CD_FIGHT, 1 },
         { CD_FIGHTRATE, 1 },
         { CD_PCREF, 2 }, { CD_PCREFPHYS, 2 }, { CD_PENCALL, 2 },
-        { CD_PCSPR, 3 }, { CD_WIDESCREEN, 3 }, { CD_WHITEICE, 3 }, { CD_SHADOWS, 3 }, { CD_STARSHADOW, 3 }, { CD_BENCHFLOOR, 3 }, { CD_FULLLOGOS, 3 }, { CD_PCLOGO, 3 },
+        { CD_PCSPR, 3 }, { CD_WIDESCREEN, 3 }, { CD_WHITEICE, 3 }, { CD_SHADOWS, 3 }, { CD_STARSHADOW, 3 }, { CD_ICEGLARE, 3 }, { CD_ICESHIMMER, 3 }, { CD_ICEWEAR, 3 }, { CD_BENCHFLOOR, 3 }, { CD_FULLLOGOS, 3 }, { CD_PCLOGO, 3 },
         { CD_ICETEXT, 3 }, { CD_ICELINE, 3 }, { CD_HATS, 3 },
         { CD_PCCLOCK, 4 }, { CD_PCSCORE, 4 }, { CD_PCBOARD, 4 }, { CD_PCPOPUP, 4 }, { CD_TICKER, 4 }, { CD_STARS, 4 }, { CD_CUP, 4 }, { CD_CELEBRATE, 4 },
         { CD_PCPHOTOS, 4 },

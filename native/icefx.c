@@ -1,0 +1,376 @@
+/* Ice effects (Abdul 2026-12-04): three rows of the Game page, off in every preset until he has tried them.
+ *
+ *  - Ice reflections: the rink's six banks of light starbursts (the arena's lights mirrored in the ice) move slower than the ice
+ *    as the camera moves, as a reflection of something above the ice does. Each bank keeps the art's starbursts, their size and
+ *    their spread: the whole picture of them slides, nothing is scaled. Parallax: at 5/8 of the ice's speed; Deep: at 3/8.
+ *  - Ice line shimmer: the diagonal lines in the ice catch the light. Sweep: a band of light crosses them; Twinkle: each line
+ *    brightens and fades on its own, a spark running along it; Catch the lights: a line is bright where the starbursts are.
+ *  - Ice wear: through a period the skaters' blades scratch the ice (Skate marks, from where each one skates), hard stops and
+ *    turns throw snow (Snow), or both; the reflections and the lines dull as the ice wears (by the period's clock, and more
+ *    where it is worn). A new period starts on clean ice (the Zamboni has been round).
+ *
+ * All of it at the game's own pixels (Abdul: an effect's pixel is one of the game's), over the ice and everything painted in it
+ * (the lines, the crease, the centre ice, the full-colour one too), under the players, the puck, the nets, the boards and the
+ * overlays. Done on the finished picture, as White ice and Transparent shadows are: the VDP is drawn again with only plane B
+ * (the rink) to find each pixel's ice, so the game itself never changes. The rink's lights and its shape in plane B's
+ * coordinates (x from plane B's horizontal scroll, y from its vertical scroll: the same for the wide view and the 4:3 one)
+ * were measured from the game's own rink; a starburst not where the table says (another rink) turns the reflections off. */
+#include "icefx.h"
+#include "../src/game.h"
+#include "pcspr.h"
+#include "whiteice.h"
+#include <mdrt/vdp.h>
+#include <math.h>
+#include <stdlib.h>
+#include <string.h>
+
+static volatile int glare, shimmer, wear;
+void icefx_set_glare(int v) { __atomic_store_n(&glare, v >= 0 && v < ICEFX_GLARE_N ? v : 0, __ATOMIC_RELAXED); }
+void icefx_set_shimmer(int v) { __atomic_store_n(&shimmer, v >= 0 && v < ICEFX_SHIMMER_N ? v : 0, __ATOMIC_RELAXED); }
+void icefx_set_wear(int v) { __atomic_store_n(&wear, v >= 0 && v < ICEFX_WEAR_N ? v : 0, __ATOMIC_RELAXED); }
+
+#define ICE    0xFF88EEEEu              /* the cartridge's ice, its sheen (the diagonal lines, the starbursts) and the starbursts' */
+#define SHEEN  0xFFCCEEEEu              /* centres (whiteice.c) */
+#define BRIGHT 0xFFEEEEEEu
+enum { C_OTHER, C_ICE, C_SHEEN, C_BRIGHT };
+
+/* the starbursts: 4 columns by 12 rows (3 banks of 4 rows a side), their centres in plane B's coordinates; the row at 115 is on
+ * the centre red line, which the art draws over them */
+static const int16_t STAR_X[4] = { 108, 132, 252, 276 };
+static const int16_t STAR_Y[12] = { -45, -29, -13, 3, 83, 99, 115, 131, 211, 227, 243, 259 };
+#define NSTARS 48
+#define RED_ROW 115
+#define BOX 8                           /* a starburst's picture: 17 x 17 round its centre */
+#define CENTRE_X 192                    /* the rink's middle across (between its x 60 and 323) */
+#define REF_VS (-48)                    /* the opening face off's vertical scroll: the reflections where the art has them there */
+
+/* the ice's shape in plane B's coordinates: x 60 to 323, y -183 to 408; the far corners round (radius 77), the near ones less (60) */
+static int rink_span(int y, int *l, int *r)
+{
+    if (y < -183 || y > 408) return 0;
+    int cy, rad;
+    if (y < -183 + 77) cy = -183 + 77, rad = 77;
+    else if (y > 408 - 60) cy = 408 - 60, rad = 60;
+    else { *l = 60; *r = 323; return 1; }
+    int dy = y - cy;
+    int dx = (int)sqrtf((float)(rad * rad - dy * dy));
+    *l = 60 + rad - dx;
+    *r = 323 - rad + dx;
+    return *l <= *r;
+}
+
+/* (a game's rink up, its overhead view: as White ice's, not the side view, not a reverse angle replay) */
+static int rink_up(void)
+{
+    return g.demoflag && ((g.disflags & HI(dfok)) || pclayers_held() || (g.sflags & HI(sfpz))) && (g.disflags & HI(df32c))
+        && !(g.sflags & HI(sfhor)) && !(g.sflags4 & HI(4));
+}
+
+static int hscroll_b(const mdrt_vdp *v, int line)
+{
+    uint32_t ht = (uint32_t)(v->s.reg[13] & 0x3F) << 10;
+    int mode = v->s.reg[11] & 3, l = mode == 3 ? line : mode == 2 ? (line & ~7) : 0;
+    uint32_t o = (ht + (uint32_t)l * 4 + 2) & 0xFFFF;
+    int hs = (v->s.vram[o] << 8 | v->s.vram[(o + 1) & 0xFFFF]) & 0x3FF;
+    return hs >= 512 ? hs - 1024 : hs;
+}
+
+static uint16_t idx_colour(int i) { return (uint16_t)((i & 7) << 1 | (i >> 3 & 7) << 5); }   /* (as shadows.c: a pixel's colour entry) */
+static int idx_of(uint16_t c) { return (c >> 1 & 7) | (c >> 5 & 7) << 3; }
+
+static uint32_t blend(uint32_t a, uint32_t b, int t)                /* a to b by t / 256 */
+{
+    if (t <= 0) return a;
+    if (t >= 256) return b;
+    int r = (int)(a >> 16 & 255) + (((int)(b >> 16 & 255) - (int)(a >> 16 & 255)) * t >> 8);
+    int gg = (int)(a >> 8 & 255) + (((int)(b >> 8 & 255) - (int)(a >> 8 & 255)) * t >> 8);
+    int bb = (int)(a & 255) + (((int)(b & 255) - (int)(a & 255)) * t >> 8);
+    return 0xFF000000u | (uint32_t)r << 16 | (uint32_t)gg << 8 | (uint32_t)bb;
+}
+
+static uint32_t hash32(uint32_t x) { x ^= x >> 16; x *= 0x7FEB352Du; x ^= x >> 15; x *= 0x846CA68Bu; x ^= x >> 16; return x; }
+
+/* ---- the wear: in plane B's coordinates (x & 511, y + 300), kept through a period ---- */
+#define WW 512
+#define WH 1024
+#define WY0 300
+static uint8_t marks[WH][WW], snow[WH][WW];
+static int worn, last_gsp = -999, last_clock = -1;
+static struct { int x, y, vx, vy, ok, side; } feet[12];
+static uint32_t rnd = 0x1234567u;
+static uint32_t rand32(void) { rnd ^= rnd << 13; rnd ^= rnd >> 17; rnd ^= rnd << 5; return rnd; }
+
+static void wear_clear(void)
+{
+    if (worn) { memset(marks, 0, sizeof marks); memset(snow, 0, sizeof snow); }
+    worn = 0;
+    for (int i = 0; i < 12; i++) feet[i].ok = 0;
+}
+
+static void add(uint8_t (*m)[WW], int x, int y, int n)
+{
+    int by = y + WY0, l, r;
+    if (by < 0 || by >= WH || !rink_span(y, &l, &r) || x < l || x > r) return;
+    int v = m[by][x & (WW - 1)] + n;
+    m[by][x & (WW - 1)] = (uint8_t)(v > 255 ? 255 : v);
+    worn = 1;
+}
+
+/* one game frame of skating: each skater's blades scratch from where he was to where he is; a sharp change of speed throws snow */
+static void wear_step(int mk, int sn)
+{
+    int len = (int16_t)g.PerTimeTotal > 0 ? (int16_t)g.PerTimeTotal : 300;
+    int inc = 12 * 1200 / len;                         /* (as much wear in a short period as in a 20 minute one) */
+    if (inc < 8) inc = 8;
+    if (inc > 120) inc = 120;
+    for (int i = 0; i < 12; i++) {
+        const struct SortObj *o = sortobj(i);
+        int x = o->Xpos + CENTRE_X, y = 112 - o->Ypos;   /* (the game's rink: x right, y up from centre ice) */
+        if (o->Zpos < 0) { feet[i].ok = 0; continue; }
+        if (!feet[i].ok) { feet[i].x = x; feet[i].y = y; feet[i].vx = feet[i].vy = 0; feet[i].ok = 1; continue; }
+        int dx = x - feet[i].x, dy = y - feet[i].y;
+        if (dx * dx + dy * dy > 100) { feet[i].x = x; feet[i].y = y; feet[i].vx = feet[i].vy = 0; continue; }   /* (put somewhere: a face off) */
+        int moved = dx || dy;
+        if (mk && moved) {
+            int n = abs(dx) > abs(dy) ? abs(dx) : abs(dy);
+            if (((int)g.gameclock + i * 7) % 3 == 0) feet[i].side ^= 1;   /* (stride to stride the blade a pixel to the other side) */
+            int ox = abs(dy) > abs(dx) ? (feet[i].side ? 1 : -1) : 0, oy = ox ? 0 : (feet[i].side ? 1 : -1);
+            for (int s = 1; s <= n; s++)
+                add(marks, feet[i].x + dx * s / n + ox, feet[i].y + dy * s / n + oy, inc);
+        }
+        int ax = dx - feet[i].vx, ay = dy - feet[i].vy;
+        if (sn && (ax * ax + ay * ay >= 2 || (moved && rand32() % 8 == 0))) {   /* (a stop or a turn: a spray ahead of him) */
+            int k = ax * ax + ay * ay >= 2 ? 10 : 1;
+            for (int s = 0; s < k; s++) {
+                int sx = x + feet[i].vx * (int)(rand32() % 3) + (int)(rand32() % 7) - 3;
+                int sy = y + feet[i].vy * (int)(rand32() % 3) + (int)(rand32() % 7) - 3;
+                add(snow, sx, sy, inc * 3 / 2);
+            }
+        }
+        feet[i].vx = dx; feet[i].vy = dy;
+        feet[i].x = x; feet[i].y = y;
+    }
+}
+
+/* ---- the picture ---- */
+static uint8_t tmpl[2 * BOX + 1][2 * BOX + 1];   /* a starburst: C_SHEEN / C_BRIGHT, learned from the rink */
+static int learned, valid = 1;
+static uint32_t ticks;
+
+void icefx_present(const mdrt_vdp *vdp, uint32_t *pic, int w, int h, int pitch)
+{
+    int gl = __atomic_load_n(&glare, __ATOMIC_RELAXED), sh = __atomic_load_n(&shimmer, __ATOMIC_RELAXED);
+    int we = __atomic_load_n(&wear, __ATOMIC_RELAXED);
+    if (!gl && !sh && !we) return;
+    if (!g.demoflag) { wear_clear(); last_gsp = -999; }
+    if (w > 320 || h > 240 || !rink_up() || !(vdp->s.reg[1] & 0x40) || (vdp->s.reg[11] & 4)) return;
+    ticks++;
+
+    /* the wear: a new period, a clock put back (a new game) starts clean; then a game frame's skating */
+    int gsp = (int16_t)g.gsp, clock = (int16_t)g.gameclock;
+    if (gsp != last_gsp || clock > last_clock + 2) wear_clear();
+    last_gsp = gsp; last_clock = clock;
+    int mk = we == ICEFX_WEAR_MARKS || we == ICEFX_WEAR_BOTH, sn = we == ICEFX_WEAR_SNOW || we == ICEFX_WEAR_BOTH;
+    if (we && !pclayers_held() && !(g.sflags & HI(sfpz)) && !(g.sflags2 & HI(sf2replay))) wear_step(mk, sn);
+    int dull_all = 256;                                /* (the period's wear: the reflections and the lines at 40% at its end) */
+    if (we && (int16_t)g.PerTimeTotal > 0) {
+        int left = clock < 0 ? 0 : clock > (int16_t)g.PerTimeTotal ? (int16_t)g.PerTimeTotal : clock;
+        dull_all = 256 - 154 * ((int16_t)g.PerTimeTotal - left) / (int16_t)g.PerTimeTotal;
+    }
+
+    /* what is the ice: the VDP drawn as it is (A), and with plane B alone (B: plane A made a copy of it, no sprites, no window) */
+    const mdrt_vdp *v0 = pclayers_vdp();               /* (the PC's skaters on: the VDP without the cartridge's sprites they replace) */
+    if (!v0) v0 = vdp;
+    static mdrt_vdp a, b;
+    static uint16_t A[320 * 240], B[320 * 240];
+    a = *v0;
+    memcpy(a.s.cram, vdp->s.cram, sizeof a.s.cram);
+    for (int i = 0; i < 64; i++) a.s.cram[i] = idx_colour(i);
+    b = a;
+    unsigned sat = (unsigned)(mdrt_vdp_reg(&b, 5) & (mdrt_vdp_width(&b) == 320 ? 0x7E : 0x7F)) << 9;
+    b.s.vram[sat & 0xFFFF] = b.s.vram[(sat + 1) & 0xFFFF] = b.s.vram[(sat + 3) & 0xFFFF] = 0;   /* (the first sprite off the top, the list ended) */
+    b.sat[0] = b.sat[1] = b.sat[3] = 0;
+    b.s.reg[2] = (uint8_t)(((uint32_t)(b.s.reg[4] & 7) << 13 >> 10) & 0x38);   /* (plane A's map: plane B's) */
+    b.s.reg[17] = b.s.reg[18] = 0;                                              /* (no window) */
+    {
+        uint32_t ht = (uint32_t)(b.s.reg[13] & 0x3F) << 10;
+        for (int l = 0; l < 240; l++) {
+            uint32_t o = (ht + (uint32_t)l * 4) & 0xFFFF;
+            b.s.vram[o] = b.s.vram[(o + 2) & 0xFFFF];
+            b.s.vram[(o + 1) & 0xFFFF] = b.s.vram[(o + 3) & 0xFFFF];
+        }
+        for (int k = 0; k < 20; k++) b.s.vsram[k * 2] = b.s.vsram[k * 2 + 1];
+    }
+    mdrt_vdp_render(&a, A, 320);
+    mdrt_vdp_render(&b, B, 320);
+    const uint8_t *drawn = pclayers_drawn();
+
+    uint8_t cls[64];
+    for (int k = 0; k < 64; k++) {
+        uint32_t c = 0xFF000000u | mdrt_vdp_rgb(vdp->s.cram[k], MDRT_RGB_GPGX);
+        cls[k] = c == ICE ? C_ICE : c == SHEEN ? C_SHEEN : c == BRIGHT ? C_BRIGHT : C_OTHER;
+    }
+    uint32_t ice_o = whiteice_rgb(ICE), sheen_o = whiteice_rgb(SHEEN), white_o = whiteice_on() ? 0xFFFFFFFFu : BRIGHT;
+    if (ice_o == ICE && whiteice_on()) ice_o = 0xFFDAE1E8u, sheen_o = 0xFFEEF3F8u;   /* (white ice: whiteice_rgb answers only while its rink is up) */
+
+    int vs = b.s.vsram[1] & 0x7FF;
+    if (vs >= 1024) vs -= 2048;
+    static int16_t hs[240];
+    for (int y = 0; y < h; y++) hs[y] = (int16_t)hscroll_b(vdp, y);
+    /* each pixel: 1 the ice (or a marking in it) showing, nothing in front */
+    static uint8_t ice[320 * 240], cl[320 * 240], box[320 * 240];
+    for (int y = 0; y < h; y++) {
+        int l, r, any = rink_span(y + vs, &l, &r);
+        for (int x = 0; x < w; x++) {
+            int i = y * 320 + x, rx = x - hs[y];
+            cl[i] = cls[idx_of(B[i]) & 63];
+            box[i] = 0;
+            ice[i] = any && rx >= l && rx <= r && A[i] == B[i] && !(drawn && drawn[i]);
+        }
+    }
+
+    /* the starbursts where the art has them: checked (another rink: no reflections), learned (their picture), marked (not lines) */
+    int ok = 0, bad = 0;
+    for (int s = 0; s < NSTARS; s++) {
+        int sy = STAR_Y[s / 4] - vs;
+        if (sy < -BOX || sy >= h + BOX) continue;
+        int sx = STAR_X[s % 4] + hs[sy < 0 ? 0 : sy >= h ? h - 1 : sy];
+        for (int ty = -BOX; ty <= BOX; ty++)
+            for (int tx = -BOX; tx <= BOX; tx++) {
+                int px = sx + tx, py = sy + ty;
+                if (px >= 0 && px < w && py >= 0 && py < h) box[py * 320 + px] = 1;
+            }
+        if (STAR_Y[s / 4] == RED_ROW || sx < 0 || sx >= w || sy < 0 || sy >= h || !ice[sy * 320 + sx]) continue;
+        if (cl[sy * 320 + sx] == C_BRIGHT) ok++; else bad++;
+        if (!learned && cl[sy * 320 + sx] == C_BRIGHT && sx - BOX >= 0 && sx + BOX < w && sy - BOX >= 0 && sy + BOX < h) {
+            int clear = 1;
+            for (int ty = -BOX; ty <= BOX && clear; ty++)
+                for (int tx = -BOX; tx <= BOX; tx++) if (!ice[(sy + ty) * 320 + sx + tx]) { clear = 0; break; }
+            if (clear) {
+                int n = 0;
+                for (int ty = -BOX; ty <= BOX; ty++)
+                    for (int tx = -BOX; tx <= BOX; tx++) {
+                        int c = cl[(sy + ty) * 320 + sx + tx];
+                        tmpl[ty + BOX][tx + BOX] = (uint8_t)(c == C_SHEEN || c == C_BRIGHT ? c : 0);
+                        n += c == C_SHEEN || c == C_BRIGHT;
+                    }
+                learned = n >= 24;                         /* (a whole starburst: its 60 odd pixels) */
+            }
+        }
+    }
+    if (ok) valid = 1;
+    else if (bad) valid = 0;
+    int lights = gl && valid && learned;
+
+    /* the wear's dulling where each pixel is worn */
+    #define WORN(rx, ry) ((ry) + WY0 >= 0 && (ry) + WY0 < WH ? marks[(ry) + WY0][(rx) & (WW - 1)] + snow[(ry) + WY0][(rx) & (WW - 1)] : 0)
+
+    /* the starbursts away: the ice under them (the red line, drawn over them, stays) */
+    if (lights)
+        for (int i = 0; i < 320 * h; i++)
+            if (box[i] && ice[i] && (cl[i] == C_SHEEN || cl[i] == C_BRIGHT) && (i % 320) < w) pic[(long)(i / 320) * pitch + i % 320] = ice_o;
+
+    /* where the reflections are this picture: the art's place moved by the camera at k / 16 of the ice's speed */
+    int gx[NSTARS], gy[NSTARS];
+    int k16 = gl == ICEFX_GLARE_DEEP ? 6 : 10, ref_h = w / 2 - CENTRE_X;
+    for (int s = 0; s < NSTARS; s++) {
+        int hb = hs[h / 2];
+        int offx = (int)floorf(((float)k16 * (float)hb + (float)(16 - k16) * (float)ref_h) / 16.0f + 0.5f);
+        int offy = (int)floorf(((float)k16 * (float)vs + (float)(16 - k16) * (float)REF_VS) / 16.0f + 0.5f);
+        if (!lights) offx = hb, offy = vs;
+        gx[s] = STAR_X[s % 4] + offx;
+        gy[s] = STAR_Y[s / 4] - offy;
+    }
+
+    /* the wear: marks and snow, at their pixels in plane B's coordinates */
+    if (we && worn)
+        for (int y = 0; y < h; y++) {
+            int ry = y + vs;
+            if (ry + WY0 < 1 || ry + WY0 >= WH) continue;
+            for (int x = 0; x < w; x++) {
+                int i = y * 320 + x;
+                if (!ice[i]) continue;
+                int rx = (x - hs[y]) & (WW - 1);
+                uint32_t *p = &pic[(long)y * pitch + x];
+                int m = marks[ry + WY0][rx], up = marks[ry + WY0 - 1][rx], sw = snow[ry + WY0][rx];
+                if (m) *p = blend(*p, white_o, (m > 200 ? 200 : m) * 120 / 200);   /* (a scratch: lighter) */
+                else if (up) *p = blend(*p, blend(ice_o, 0xFF000000u, 30), (up > 200 ? 200 : up) * 110 / 200);   /* (its groove's edge) */
+                if (sw && (int)(hash32((uint32_t)(rx * 1031 + (ry + WY0) * 7919)) & 255) < sw)   /* (snow: speckles, thicker where more is thrown) */
+                    *p = blend(*p, 0xFFF0F2F5u, 170);
+            }
+        }
+
+    /* the lines: their pixels outside the starbursts */
+    if (sh)
+        for (int y = 0; y < h; y++) {
+            int ry = y + vs;
+            for (int x = 0; x < w; x++) {
+                int i = y * 320 + x;
+                if (!ice[i] || cl[i] != C_SHEEN || box[i]) continue;
+                int rx = x - hs[y];
+                float gain = 1.0f;
+                if (sh == ICEFX_SHIMMER_SWEEP) {           /* (a band across the lines, 1 line of x + y at a time, moving 2 pixels a frame) */
+                    int u = rx + ry, c = (int)(ticks * 2 % 450u);
+                    int d = ((u - c) % 450 + 450) % 450;
+                    if (d > 225) d -= 450;
+                    gain = 0.8f + 1.3f * expf(-(float)(d * d) / (24.0f * 24.0f));
+                } else if (sh == ICEFX_SHIMMER_TWINKLE) {   /* (each line, x + y the same along it: its own phase and speed; a spark along it) */
+                    uint32_t hh = hash32((uint32_t)(rx + ry + 4096));
+                    float ph = (float)(hh & 1023) / 1024.0f * 6.2832f, sp = 0.6f + (float)(hh >> 10 & 1023) / 1024.0f;
+                    float tw = 0.5f + 0.5f * sinf(ph + (float)ticks * 0.053f * sp);
+                    gain = 0.35f + 1.6f * tw * tw * tw;
+                    int along = ((rx - ry) / 2 + (int)(hh >> 20 & 63) + (int)((float)ticks * 0.5f * sp)) % 48;
+                    if (along < 0) along += 48;
+                    if (along == 0) gain = 2.2f;
+                } else {                                   /* (bright where the starbursts are, darker away from them) */
+                    int best = 1 << 30;
+                    for (int s = 0; s < NSTARS; s++) {
+                        int dx = x - gx[s], dy = y - gy[s], d2 = dx * dx + dy * dy;
+                        if (d2 < best) best = d2;
+                    }
+                    gain = 0.5f + 1.6f * expf(-(float)best / (2.0f * 16.0f * 16.0f));
+                }
+                int dull = dull_all;
+                if (we) { int wv = WORN(rx, ry); dull = dull * (320 - (wv > 320 ? 320 : wv)) / 320; }
+                gain = 1.0f + (gain - 1.0f) * (float)dull / 256.0f;
+                if (we) gain *= 0.4f + 0.6f * (float)dull / 256.0f;   /* (and the lines themselves fade into the worn ice) */
+                uint32_t c = gain < 1.0f ? blend(ice_o, sheen_o, (int)(gain * 256.0f)) : blend(sheen_o, white_o, (int)((gain - 1.0f) * 256.0f));
+                pic[(long)y * pitch + x] = c;
+            }
+        }
+    else if (we && dull_all < 256)                     /* (the lines dull with the wear, shimmer or not) */
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++) {
+                int i = y * 320 + x;
+                if (!ice[i] || cl[i] != C_SHEEN || box[i]) continue;
+                int wv = WORN(x - hs[y], y + vs), dull = dull_all * (320 - (wv > 320 ? 320 : wv)) / 320;
+                pic[(long)y * pitch + x] = blend(ice_o, sheen_o, 102 + 154 * dull / 256);
+            }
+
+    /* the reflections: the learned starburst at each light's place, over the ice and its markings, at the game's pixels */
+    if (lights)
+        for (int s = 0; s < NSTARS; s++)
+            for (int ty = -BOX; ty <= BOX; ty++) {
+                int y = gy[s] + ty;
+                if (y < 0 || y >= h) continue;
+                for (int tx = -BOX; tx <= BOX; tx++) {
+                    int c = tmpl[ty + BOX][tx + BOX], x = gx[s] + tx;
+                    if (!c || x < 0 || x >= w || !ice[y * 320 + x]) continue;
+                    int t = c == C_BRIGHT ? 256 : 140;
+                    if (we) {
+                        int wv = WORN(x - hs[y], y + vs);
+                        t = t * dull_all / 256 * (320 - (wv > 320 ? 320 : wv)) / 320;
+                    }
+                    uint32_t *p = &pic[(long)y * pitch + x];
+                    if (*p == ice_o) *p = blend(ice_o, c == C_BRIGHT ? white_o : sheen_o, c == C_BRIGHT ? t : t * 256 / 140);   /* (on bare ice: the art's own two colours) */
+                    else *p = blend(*p, white_o, t);
+                }
+            }
+    else if (we && dull_all < 256 && valid)            /* (the art's own starbursts dull with the wear) */
+        for (int i = 0; i < 320 * h; i++) {
+            if (!box[i] || !ice[i] || (i % 320) >= w || (cl[i] != C_SHEEN && cl[i] != C_BRIGHT)) continue;
+            uint32_t *p = &pic[(long)(i / 320) * pitch + i % 320];
+            *p = blend(ice_o, *p, dull_all);
+        }
+    #undef WORN
+}
