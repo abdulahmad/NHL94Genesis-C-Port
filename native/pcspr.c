@@ -2646,6 +2646,21 @@ void pcspr_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uint32
     memset(drop, 0, sizeof drop);
     for (int i = 0; i < n; i++)
         for (int k = 0; k < list[i].count; k++) if (list[i].first + k < 80) drop[list[i].first + k] = 1;
+    /* every piece of a man the PC draws, whatever the pieces listed for him: each sprite table entry with a character of his
+     * (his object's characters, from its VRchar to the next object's), so the cartridge's own sprite never shows beside the PC's
+     * picture, Abdul 2026-12-04 ('make sure the game doesn't draw the original sprite when the pc sprite is drawn') */
+    for (int i = 0; i < n; i++) {
+        int sc = list[i].sc;
+        if (sc < 0 || sc > 13) continue;
+        unsigned lo = sortobj(sc)->VRchar, hi = 0x800;
+        for (int q = 0; q < 16; q++) { unsigned c = sortobj(q)->VRchar; if (c > lo && c < hi) hi = c; }
+        if (hi - lo > 64) hi = lo + 64;                          /* (the last object's: no more than a man's) */
+        for (int k = 0; k < LM.n; k++) {
+            unsigned e = LM.order[k], a = (sat0 + e * 8) & 0xFFFF;
+            unsigned t = (unsigned)(vdp->s.vram[(a + 4) & 0xFFFF] << 8 | vdp->s.vram[(a + 5) & 0xFFFF]) & 0x7FF;
+            if (t >= lo && t < hi) drop[e] = 1;
+        }
+    }
     int rk = 0;                                                  /* the referee: in front of the listed ones from rk on (farther up the screen) */
     while (rk < n && list[rk].y >= R.sy) rk++;
     int ref_before = rk < n ? list[rk].first : n ? entry_after(&list[n - 1]) : -1;
@@ -2656,14 +2671,12 @@ void pcspr_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uint32
     static uint16_t clean[320 * 240];
     hidden = *vdp;                                               /* (the VDP without the cartridge sprites the PC's replace: the logo goes under the PC's, on the rink they uncover) */
     unsigned sat = sat0;
-    for (int i = 0; i < n; i++)
-        for (int k = 0; k < list[i].count; k++) {
-            unsigned e = (unsigned)(list[i].first + k);
-            if (e >= 80) continue;
-            hidden.s.vram[(sat + e * 8) & 0xFFFF] = 0;           /* y = 0: off the top */
-            hidden.s.vram[(sat + e * 8 + 1) & 0xFFFF] = 0;
-            hidden.sat[e * 8] = hidden.sat[e * 8 + 1] = 0;
-        }
+    for (unsigned e = 0; e < 80; e++) {
+        if (!drop[e]) continue;
+        hidden.s.vram[(sat + e * 8) & 0xFFFF] = 0;               /* y = 0: off the top */
+        hidden.s.vram[(sat + e * 8 + 1) & 0xFFFF] = 0;
+        hidden.sat[e * 8] = hidden.sat[e * 8 + 1] = 0;
+    }
     mdrt_vdp_render(&hidden, clean, 320);
     layers_vdp = &hidden;
     static uint8_t vis[320 * 240];                               /* (the cartridge sprite's own pixels: the fallback when no mask can be had) */
