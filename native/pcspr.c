@@ -2642,6 +2642,8 @@ static int side_n;
 /* a sprite table entry the same as the one written then (sig), but for its link: the list's last entry's link is set again after
  * the hook saw it (the instant replay played in the reverse angle drops the entries after it), and the PC's skaters went back to the
  * cartridge's while it played (Abdul 2026-12-04) */
+static int unmatched;                                             /* (this frame's men, as the hook saw them, not in the sprite table: pcspr_unmatched) */
+int pcspr_unmatched(void) { return unmatched; }
 static int sig_same(const uint8_t *e, const uint8_t *sig)
 {
     return e[0] == sig[0] && e[1] == sig[1] && e[2] == sig[2] && (e[3] & 0x80) == (sig[3] & 0x80) && !memcmp(e + 4, sig + 4, 4);
@@ -2666,7 +2668,8 @@ void pcspr_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uint32
         if (ok) { memcpy(list, P.ring[r].l, sizeof list); n = P.ring[r].n; memcpy(pres, P.ring[r].pres, sizeof pres); if (getenv("PCSPR_LOG") && r) fprintf(stderr, "pcspr: frame %d old\n", r); break; }
     }
     SDL_AtomicUnlock(&P.lock);
-    if (!n && getenv("PCSPR_LOG") && P.ring[0].n > 0) {
+    unmatched = !n && P.ring[0].n > 0;
+    if (unmatched && getenv("PCSPR_LOG")) {
         fprintf(stderr, "pcspr: no match at frame %lu (%d, sat %04X, first %d)", (unsigned long)mdrt_frame_count(native_m), P.ring[0].n, sat0, P.ring[0].l[0].first);
         for (int k = 0; k < 8; k++) fprintf(stderr, " %02X/%02X", P.ring[0].l[0].sig[k], vdp->s.vram[(sat0 + (unsigned)P.ring[0].l[0].first * 8 + (unsigned)k) & 0xFFFF]);
         fprintf(stderr, "\n");

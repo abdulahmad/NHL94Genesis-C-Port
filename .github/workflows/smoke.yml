@@ -59,7 +59,7 @@ jobs:
         if: env.VAULT_TOKEN != ''
         run: |
           python3 -m pip install -q numpy pillow
-          make rendercheck benchcheck
+          make rendercheck benchcheck presencecheck
       - uses: actions/upload-artifact@v4
         if: failure() && env.VAULT_TOKEN != ''
         with:

@@ -27,6 +27,7 @@ uint32_t pclayers_rgb(const struct mdrt_vdp *vdp, int i);   /* colour RAM entry 
  * as the picture shows it (without the cartridge sprites the PC's skaters replaced; NULL: the VDP given), and the pixels (320 a
  * row) the PC's skaters, referee, presenter, bench players and LED boxes drew (NULL: none) */
 const struct mdrt_vdp *pclayers_vdp(void);
+int pcspr_unmatched(void);                  /* the hook's men this frame found in no sprite table: the cartridge's show (tools/presencecheck.py) */
 const uint8_t *pclayers_drawn(void);
 void pclayers_bench_audit(const struct mdrt_vdp *vdp, const uint32_t *pic, int w, int h, int pitch, int *painted, int *ice);   /* (a test's: tools/benchcheck.py) */
 /* (after pclayers_present) the pixels (320 a row) of the pictures standing on the rink: the PC's skaters, goalies, referee, presenter,

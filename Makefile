@@ -20,6 +20,8 @@
 #                       middle, the 4:3 edge and the 16:9 sides (4:3 / 16:9, Genesis / PC sprites; docs/RENDERING.md)
 #   make benchcheck     the PC's bench players in each of their pictures: no painted man of the cartridge's, none of the
 #                       PC's ice on the benches (4:3 / 16:9; needs NHL 95 PC's files, skipped without)
+#   make presencecheck  each option on, in every mode (play, pause, replay, reverse angle stopped and playing; 4:3 / 16:9):
+#                       the cartridge's version it replaces is gone (PC sprites: needs NHL 95 PC's files, skipped without)
 #   make fightratetest  the fight ratings (native/fightrate.c): name matching, the scales, hostile session blobs
 #   make replaymousetest  the instant replay's mouse gestures (test/replaymouse_test.c, no window)
 #   make sramtest       the window's save RAM beside the program, kept between runs from other folders
@@ -91,6 +93,10 @@ rendercheck: build/nhl94$(EXE)
 # (tools/benchcheck.py, docs/RENDERING.md)
 benchcheck: build/nhl94$(EXE)
 	$(PY) tools/benchcheck.py
+
+# an option missing in some mode: the cartridge's version it replaces still shown there (tools/presencecheck.py, docs/RENDERING.md)
+presencecheck: build/nhl94$(EXE)
+	$(PY) tools/presencecheck.py
 
 # the Realistic centre red line: every line picture one even pattern, and in the game from boards to boards, off the yellow (tools/redlinetest.py)
 redlinetest: build/nhl94$(EXE)
@@ -362,5 +368,5 @@ gen-pin:
 
 clean:
 	rm -rf build/captest build/oracle_shim.o build/nhl94 build/obj build/cross build/relaytest
-.PHONY: rulestest replaymousetest rosterstest scouttest logocolortest redlinetest clipcheck pausetest fadetest rendercheck benchcheck voicetest anthemtest sramtest setupoptstest test oracle clean nhl94 relaytest mdrt vectors lockstep lockstep-vanilla runtime-check runtime-selfcheck golden golden-check \
+.PHONY: rulestest replaymousetest rosterstest scouttest logocolortest redlinetest clipcheck pausetest fadetest rendercheck benchcheck presencecheck voicetest anthemtest sramtest setupoptstest test oracle clean nhl94 relaytest mdrt vectors lockstep lockstep-vanilla runtime-check runtime-selfcheck golden golden-check \
 	golden-cross golden-ubsan netplay-check gen gen-pin release FORCE
