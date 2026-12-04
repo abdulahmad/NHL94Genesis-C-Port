@@ -53,6 +53,7 @@
 #include "logocolor.h"
 #include "pcstars.h"
 #include "wide.h"
+#include "compose.h"
 #include "overbar/sides.h"
 #include "mdrt/menu.h"
 
@@ -335,27 +336,8 @@ static void present(void *user, const uint16_t *px, int w, int h, int pitch)
     if (w > 320) w = 320;
     if (h > 240) h = 240;
     const mdrt_vdp *vdp = mdrt_get_vdp(F.m);
-    if (host.widescreen) {                                /* (16:9: the overlay windows keep their 4:3 gaps, wide.c) */
-        static uint16_t moved[320 * 240];
-        int from, to;
-        const mdrt_vdp *mv = wide_windows(vdp, &from, &to);
-        if (mv != vdp) {
-            for (int y = 0; y < h; y++) memcpy(moved + y * 320, px + (long)y * pitch, (size_t)w * 2);
-            if (from < to) mdrt_vdp_render_lines(mv, moved, 320, from, to);
-            vdp = mv; px = moved; pitch = 320;
-        }
-    }
-    for (int y = 0; y < h; y++)
-        for (int x = 0; x < w; x++) pic[y * 320 + x] = 0xFF000000u | mdrt_vdp_rgb(px[y * pitch + x], MDRT_RGB_GPGX);
-    shadows_begin();
-    if (w <= 320 && h <= 240) pclayers_present(vdp, px, pitch, pic, w, h, 320);   /* (NHL 95 PC's skater sprites and white ice, when on) */
-    if (w <= 320 && h <= 240) shadows_present(vdp, pic, w, h, 320);     /* (the translucent shadows: what is under them) */
-    if (w <= 320 && h <= 240) logocolor_present(vdp, pic, w, h, 320);   /* (the roster set's logos and centre ice in full colour: under the PC's skaters, which it reads from pclayers, and the hats) */
-    if (w <= 320 && h <= 240) icefx_present(vdp, pic, w, h, 320);      /* (the ice's reflections, shimmer and wear: over the ice and its markings, under the men) */
-    if (w <= 320 && h <= 240) shadows_finish(pic, w, h, 320);           /* (then they darken it) */
-    if (w <= 320 && h <= 240) hats_present(vdp, pic, w, h, 320);                 /* (the hat trick hats, RULE_HATS) */
-    if (w <= 320 && h <= 240) cardcolor_present(vdp, pic, w, h, 320);   /* (the players' photos in colour, when on) */
-    if (w <= 320 && h <= 240) pcstars_present(pic, w, h, 320);          /* (NHL 95 PC's three stars' text overlay, while they run) */
+    if (host.widescreen) vdp = compose_windows(vdp, &px, &pitch, w, h);   /* (16:9: the overlay windows keep their 4:3 gaps, wide.c) */
+    compose_layers(vdp, px, pitch, pic, w, h);           /* (every layer of ours, as the tests' pictures have them: compose.c) */
     int cd = w <= 320 && h <= 224 && segacd_present(pic, w, h);   /* (the Sega CD's opening screens, when they are on) */
     if (cd) { w = 320; h = 224; }
     SDL_LockMutex(F.lock);
