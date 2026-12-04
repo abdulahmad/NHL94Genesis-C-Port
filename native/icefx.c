@@ -196,7 +196,7 @@ static void wear_xy(int *rx, int *ry) { if (rev) { *rx = REV_X - *rx; *ry = REV_
 static int span_at(int ry, int *l, int *r)          /* (rink_span on the screen's map, the reverse angle's turned round) */
 {
     if (!rev) return rink_span(ry, l, r);
-    int a, b, any = rink_span(REV_Y - ry, &a, &b);
+    int a = 0, b = -1, any = rink_span(REV_Y - ry, &a, &b);
     *l = REV_X - b; *r = REV_X - a;
     return any;
 }
