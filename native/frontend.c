@@ -1458,7 +1458,7 @@ static void game_page_init(void)
     cd_opts[CD_WHITEICE] = (ob_game_opt){ "white_ice", "White ice", cd_off_on, 2, 0, 0, 4 };   /* (the PC games' white rink in place of the cartridge's pale cyan) */
     cd_opts[CD_SHADOWS] = (ob_game_opt){ "transparent_shadows", "Transparent shadows", cd_off_on, 2, 0, 0, 4 };   /* (the skaters', puck's and referee's ice shadows at 30% black) */
     cd_opts[CD_STARSHADOW] = (ob_game_opt){ "star_shadow", "Star shadow", cd_off_on, 2, 0, 0, 4 };   /* (the control star's 25% drop shadow, its label's shadow at 25%) */
-    static const char *const glare_look[ICEFX_GLARE_N] = { "Off", "Parallax", "Deep parallax" };
+    static const char *const glare_look[ICEFX_GLARE_N] = { "Off", "Parallax", "Deep parallax", "Glow", "Glow, deep" };
     static const char *const shimmer_look[ICEFX_SHIMMER_N] = { "Off", "Sweep", "Twinkle", "Catch the lights" };
     static const char *const wear_look[ICEFX_WEAR_N] = { "Off", "Skate marks", "Snow", "Marks and snow" };
     cd_opts[CD_ICEGLARE] = (ob_game_opt){ "ice_reflections", "Ice reflections", glare_look, ICEFX_GLARE_N, 0, 0, 4 };   /* (each machine its own: a look) */
@@ -1498,8 +1498,8 @@ static void game_page_init(void)
         game_help[CD_HATS] = "Hats on the ice after a home skater's third goal, in the replay too: SNES, NHL 94 SNES's hats thrown from both sides (its sprites, from your NHL 94 SNES ROM beside the program); Genesis, the cartridge's own hat animation (which it plays at the far end of the rink, out of view), where you can see it. With the PC between-play pause, the hats stay out while the announcer speaks, then the picture fades out to the face off (a game rule: online, the host's).";
         game_help[CD_WHITEICE] = "The PC games' white rink instead of the pale cyan one.";
         game_help[CD_SHADOWS] = "The players', the puck's and the referee's shadows on the ice see-through (30% black), with the PC's sprites too. Off: the game's solid shadows.";
-        game_help[CD_ICEGLARE] = "The lights' starbursts in the ice move slower than the ice as the camera moves, like a reflection of the lights above. Parallax: at 5/8 of the ice's speed; Deep parallax: 3/8. Off: painted in the ice.";
-        game_help[CD_ICESHIMMER] = "The diagonal lines in the ice catch the light. Sweep: a band of light crosses them; Twinkle: each line glints on its own; Catch the lights: bright near the starbursts. Off: still.";
+        game_help[CD_ICEGLARE] = "The lights' starbursts in the ice move slower than the ice as the camera moves, like a reflection of the lights above. Parallax: the art's starbursts at 5/8 of the ice's speed; Deep: 3/8. Glow: soft glowing lights in their place, at the game's pixels. Off: painted in the ice.";
+        game_help[CD_ICESHIMMER] = "The diagonal lines in the ice catch the light as the camera moves. Sweep: bands of glare the lines pass through; Twinkle: each line glints on its own; Catch the lights: bright near the starbursts. Off: still.";
         game_help[CD_ICEWEAR] = "Through a period the skaters scratch the ice (Skate marks), stops and turns throw snow (Snow), or both; the reflections and lines dull as it wears. Clean ice each period.";
         game_help[CD_STARSHADOW] = "A soft shadow under the control star (25% black, 1 pixel right and down), and its number and position's grey shadow see-through. Off: the game's own.";
         game_help[CD_BENCHFLOOR] = "The floors of the benches, the penalty boxes and the timekeeper's stall: the Genesis's (the ice's colour) or NHL 95 PC's greys. Drawn only: play is unchanged.";

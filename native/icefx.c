@@ -2,9 +2,13 @@
  *
  *  - Ice reflections: the rink's six banks of light starbursts (the arena's lights mirrored in the ice) move slower than the ice
  *    as the camera moves, as a reflection of something above the ice does. Each bank keeps the art's starbursts, their size and
- *    their spread: the whole picture of them slides, nothing is scaled. Parallax: at 5/8 of the ice's speed; Deep: at 3/8.
- *  - Ice line shimmer: the diagonal lines in the ice catch the light. Sweep: a band of light crosses them; Twinkle: each line
- *    brightens and fades on its own, a spark running along it; Catch the lights: a line is bright where the starbursts are.
+ *    their spread: the whole picture of them slides, nothing is scaled. Parallax: at 5/8 of the ice's speed; Deep: at 3/8. Glow
+ *    (Abdul liked the mock-up's soft lights, 2026-12-04): a glowing light with a halo and four thin rays in each starburst's
+ *    place instead of the art's, at the game's own pixels.
+ *  - Ice line shimmer: the diagonal lines in the ice catch the light as the camera moves (Abdul: the movement makes it change,
+ *    a still camera a still glint). Sweep: bands of glare held by the view that the lines pass through; Twinkle: each line
+ *    brightens and fades on its own, a spark running along it, by how far the camera has moved; Catch the lights: a line is
+ *    bright where the starbursts are.
  *  - Ice wear: through a period the skaters' blades scratch the ice (Skate marks, from where each one skates), hard stops and
  *    turns throw snow (Snow), or both; the reflections and the lines dull as the ice wears (by the period's clock, and more
  *    where it is worn). A new period starts on clean ice (the Zamboni has been round).
@@ -41,6 +45,7 @@ static const int16_t STAR_X[4] = { 108, 132, 252, 276 };
 static const int16_t STAR_Y[12] = { -45, -29, -13, 3, 83, 99, 115, 131, 211, 227, 243, 259 };
 #define NSTARS 48
 #define RED_ROW 115
+#define GLOW_R 12                       /* (Glow: its light's reach round its centre) */
 #define BOX 8                           /* a starburst's picture: 17 x 17 round its centre */
 #define CENTRE_X 192                    /* the rink's middle across (between its x 60 and 323) */
 #define REF_VS (-48)                    /* the opening face off's vertical scroll: the reflections where the art has them there */
@@ -156,7 +161,8 @@ static void wear_step(int mk, int sn)
 /* ---- the picture ---- */
 static uint8_t tmpl[2 * BOX + 1][2 * BOX + 1];   /* a starburst: C_SHEEN / C_BRIGHT, learned from the rink */
 static int learned, valid = 1;
-static uint32_t ticks;
+static float travel;                    /* (how far the camera has moved, in pixels: the shimmer changes as it moves, Abdul 2026-12-04) */
+static int last_vs = 1 << 20, last_hb;
 
 void icefx_present(const mdrt_vdp *vdp, uint32_t *pic, int w, int h, int pitch)
 {
@@ -165,7 +171,6 @@ void icefx_present(const mdrt_vdp *vdp, uint32_t *pic, int w, int h, int pitch)
     if (!gl && !sh && !we) return;
     if (!g.demoflag) { wear_clear(); last_gsp = -999; }
     if (w > 320 || h > 240 || !rink_up() || !(vdp->s.reg[1] & 0x40) || (vdp->s.reg[11] & 4)) return;
-    ticks++;
 
     /* the wear: a new period, a clock put back (a new game) starts clean; then a game frame's skating */
     int gsp = (int16_t)g.gsp, clock = (int16_t)g.gameclock;
@@ -218,6 +223,11 @@ void icefx_present(const mdrt_vdp *vdp, uint32_t *pic, int w, int h, int pitch)
     if (vs >= 1024) vs -= 2048;
     static int16_t hs[240];
     for (int y = 0; y < h; y++) hs[y] = (int16_t)hscroll_b(vdp, y);
+    {
+        int dv = vs - last_vs, dh = hs[h / 2] - last_hb;
+        if (last_vs != 1 << 20 && abs(dv) + abs(dh) < 40) travel += sqrtf((float)(dv * dv + dh * dh));   /* (a cut, a new view: not a move) */
+        last_vs = vs; last_hb = hs[h / 2];
+    }
     /* each pixel: 1 the ice (or a marking in it) showing, nothing in front */
     static uint8_t ice[320 * 240], cl[320 * 240], box[320 * 240];
     const uint8_t *sm = shadows_mask();                /* (Transparent shadows: their pixels, darkened after us; the shade blocks the light) */
@@ -275,7 +285,7 @@ void icefx_present(const mdrt_vdp *vdp, uint32_t *pic, int w, int h, int pitch)
 
     /* where the reflections are this picture: the art's place moved by the camera at k / 16 of the ice's speed */
     int gx[NSTARS], gy[NSTARS];
-    int k16 = gl == ICEFX_GLARE_DEEP ? 6 : 10, ref_h = w / 2 - CENTRE_X;
+    int k16 = gl == ICEFX_GLARE_DEEP || gl == ICEFX_GLARE_GLOW_DEEP ? 6 : 10, ref_h = w / 2 - CENTRE_X;
     for (int s = 0; s < NSTARS; s++) {
         int hb = hs[h / 2];
         int offx = (int)floorf(((float)k16 * (float)hb + (float)(16 - k16) * (float)ref_h) / 16.0f + 0.5f);
@@ -312,17 +322,18 @@ void icefx_present(const mdrt_vdp *vdp, uint32_t *pic, int w, int h, int pitch)
                 if (!ice[i] || cl[i] != C_SHEEN || box[i]) continue;
                 int rx = x - hs[y];
                 float gain = 1.0f;
-                if (sh == ICEFX_SHIMMER_SWEEP) {           /* (a band across the lines, 1 line of x + y at a time, moving 2 pixels a frame) */
-                    int u = rx + ry, c = (int)(ticks * 2 % 450u);
-                    int d = ((u - c) % 450 + 450) % 450;
-                    if (d > 225) d -= 450;
-                    gain = 0.8f + 1.3f * expf(-(float)(d * d) / (24.0f * 24.0f));
-                } else if (sh == ICEFX_SHIMMER_TWINKLE) {   /* (each line, x + y the same along it: its own phase and speed; a spark along it) */
+                if (sh == ICEFX_SHIMMER_SWEEP) {           /* (bands of light held by the view, as a glare is: the lines glint as the camera carries them through, the bands
+                                                            * drifting against the ice's way at 3/4 of its speed; a still camera, a still glint) */
+                    int u = x + y - (int)floorf(0.75f * (float)(vs - hs[y]));
+                    int d = ((u % 300) + 300) % 300;
+                    if (d > 150) d -= 300;
+                    gain = 0.8f + 1.3f * expf(-(float)(d * d) / (22.0f * 22.0f));
+                } else if (sh == ICEFX_SHIMMER_TWINKLE) {   /* (each line, x + y the same along it: its own phase and speed; a spark along it; all by the camera's moves) */
                     uint32_t hh = hash32((uint32_t)(rx + ry + 4096));
                     float ph = (float)(hh & 1023) / 1024.0f * 6.2832f, sp = 0.6f + (float)(hh >> 10 & 1023) / 1024.0f;
-                    float tw = 0.5f + 0.5f * sinf(ph + (float)ticks * 0.053f * sp);
+                    float tw = 0.5f + 0.5f * sinf(ph + travel * 0.09f * sp);
                     gain = 0.35f + 1.6f * tw * tw * tw;
-                    int along = ((rx - ry) / 2 + (int)(hh >> 20 & 63) + (int)((float)ticks * 0.5f * sp)) % 48;
+                    int along = ((rx - ry) / 2 + (int)(hh >> 20 & 63) + (int)(travel * 0.6f * sp)) % 48;
                     if (along < 0) along += 48;
                     if (along == 0) gain = 2.2f;
                 } else {                                   /* (bright where the starbursts are, darker away from them) */
@@ -351,8 +362,48 @@ void icefx_present(const mdrt_vdp *vdp, uint32_t *pic, int w, int h, int pitch)
                 pic[(long)y * pitch + x] = blend(ice_o, sheen_o, 102 + 154 * dull / 256);
             }
 
+    /* Glow: a soft light at each one's place, its pixels' light added where two meet, then over the ice in one go */
+    int glow = gl == ICEFX_GLARE_GLOW || gl == ICEFX_GLARE_GLOW_DEEP;
+    if (lights && glow) {
+        static uint16_t spr[2 * GLOW_R + 1][2 * GLOW_R + 1], acc[320 * 240];
+        static int made;
+        if (!made) {
+            for (int ty = -GLOW_R; ty <= GLOW_R; ty++)
+                for (int tx = -GLOW_R; tx <= GLOW_R; tx++) {
+                    float d2 = (float)(tx * tx + ty * ty), u = (float)(tx + ty) * 0.7071f, vv = (float)(tx - ty) * 0.7071f;
+                    float al = expf(-d2 / (2.0f * 1.6f * 1.6f)) + 0.45f * expf(-d2 / (2.0f * 5.0f * 5.0f))
+                            + 0.85f * (expf(-u * u / (2.0f * 0.5f * 0.5f)) * expf(-fabsf(vv) / 5.5f) + expf(-vv * vv / (2.0f * 0.5f * 0.5f)) * expf(-fabsf(u) / 5.5f));
+                    al *= 0.72f;
+                    spr[ty + GLOW_R][tx + GLOW_R] = (uint16_t)(al > 1.4f ? 358 : al * 256.0f);
+                }
+            made = 1;
+        }
+        memset(acc, 0, sizeof acc);
+        for (int s = 0; s < NSTARS; s++)
+            for (int ty = -GLOW_R; ty <= GLOW_R; ty++) {
+                int y = gy[s] + ty;
+                if (y < 0 || y >= h) continue;
+                for (int tx = -GLOW_R; tx <= GLOW_R; tx++) {
+                    int x = gx[s] + tx;
+                    if (x >= 0 && x < w) acc[y * 320 + x] = (uint16_t)(acc[y * 320 + x] + spr[ty + GLOW_R][tx + GLOW_R]);
+                }
+            }
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++) {
+                int i = y * 320 + x, t = acc[i];
+                if (!t || !ice[i]) continue;
+                if (t > 236) t = 236;
+                if (ice[i] == 2) t = t * 3 / 10;          /* (in a shadow: the light mostly blocked) */
+                if (we) {
+                    int wv = WORN(x - hs[y], y + vs);
+                    t = t * dull_all / 256 * (320 - (wv > 320 ? 320 : wv)) / 320;
+                }
+                uint32_t *p = &pic[(long)y * pitch + x];
+                *p = blend(*p, white_o, t);
+            }
+    }
     /* the reflections: the learned starburst at each light's place, over the ice and its markings, at the game's pixels */
-    if (lights)
+    else if (lights)
         for (int s = 0; s < NSTARS; s++)
             for (int ty = -BOX; ty <= BOX; ty++) {
                 int y = gy[s] + ty;
