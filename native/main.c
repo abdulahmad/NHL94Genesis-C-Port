@@ -873,6 +873,28 @@ static void write_ppm(const char *path)
     const uint32_t *src = pic;
     if (shots_wide) { w = wide_frame(v, pic, w, h, 320, wide, WIDE_MAX_W, screen_frame); src = wide; pitch = WIDE_MAX_W; }
     else if (shots_crop(w)) { w = wide_crop(v, pic, h, 320, wide, WIDE_MAX_W); src = wide; pitch = WIDE_MAX_W; }
+    if (path && getenv("NHL94_SHOTS_SRC") && !screen_frame && h <= 240) {   /* (a test's: where each pixel came from, f*.src beside it: 0 the backdrop,
+                                                         * 1 plane A or the window, 2 plane B, 3 a sprite; tools/rendercheck.py) */
+        char sp[600];
+        snprintf(sp, sizeof sp, "%.*s.src", (int)(strlen(path) - 4), path);
+        FILE *sf = fopen(sp, "wb");
+        if (sf) {
+            int M = (w - mdrt_vdp_width(v)) / 2;
+            static uint8_t idx[WIDE_MAX_W + 64], row[WIDE_MAX_W + 64];
+            static uint32_t at[WIDE_MAX_W + 64];
+            fprintf(sf, "P5\n%d %d\n255\n", w, h);
+            for (int y = 0; y < h; y++) {
+                if (M < 0) M = 0;
+                wide_line_at_m(v, y, M, idx, at);
+                for (int x = 0; x < w; x++) {
+                    int pl = WIDE_AT_PLANE(at[x]);
+                    row[x] = (uint8_t)(shots_wide && wide_moved_at(x, y) ? 1 : !idx[x] ? 0 : pl == WIDE_FROM_B ? 2 : pl ? 1 : 3);
+                }
+                fwrite(row, 1, (size_t)w, sf);
+            }
+            fclose(sf);
+        }
+    }
     FILE *f = path ? fopen(path, "wb") : NULL;        /* (no path: composed, as the window composes every frame, and not written) */
     if (!f) return;
     fprintf(f, "P6\n%d %d\n255\n", w, h);
@@ -930,7 +952,14 @@ void native_frame_done(long frame, int wait)
         if (frame >= shots_from && getenv("NHL94_SHOTS_STATE")) {   /* (a test's: each shot's game state, f*.txt: paused (sfpz), the side view (sfhor), the men in the boxes (PBnum), in a game, gmode, the clock, the period, a fight on, the skate to the spots) */
             snprintf(path, sizeof path, "%s/f%06ld.txt", shots_dir, frame);
             FILE *st = fopen(path, "w");
-            if (st) { fprintf(st, "pz %d hor %d pb %02x demo %d gmode %x clock %d gsp %d fight %d skate %d\n", !!(g.sflags & HI(sfpz)), !!(g.sflags & HI(sfhor)), (unsigned)(uint8_t)(g.PBnum >> 8), !!g.demoflag, g.gmode, g.gameclock, (int16_t)g.gsp, !!(sortobj(puckscnum)->pflags2 & (1 << pf2fight)), hold_skating()); fclose(st); }
+            if (st) {
+                const mdrt_vdp *sv = mdrt_get_vdp(native_m);   /* (the planes' scroll at the screen's middle line: where the rink is, tools/rendercheck.py) */
+                unsigned hs = (unsigned)(sv->s.reg[13] & 0x3F) << 10, mode = sv->s.reg[11] & 3, line = 112;
+                hs += mode == 3 ? line * 4 : mode == 2 ? (line & ~7u) * 4 : 0;
+                fprintf(st, "scroll %d %d %d %d ", (int16_t)(sv->s.vram[hs & 0xFFFF] << 8 | sv->s.vram[(hs + 1) & 0xFFFF]) & 0x3FF, sv->s.vsram[0] & 0x3FF,
+                        (int16_t)(sv->s.vram[(hs + 2) & 0xFFFF] << 8 | sv->s.vram[(hs + 3) & 0xFFFF]) & 0x3FF, sv->s.vsram[1] & 0x3FF);
+                fprintf(st, "arrows %d %d %d %d ", g.sso[0].Xpos - 128, (int16_t)g.sso[0].Xfrac - 128, g.sso[1].Xpos - 128, (int16_t)g.sso[1].Xfrac - 128);   /* (the off-screen arrows: pinned to the screen) */
+                fprintf(st, "pz %d hor %d pb %02x demo %d gmode %x clock %d gsp %d fight %d skate %d\n", !!(g.sflags & HI(sfpz)), !!(g.sflags & HI(sfhor)), (unsigned)(uint8_t)(g.PBnum >> 8), !!g.demoflag, g.gmode, g.gameclock, (int16_t)g.gsp, !!(sortobj(puckscnum)->pflags2 & (1 << pf2fight)), hold_skating()); fclose(st); }
         }
     }
     if (restart_frame >= 0 && frame >= restart_frame) {   /* --restart-at: back to main, which starts it again */

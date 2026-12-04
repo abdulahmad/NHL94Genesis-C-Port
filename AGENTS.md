@@ -34,6 +34,7 @@ Alignment rules: [docs/RULES.md](docs/RULES.md). What "vanilla" allows: [docs/VA
 | Frames | `make golden-check` (and `make lockstep` against the oracle) | any frame's hash differs. Renames and moves can never change a hash, so a rename that does is wrong |
 | Names | `python3 tools/check_names.py --check` | more functions are renamed, in another module or missing than `tools/names_baseline.json` |
 | Scope | `git diff --stat` against the unit's file list | the diff touches a file outside the unit |
+| Picture | `make rendercheck` (docs/RENDERING.md), for any change that draws | a spot of the rink looks different at the screen's edge or in the 16:9 sides than in the middle |
 
 Run the names gate with the asm repository beside this one (`../NHL94Genesis`), or give `--asm` / `$NHL_ASM`.
 After a unit lowers a count, lock it in with `--write-baseline` in the same commit.
