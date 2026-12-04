@@ -1150,6 +1150,7 @@ void PrintCrowdDB(uint16_t level);                      /* d0 */
 uint16_t SetupScreen(uint16_t row, uint16_t rows);      /* d0, d1 -> d4 */
 void ExitStatsScreen(void);                             /* falls into ReloadRinkGraphics */
 void ReloadRinkGraphics(void);
+int fo_window_pending(void);                              /* (logic.c: RULE_HOLD's face off window still to open) */
 void TimeoutMenu(struct Team *tm);                      /* a2 */
 void Pausemode_go(struct Team *tm);                 /* a2 */
 void Pausemode_gnum(struct Team *tm);

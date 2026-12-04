@@ -3367,6 +3367,10 @@ static int fo_late;                                     /* (RULE_HOLD: the windo
 static struct SortObj *fo_defer_pl[12];                 /* the face off assignments the anthem holds back */
 static uint16_t fo_defer_as[12];
 static int fo_defer_n;
+/* the face off's window is still to open (RULE_HOLD: after the anthem or the skate to the spots): its tiles at ExtraChars are loaded
+ * already, so a screen over the rink (the instant replay, which unpacks its own there) must load them again on its way out, as it
+ * does for an open window (disflags bit 4). Never on the cartridge's rules */
+int fo_window_pending(void) { return fo_deferred || fo_late; }
 
 /* the anthem's held back face off (native: kept in every state with mods/hold.c's pause): deferred, the count, each skater's
  * sort object and his assignment */
