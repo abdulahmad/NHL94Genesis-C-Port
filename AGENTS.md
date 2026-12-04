@@ -35,6 +35,7 @@ Alignment rules: [docs/RULES.md](docs/RULES.md). What "vanilla" allows: [docs/VA
 | Names | `python3 tools/check_names.py --check` | more functions are renamed, in another module or missing than `tools/names_baseline.json` |
 | Scope | `git diff --stat` against the unit's file list | the diff touches a file outside the unit |
 | Picture | `make rendercheck` (docs/RENDERING.md), for any change that draws | a spot of the rink looks different at the screen's edge or in the 16:9 sides than in the middle |
+| Benches | `make benchcheck` (docs/RENDERING.md), for any change to the PC's bench players or the rink's art | a painted man of the cartridge's, or the PC's ice, shows on a bench in any bench picture |
 
 Run the names gate with the asm repository beside this one (`../NHL94Genesis`), or give `--asm` / `$NHL_ASM`.
 After a unit lowers a count, lock it in with `--write-baseline` in the same commit.

@@ -2467,10 +2467,20 @@ static void bn_tick(void)
         }
 }
 
-static uint32_t bn_rgb(const uint8_t *rec, const uint8_t (*pal)[3], int v) { int r = rec[192 + v]; return 0xFF000000u | (uint32_t)pal[r][0] << 16 | (uint32_t)pal[r][1] << 8 | pal[r][2]; }
+/* a bench man's colour v (the team's record, as the skaters'); 0 for the ice under him: the standing frames are the PC's skaters'
+ * (192), drawn on the ice, and their last rows hold his ice shadow (PC_SHADOW, light blue) and the ice's dark blue by his blade
+ * (the rink's colour 1Ch). Drawn solid on the bench's floor they were blue specks round the skates and between the men, the
+ * floor under the standing men looking like the cartridge's art showing through (Abdul 2026-12-04). */
+#define PC_ICE_DARK 0x1C
+static uint32_t bn_rgb(const uint8_t *rec, const uint8_t (*pal)[3], int v)
+{
+    int r = rec[192 + v];
+    if (r == PC_SHADOW || r == PC_ICE_DARK) return 0;
+    return 0xFF000000u | (uint32_t)pal[r][0] << 16 | (uint32_t)pal[r][1] << 8 | pal[r][2];
+}
 static void bn_put(uint32_t (*ov)[BN_X1 - BN_X0], int x, int r, int rmax, int xmin, uint32_t c)
 {
-    if (x >= xmin && x < BN_X1 && r <= rmax && r - BN_R0 >= 0 && r - BN_R0 < BN_ROWS) ov[r - BN_R0][x - BN_X0] = c;
+    if (c && x >= xmin && x < BN_X1 && r <= rmax && r - BN_R0 >= 0 && r - BN_R0 < BN_ROWS) ov[r - BN_R0][x - BN_X0] = c;
 }
 /* the seated man's (382, mirrored) colour number at row j, column i, his head turned back (101) or lowered (102) */
 static int bn_seat_px(const spr *s, int j, int i, int turn)
@@ -2504,6 +2514,26 @@ static void bench_cols(const mdrt_vdp *vdp, uint32_t *pic, int pitch, int x0, in
             uint32_t want = want_of ? want_of(vdp, b ? b : vdp->s.reg[7] & 0x3F) : b ? 0xFF000000u | mdrt_vdp_rgb(vdp->s.cram[b], MDRT_RGB_GPGX) : back;
             if ((*d | 0xFF000000u) != (want | 0xFF000000u) || (front && benchfloor_front(vdp, x, y))) continue;   /* (covered: a skater, the HUD) */
             *d = c;
+        }
+}
+/* (a test's, NHL94_TEST_BENCH, tools/benchcheck.py) the finished picture's pixels on the benches that should not be there: a painted
+ * man of the cartridge's still showing where no PC man is (*painted), or the PC's ice colours (*ice) */
+void pclayers_bench_audit(const mdrt_vdp *vdp, const uint32_t *pic, int w, int h, int pitch, int *painted, int *ice)
+{
+    *painted = *ice = 0;
+    if (!BN.drawn || fade_on) return;                            /* (a fade: its few colours match by chance) */
+    uint32_t ice0 = 0xFF000000u | (uint32_t)P.pal[PC_SHADOW][0] << 16 | (uint32_t)P.pal[PC_SHADOW][1] << 8 | P.pal[PC_SHADOW][2];
+    uint32_t ice1 = 0xFF000000u | (uint32_t)P.pal[PC_ICE_DARK][0] << 16 | (uint32_t)P.pal[PC_ICE_DARK][1] << 8 | P.pal[PC_ICE_DARK][2];
+    for (int y = 0; y < h; y++)
+        for (int x = 0; x < w; x++) {
+            int px, r, b = benchfloor_rink(vdp, x, y, &px, &r);
+            if (px < BN_X0 || px >= BN_X1 || r < BN_R0 || r >= BN_R0 + BN_ROWS || benchfloor_front(vdp, x, y)) continue;
+            uint32_t c = pic[(long)y * pitch + x] | 0xFF000000u;
+            int k = (b >> 4) == BENCH[1].line ? 1 : (b >> 4) == BENCH[0].line ? 0 : -1;
+            if (k >= 0 && r >= BENCH[k].top && r <= BENCH[k].bottom && (c == ice0 || c == ice1)) ++*ice;
+            if (k < 0 || (b & 15) == 0 || (b & 15) == 14 || r < BENCH[k].top || r > BENCH[k].bottom || bn_ov[r - BN_R0][px - BN_X0]) continue;
+            uint32_t raw = 0xFF000000u | mdrt_vdp_rgb(vdp->s.cram[b], MDRT_RGB_GPGX);
+            if (c == raw || c == (whiteice_rgb(raw) | 0xFF000000u)) ++*painted;
         }
 }
 /* The goal creases in NHL 95 PC's colour, part of PC sprites (Abdul 2026-12-02). The cartridge fills its creases (and the net's floor between
