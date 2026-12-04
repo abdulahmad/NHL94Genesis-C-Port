@@ -18,6 +18,7 @@
  * The game is not touched: the hats have a random generator of their own, and the SNES's 10 frame wait before the next
  * face off is not added. (RULE_HATS's one change to play, the fade to the face off after the announcer with the PC's
  * between-play, is the game's own: mods/hold.c.) */
+#include "frame.h"
 #include <SDL.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -110,7 +111,7 @@ static void move(int i)
 
 static void frame(int steps)
 {
-    if (!H.active || (g.sflags & HI(sfhor)) || (g.sflags2 & HI(sf2replay))) return;
+    if (!H.active || frame_sideview() || frame_replay()) return;
     for (int i = 0; i < NHATS; i++) {
         if (!H.h[i].step) {
             if (rnd() & 0x7C0) continue;                             /* 1 in 32 a frame */
@@ -160,7 +161,7 @@ static void record(void)
 /* the replay frame on show (its skaters as RestoreReplayFrame put them), -1 none */
 static int replay_slot(void)
 {
-    int rev = (g.sflags4 & HI(4)) != 0, k = -1;
+    int rev = frame_reverse(), k = -1;
     if (rep_last >= 0) for (int d = 0; d <= 8 && k < 0; d++)          /* (near the last one first: the replay steps a frame or a few) */
         for (int sg = -1; sg <= 1 && k < 0; sg += 2) { int j = ((rep_last + sg * d) % (int)REP_N + (int)REP_N) % (int)REP_N; if (rep_matches(j, rev)) k = j; }
     for (int j = 0; j < (int)REP_N && k < 0; j++) if (rep_matches(j, rev)) k = j;
@@ -183,8 +184,8 @@ static void hook(int ev, int arg)
         if (!rule_on()) H.active = 0;
         else if (demo && !H.active && g.demoflag) hook(HAT_START, 0);
         if (snes_on()) frame(arg > 0 ? arg : 1);
-        if (H.active && g.arenaanim == 0 && (int16_t)g.arenaframe > 0 && !(g.sflags2 & HI(sf2replay))) G.frame = (int16_t)g.arenaframe;   /* (the last kept after it ends) */
-        if (rule_on() && !(g.sflags2 & HI(sf2replay))) { record(); rep_last = -1; }
+        if (H.active && g.arenaanim == 0 && (int16_t)g.arenaframe > 0 && !frame_replay()) G.frame = (int16_t)g.arenaframe;   /* (the last kept after it ends) */
+        if (rule_on() && !frame_replay()) { record(); rep_last = -1; }
     }
 }
 
@@ -432,7 +433,7 @@ static void gen_present(const struct mdrt_vdp *vdp, uint32_t *pic, int w, int h,
 void hats_present(const struct mdrt_vdp *vdp, uint32_t *pic, int w, int h, int pitch)
 {
     if (!rule_on() || !g.demoflag || !pclayers_rink()) return;
-    int replay = (g.sflags2 & HI(sf2replay)) != 0, rev = (g.sflags4 & HI(4)) != 0;
+    int replay = frame_replay(), rev = frame_reverse();
     int active = H.active, k = -1;
     if (replay) { k = replay_slot(); active = k >= 0 && REP[k].active; }
     if (gen_on()) { gen_cache(vdp, replay); if (active) gen_present(vdp, pic, w, h, pitch, replay ? &REP[k] : NULL, rev); return; }

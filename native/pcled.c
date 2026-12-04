@@ -20,6 +20,7 @@
  * The art, the fonts (SCOR2B / SCOR3B.VFN) and the palette (RINKPAL.QFS, HOMEPALS / AWAYPALS.BIN) are read from the player's
  * NHL 95 PC disc image at run time, never shipped. Nothing here writes to the game: its state, its hashes and online play are
  * the same with the rows on or off. */
+#include "frame.h"
 #include <SDL.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -585,7 +586,7 @@ static void reset_all(void)
 }
 
 static int in_rink(void) { return g.demoflag && pclayers_rink(); }   /* (the picture: the rink, the pause's fades too; not the pause screen) */
-static int in_play(void) { return g.demoflag && !(g.sflags & HI(sfpz)); }   /* (setvideo's sprite pass: a game's frame being made, dfok still clear) */
+static int in_play(void) { return g.demoflag && !frame_paused(); }   /* (setvideo's sprite pass: a game's frame being made, dfok still clear) */
 
 static int crowd_pc(void)                                 /* the PC's Crowdlevel of the cartridge's crowd (pcsfx.c's crowd bed) */
 {
@@ -611,7 +612,7 @@ static void read_board(void)
     s->sec = g.gameclock % 60;
     s->hund = (int)(((uint32_t)g.gamejiffy * 100) >> 16);
     s->crowdlevel = s->ovlseq == 0 && T.fanlevel ? T.fanlevel : crowd_pc();
-    s->hor = (g.sflags & HI(sfhor)) != 0;
+    s->hor = frame_sideview();
     /* printscores1: the period label (PerLabels, PerLabels2's 5th in a penalty shot or shootout), the small font's 12h-14h
      * being its ST, ND, RD; showclock: the game clock (the shootout's in a penalty shot or shootout), its minutes' tens
      * blank when 0, not changed after the game (gsp 4); printscores1_ps: each team's abbreviation and its score */
@@ -639,11 +640,11 @@ static void read_board(void)
 
 void pcled_tick(void)
 {
-    if (!pcled_active() || !in_play() || (g.sflags2 & HI(sf2replay))) {
-        if (!in_play() || (g.sflags2 & HI(sf2replay))) {
+    if (!pcled_active() || !in_play() || frame_replay()) {
+        if (!in_play() || frame_replay()) {
             SDL_AtomicLock(&T.lock);
             T.snap.held = T.snap.held || T.snap.shown;
-            if (!g.demoflag || (g.sflags2 & HI(sf2replay))) T.snap.held = 0;
+            if (!g.demoflag || frame_replay()) T.snap.held = 0;
             T.snap.shown = 0;
             SDL_AtomicUnlock(&T.lock);
         }
@@ -656,7 +657,7 @@ void pcled_tick(void)
     T.hl = hl; T.hlclock = hlclock;
     const struct SortObj *puck = sortobj(puckscnum);
     uint8_t puckass = puck->assnum >= 0 && puck->assnum < 8 ? puck->asslist[puck->assnum] : 0;
-    uint8_t gmode = g.gmode, hor = (g.sflags & HI(sfhor)) != 0;
+    uint8_t gmode = g.gmode, hor = frame_sideview();
     int steps = 1;
     if (!T.seen) {                                        /* (a game's first frame: what is there is not news) */
         T.seen = 1;
@@ -849,7 +850,7 @@ static int wanted(int kind)
 
 /* 2: the overlays are up; 1: only the clock and score boxes, held from before the pause for its fade in (the game's clock and period as
  * they were, or a second or two on); 0: none */
-static int held_ok(const state *s) { return s->held && g.demoflag && !(g.sflags2 & HI(sf2replay)) && (uint16_t)(s->held_clock - g.gameclock) <= 2 && g.gsp == s->held_gsp; }   /* (the clock runs again in the fade in) */
+static int held_ok(const state *s) { return s->held && g.demoflag && !frame_replay() && (uint16_t)(s->held_clock - g.gameclock) <= 2 && g.gsp == s->held_gsp; }   /* (the clock runs again in the fade in) */
 static int frame_on(void)
 {
     SDL_AtomicLock(&T.lock);

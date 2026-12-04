@@ -14,6 +14,7 @@
  *   any other screen                                       the planes and sprites past the edges
  *
  * Sprites are drawn past the screen's edges too (the Zamboni comes in from the side). */
+#include "frame.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -399,9 +400,9 @@ static int sports_line(const mdrt_vdp *v, int y, int M, const uint32_t *mid, int
 /* ---- the frame ---------------------------------------------------------------------------- */
 
 /* the wide view's horizontal rink (the penalty screen; SetHor): 256 in the middle of a 320 line, nothing beside it */
-int wide_hor_frame(int w) { return w == 320 && view_wide() && (g.sflags & HI(sfhor)) && (int16_t)g.Hscroll == VIEW_SHIFT; }
+int wide_hor_frame(int w) { return w == 320 && frame_wide_view() && frame_sideview() && (int16_t)g.Hscroll == VIEW_SHIFT; }
 
-int wide_rink_frame(int w) { return w == 320 && view_wide() && (g.disflags & HI(df32c)) && !(g.sflags & HI(sfhor)); }
+int wide_rink_frame(int w) { return w == 320 && frame_wide_view() && (g.disflags & HI(df32c)) && !frame_sideview(); }
 
 /* the main menu (the game setup screen): bars */
 static int bars_screen(const mdrt_vdp *v)
@@ -423,7 +424,7 @@ static mdrt_vdp W;                                        /* (the VDP with the w
 static struct { int on; uint16_t e[28][32]; int8_t dir[28][32]; } RW;   /* (the replay's moved cells: their map words, the way they go) */
 static int rw_screen(const mdrt_vdp *v)
 {
-    return mdrt_vdp_width(v) == 256 && mdrt_vdp_height(v) == 224 && view_wide() && (g.sflags2 & HI(sf2replay)) && !(g.sflags & HI(sfhor))
+    return mdrt_vdp_height(v) == 224 && frame_replay_sides(mdrt_vdp_width(v))
         && (v->s.reg[1] & 0x40) && !(v->s.reg[18] & 0x80) && (v->s.reg[18] & 0x1F) >= 28;   /* (the window plane over the whole screen) */
 }
 static const mdrt_vdp *rw_windows(const mdrt_vdp *v, int *from, int *to)
@@ -523,8 +524,8 @@ int wide_frame(const mdrt_vdp *v, const uint32_t *pic, int w, int h, int pitch, 
         }
         return ow;
     }
-    int replay = w == 256 && view_wide() && (g.sflags2 & HI(sf2replay)) && !(g.sflags & HI(sfhor));
-    int bars = w == 256 ? !(g.sflags & HI(sfhor)) && !replay : bars_screen(v);
+    int replay = frame_replay_sides(w);
+    int bars = w == 256 ? !frame_sideview() && !replay : bars_screen(v);
     if (bars) {
         for (int y = 0; y < h; y++)
             for (int x = 0; x < M; x++) out[(long)y * opitch + x] = out[(long)y * opitch + w + M + x] = 0xFF000000u;
@@ -724,10 +725,12 @@ int wide_crop(const mdrt_vdp *v, const uint32_t *pic, int h, int pitch, uint32_t
         for (int x = 0; x < 256; x++) {
             int ax = boxrow ? (x < 128 ? x : x + 64) : x + 32;
             o[x] = am[ax] ? p[ax]                                  /* (an overlay with what is drawn over it: the faceoff box's players) */
-                 : spr && !am[x0 + x] && spr[y * 320 + x0 + x] ? p[x0 + x]   /* (the PC's skaters, referee... as the 16:9 picture drew them, where
-                                                                          * no overlay sits over them there: a 4:3 machine in a mixed session
-                                                                          * shows the sprites it chose, Abdul 2026-12-02) */
-                 : wide_rgb(rv, idx[x0 + x]);                       /* (the rink and the cartridge's sprites the PC's did not replace) */
+                 : !am[x0 + x] ? p[x0 + x]                          /* (the rink as the 16:9 picture has it, every layer of ours on it: the
+                                                                          * full-colour centre ice, the ice effects, the shadows, the PC's
+                                                                          * skaters; a 4:3 machine in a mixed session shows the sprites it
+                                                                          * chose, Abdul 2026-12-02) */
+                 : wide_rgb(rv, idx[x0 + x]);                       /* (under an overlay of the 16:9 picture's: the rink drawn again, the
+                                                                          * cartridge's sprites the PC's did not replace) */
         }
     }
     return 256;
