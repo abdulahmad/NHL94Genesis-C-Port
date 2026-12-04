@@ -29,6 +29,11 @@ from it fails.
 | `43-pc` | `--pc-sprites` (skipped without NHL 95 PC's disc or files beside `build/nhl94`) |
 | `169-genesis` | `--widescreen` |
 | `169-pc` | `--widescreen --pc-sprites` |
+| `*-rev` | the same four in the reverse angle (the replay's banner, then C: still stopped, its own map of the rink) |
+
+Then each `169-*` variant against its `43-*` twin: at every camera place where the rink is at the same place (plane B's
+scroll), the 16:9 picture's middle 256 must be the 4:3 picture, but for what is pinned to the screen's edges (the replay's
+icon and banner, moved out into the sides; the off-screen arrows). A failure writes `out/rendercheck/169-*-middle.png`.
 
 What the test knows about each pixel comes from the program, beside each shot:
 
@@ -43,7 +48,9 @@ as it looks nearest the middle. `--keep` keeps the shots, `--only 169` runs some
 Found and fixed when it was written (2026-12-04): white ice's starburst centres left grey in the 16:9 sides and on the
 screen's edge rows and columns (the neighbour rule saw nothing past the edge; it now asks the VDP for the pixel there:
 `whiteice_present`, `whiteice_sides`), so the box floor's white edge went missing in the sides; the PC benches went on
-moving while the replay was stopped (a spot of the bench changed each time the camera came back).
+moving while the replay was stopped (a spot of the bench changed each time the camera came back). With the reverse
+angle: a starburst's centre left grey where its sheen was under the replay's icon (white ice told it by the picture's
+pixels beside it; now by the rink's own, `rink_b`).
 
 ## The benches: `make benchcheck`
 
@@ -69,7 +76,8 @@ the dark blue by the blade) as specks round the skates and between the men. `bn_
 ## The plan (in order)
 
 1. The check, and the fixes for what it finds (done: the replay sweep in 4:3 and 16:9 with both sprite sets).
-2. More scenarios, each with its rule: the reverse angle and the replay playing (the same rule); no pixel from the
+2. More scenarios, each with its rule (done: the reverse angle; the 16:9 middle the same as 4:3 in the replay; the benches,
+   `make benchcheck`). Still to do: the replay playing; no pixel from the
    plane's columns past the rink (the camera past the rink); the 16:9 middle of a 256 screen the same as the 4:3 picture
    (pause, intermission, three stars, menus, the penalty side view); overlay windows the same content as 4:3 at their 4:3
    gap; every fade frame the same picture darker; leaving the replay puts the game back as it was (no skip on Resume).

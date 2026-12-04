@@ -49,18 +49,23 @@ N = 1024                 # the planes' scroll wraps at 1024
 
 # Abdul's look (16:9 adds --widescreen; pc adds --pc-sprites): white ice, the realistic centre ice and logos, shadows
 LOOK = ['--white-ice', '--real-ice', '--full-logos', '--shadows']
+REVERSE = ['3052:START', '3058:', '3066:C', '3072:']   # (the replay's banner, then C: the reverse angle, its own map of the rink; still stopped)
 VARIANTS = [
     ('43-genesis', []),
     ('43-pc', ['--pc-sprites']),
     ('169-genesis', ['--widescreen']),
     ('169-pc', ['--widescreen', '--pc-sprites']),
+    ('43-genesis-rev', ['rev']),
+    ('43-pc-rev', ['--pc-sprites', 'rev']),
+    ('169-genesis-rev', ['--widescreen', 'rev']),
+    ('169-pc-rev', ['--widescreen', '--pc-sprites', 'rev']),
 ]
 
 
-def script(path):
+def script(path, rev=False):
     with open(GAME) as f:
         lines = f.read().split('\n')
-    events = [e for e in lines[1].split(',') if e and int(e.split(':')[0]) < 2880] + ENTER
+    events = [e for e in lines[1].split(',') if e and int(e.split(':')[0]) < 2880] + ENTER + (REVERSE if rev else [])
     with open(path, 'w') as f:
         f.write('# rendercheck: tools/oracle/scripts/full_game_30s.txt to frame 2880, then the Instant Replay (stopped)\n')
         f.write(','.join(events) + '\n')
@@ -70,11 +75,13 @@ def sweep(name, flags, step):
     d = os.path.join(OUT, name)
     shutil.rmtree(d, ignore_errors=True)
     os.makedirs(d)
-    s = os.path.join(OUT, 'replay.txt')
-    script(s)
+    rev = 'rev' in flags
+    flags = [f for f in flags if f != 'rev']
+    s = os.path.join(OUT, name + '.txt')
+    script(s, rev)
     xs = list(range(-64, 65, step))            # (past the camera's reach: it stops at the rink's ends, as it should)
     ys = list(range(-208, 265, step * 2))
-    spec, p = [], FIRST
+    spec, p = [], FIRST + (30 if rev else 0)
     for k, y in enumerate(ys):                 # (a row at a time, back and forth: the picture never has far to go)
         for x in (xs if k % 2 == 0 else xs[::-1]):
             spec.append('%d=%d,%d' % (p, x, y))
@@ -160,6 +167,30 @@ def check(d, shots):
     return out, pinned
 
 
+def middle(d4, s4, d16, s16):
+    """the 16:9 picture's middle 256 against the 4:3 picture at the same camera place (the same plane B scroll): they must be
+    the same but for what is pinned to the screen's edge (the replay's icon and banner, moved out into the sides; the
+    off-screen arrows) -> [(frame, bad mask, 16:9 middle, 4:3)]"""
+    out = []
+    for f4, f16 in zip(s4, s16):
+        if not (os.path.exists('%s/f%06d.ppm' % (d4, f4)) and os.path.exists('%s/f%06d.ppm' % (d16, f16))):
+            continue
+        a, sa, ta = load(d4, f4)
+        b, sb, tb = load(d16, f16)
+        if a.shape[1] != 256 or b.shape[1] != 320 or ta['scroll'][2:] != tb['scroll'][2:]:
+            continue                           # (the camera stopped at another place: 16:9 stops 32 sooner)
+        b, sb = b[:, 32:288], sb[:, 32:288]
+        skip = (sa == 1) | (sb == 1)
+        for arr in (ta.get('arrows', []), tb.get('arrows', [])):
+            v = [int(x) for x in arr]
+            for i in range(0, len(v), 2):
+                x0, y0 = v[i], v[i + 1]
+                skip[max(0, y0 - 24):max(0, y0 + 25), max(0, x0 - 24):max(0, x0 + 25)] = True
+        bad = (a != b) & ~skip
+        out.append((f16, bad, b, a))
+    return out
+
+
 def rgb(c):
     return np.stack([(c >> 16) & 255, (c >> 8) & 255, c & 255], -1).astype(np.uint8)
 
@@ -199,7 +230,7 @@ def main():
     if not os.path.exists(ROM):
         sys.exit('rendercheck: no ROM at %s' % ROM)
     pc = any(os.path.exists(os.path.join(ROOT, 'build', n)) for n in ('NHL95.iso', 'NHL95.PC', 'nhl95.iso'))
-    failed = []
+    failed, kept = [], {}
     for name, flags in VARIANTS:
         if o.only and o.only not in name:
             continue
@@ -219,8 +250,28 @@ def main():
         if not ok:
             sheet(res, png)
             failed.append(name)
-        if ok and not o.keep:
-            shutil.rmtree(d, ignore_errors=True)
+        kept[name] = (d, shots)
+        if not ok:
+            continue
+    for name in [n for n in kept if n.startswith('169-')]:   # (on the 256 wide replay: the 16:9 middle is the 4:3 picture)
+        twin = '43-' + name[4:]
+        if twin not in kept:
+            continue
+        res = middle(kept[twin][0], kept[twin][1], kept[name][0], kept[name][1])
+        bad = sum(int(r[1].sum()) for r in res)
+        png = os.path.join(OUT, name + '-middle.png')
+        if os.path.exists(png):
+            os.remove(png)
+        ok = bad <= o.allow
+        print('%-12s %s: the 16:9 middle against the 4:3 picture, %d camera places, %d frames differ, %d pixels%s' % (
+            name, 'ok' if ok else 'FAIL', len(res), sum(1 for r in res if r[1].any()), bad, '' if ok else ' (%s)' % png))
+        if not ok:
+            sheet(res, png)
+            failed.append(name + ' middle')
+    if not o.keep:
+        for name, (d, shots) in kept.items():
+            if not any(f.startswith(name) or f.startswith('169-' + name[3:]) or f.startswith('43-' + name[4:]) for f in failed):
+                shutil.rmtree(d, ignore_errors=True)
     sys.exit(1 if failed else 0)
 
 
