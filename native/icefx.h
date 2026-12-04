@@ -15,7 +15,6 @@ void icefx_set_wear(int v);       /* Ice wear: skate marks and snow build up thr
 
 /* after logocolor_present, before shadows_finish: over the ice and everything painted in it (lines, crease, centre ice), under
  * the players, the puck, the boards and the overlays */
-void icefx_fade_rink(int on);   /* (pcspr.c, each frame) a fade of a game's colours runs: the rink is up though the game draws no frames */
 int icefx_drew(void);   /* (a test's: tools/icefadetest.py) the last picture: 1 drawn over the rink, | 2 its starbursts replaced */
 void icefx_sides(const struct mdrt_vdp *v, uint32_t *out, int opitch, int M, int w, int h);   /* (wide.c) the 16:9 sides past the screen, as the middle */
 void icefx_present(const struct mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch);

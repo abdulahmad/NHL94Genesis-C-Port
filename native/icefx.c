@@ -19,6 +19,7 @@
  * (the rink) to find each pixel's ice, so the game itself never changes. The rink's lights and its shape in plane B's
  * coordinates (x from plane B's horizontal scroll, y from its vertical scroll: the same for the wide view and the 4:3 one)
  * were measured from the game's own rink; a starburst not where the table says (another rink) turns the reflections off. */
+#include "frame.h"
 #include "icefx.h"
 #include "../src/game.h"
 #include "pcspr.h"
@@ -69,14 +70,7 @@ static int rink_span(int y, int *l, int *r)
 }
 
 /* (a game's rink up, its overhead view: as White ice's, not the side view, not a reverse angle replay) */
-static volatile int fade_rink;
-void icefx_fade_rink(int v) { fade_rink = v != 0; }
-static int rink_up(void)
-{
-    return g.demoflag && ((g.disflags & HI(dfok)) || pclayers_held() || (g.sflags & HI(sfpz)) || (fade_rink && !(g.gmode & (1 << gmhl))))
-        && (g.disflags & HI(df32c))
-        && !(g.sflags & HI(sfhor));
-}
+static int rink_up(void) { return frame_rink(FRAME_RINK_OVERHEAD); }
 
 static int hscroll_b(const mdrt_vdp *v, int line)
 {
@@ -300,7 +294,7 @@ void icefx_present(const mdrt_vdp *vdp, uint32_t *pic, int w, int h, int pitch)
     if (!gl && !sh && !we) return;
     if (!g.demoflag) { wear_clear(); last_gsp = -999; }
     if (w > 320 || h > 240 || !rink_up() || !(vdp->s.reg[1] & 0x40) || (vdp->s.reg[11] & 4)) return;
-    rev = (g.sflags4 & HI(4)) != 0;
+    rev = frame_reverse();
     {
         unsigned lit = 0;                              /* (a fade's black: nothing of ours either) */
         for (int k = 0; k < 64; k++) lit |= vdp->s.cram[k] & 0xEEE;
@@ -312,7 +306,7 @@ void icefx_present(const mdrt_vdp *vdp, uint32_t *pic, int w, int h, int pitch)
     if (gsp != last_gsp || clock > last_clock + 2) wear_clear();
     last_gsp = gsp; last_clock = clock;
     int mk = we == ICEFX_WEAR_MARKS || we == ICEFX_WEAR_BOTH, sn = we == ICEFX_WEAR_SNOW || we == ICEFX_WEAR_BOTH;
-    if (we && !pclayers_held() && !(g.sflags & HI(sfpz)) && !(g.sflags2 & HI(sf2replay))) wear_step(mk, sn);
+    if (we && !pclayers_held() && !frame_paused() && !frame_replay()) wear_step(mk, sn);
     int dull_all = 256;                                /* (the period's wear: the reflections and the lines at 40% at its end) */
     if (we && (int16_t)g.PerTimeTotal > 0) {
         int left = clock < 0 ? 0 : clock > (int16_t)g.PerTimeTotal ? (int16_t)g.PerTimeTotal : clock;

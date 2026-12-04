@@ -12,6 +12,7 @@
  *
  * The centre ice and the Realistic red line are not matched or looked for: they are at one place of the rink, which plane B's
  * scroll gives for every pixel of the screen (see "the centre ice" below; tools/centreicecheck.py holds it). */
+#include "frame.h"
 #include <stdlib.h>
 #include <string.h>
 #include "shadows.h"
@@ -496,7 +497,7 @@ static int ice_now(const mdrt_vdp *v, int want, int h, struct ice *I)
     int vs = v->s.vsram[1] & 0x7FF;
     if (vs >= 1024) vs -= 2048;
     I->vs = vs;
-    int flag = (g.sflags4 & HI(4)) != 0;                 /* (the angle the game says: its map tried first) */
+    int flag = frame_reverse();                 /* (the angle the game says: its map tried first) */
     if (rink_rows(v, &I->P, vs, h, flag ? ART(RevRinkTilelist) : ART(Rinktilelist))) I->rev = flag;
     else if (rink_rows(v, &I->P, vs, h, flag ? ART(Rinktilelist) : ART(RevRinkTilelist))) I->rev = !flag;
     else return 0;

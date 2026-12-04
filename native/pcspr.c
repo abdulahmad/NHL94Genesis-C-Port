@@ -11,6 +11,7 @@
  * The files are the player's own (beside the program, or on NHL 95 PC's disc image), never shipped. The game
  * is not touched but for the sprite table (the hook skips a replaced sprite): its state is the same with the
  * option on or off. */
+#include "frame.h"
 #include <SDL.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -703,7 +704,7 @@ static uint16_t fade_u[64];                                 /* (while fade_on) t
 /* a game's picture (the pause screen too: its rink strip has the skaters). dfok is set by each frame of play (setvideo), so a fade the
  * game waits through (back from the pause screen, the penalty screen) has it clear: fade_rink, the fade of a game's colours (the last
  * steady colours were a game's) */
-static int game_drawn(void) { return g.demoflag && ((g.disflags & HI(dfok)) || (g.sflags & HI(sfpz))); }
+static int game_drawn(void) { return g.demoflag && ((g.disflags & HI(dfok)) || frame_paused()); }
 /* a frame the game took too long for (a goal's frame: the summary, the board) shows the last one again, dfok still clear: a game's
  * picture held, up to 3 frames, its colours unchanged (the overlays stayed; they went for one frame on a goal: Abdul 2026-11-30) */
 static int lag_frames = -1;
@@ -735,7 +736,7 @@ static void fade_update(const mdrt_vdp *vdp)
     static int have_steady;
     int lit_cur = 0, lit_tgt = 0, lit_st = 0;
     if (game_drawn()) lag_frames = 0;
-    else if (lag_frames >= 0 && lag_frames < 3 && g.demoflag && !(g.sflags & HI(sfhor)) && !memcmp(vdp->s.cram, game_pal, sizeof game_pal)) lag_frames++;
+    else if (lag_frames >= 0 && lag_frames < 3 && g.demoflag && !frame_sideview() && !memcmp(vdp->s.cram, game_pal, sizeof game_pal)) lag_frames++;
     else lag_frames = -1;
     for (int i = 0; i < 64; i++)
         for (int k = 0; k < 3; k++) { lit_cur += lvl(vdp->s.cram[i], k); lit_tgt += lvl(g.palfadenew[i], k); lit_st += have_steady ? lvl(steady[i], k) : 0; }
@@ -902,7 +903,7 @@ static int board_frame(int fr)
 static int anim_dir(const struct SortObj *q)
 {
     int d = q->facedir;
-    if ((g.sflags & HI(sfhor)) && q->SCnum < 0xC) d = (d - 2) & 7;
+    if (frame_sideview() && q->SCnum < 0xC) d = (d - 2) & 7;
     if (q->attribute & HI(3)) d = (-d + 8) & 7;
     return d & 7;
 }
@@ -974,7 +975,7 @@ static int in_game(void) { return game_shown() || fade_rink; }
 /* the rink is the picture on the screen: a game's frame, one held, the pause's fade out (sfpz set, the rink still shown) or a fade
  * of the rink's colours, never the side view (the pause screen, the penalty screen: sfhor). Every overlay goes by this one test, so
  * none hides (and lets the cartridge's own box show) or jumps for a fade while the others stay (Abdul 2026-11-30) */
-int pclayers_rink(void) { return in_game() && !(g.sflags & HI(sfhor)); }
+int pclayers_rink(void) { return in_game() && !frame_sideview(); }
 
 
 /* NHL 95 PC's referee is SortCords 10h, one of the objects checkplcoll / checkcx collide: a skater (or goalie) within 10h on
@@ -1054,8 +1055,8 @@ static void ref_live(void)
     R.fall = -1;
     R.armup = (g.gmode & (1 << gmpendel)) && !(g.gmode & (1 << gmclock));   /* (95 PC: refsignal, or the clock running and a delayed penalty (gmpendel);
                                                                          * the cartridge has no delayed offside, the PC's gmode2 bit 7) */
-    if (getenv("PCREF_LOG") && !(g.Vcount & 255)) fprintf(stderr, "ref? on %d found %d ingame %d hor %d gm2 %d\n", SDL_AtomicGet(&R.on), SDL_AtomicGet(&P.found), in_game(), !!(g.sflags & HI(sfhor)), g.gmode2 & 1);
-    if (!ref_on() || !SDL_AtomicGet(&P.found) || !g.demoflag || (g.sflags & HI(sfhor)) || (g.gmode2 & 1) || stars_on()) { R.init = 0; return; }   /* (the three stars: he is off the ice, mods/stars.c) */
+    if (getenv("PCREF_LOG") && !(g.Vcount & 255)) fprintf(stderr, "ref? on %d found %d ingame %d hor %d gm2 %d\n", SDL_AtomicGet(&R.on), SDL_AtomicGet(&P.found), in_game(), !!frame_sideview(), g.gmode2 & 1);
+    if (!ref_on() || !SDL_AtomicGet(&P.found) || !g.demoflag || frame_sideview() || (g.gmode2 & 1) || stars_on()) { R.init = 0; return; }   /* (the three stars: he is off the ice, mods/stars.c) */
     const struct SortObj *pk = sortobj(puckscnum);
     int asn = pk->asslist[pk->assnum & 7];
     int fo = asn == pfaceoff || asn == pfaceoff2;
@@ -1160,7 +1161,7 @@ static int rep_matches(int slot, int rev)
 }
 static void ref_tick(void)
 {
-    if (!(g.sflags2 & HI(sf2replay))) {
+    if (!frame_replay()) {
         if (RPL.on) { R = R_before; RPL.on = 0; RPL.slot = -1; }
         ref_live();
         int k = rep_slot(g.recbpr);
@@ -1175,7 +1176,7 @@ static void ref_tick(void)
     if (!RPL.on) { R_before = R; RPL.on = 1; RPL.slot = -1; }
     R.valid = 0;
     if (!ref_on() || !SDL_AtomicGet(&P.found)) return;
-    int rev = (g.sflags4 & HI(4)) != 0, k = -1;
+    int rev = frame_reverse(), k = -1;
     if (RPL.slot >= 0) for (int d = 0; d <= 8 && k < 0; d++)          /* (near the last one first: the replay steps a frame or a few) */
         for (int sg = -1; sg <= 1 && k < 0; sg += 2) { int j = ((RPL.slot + sg * d) % (int)REP_N + (int)REP_N) % (int)REP_N; if (rep_matches(j, rev)) k = j; }
     for (int j = 0; j < (int)REP_N && k < 0; j++) if (rep_matches(j, rev)) k = j;
@@ -1302,7 +1303,7 @@ static int crowd_box(int fr, int *x0, int *y0, int *x1, int *y1)
  * crest), the home team's men (1Dh-1Fh) the same drawings as the away team's (1Ah-1Ch) in the home colours. */
 static int box_man_x(int fr)
 {
-    int hor = (g.sflags & HI(sfhor)) != 0, cf = hor ? fr + 0x1F : fr, x0, y0, x1, y1;
+    int hor = frame_sideview(), cf = hor ? fr + 0x1F : fr, x0, y0, x1, y1;
     if (!crowd_box(cf, &x0, &y0, &x1, &y1)) return 0;
     const spr *s = &XB[(hor ? 0x39 : 0x1A) + (fr - 0x1A) % 3];
     int16_t d4 = hor ? -0x40 : view_cam(), d5 = hor ? 0x100 : (int16_t)g.Vpos;
@@ -1317,7 +1318,7 @@ static int box_man(int fr)
 {
     if (!SDL_AtomicGet(&P.on) || !SDL_AtomicGet(&P.found) || !g.demoflag || !P.pushed || fr < 0x1A || fr > 0x1F) return 0;
     if (have_xbox) return box_man_x(fr);
-    if ((g.sflags & HI(sfhor)) || !P.f[382].px) return 0;
+    if (frame_sideview() || !P.f[382].px) return 0;
     int x0, y0, x1, y1;
     if (!crowd_box(fr, &x0, &y0, &x1, &y1)) return 0;     /* (the cartridge's frame: its pieces' box) */
     const spr *s = &P.f[382];                             /* (the PC's picture centred there: its hot spot that far from its middle) */
@@ -1374,7 +1375,7 @@ static int hook(int ev, int sc, int16_t x, int16_t y, const struct SpriteHead *o
     if (ev == SPR_END) {
         ref_tick();
         pcled_tick();                                                      /* (NHL 95 PC's board, scoreboard and banners: their timers, pcled.c) */
-        if (!P.nshow && (g.sflags & HI(sfpz)) && !(g.sflags & HI(sfhor))) return 0;   /* (the pause's fade out: a pass that took none keeps the
+        if (!P.nshow && frame_paused() && !frame_sideview()) return 0;   /* (the pause's fade out: a pass that took none keeps the
                                                                  * last ones. Not once the pause's side view is up: its box men are drawn
                                                                  * after this (SPR_BOX), on a pass of their own; kept out, the intermission's
                                                                  * box men stayed the cartridge's, Abdul 2026-12-02) */
@@ -1418,7 +1419,7 @@ static int hook(int ev, int sc, int16_t x, int16_t y, const struct SpriteHead *o
     }
     int shownfr = sc < 12 ? fight_frame_shown(o->frame & 0x7FF, sortobj(sc)->facedir) : (o->frame & 0x7FF);   /* (a fighter: the cartridge frame his is drawn with, fight.c) */
     int pf = pc_frame(shownfr);
-    if (sc < 12 && !(g.sflags2 & HI(sf2replay))) {              /* (a replay keeps only the frames: pc_frame's for them) */
+    if (sc < 12 && !frame_replay()) {              /* (a replay keeps only the frames: pc_frame's for them) */
         int a = faceoff_frame(sc, sortobj(sc));
         if (gm && !rules[RULE_FACEOFF]) a = -1;                 /* (the cartridge's style: its own face off, but for NHL 95 PC's, RULE_FACEOFF) */
         if (a < 0) a = board_live(sortobj(sc));
@@ -1432,7 +1433,7 @@ static int hook(int ev, int sc, int16_t x, int16_t y, const struct SpriteHead *o
     if (!xs && sc < 12 && !(hold_anthem_time() >= 0 && sortobj(sc)->position > 0)) {   /* (the cartridge's pose drawn for the PC's style: XGAP, over a PC frame of another pose) */
         const struct SortObj *q = sortobj(sc);
         int k = board_kind(q->SPA);
-        int pcfall = (k == 4 || k == 5) && !(g.sflags2 & HI(sf2replay)) && benchfall_pc(q);   /* (NHL 95 PC's bench fall plays the PC's own frames) */
+        int pcfall = (k == 4 || k == 5) && !frame_replay() && benchfall_pc(q);   /* (NHL 95 PC's bench fall plays the PC's own frames) */
         if (!pcfall) xs = gap_pic(shownfr, &gmir);
         if (xs && getenv("PCPOSES_LOG")) fprintf(stderr, "PC poses: object %d frame %d from pc-sprite-gaps%s (vblank %u)\n", sc, shownfr, gmir ? " (mirrored)" : "", (unsigned)g.Vcount);
     }
@@ -2422,7 +2423,7 @@ static void bn_spawn(int k)
 static void bn_tick(void)
 {
     if (!g.demoflag) { BN.seen = 0; return; }
-    int replay = (g.sflags2 & HI(sf2replay)) != 0;              /* (the instant replay's flips are the past's) */
+    int replay = frame_replay();              /* (the instant replay's flips are the past's) */
     for (int i = 0; i < 2; i++) {                                /* a goal: the scorers' bench stands */
         uint16_t sc = team_struct(i)->tmscore;
         if (BN.seen && sc > BN.score[i]) { bn_set(i, bn_cheer, 10, -1); if (getenv("PCSPR_LOG")) fprintf(stderr, "pcspr: bench %d stands: a goal\n", i); }
@@ -2807,9 +2808,7 @@ void pclayers_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uin
     sprite_any = 0;
     memset(layers_restored, 0, sizeof layers_restored);
     fade_update(vdp);
-    whiteice_fade_rink(fade_rink);
-    benchfloor_fade_rink(fade_rink);
-    icefx_fade_rink(fade_rink);
+    frame_set_fade_rink(fade_rink);
     int led = pcled_active() && !fade_black && (vdp->s.reg[1] & 0x40) && w <= 320 && h <= 240;
     if (led) vdp = pcled_hide(vdp, &px, &pitch_px, pic, w, h, pitch);   /* (the cartridge's boxes the PC's overlays replace: pcled.c) */
     int layers = led || whiteice_on() || benchfloor_on() || ((SDL_AtomicGet(&P.on) || ref_on() || SDL_AtomicGet(&LGO.on) || hold_anthem_time() >= 0) && SDL_AtomicGet(&P.found));

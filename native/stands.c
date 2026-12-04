@@ -14,6 +14,7 @@
  *   the sprites       drawn on top past the edges (the Zamboni comes in whole from the side)
  *
  * The right side is the left built from the mirrored backdrop. Made each frame from the VDP. */
+#include "frame.h"
 #include <string.h>
 #include "stands.h"
 #include "wide.h"
@@ -95,7 +96,7 @@ static void stack(uint32_t bg[Y1][256], int left, uint32_t out[Y1 - TOP][32])
 
 int stands_frame(const mdrt_vdp *v, int M, int h, uint32_t *out, int opitch)
 {
-    if (M != 32 || !(g.sflags & HI(sfhor)) || h < ICE) return 0;
+    if (M != 32 || !frame_sideview() || h < ICE) return 0;
     static uint8_t idx[WIDE_MAX_W];
     static uint32_t bg[224][256], side[224][2][32];
     int w = 256, vm = mdrt_vdp_width(v) == 320 ? 0 : M;   /* (the wide view's horizontal rink: 256 in the middle of 320, its sides there) */

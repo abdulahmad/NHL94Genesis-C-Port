@@ -144,6 +144,13 @@ and CI never has the PC disc: run these by hand before merging.
    Olympic page's flags and medal). A new layer goes in `compose_layers`, nowhere else.
 4. One record per frame of what is on the screen (the screen's kind and width, the sides, the camera, replay / reverse
    angle / side view, the fade), worked out once; no layer asks the game's flags on its own.
+   Begun 2026-12-04: `native/frame.c` answers the replay, the reverse angle, the side view, the pause and "is the rink up"
+   (`frame_rink`: its three kinds, which had been four copies differing in which fades and views counted) in one place;
+   wide.c, stands.c, whiteice.c, shadows.c, icefx.c, benchfloor.c, hats.c, pcspr.c, pcled.c and logocolor.c ask it, never
+   `g.sflags` and the like (byte-identical pictures over 3,000 frames in three setups). Still to do: the camera and the
+   screen's width and sides in the same record. The mixed online 4:3 crop (`wide_crop`) now takes the rink from the
+   composed 16:9 picture, with every layer on it, where no 16:9 overlay covers it (it drew the bare cartridge rink: no
+   full-colour centre ice, ice effects or shadows).
 5. One layer renderer for the whole width, the sides included, that keeps for each pixel its layer and what it belongs
    to (a plane cell, a sprite and its player); the extras plug into fixed places in it (ice art on the rink's cells,
    shadows over the ice and under the players, the PC's pictures in place of their player's sprite, hats on top) in

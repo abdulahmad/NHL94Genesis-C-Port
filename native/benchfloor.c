@@ -11,6 +11,7 @@
  * (the plane's pixel is the floor's or the seat's colour, plane A is clear and no sprite covers it), inside the benches'
  * and boxes' rectangles of the rink (plane x as the map has it, rows from the red line). Only in the normal view (the
  * reverse angle's rink is another map) while a game's rink is up. */
+#include "frame.h"
 #include "benchfloor.h"
 #include "../src/game.h"
 #include "pcspr.h"
@@ -98,13 +99,11 @@ static int sprite_at(const mdrt_vdp *v, int sx, int sy)
     return 0;
 }
 
-static volatile int fade_rink;
-void benchfloor_fade_rink(int v) { fade_rink = v != 0; }
-static int rink_up(void) { return g.demoflag && ((g.disflags & HI(dfok)) || pclayers_held() || (g.sflags & HI(sfpz)) || (fade_rink && !(g.gmode & (1 << gmhl)))) && (g.disflags & HI(df32c)) && !(g.sflags & HI(sfhor)); }
-/* (fade_rink: through a fade too, as white ice: Abdul; not a highlight's set up, the screen before it still fading out) */
+static int rink_up(void) { return frame_rink(FRAME_RINK_OVERHEAD); }
+/* (FRAME_RINK_OVERHEAD: through a fade too, as white ice: Abdul; not a highlight's set up, the screen before it still fading out) */
 
 /* for the PC's bench players (pcspr.c), drawn on the same plane B rink */
-int benchfloor_view(void) { return rink_up() && !(g.sflags4 & HI(4)); }
+int benchfloor_view(void) { return rink_up() && !frame_reverse(); }
 int benchfloor_rink(const mdrt_vdp *v, int sx, int sy, int *px, int *r)
 {
     int vs, b = plane_pixel(v, 1, sx, sy, px, &vs);

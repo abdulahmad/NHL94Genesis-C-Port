@@ -2,6 +2,7 @@
  * the PC games' ice is white. Done on the finished picture, so nothing in the game changes: frame
  * hashes, saved states, replays and online play are the same with it on or off. Only while a game's
  * rink is on the screen (the same colour in a menu is left alone). */
+#include "frame.h"
 #include "whiteice.h"
 #include "../src/game.h"
 #include "pcspr.h"
@@ -19,11 +20,8 @@ int whiteice_on(void) { return on; }
 #define WHITE_SHEEN 0xFFEEF3F8u            /* (238, 243, 248): the lighter shade of the glare */
 #define WHITE_BRIGHT 0xFFFFFFFFu           /* (255, 255, 255): the lighter still, as the blue ice has its two */
 
-/* (a game: the graphics are ready (dfok) in the 32 column mode, or the pause screen's side view (sfpz: it clears dfok), or a fade of
- * a game's colours the game waits through (whiteice_fade_rink: pcspr.c); the opening film has the mode without them) */
-static volatile int fade_rink;
-void whiteice_fade_rink(int v) { fade_rink = v != 0; }
-static int rink_up(void) { return g.demoflag && ((g.disflags & HI(dfok)) || pclayers_held() || (g.sflags & HI(sfpz)) || fade_rink) && (g.disflags & HI(df32c)); }
+/* (frame.h: a game's rink, its colours wherever they show: the 32 column mode, the pause's side view, a held frame, a fade) */
+static int rink_up(void) { return frame_rink(FRAME_RINK_COLOURS); }
 
 uint32_t whiteice_rgb(uint32_t c)
 {

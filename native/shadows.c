@@ -9,6 +9,7 @@
  * Done on the finished picture, as White ice is: the VDP is drawn again without the shadows' pixels (their colour cleared in a copy
  * of the sprites' characters), so what is under each one is the picture the game would show there; the full-colour centre ice
  * (logocolor.c) draws under them from that copy (shadows_vdp); then shadows_finish darkens them. Only while a game's rink is up. */
+#include "frame.h"
 #include "shadows.h"
 #include "../src/game.h"
 #include "../src/anim_gen.h"
@@ -50,7 +51,7 @@ const struct mdrt_vdp *shadows_vdp(void) { return have_under ? &under : NULL; }
 const uint8_t *shadows_mask(void) { return masked ? mask : NULL; }
 
 /* (a game's rink up: as White ice's) */
-static int rink_up(void) { return g.demoflag && ((g.disflags & HI(dfok)) || pclayers_held() || (g.sflags & HI(sfpz))) && (g.disflags & HI(df32c)); }
+static int rink_up(void) { return frame_rink(FRAME_RINK_STILL); }
 
 static uint16_t idx_colour(int i) { return (uint16_t)((i & 7) << 1 | (i >> 3 & 7) << 5); }   /* (64 distinct colours: a pixel's entry) */
 static int idx_of(uint16_t c) { return (c >> 1 & 7) | (c >> 5 & 7) << 3; }
