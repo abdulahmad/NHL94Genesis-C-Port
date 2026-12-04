@@ -11,6 +11,7 @@
  * (logocolor.c) draws under them from that copy (shadows_vdp); then shadows_finish darkens them. Only while a game's rink is up. */
 #include "shadows.h"
 #include "../src/game.h"
+#include "../src/anim_gen.h"
 #include "pcspr.h"
 #include "whiteice.h"
 #include <mdrt/vdp.h>
@@ -85,6 +86,8 @@ void shadows_present(const struct mdrt_vdp *vdp, uint32_t *pic, int w, int h, in
     unsigned sat = (unsigned)(mdrt_vdp_reg(v0, 5) & (mdrt_vdp_width(v0) == 320 ? 0x7E : 0x7F)) << 9;
     uint16_t pad_lo = g.pads[0].VRchar, pad_hi = g.pads[6].VRchar;   /* (the six pads' characters: the stars and their labels; not the gloves) */
     uint16_t sh_lo = sortobj(15)->VRchar;                      /* (the puck's shadow, object 15: its one character) */
+    int puck_sh = sortobj(15)->frame == SPFpuck;               /* (after a goal object 15 is the goal light instead, puckshadow: solid, as the
+                                                                * cartridge draws it; see-through it was a dark glass circle behind the net, Abdul 2026-12-04) */
     static uint8_t kind[80], man[80];                          /* kind: 0 a sprite over the pads (before them in the list), 1 a pad, 2 under them; man: a skater's or a goalie's */
     memset(kind, 0, sizeof kind);
     memset(man, 0, sizeof man);
@@ -98,7 +101,7 @@ void shadows_present(const struct mdrt_vdp *vdp, uint32_t *pic, int w, int h, in
         int pad = tile >= pad_lo && tile < pad_hi, line = tw >> 13 & 3;
         seen_pad |= pad;
         kind[e] = (uint8_t)(pad ? 1 : seen_pad ? 2 : 0);
-        if (sk && !pad && tile == sh_lo) { for (int c = 1; c < 16; c++) clear_colour(&u, v0, sat, e, c); any = 1; }   /* (the puck's shadow: all of it) */
+        if (sk && !pad && puck_sh && tile == sh_lo) { for (int c = 1; c < 16; c++) clear_colour(&u, v0, sat, e, c); any = 1; }   /* (the puck's shadow: all of it) */
         else if (sk && !pad && line >= 2) { clear_colour(&u, v0, sat, e, 15); any = 1; man[e] = 1; }   /* (a skater's or a goalie's: his team's colour 15) */
         if (st && pad && line == 1) { clear_colour(&u, v0, sat, e, LABEL_SHADOW & 15); any = 1; }
         int link = v0->sat[e * 8 + 3] & 0x7F;
