@@ -647,7 +647,8 @@ static void test_mouse_tick(void)
  * mode stays play for the moment of drawing only: ob_pads_mouse_draw still notes where the picture is) */
 static void mouse_draw(const SDL_Rect *dst)
 {
-    int hl = native_in_highlight() && ob_pads_mouse_playing();
+    int hl = (native_in_highlight() || (rules[RULE_STARS] && stars_on())) && ob_pads_mouse_playing();   /* (and NHL 95 PC's three stars: no player
+                                                         * of anyone's, c1playernum -1, so no arrow there either) */
     if (hl) ob_pads_mouse_mode(0);
     ob_pads_mouse_draw(dst);
     if (hl) ob_pads_mouse_mode(1);
