@@ -639,6 +639,19 @@ static void holdtest_frame(void)
         if (strstr(getenv("HOLDTEST"), "hat")) for (int i = 0; i < 26; i++) team_struct(0)->tmgoals[i] = 2;   /* (",hat": every home skater on 2 goals, so the goal is a hat trick) */
         o->Xpos = 0; o->OldXpos = 0; o->Ypos = (int16_t)(dir * 0x108); o->OldYpos = (int16_t)(dir * 0x100); o->Zpos = 2; o->OldZpos = 2; o->Yvel = (int16_t)(dir * 0x300); o->Xvel = 0; o->Zvel = 0;
     }
+    {   /* (end:FRAME: from that game frame, in play, the third period with 2 seconds left and the home team a goal up if tied: the game
+         * ends soon after (the three stars, the end of game screens) without playing it out; HOLDTEST=end:1000) */
+        static long end_fired = -1;
+        const char *q = strstr(getenv("HOLDTEST"), "end:");
+        if (console < end_fired) end_fired = -1;
+        if (q && end_fired < 0 && now >= atoi(q + 4) && g.gmode == 0) {
+            end_fired = console;
+            g.gsp = 2;
+            if (g.gameclock > 2) g.gameclock = 2;
+            if (team_struct(0)->tmscore == team_struct(1)->tmscore) team_struct(0)->tmscore++;   /* (no overtime: the home team a goal up) */
+            fprintf(stderr, "holdtest: frame %d the third period's last 2 seconds\n", now);
+        }
+    }
     if (holdtest_fight >= 0 && holdtest_fight_fired < 0 && now >= holdtest_fight && g.gmode == 0) {      /* (fight:FRAME: a home and a visiting skater collide hard (with --rule fighting=2, NHL 92's roll, always a fight)) */
         struct SortObj *a = sortobj_at(team_struct(0)->tmsort) + 2, *b = sortobj_at(team_struct(1)->tmsort) + 2;
         holdtest_fight_fired = console;
