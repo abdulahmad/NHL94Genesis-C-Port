@@ -101,9 +101,30 @@ Found and fixed when it was written (2026-12-04, Abdul: "the underneath backgrou
 standing men are the PC's skaters' celebrations, drawn on the ice, and brought its ice with them (the light blue shadow and
 the dark blue by the blade) as specks round the skates and between the men. `bn_rgb` now leaves those out.
 
+## Options present: `make presencecheck`
+
+`make rendercheck` proves a spot looks the same wherever the camera puts it; an option missing everywhere alike passes it
+(the reverse angle without the PC's sprites printed 0 pixels). `tools/presencecheck.py` runs each mode with the option on and
+asks the game what of the cartridge's picture the option replaces still shows, and prints a table: modes down (play, the
+pause menu paused at moments 16 frames apart, the instant replay stopped, its reverse angle stopped and playing), 4:3 and
+16:9 across. Every cell must be `ok`.
+
+PC sprites (`NHL94_TEST_OLDSPR`): the pixels of the sprite table entries pcspr hides, the 16:9 sides too, and how many of
+them still show the cartridge's colour. A PC man drawn over his leaves about a tenth by chance; the cartridge's man left
+leaves nearly all. A frame whose men are in no sprite table at all fails too (`pcspr_unmatched`). Fade frames are skipped.
+
+Found and fixed when it was written (2026-12-04, Abdul: "on the pause screen I saw out of the 4:3 bounds the old player
+sprite"; "reverse angle: old sprites when PC is enabled"): the pause menu's 16:9 sides (`stands_frame`) drew the
+cartridge's sprites past the edges, never the PC's; the reverse angle playing re-links the last sprite table entry after
+the hook saw it, so no list matched (`sig_same` now ignores the link).
+
+To come: a column per option (realistic centre ice and red line, white ice, shadows, bench floor, ice effects) and rows for
+the penalty side view and the replay's sides playing. Until `VAULT_TOKEN` is set the CI `rom` job skips every picture check,
+and CI never has the PC disc: run these by hand before merging.
+
 ## When you change the picture
 
-* Run `make rendercheck` (and `make benchcheck` for the benches, `make centreicecheck` for the centre ice and the sides) before merging anything that draws (native/wide.c, pcspr.c, logocolor.c, shadows.c, whiteice.c,
+* Run `make rendercheck` and `make presencecheck` (and `make benchcheck` for the benches, `make centreicecheck` for the centre ice and the sides) before merging anything that draws (native/wide.c, pcspr.c, logocolor.c, shadows.c, whiteice.c,
   hats.c, stands.c, benchfloor.c, the present path). It must print `ok` for every variant it can run.
 * Draw by what a pixel is (its plane, its cell, its sprite's object), not by where it is on the screen. When a rule needs a
   pixel's neighbours, ask the VDP for the ones past the picture's edge (`wide_line` with a margin), as `whiteice_present`

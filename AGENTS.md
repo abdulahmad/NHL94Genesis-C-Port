@@ -35,6 +35,7 @@ Alignment rules: [docs/RULES.md](docs/RULES.md). What "vanilla" allows: [docs/VA
 | Names | `python3 tools/check_names.py --check` | more functions are renamed, in another module or missing than `tools/names_baseline.json` |
 | Scope | `git diff --stat` against the unit's file list | the diff touches a file outside the unit |
 | Picture | `make rendercheck` (docs/RENDERING.md), for any change that draws | a spot of the rink looks different at the screen's edge or in the 16:9 sides than in the middle |
+| Options present | `make presencecheck` (docs/RENDERING.md), for any change that draws or adds a mode | an option on (PC sprites) leaves the cartridge's version it replaces in any mode: play, pause, replay, reverse angle stopped or playing, 4:3 or 16:9 |
 | Benches | `make benchcheck` (docs/RENDERING.md), for any change to the PC's bench players or the rink's art | a painted man of the cartridge's, or the PC's ice, shows on a bench in any bench picture |
 | Centre ice | `make centreicecheck` (docs/RENDERING.md), for any change to native/logocolor.c, native/wide.c, the rink's art or the replay | the Realistic centre ice or red line is not drawn, or differs at the screen's edge, in the 16:9 sides or in the reverse angle |
 

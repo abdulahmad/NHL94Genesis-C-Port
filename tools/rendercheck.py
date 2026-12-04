@@ -100,6 +100,29 @@ def sweep(name, flags, step):
     return d, shots
 
 
+def played(name, flags):
+    """the reverse angle played (C at 3080), PC sprites on: frames where the PC's men lost their sprite table entries (and the
+    cartridge's showed instead, Abdul 2026-12-04); the hook's lists must match the table on every frame"""
+    d = os.path.join(OUT, name)
+    shutil.rmtree(d, ignore_errors=True)
+    os.makedirs(d)
+    s = os.path.join(OUT, name + '.txt')
+    script(s, True)
+    with open(s) as f:
+        t = f.read().rstrip('\n') + ',3080:C,3086:\n'
+    with open(s, 'w') as f:
+        f.write(t)
+    env = dict(os.environ, PCSPR_LOG='1', NHL94_SHOTS_FROM='3080')   # (the pictures are only put together for a shot)
+    r = subprocess.run([NHL94, '--rom', ROM, '--headless', '--frames', '3400', '--input', s, '--shots', d, '--every', '1']
+                       + LOOK + flags, env=env, cwd=d,
+                       stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    shutil.rmtree(d, ignore_errors=True)
+    if r.returncode:
+        sys.exit('nhl94 failed (%d):\n%s' % (r.returncode, r.stderr[-2000:]))
+    return sum(1 for m in re.finditer(r'pcspr: no match at frame (\d+)', r.stderr) if int(m.group(1)) >= 3080)   # (the replay's
+    # (the console's frames, a few ahead of the script's): a menu's own sprites before it never match the game's men, nor should)
+
+
 def load(d, f):
     a = np.asarray(Image.open('%s/f%06d.ppm' % (d, f))).astype(np.int64)
     src = np.asarray(Image.open('%s/f%06d.src' % (d, f)))
@@ -253,6 +276,14 @@ def main():
         kept[name] = (d, shots)
         if not ok:
             continue
+    for name, flags in [('43-pc-revplay', ['--pc-sprites']), ('169-pc-revplay', ['--widescreen', '--pc-sprites'])]:
+        if (o.only and o.only not in name) or not pc:
+            continue
+        lost = played(name, flags)
+        print('%-12s %s: the reverse angle playing, %d frames where the PC sprites lost their table entries' % (
+            name, 'ok' if not lost else 'FAIL', lost))
+        if lost:
+            failed.append(name)
     for name in [n for n in kept if n.startswith('169-')]:   # (on the 256 wide replay: the 16:9 middle is the 4:3 picture)
         twin = '43-' + name[4:]
         if twin not in kept:

@@ -82,12 +82,18 @@ def odd_pixels(ref, fr, down, level):
     return n, box
 
 
+def state(d, f, name):
+    """a shot's game state value by its name (NHL94_SHOTS_STATE: "name value ..."; by name, as fields are added before others)"""
+    try:
+        t = open(os.path.join(d, 'f%06d.txt' % f)).read().split()
+        return t[t.index(name) + 1]
+    except (OSError, ValueError, IndexError):
+        return ''
+
+
 def paused(d, f):
     """the game was paused (sfpz) at shot f (NHL94_SHOTS_STATE)"""
-    try:
-        return open(os.path.join(d, 'f%06d.txt' % f)).read().split()[1] == '1'
-    except (OSError, IndexError):
-        return False
+    return state(d, f, 'pz') == '1'
 
 
 def median(v):
@@ -111,22 +117,28 @@ def fade_level(ref, fr, down):
 def period_end():
     """the first period's end (full_game_30s as it is, 30 second periods): from the frame the period is counted in, each frame of the fade
     to black follows it (a fade down)"""
-    lo, hi = 6000, 6700
     d = os.path.join(OUT, 'period')
     os.makedirs(d, exist_ok=True)
     for f in os.listdir(d):
         os.remove(os.path.join(d, f))
+    # (where the period ends moves as the game's rules change (hold play, the replay's clocks): found by a first run, a shot
+    # each 10 frames, then every frame round it)
+    r = subprocess.run([NHL94, '--rom', ROM, '--headless', '--frames', '9000', '--input', BASE, '--rosters', SET,
+                        '--sram', os.path.join(OUT, 'pe.srm'), '--shots', d, '--every', '10'] + OVERLAYS, cwd=OUT,
+                       env=dict(os.environ, NHL94_SHOTS_FROM='1000', NHL94_SHOTS_STATE='1'), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    at = next((f for f in range(1010, 9000, 10) if state(d, f - 10, 'gsp') == '0' and state(d, f, 'gsp') not in ('0', '')), None)
+    for f in os.listdir(d):
+        os.remove(os.path.join(d, f))
+    if at is None:
+        print('  FAIL period end: not reached by frame 9000')
+        return 1
+    lo, hi = at - 400, at + 100
     r = subprocess.run([NHL94, '--rom', ROM, '--headless', '--frames', str(hi), '--input', BASE, '--rosters', SET,
                         '--sram', os.path.join(OUT, 'pe.srm'), '--shots', d, '--every', '1'] + OVERLAYS, cwd=OUT,
                        env=dict(os.environ, NHL94_SHOTS_FROM=str(lo), NHL94_SHOTS_STATE='1'), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     if r.returncode:
         sys.exit('nhl94 failed (%d):\n%s' % (r.returncode, r.stderr[-2000:]))
-    gsp = []
-    for f in range(lo, hi + 1):
-        try:
-            gsp.append(open(os.path.join(d, "f%06d.txt" % f)).read().split()[13])
-        except (OSError, IndexError):
-            gsp.append('')
+    gsp = [state(d, f, 'gsp') for f in range(lo, hi + 1)]
     k = next((i for i in range(1, len(gsp)) if gsp[i] != gsp[i - 1] and gsp[i - 1] == '0'), None)
     if k is None:
         print('  FAIL period end: not reached by frame %d' % hi)

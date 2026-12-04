@@ -894,6 +894,26 @@ static void write_ppm(const char *path)
             fclose(sf);
         }
     }
+    if (path && getenv("NHL94_TEST_OLDSPR") && !screen_frame && h <= 240 && pcspr_unmatched() && (v->s.reg[1] & 0x40))
+        fprintf(stderr, "TEST oldspr %s: unmatched\n", path);
+    if (path && getenv("NHL94_TEST_OLDSPR") && !screen_frame && h <= 240 && pclayers_vdp() && pclayers_faded(0xFFFFFFFFu) == 0xFFFFFFFFu) {   /* (a test's: the cartridge's men the PC's pictures
+                                                         * replace, still in the picture, the sides too; not in a fade, where
+                                                         * every colour nears black alike; tools/presencecheck.py) */
+        const mdrt_vdp *hid = pclayers_vdp();
+        int M = (w - mdrt_vdp_width(v)) / 2, old = 0, all = 0;
+        static uint8_t a[WIDE_MAX_W + 64], b[WIDE_MAX_W + 64];
+        if (M < 0) M = 0;
+        for (int y = 0; y < h; y++) {
+            wide_line(v, y, M, WIDE_S, a);
+            wide_line(hid, y, M, WIDE_S, b);
+            for (int x = 0; x < w; x++) {
+                if (!(a[x] & 15) || a[x] == b[x]) continue;   /* (a pixel of a man the PC draws over) */
+                all++;
+                old += (src[y * pitch + x] & 0xFFFFFF) == (wide_rgb(v, a[x]) & 0xFFFFFF);
+            }
+        }
+        fprintf(stderr, "TEST oldspr %s: %d of %d\n", path, old, all);
+    }
     FILE *f = path ? fopen(path, "wb") : NULL;        /* (no path: composed, as the window composes every frame, and not written) */
     if (!f) return;
     fprintf(f, "P6\n%d %d\n255\n", w, h);
