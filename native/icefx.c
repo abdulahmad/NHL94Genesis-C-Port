@@ -166,11 +166,12 @@ static void wear_step(int mk, int sn)
 
 /* ---- the picture ---- */
 /* a starburst's pixels (the art's): its middle, its long ray down-left to up-right (9 pixels each way) and its short one across; not
- * the next ones' rays, which reach into the square round it (the tips past a 17 x 17 square stayed as dots, Abdul 2026-12-04) */
+ * the next ones' rays, which reach into the square round it (the tips past a 17 x 17 square stayed as dots, and two pixels beside its
+ * middle, Abdul 2026-12-04) */
 static int in_star(int tx, int ty)
 {
     int m = abs(tx) > abs(ty) ? abs(tx) : abs(ty);
-    return m <= 4 || (abs(tx + ty) <= 1 && m <= BOX) || (abs(tx - ty) <= 1 && m <= 6);
+    return m <= 5 || (abs(tx + ty) <= 1 && m <= BOX) || (abs(tx - ty) <= 1 && m <= 6);
 }
 static uint8_t tmpl[2 * BOX + 1][2 * BOX + 1];   /* a starburst: C_SHEEN / C_BRIGHT, learned from the rink */
 static int learned, valid = 1, tmpl_rev;
@@ -239,8 +240,9 @@ static const uint16_t (*glow_sprite(void))[2 * GLOW_R + 1]
         for (int ty = -GLOW_R; ty <= GLOW_R; ty++)
             for (int tx = -GLOW_R; tx <= GLOW_R; tx++) {
                 float d2 = (float)(tx * tx + ty * ty), u = (float)(tx + ty) * 0.7071f, vv = (float)(tx - ty) * 0.7071f;
+                /* (the rays as the art's: the one down-left to up-right long, the other short; Abdul 2026-12-04: half way between even rays and the art's lengths) */
                 float al = expf(-d2 / (2.0f * 1.6f * 1.6f)) + 0.45f * expf(-d2 / (2.0f * 5.0f * 5.0f))
-                        + 0.85f * (expf(-u * u / (2.0f * 0.5f * 0.5f)) * expf(-fabsf(vv) / 5.5f) + expf(-vv * vv / (2.0f * 0.5f * 0.5f)) * expf(-fabsf(u) / 5.5f));
+                        + 0.85f * (1.17f * expf(-u * u / (2.0f * 0.5f * 0.5f)) * expf(-fabsf(vv) / 9.0f) + expf(-vv * vv / (2.0f * 0.5f * 0.5f)) * expf(-fabsf(u) / 4.0f));
                 al *= 0.72f;
                 spr[ty + GLOW_R][tx + GLOW_R] = (uint16_t)(al > 1.4f ? 358 : al * 256.0f);
             }
