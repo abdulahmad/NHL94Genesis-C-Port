@@ -37,6 +37,8 @@ void icefx_set_wear(int v) { __atomic_store_n(&wear, v >= 0 && v < ICEFX_WEAR_N 
 #define ICE    0xFF88EEEEu              /* the cartridge's ice, its sheen (the diagonal lines, the starbursts) and the starbursts' */
 #define SHEEN  0xFFCCEEEEu              /* centres (whiteice.c) */
 #define BRIGHT 0xFFEEEEEEu
+#define WHITE_ICE 0xFFDAE1E8u           /* the same with White ice on (whiteice.c) */
+#define WHITE_SHEEN 0xFFEEF3F8u
 enum { C_OTHER, C_ICE, C_SHEEN, C_BRIGHT };
 
 /* the starbursts: 4 columns by 12 rows (3 banks of 4 rows a side), their centres in plane B's coordinates; the row at 115 is on
@@ -46,7 +48,7 @@ static const int16_t STAR_Y[12] = { -45, -29, -13, 3, 83, 99, 115, 131, 211, 227
 #define NSTARS 48
 #define RED_ROW 115
 #define GLOW_R 12                       /* (Glow: its light's reach round its centre) */
-#define BOX 8                           /* a starburst's picture: 17 x 17 round its centre */
+#define BOX 10                          /* a starburst's picture: within 21 x 21 round its centre (in_star: its shape) */
 #define CENTRE_X 192                    /* the rink's middle across (between its x 60 and 323) */
 #define REF_VS (-48)                    /* the opening face off's vertical scroll: the reflections where the art has them there */
 
@@ -66,9 +68,12 @@ static int rink_span(int y, int *l, int *r)
 }
 
 /* (a game's rink up, its overhead view: as White ice's, not the side view, not a reverse angle replay) */
+static volatile int fade_rink;
+void icefx_fade_rink(int v) { fade_rink = v != 0; }
 static int rink_up(void)
 {
-    return g.demoflag && ((g.disflags & HI(dfok)) || pclayers_held() || (g.sflags & HI(sfpz))) && (g.disflags & HI(df32c))
+    return g.demoflag && ((g.disflags & HI(dfok)) || pclayers_held() || (g.sflags & HI(sfpz)) || (fade_rink && !(g.gmode & (1 << gmhl))))
+        && (g.disflags & HI(df32c))
         && !(g.sflags & HI(sfhor)) && !(g.sflags4 & HI(4));
 }
 
@@ -159,18 +164,33 @@ static void wear_step(int mk, int sn)
 }
 
 /* ---- the picture ---- */
+/* a starburst's pixels (the art's): its middle, its long ray down-left to up-right (9 pixels each way) and its short one across; not
+ * the next ones' rays, which reach into the square round it (the tips past a 17 x 17 square stayed as dots, Abdul 2026-12-04) */
+static int in_star(int tx, int ty)
+{
+    int m = abs(tx) > abs(ty) ? abs(tx) : abs(ty);
+    return m <= 4 || (abs(tx + ty) <= 1 && m <= BOX) || (abs(tx - ty) <= 1 && m <= 6);
+}
 static uint8_t tmpl[2 * BOX + 1][2 * BOX + 1];   /* a starburst: C_SHEEN / C_BRIGHT, learned from the rink */
 static int learned, valid = 1;
 static float travel;                    /* (how far the camera has moved, in pixels: the shimmer changes as it moves, Abdul 2026-12-04) */
 static int last_vs = 1 << 20, last_hb;
+static int drew;                                   /* (the last picture: 1 over the rink, 2 the reflections in the starbursts' place) */
+int icefx_drew(void) { return drew; }
 
 void icefx_present(const mdrt_vdp *vdp, uint32_t *pic, int w, int h, int pitch)
 {
     int gl = __atomic_load_n(&glare, __ATOMIC_RELAXED), sh = __atomic_load_n(&shimmer, __ATOMIC_RELAXED);
     int we = __atomic_load_n(&wear, __ATOMIC_RELAXED);
+    drew = 0;
     if (!gl && !sh && !we) return;
     if (!g.demoflag) { wear_clear(); last_gsp = -999; }
     if (w > 320 || h > 240 || !rink_up() || !(vdp->s.reg[1] & 0x40) || (vdp->s.reg[11] & 4)) return;
+    {
+        unsigned lit = 0;                              /* (a fade's black: nothing of ours either) */
+        for (int k = 0; k < 64; k++) lit |= vdp->s.cram[k] & 0xEEE;
+        if (!lit) return;
+    }
 
     /* the wear: a new period, a clock put back (a new game) starts clean; then a game frame's skating */
     int gsp = (int16_t)g.gsp, clock = (int16_t)g.gameclock;
@@ -211,13 +231,27 @@ void icefx_present(const mdrt_vdp *vdp, uint32_t *pic, int w, int h, int pitch)
     mdrt_vdp_render(&b, B, 320);
     const uint8_t *drawn = pclayers_drawn();
 
+    /* each colour entry's part of the ice, by its colour without the game's fade (pclayers_unfaded: the colours a fade comes from or
+     * goes to); a fade's colours not known there, by the entries they were in last. Every colour drawn is then faded as the picture is
+     * (pclayers_faded): the reflections, the lines' shimmer and the wear dim with it, none brighter (Abdul 2026-12-04: they stayed bright) */
+    static uint8_t lcls[64];
+    static int lknown;
+    if (!g.demoflag) lknown = 0;
     uint8_t cls[64];
+    int found = 0;
     for (int k = 0; k < 64; k++) {
-        uint32_t c = 0xFF000000u | mdrt_vdp_rgb(vdp->s.cram[k], MDRT_RGB_GPGX);
-        cls[k] = c == ICE ? C_ICE : c == SHEEN ? C_SHEEN : c == BRIGHT ? C_BRIGHT : C_OTHER;
+        uint32_t c = pclayers_unfaded(vdp, k);
+        cls[k] = c == ICE || c == WHITE_ICE ? C_ICE : c == SHEEN || c == WHITE_SHEEN ? C_SHEEN : c == BRIGHT ? C_BRIGHT : C_OTHER;
+        found |= cls[k] == C_ICE;
     }
+    if (found) { memcpy(lcls, cls, sizeof lcls); lknown = 1; }
+    else if (lknown) memcpy(cls, lcls, sizeof cls);
+    else return;
     uint32_t ice_o = whiteice_rgb(ICE), sheen_o = whiteice_rgb(SHEEN), white_o = whiteice_on() ? 0xFFFFFFFFu : BRIGHT;
-    if (ice_o == ICE && whiteice_on()) ice_o = 0xFFDAE1E8u, sheen_o = 0xFFEEF3F8u;   /* (white ice: whiteice_rgb answers only while its rink is up) */
+    if (ice_o == ICE && whiteice_on()) ice_o = WHITE_ICE, sheen_o = WHITE_SHEEN;   /* (white ice: whiteice_rgb answers only while its rink is up) */
+    uint32_t snow_o = 0xFFF0F2F5u, groove_o = blend(ice_o, 0xFF000000u, 30);
+    ice_o = pclayers_faded(ice_o); sheen_o = pclayers_faded(sheen_o); white_o = pclayers_faded(white_o);
+    snow_o = pclayers_faded(snow_o); groove_o = pclayers_faded(groove_o);
 
     int vs = b.s.vsram[1] & 0x7FF;
     if (vs >= 1024) vs -= 2048;
@@ -251,19 +285,19 @@ void icefx_present(const mdrt_vdp *vdp, uint32_t *pic, int w, int h, int pitch)
         for (int ty = -BOX; ty <= BOX; ty++)
             for (int tx = -BOX; tx <= BOX; tx++) {
                 int px = sx + tx, py = sy + ty;
-                if (px >= 0 && px < w && py >= 0 && py < h) box[py * 320 + px] = 1;
+                if (px >= 0 && px < w && py >= 0 && py < h && in_star(tx, ty)) box[py * 320 + px] = 1;
             }
         if (STAR_Y[s / 4] == RED_ROW || sx < 0 || sx >= w || sy < 0 || sy >= h || ice[sy * 320 + sx] != 1) continue;
         if (cl[sy * 320 + sx] == C_BRIGHT) ok++; else bad++;
         if (!learned && cl[sy * 320 + sx] == C_BRIGHT && sx - BOX >= 0 && sx + BOX < w && sy - BOX >= 0 && sy + BOX < h) {
             int clear = 1;
             for (int ty = -BOX; ty <= BOX && clear; ty++)
-                for (int tx = -BOX; tx <= BOX; tx++) if (ice[(sy + ty) * 320 + sx + tx] != 1) { clear = 0; break; }
+                for (int tx = -BOX; tx <= BOX; tx++) if (in_star(tx, ty) && ice[(sy + ty) * 320 + sx + tx] != 1) { clear = 0; break; }
             if (clear) {
                 int n = 0;
                 for (int ty = -BOX; ty <= BOX; ty++)
                     for (int tx = -BOX; tx <= BOX; tx++) {
-                        int c = cl[(sy + ty) * 320 + sx + tx];
+                        int c = in_star(tx, ty) ? cl[(sy + ty) * 320 + sx + tx] : C_OTHER;
                         tmpl[ty + BOX][tx + BOX] = (uint8_t)(c == C_SHEEN || c == C_BRIGHT ? c : 0);
                         n += c == C_SHEEN || c == C_BRIGHT;
                     }
@@ -274,6 +308,7 @@ void icefx_present(const mdrt_vdp *vdp, uint32_t *pic, int w, int h, int pitch)
     if (ok) valid = 1;
     else if (bad) valid = 0;
     int lights = gl && valid && learned;
+    drew = 1 | (lights ? 2 : 0);
 
     /* the wear's dulling where each pixel is worn */
     #define WORN(rx, ry) ((ry) + WY0 >= 0 && (ry) + WY0 < WH ? marks[(ry) + WY0][(rx) & (WW - 1)] + snow[(ry) + WY0][(rx) & (WW - 1)] : 0)
@@ -306,10 +341,21 @@ void icefx_present(const mdrt_vdp *vdp, uint32_t *pic, int w, int h, int pitch)
                 int rx = (x - hs[y]) & (WW - 1);
                 uint32_t *p = &pic[(long)y * pitch + x];
                 int m = marks[ry + WY0][rx], up = marks[ry + WY0 - 1][rx], sw = snow[ry + WY0][rx];
+                if (cl[i] == C_OTHER) {                    /* (a painted marking: the lines, the circles, the crease, the logos: scuffed and
+                                                            * frosted where it is skated over, a little all over as the period goes; Abdul 2026-12-04) */
+                    int near = 0;
+                    for (int dy = -2; dy <= 2; dy++) {
+                        int yy = ry + WY0 + dy;
+                        if (yy < 0 || yy >= WH) continue;
+                        for (int dx = -2; dx <= 2; dx++) near += marks[yy][(rx + dx) & (WW - 1)] + snow[yy][(rx + dx) & (WW - 1)];
+                    }
+                    int t = (256 - dull_all) * 40 / 154 + (near > 1600 ? 1600 : near) * 100 / 1600;
+                    if (t) *p = blend(*p, blend(ice_o, white_o, 96), t);
+                }
                 if (m) *p = blend(*p, white_o, (m > 200 ? 200 : m) * 120 / 200);   /* (a scratch: lighter) */
-                else if (up) *p = blend(*p, blend(ice_o, 0xFF000000u, 30), (up > 200 ? 200 : up) * 110 / 200);   /* (its groove's edge) */
+                else if (up) *p = blend(*p, groove_o, (up > 200 ? 200 : up) * 110 / 200);   /* (its groove's edge) */
                 if (sw && (int)(hash32((uint32_t)(rx * 1031 + (ry + WY0) * 7919)) & 255) < sw)   /* (snow: speckles, thicker where more is thrown) */
-                    *p = blend(*p, 0xFFF0F2F5u, 170);
+                    *p = blend(*p, snow_o, 170);
             }
         }
 
