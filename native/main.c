@@ -102,6 +102,7 @@
 #include "sfxall.h"
 #include "whiteice.h"
 #include "shadows.h"
+#include "icefx.h"
 #include "benchfloor.h"
 #include "hats.h"
 #include "pcspr.h"
@@ -864,6 +865,7 @@ static void write_ppm(const char *path)
     if (!screen_frame) pclayers_present(v, px, 320, pic, w, h, 320);   /* (the PC's sprites and white ice) */
     if (!screen_frame) shadows_present(v, pic, w, h, 320);     /* (the translucent shadows: what is under them, shadows.c) */
     if (!screen_frame) logocolor_present(v, pic, w, h, 320);   /* (the roster set's logos and centre ice in full colour: under the PC's skaters and the hats) */
+    if (!screen_frame) icefx_present(v, pic, w, h, 320);       /* (the ice's reflections, shimmer and wear: icefx.c) */
     if (!screen_frame) shadows_finish(pic, w, h, 320);
     if (!screen_frame) hats_present(v, pic, w, h, 320);
     if (!screen_frame) cardcolor_present(v, pic, w, h, 320);   /* (--pc-photos) */
@@ -1108,6 +1110,9 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--white-ice")) whiteice_set(1);
         else if (!strcmp(argv[i], "--shadows")) shadows_set(1);           /* (the Game page's Transparent shadows: shadows.c) */
         else if (!strcmp(argv[i], "--star-shadow")) shadows_star_set(1);  /* (and its Star shadow) */
+        else if (!strcmp(argv[i], "--ice-reflections") && i + 1 < argc) icefx_set_glare(atoi(argv[++i]));   /* (the Game page's ice effects: icefx.c) */
+        else if (!strcmp(argv[i], "--ice-shimmer") && i + 1 < argc) icefx_set_shimmer(atoi(argv[++i]));
+        else if (!strcmp(argv[i], "--ice-wear") && i + 1 < argc) icefx_set_wear(atoi(argv[++i]));
         else if (!strcmp(argv[i], "--pc-bench-floor")) benchfloor_set(1);
         else if (!strcmp(argv[i], "--pc-sprites")) pcspr_cli = 1;
         else if (!strcmp(argv[i], "--pc-board")) pcled_cli[PCLED_BOARD] = 1;
