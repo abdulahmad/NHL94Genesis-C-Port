@@ -114,6 +114,7 @@
 #include "logocolor.h"
 #include "pcstars.h"
 #include "wide.h"
+#include "compose.h"
 #include "rules.h"
 #include "view.h"
 #include "replaymouse.h"
@@ -854,23 +855,14 @@ static void write_ppm(const char *path)
     }
     else mdrt_vdp_render(v, px, 320);
     if (screen_frame) { w = 320; h = 224; }
-    if (shots_wide && !screen_frame) {                    /* (16:9: the overlay windows keep their 4:3 gaps, wide.c) */
-        int from, to;
-        const mdrt_vdp *mv = wide_windows(v, &from, &to);
-        if (mv != v) { if (from < to) mdrt_vdp_render_lines(mv, px, 320, from, to); v = (mdrt_vdp *)mv; }
-    }
-    for (int i = 0; i < h; i++)
-        for (int x = 0; x < w; x++) pic[i * 320 + x] = screen_frame ? screen_px[i * 320 + x] : 0xFF000000u | mdrt_vdp_rgb(px[i * 320 + x], 1);
-    shadows_begin();
-    if (!screen_frame) pclayers_present(v, px, 320, pic, w, h, 320);   /* (the PC's sprites and white ice) */
-    if (!screen_frame) shadows_present(v, pic, w, h, 320);     /* (the translucent shadows: what is under them, shadows.c) */
-    if (!screen_frame) logocolor_present(v, pic, w, h, 320);   /* (the roster set's logos and centre ice in full colour: under the PC's skaters and the hats) */
-    if (!screen_frame) icefx_present(v, pic, w, h, 320);       /* (the ice's reflections, shimmer and wear: icefx.c) */
-    if (!screen_frame) shadows_finish(pic, w, h, 320);
-    if (!screen_frame) hats_present(v, pic, w, h, 320);
-    if (!screen_frame) cardcolor_present(v, pic, w, h, 320);   /* (--pc-photos) */
-    if (!screen_frame) pcstars_present(pic, w, h, 320);        /* (the PC three stars' text overlay: rules.three_stars) */
-    if (!screen_frame) olympics_present(pic, w, h, 320);       /* (the Olympic tournament's page: its flags and medal) */
+    const uint16_t *cpx = px;
+    int cpitch = 320;
+    if (shots_wide && !screen_frame) v = (mdrt_vdp *)compose_windows(v, &cpx, &cpitch, w, h);   /* (16:9: the overlay windows keep their 4:3 gaps, wide.c) */
+    if (screen_frame) {
+        shadows_begin();
+        for (int i = 0; i < h; i++)
+            for (int x = 0; x < w; x++) pic[i * 320 + x] = screen_px[i * 320 + x];
+    } else compose_layers(v, cpx, cpitch, pic, w, h);      /* (every layer of ours, as the window has them: compose.c) */
     if (!screen_frame && getenv("NHL94_TEST_BENCH")) {     /* (a test's: the benches' men, tools/benchcheck.py) */
         int painted, ice;
         pclayers_bench_audit(v, pic, w, h, 320, &painted, &ice);
@@ -966,7 +958,7 @@ void native_frame_done(long frame, int wait)
                 fprintf(st, "scroll %d %d %d %d ", (int16_t)(sv->s.vram[hs & 0xFFFF] << 8 | sv->s.vram[(hs + 1) & 0xFFFF]) & 0x3FF, sv->s.vsram[0] & 0x3FF,
                         (int16_t)(sv->s.vram[(hs + 2) & 0xFFFF] << 8 | sv->s.vram[(hs + 3) & 0xFFFF]) & 0x3FF, sv->s.vsram[1] & 0x3FF);
                 fprintf(st, "arrows %d %d %d %d ", g.sso[0].Xpos - 128, (int16_t)g.sso[0].Xfrac - 128, g.sso[1].Xpos - 128, (int16_t)g.sso[1].Xfrac - 128);   /* (the off-screen arrows: pinned to the screen) */
-                fprintf(st, "pz %d hor %d pb %02x demo %d gmode %x clock %d gsp %d fight %d skate %d\n", !!(g.sflags & HI(sfpz)), !!(g.sflags & HI(sfhor)), (unsigned)(uint8_t)(g.PBnum >> 8), !!g.demoflag, g.gmode, g.gameclock, (int16_t)g.gsp, !!(sortobj(puckscnum)->pflags2 & (1 << pf2fight)), hold_skating()); fclose(st); }
+                fprintf(st, "pz %d hor %d pb %02x demo %d gmode %x clock %d gsp %d fight %d skate %d icefx %d\n", !!(g.sflags & HI(sfpz)), !!(g.sflags & HI(sfhor)), (unsigned)(uint8_t)(g.PBnum >> 8), !!g.demoflag, g.gmode, g.gameclock, (int16_t)g.gsp, !!(sortobj(puckscnum)->pflags2 & (1 << pf2fight)), hold_skating(), icefx_drew()); fclose(st); }
         }
     }
     if (restart_frame >= 0 && frame >= restart_frame) {   /* --restart-at: back to main, which starts it again */

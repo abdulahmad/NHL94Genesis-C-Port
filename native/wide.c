@@ -19,6 +19,7 @@
 #include <string.h>
 #include "wide.h"
 #include "logocolor.h"
+#include "icefx.h"
 #include "whiteice.h"
 #include "pcspr.h"
 #include "game.h"
@@ -540,6 +541,7 @@ int wide_frame(const mdrt_vdp *v, const uint32_t *pic, int w, int h, int pitch, 
     }
     whiteice_sides(v, out, ow, h, opitch, M);                /* (white ice's starbursts in the sides as in the middle) */
     if (replay) logocolor_sides(v, out, opitch, M, w, h);   /* (the full-colour centre ice and its red line past the edges: logocolor.c) */
+    if (replay) icefx_sides(v, out, opitch, M, w, h);      /* (the ice's reflections, shimmer and wear past the edges: icefx.c) */
     if (replay) pclayers_sides(v, out, opitch, M, w, h);   /* (the bench players and floors past the edges: pcspr.c) */
     if (replay && RW.on && v == &W) rw_draw(v, out, opitch, M, w, h);
     else memset(rw_mask, 0, sizeof rw_mask);   /* (its icon and banner at their 4:3 gaps, over all) */
