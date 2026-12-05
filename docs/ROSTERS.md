@@ -120,7 +120,7 @@ team2 = LA
 | `name` | the name the menu and the Rosters page show (at most 63 letters). Missing: the folder's name |
 | `playoff_teams` | how many teams play for the cup: the first that many in `teams.csv` (18 to 32). The rest, like the cartridge's All-Star teams, play single games only. Missing: all of them, at most 32 |
 | `hiscore_screen` | where the screen after the EA logo puts its two pictures: column,row (0-39, 0-27) of its logo, then of `HiScoreImg`. Missing: the cartridge's 14,3 16,16. The hacks draw a whole screen there, at 0,0 0,0 |
-| `team1`, `team2` | the setup screen's Team 1 (home) and Team 2 at power on, by abbreviation (the `team` column of `teams.csv`). Missing: the cartridge's teams 12 and 11 in `teams.csv`'s order (Montreal and Los Angeles in its own, the 1993 Cup final). The setup screen's options kept from the last run (`setup.ini`) come first |
+| `team1`, `team2` | the setup screen's Team 1 (home) and Team 2 at power on, by abbreviation (the `team` column of `teams.csv`). Missing: the cartridge's teams 12 and 11 in `teams.csv`'s order (Montreal and Los Angeles in its own, the 1993 Cup final). Every power on starts on them (`setup.ini` keeps only the settings, never the teams) |
 
 Lines starting with `#` or `;` are comments.
 
