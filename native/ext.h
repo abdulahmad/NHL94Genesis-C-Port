@@ -5,7 +5,7 @@
  * repository's own build links native/ext_none.c, which answers every call here with "nothing added": no rows, no rules, no
  * pictures, no sound, so the game is exactly what this repository's own options make it (and the cartridge with those at
  * their defaults). Where the game asks for another way to do something (src/rules.h lines_ext; native.h's jersey questions),
- * native/ext_game.c gives the cartridge's answers; an extension that gives its own leaves that file out too.
+ * mods/cartridge.c and native/ext_game.c give the cartridge's answers; an extension that gives its own leaves those out too.
  *
  * What an extension can add:
  *   - Game page rows: ext_rows lists them (each with its settings key, its choices, its default and its value in each of the

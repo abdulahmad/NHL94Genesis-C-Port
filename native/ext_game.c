@@ -1,10 +1,8 @@
-/* The game's own answers where an extension may give others (src/rules.h lines_ext; native.h's jersey questions): the
- * cartridge's. An extension that changes them lists this file in its EXT_OUT (native/ext.h, docs/EXTENSIONS.md) and defines
- * them all itself; one that does not keeps it. */
-#include "rules.h"
+/* The window's own answers where an extension may give others (native.h's jersey questions): each team's usual jersey.
+ * mods/cartridge.c has the game side's. An extension that changes them lists this file in its EXT_OUT (native/ext.h,
+ * docs/EXTENSIONS.md) and defines them all itself; one that does not keeps it. */
 #include "native.h"
 
-const struct lines_ext *const lines_ext = 0;              /* (the cartridge's lines) */
 /* the jersey a team wears: its usual one; no edits to its PC sprite colours */
 int native_jersey_alt(int team, int side) { (void)team; (void)side; return 0; }
 int native_jersey_worn(int team, int side) { (void)team; return side & 1; }
