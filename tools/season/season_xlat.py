@@ -19,6 +19,9 @@ import lst, m68k, scan
 
 DELTA = 0x800000
 LO = 0x100000
+# the places an extension built on the game may act (native/ext.h ext_season_at): (routine, 0) its first instruction,
+# (routine, 1) its first rts, the routine's own registers as it returns
+EXT_AT = [('PickSeasonStartDay', 0), ('ReadDayGames', 1), ('SeasonGameStart', 0)]
 
 def main(season_lst, season_bin, retail_lst, out_c, out_h):
     L = lst.parse(season_lst)
@@ -441,6 +444,11 @@ def main(season_lst, season_bin, retail_lst, out_c, out_h):
             raise ValueError('%X: %s not translated' % (a, op))
         return pre
 
+    ext_at = {}
+    for n, ret in EXT_AT:
+        a0 = lab[n]
+        a = a0 if not ret else next(c for c in CODE if c >= a0 and INS[c].op == 'rts')
+        ext_at[a] = 'season_ext_at(0x%Xu, %d);' % ((a0 + DELTA) & 0xFFFFFFFF, ret)
     funcs = []
     for k in sorted(set(gid.values())):
         addrs = [a for a in CODE if gid[a] == k]
@@ -448,6 +456,7 @@ def main(season_lst, season_bin, retail_lst, out_c, out_h):
         es = entries.get(k, [])
         for a in addrs:
             code = emit(a, k)
+            if a in ext_at: code = [ext_at[a]] + code
             lab_here = '' if a not in labels_needed else 'L_%X: ' % a
             nm = name_at(a)
             cmt = TEXT[a].split(';')[0].strip().replace('\t', ' ')

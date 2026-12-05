@@ -16,6 +16,7 @@ extern mdrt *native_m;                  /* the console */
 void native_game(mdrt *m, void *user);
 /* stop the session (the window closed, the run's frames done, lockstep finished): back out of the game */
 void native_quit(void);
+const char *native_save_path(void);              /* the save RAM's file in use (NULL: none): native/ext.h ext_season_at */
 void native_power_on(void);
 void native_power_on_again(void);                      /* (restart_at it) the game from its power on, on the console mdrt_power_on made new */
 void native_script_reset(void);                        /* at every wait: a script's RESET, or --load-at's state, alone (main.c) */

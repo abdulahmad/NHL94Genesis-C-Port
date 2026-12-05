@@ -7477,7 +7477,7 @@ void sg_PickSeasonStartDay(int entry)
     default: season_bad_entry(174, entry); return;
     }
     /* PickSeasonStartDay */
-L_10E5E0:     s = 0x0u; ea1 = 0xFFFFDF0Au; s_w8(ea1, s); f_logic(1, s);   /* 10E5E0 move.b #0,(SeasonDay).w */
+L_10E5E0:     season_ext_at(0x90E5E0u, 0); s = 0x0u; ea1 = 0xFFFFDF0Au; s_w8(ea1, s); f_logic(1, s);   /* 10E5E0 move.b #0,(SeasonDay).w */
     ea1 = 0xFFFFDEF4u; d = s_r8(ea1); s = 1u << 6; S.z = !(d & s);   /* 10E5E6 btst #6,(GameFlags).w */
     if (!S.z) goto L_10E5FA;   /* 10E5EC bne.w .pick */
     s = 0x0u; ea1 = 0xFFFFDF08u; s_w8(ea1, s); f_logic(1, s);   /* 10E5F0 move.b #0,(SeasonStartDay).w */
@@ -8072,7 +8072,7 @@ L_10EE88:     ea0 = S.a[0]; S.a[0] += 1; s = s_r8(ea0); ea1 = S.a[2]; s_w8(ea1, 
     s = 0x5u; S.a[2] += s;   /* 10EEAA addq.w #5,a2 */
 L_10EEAC:     if (!0) { S.d[1] = (S.d[1] & 0xFFFF0000u) | ((S.d[1] - 1) & 0xFFFFu); if ((S.d[1] & 0xFFFFu) != 0xFFFFu) goto L_10EE88; }   /* 10EEAC dbf d1,.game */
     ea0 = S.a[7]; S.d[0] = s_r32(ea0); ea0 += 4; S.d[1] = s_r32(ea0); ea0 += 4; S.d[2] = s_r32(ea0); ea0 += 4; S.d[3] = s_r32(ea0); ea0 += 4; S.d[4] = s_r32(ea0); ea0 += 4; S.d[5] = s_r32(ea0); ea0 += 4; S.d[6] = s_r32(ea0); ea0 += 4; S.d[7] = s_r32(ea0); ea0 += 4; S.a[0] = s_r32(ea0); ea0 += 4; S.a[1] = s_r32(ea0); ea0 += 4; S.a[2] = s_r32(ea0); ea0 += 4; S.a[3] = s_r32(ea0); ea0 += 4; S.a[4] = s_r32(ea0); ea0 += 4; S.a[5] = s_r32(ea0); ea0 += 4; S.a[6] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 10EEB0 movem.l (sp)+,d0-d7/a0-a6 */
-    S.a[7] += 4; return;   /* 10EEB4 rts */
+    season_ext_at(0x90EE16u, 1); S.a[7] += 4; return;   /* 10EEB4 rts */
     season_fell_off(0x10EEB4u);
 }
 
@@ -8360,7 +8360,7 @@ L_10F16A:     ea1 = 0xFFFFDEF4u; d = s_r8(ea1); s = 1u << 5; S.z = !(d & s);   /
     if (!S.z) goto L_10F17A;   /* 10F170 bne.w SeasonGameStart */
     R_GameSetUpMenu(); S.a[7] += 4; return;   /* 10F174 jmp (GameSetUpMenu).l */
     /* SeasonGameStart */
-L_10F17A:     R_ClearGameStats();   /* 10F17A jsr (ClearGameStats).l */
+L_10F17A:     season_ext_at(0x90F17Au, 0); R_ClearGameStats();   /* 10F17A jsr (ClearGameStats).l */
     R_ReadNameLog();   /* 10F180 jsr (ReadNameLog).l */
     ea1 = 0xFFFFD064u; s_w8(ea1, (1 ? 0xFFu : 0u));   /* 10F186 st (demoflag).w */
     ea0 = 0xFFFFD04Cu; s = s_r16(ea0); ea1 = 0xFFFFC330u; s_w16(ea1, s); f_logic(2, s);   /* 10F18A move.w (Opt1Team).w,(HomeTeam).w */

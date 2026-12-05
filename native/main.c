@@ -320,13 +320,16 @@ static const char *season_sram(const char *path)
     snprintf(spath, sizeof spath, "%.*s-season%s", stem, path, path + stem);
     return spath;
 }
+static char save_path[1220];
+const char *native_save_path(void) { return save_path[0] ? save_path : NULL; }
+static const char *keep_path(const char *p) { snprintf(save_path, sizeof save_path, "%s", p ? p : ""); return p; }
 static const char *sram_for(void *user)
 {
     static char path[1200];
     (void)user;
     snprintf(path, sizeof path, "%s", rosters_sram(sram_base));
     if (sram_rel) adopt_file(rosters_sram(sram_rel), path);
-    return season_sram(path);
+    return keep_path(season_sram(path));
 }
 static size_t sram_size_for(void *user) { (void)user; return sram_bytes(); }
 
@@ -334,7 +337,7 @@ static size_t sram_size_for(void *user) { (void)user; return sram_bytes(); }
 static void sram_read(mdrt *m, const char *path)
 {
     mdrt_get_sram(m)->size = sram_bytes();
-    path = season_sram(path);
+    path = keep_path(season_sram(path));
     FILE *f = path ? fopen(path, "rb") : NULL;
     size_t n = mdrt_get_sram(m)->size;
     if (f) { if (fread(mdrt_get_sram(m)->bytes, 1, n, f) != n) fprintf(stderr, "%s: short\n", path); fclose(f); }
@@ -1108,6 +1111,7 @@ static void make_parent(const char *path)
 int main(int argc, char **argv)
 {
     ext_init();                                           /* (an extension's hooks into the game: native/ext.h) */
+    { extern void (*season_ext_hook)(uint32_t, int); season_ext_hook = ext_season_at; }                      /* (its places in season mode's code: tools/season/season_xlat.py EXT_AT) */
     mdrt_sdl_home("ninety-four");                         /* (macOS: the app from the Finder keeps its files in Application Support) */
     { char *base = SDL_GetBasePath(); rosters_set_base(base); SDL_free(base); }   /* (rosters/ beside the program when the working folder has none) */
     const char *rom = "NHL 94 (UE) [!].gen", *rom_given = NULL, *sram = "out/nhl94.srm", *rosters_arg = NULL;

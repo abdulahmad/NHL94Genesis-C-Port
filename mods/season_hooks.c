@@ -19,6 +19,10 @@ static uint32_t team_addr(const struct Team *tm) { return rp_addr(team_place(tm)
 static void run(uint32_t addr) { season_enter(addr, NULL, NULL); }
 
 /* sram94.asm ClearSRAM (SEASON=1): the default rosters, lines and no created players in the cleared copy */
+/* an extension's places in the season's code (tools/season/season_xlat.py EXT_AT) */
+void (*season_ext_hook)(uint32_t routine, int at_return);
+void season_ext_at(uint32_t routine, int at_return) { if (season_ext_hook) season_ext_hook(routine, at_return); }
+
 void season_clear_save(void)
 {
     run(SX_DefaultRosters);
