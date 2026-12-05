@@ -933,6 +933,14 @@ extern uint8_t setup_no_players;                          /* 1 (the host's): the
  * the cartridge's menu. setup_fast 1: the power on goes straight to the setup screen, on its Rosters line (the host's
  * change of rosters: no EA SPORTS screen, no title). */
 extern uint8_t setup_rosters_want, setup_rosters_line, setup_fast;
+/* The setup menu's lines shown at once (optsetup.c): 0 the cartridge's 6; a host that draws the menu itself in a taller space (its
+ * own picture over the screen) sets up to 8: the lines past the cartridge's frame are printed on plane rows the screen does not show,
+ * and the menu scrolls as if it showed that many */
+extern uint8_t setup_rows;
+/* the frame's line now (MoveMenuFrame's d7, from the screen's start) and its row on the plane (SetFrameRect's top + 1: where the
+ * line's text is), for a host that draws the menu itself */
+extern uint16_t setup_line;
+int setup_line_row(void);
 extern struct Text (*setup_rosters_text)(void);
 extern void (*setup_rosters_hook)(int16_t d2);
 /* The host's play mode (optsetup.c): setup_extra_mode 1 adds a sixth Play Mode value, 5 (after Shootout), playing as the new
