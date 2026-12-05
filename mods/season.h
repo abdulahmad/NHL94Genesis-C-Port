@@ -8,6 +8,8 @@
  * they are); out, the registers it leaves (NULL: not wanted). The registers of season code running underneath are
  * kept. */
 void season_enter(uint32_t addr, const season_cpu *in, season_cpu *out);
+/* an extension's places in the season's code (tools/season/season_xlat.py EXT_AT): native/main.c sets it to native/ext.h ext_season_at */
+extern void (*season_ext_hook)(uint32_t routine, int at_return);
 void season_jsr(uint32_t addr);                     /* (from season context: a jsr with S as it is) */
 int season_vblank(uint32_t addr);                    /* VBint at a season address: run it, 1; else 0 */
 void season_reset(void);                             /* (Opening2: the 68000's stack starts again) */
