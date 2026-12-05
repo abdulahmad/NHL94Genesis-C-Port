@@ -488,7 +488,8 @@ def main():
     features, not_picture, extra, base = list(FEATURES), dict(NOT_PICTURE), [], []
     if a.features:
         more, nots, extra, base = more_features(a.features)
-        features += more
+        names = set(f['name'] for f in more)              # (an extension's option of the same name replaces the port's: its own "not")
+        features = [f for f in features if f['name'] not in names] + more
         not_picture.update(nots)
     missing = rows_check(features, not_picture, extra)
     for m in missing:
