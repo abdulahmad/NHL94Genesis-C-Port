@@ -103,7 +103,7 @@ void ReplayMode(void)
             g.sflags |= HI(sfscrl);                       /* .scrl: move the camera */
             dir ^= 4;
             int16_t nx = (int16_t)(replay_dirtab[2 * dir] + cam->Xpos);
-            if (nx <= 0x88 && nx >= -0x88) cam->Xpos = nx;
+            if (nx <= RINK_SIDE && nx >= -RINK_SIDE) cam->Xpos = nx;
             int16_t ny = (int16_t)(replay_dirtab[2 * dir + 1] + cam->Ypos);
             if (ny <= 0x126 && ny >= -0x126) cam->Ypos = ny;
             cam->Zpos = 0;
@@ -410,8 +410,8 @@ uint16_t RestoreReplayFrame(uint32_t frame, struct RinkObj *cam)
 /* replay94.asm:ClampReplayView. Clamp Hpos to -$3C..$3C and Vpos to -$C8..$100. */
 void ClampReplayView(void)
 {
-    if (0x3C < (int16_t)g.Hpos) g.Hpos = 0x3C;
-    else if (!(-0x3C <= (int16_t)g.Hpos)) g.Hpos = (uint16_t)-0x3C;
+    if (RINK_CAM < (int16_t)g.Hpos) g.Hpos = (uint16_t)RINK_CAM;
+    else if (!(-RINK_CAM <= (int16_t)g.Hpos)) g.Hpos = (uint16_t)-RINK_CAM;
     if (0x100 < (int16_t)g.Vpos) g.Vpos = 0x100;
     else if (!(-0xC8 <= (int16_t)g.Vpos)) g.Vpos = (uint16_t)-0xC8;
 }

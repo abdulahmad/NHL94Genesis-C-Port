@@ -237,9 +237,9 @@ static void hold_at_boards(struct SortObj *o)
     if (spa == SYM_SPAboardfront) o->Ypos = outside ? 0x116 : 0x124;
     else if (spa == SYM_SPAboardback) o->Ypos = (int16_t)(outside ? 0xFEEA : 0xFEDC);
     else if (spa == SYM_SPAboardright) o->Xpos = (o->attribute & HI(3)) ? (int16_t)0xFF7E : 0x82;
-    else if (spa == SYM_SPAbenchcheckr) o->Xpos = (o->attribute & HI(3)) ? (int16_t)0xFF78 : 0x88;
+    else if (spa == SYM_SPAbenchcheckr) o->Xpos = (o->attribute & HI(3)) ? (int16_t)-RINK_SIDE : RINK_SIDE;
     else if (spa == SYM_SPAboardleft) o->Xpos = (o->attribute & HI(3)) ? 0x82 : (int16_t)0xFF7E;
-    else if (spa == SYM_SPAbenchcheckl) o->Xpos = (o->attribute & HI(3)) ? 0x88 : (int16_t)0xFF78;
+    else if (spa == SYM_SPAbenchcheckl) o->Xpos = (o->attribute & HI(3)) ? RINK_SIDE : (int16_t)-RINK_SIDE;
 }
 
 /* sub.b d7 from a byte timer, stopping at 0 */
@@ -502,11 +502,11 @@ void checkwindow(void)
         if (d0 <= 0x28) move = 0;
         else {
             d1 = (int16_t)(d3 - 0x28);
-            if (!(d1 <= 0x3C)) d1 = 0x3C;
+            if (!(d1 <= RINK_CAM)) d1 = RINK_CAM;
         }
     } else {
         d1 = (int16_t)(d3 + 0x28);
-        if (!(d1 >= -0x3C)) d1 = -0x3C;
+        if (!(d1 >= -RINK_CAM)) d1 = (int16_t)-RINK_CAM;
     }
     if (move) {
         d1 = (int16_t)(d1 - (int16_t)g.Hpos);
@@ -1473,7 +1473,7 @@ void assbench(struct Team *tm, struct SortObj *o)
         o->pflags &= (uint8_t)~(1 << pfna);
         o->temp2 = 8;
         o->temp4 = PFLAG(o, pfteam) ? 0x50 : -0x50;
-        o->temp3 = -0x88 - 8;                             /* the gate */
+        o->temp3 = (int16_t)(-RINK_SIDE - 8);              /* the gate */
         o->temp1 = 0;
     }
     if (o->newpnum == o->pnum) {                          /* the change was cancelled */
@@ -1518,7 +1518,7 @@ void asseben(struct Team *tm, struct SortObj *o)
         int16_t d0 = (int16_t)(o->SCnum - 6);
         if (d0 >= 0) d0 = (int16_t)(d0 + 1);
         o->Ypos = (int16_t)(d0 * 0xE);
-        o->Xpos = -0x88;
+        o->Xpos = (int16_t)-RINK_SIDE;
         o->facedir = 2;
         o->pflags |= 1 << pfalock;
         SetSPA(o, goalie_wall_spa(o, SPAwallright));     /* (an extension's: the PC goalie's own hop) */
@@ -1552,7 +1552,7 @@ void asspenalty(struct Team *tm, struct SortObj *o)
         if (d1 > 2) d1 = 2;
         d1 += 3;
         o->temp4 = (int16_t)((int16_t)d1 * d0);
-        o->temp3 = 0x88;
+        o->temp3 = RINK_SIDE;
         o->temp1 = 0;
         o->pflags2 |= 0x20;                               /* no player collisions */
         o->Wallcos = 0;
@@ -1611,7 +1611,7 @@ void assepen(struct Team *tm, struct SortObj *o)
         o->Ypos = d1;
         o->Xvel = 0;
         o->Yvel = 0;
-        o->Xpos = 0x86;
+        o->Xpos = (int16_t)(RINK_SIDE - 2);
         o->facedir = 2;
         o->pflags |= 1 << pfalock;
         SetSPA(o, SPAwallleft);
@@ -1730,7 +1730,7 @@ void assscore(struct Team *tm, struct SortObj *o)
             g.shootoutdelay--;
             if (g.shootoutdelay == 0) g.sflags2 |= HI(sf2drec);
         }
-        if (o->Xpos > 0x88 || o->Xpos <= -0x88) d1 = 0;
+        if (o->Xpos > RINK_SIDE || o->Xpos <= -RINK_SIDE) d1 = 0;
     }
     o->temp1 = (int16_t)(o->temp1 - elapsed);
     if (o->temp1 >= 0) {
@@ -2138,7 +2138,7 @@ de1:
         d2 = 0;
         d0 = 0;
         if (o->Xpos > 0x2C || o->Xpos < -0x2C) goto de5;
-        d0 = o->Xpos >= 0 ? 0x88 : -0x88;
+        d0 = o->Xpos >= 0 ? RINK_SIDE : (int16_t)-RINK_SIDE;
         goto de5;
     }
     if (puckc() >= 0 && o->SCnum != puckc()) {
@@ -3073,7 +3073,7 @@ void puckpenshot(struct Team *tm, struct SortObj *o)
             pl->pflags &= (uint8_t)~(1 << pfalock);
             SetSPA(pl, SPAglide);
         } else {
-            pl->Xpos = -0xF0;
+            pl->Xpos = (int16_t)(-0xF0 - (RINK_SIDE - 0x88));
             pl->Ypos = 0;
             pl->frame = 0;
             assinsert(agoaliebreakwait, pl);
@@ -3519,7 +3519,7 @@ void puckfaceoff2(struct Team *tm, struct SortObj *o)
     fo_defer_n = 0;
     struct SortObj *pl = sortobj(0);
     for (int d2 = 11; d2 >= 0; d2--, pl++) {
-        pl->Xpos = -0xF0;
+        pl->Xpos = (int16_t)(-0xF0 - (RINK_SIDE - 0x88));
         pl->Ypos = 0;
         pl->frame = 0;
         int16_t d1 = pl->position;
@@ -3933,8 +3933,8 @@ void puckshadow(struct Team *tm, struct SortObj *shadow)
  * into puckcross (x, frames) x 2. */
 void findpc(void)
 {
-    findpc_calc(&g.puckcross[0], 0x88, 0x108);
-    findpc_calc(&g.puckcross[1], 0x88, -0x108);
+    findpc_calc(&g.puckcross[0], RINK_SIDE, 0x108);
+    findpc_calc(&g.puckcross[1], RINK_SIDE, -0x108);
 }
 
 /* logic94.asm:skateto. Skate player a3 toward d0/d1, every 12 frames: the direction to the

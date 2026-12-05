@@ -339,10 +339,11 @@ void Stop4Pen(uint32_t a0, struct SortObj *o)
             }
         }
         int16_t x0 = d0;
-        if (d0 >= 0x46) d0 = 0x46;
-        if (d0 <= -0x46) d0 = -0x46;
-        if (d1 >= 0xA6) { d1 = 0xCE; d0 = x0 < 0 ? -0x46 : 0x46; }
-        if (d1 <= -0xA6) { d1 = -0xCE; d0 = x0 < 0 ? -0x46 : 0x46; }
+        int16_t dot = RINK_DOT;
+        if (d0 >= dot) d0 = dot;
+        if (d0 <= -dot) d0 = (int16_t)-dot;
+        if (d1 >= 0xA6) { d1 = 0xCE; d0 = x0 < 0 ? (int16_t)-dot : dot; }
+        if (d1 <= -0xA6) { d1 = -0xCE; d0 = x0 < 0 ? (int16_t)-dot : dot; }
         g.fox = (uint16_t)d0;
         g.foy = (uint16_t)d1;
         limitfo();                                        /* keeps d0 */
@@ -372,7 +373,7 @@ void limitfo(void)
             if (d1 > (int16_t)g.foy) goto next;
             g.foy = 0x41;
         }
-        g.fox = (uint16_t)((int16_t)g.fox < 0 ? -0x46 : 0x46);
+        g.fox = (uint16_t)((int16_t)g.fox < 0 ? -RINK_DOT : RINK_DOT);
 next:
         a0 += 2;
     } while (rd16(a0) != 0);

@@ -543,7 +543,7 @@ void setInjuryType(struct SortObj *a2, struct SortObj *a3)
 void checkwallcoll(int16_t x, int16_t y, struct SortObj *o)
 {
     o->pflags3 &= (uint8_t)~(1 << pf3wall);
-    int16_t d4 = (int16_t)(0x88 - g.wcradiusx);           /* side boards */
+    int16_t d4 = (int16_t)(RINK_SIDE - g.wcradiusx);       /* side boards */
     int16_t d5 = (int16_t)(0x12A - g.wcradiusy);          /* end boards */
     int16_t cx = (int16_t)(-d4 + 0x40), cy = (int16_t)(-d5 + 0x40);   /* corner circle centre, radius 64 */
     int corner = 0;
