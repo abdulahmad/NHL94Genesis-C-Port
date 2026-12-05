@@ -1,0 +1,91 @@
+/* The extension interface (docs/EXTENSIONS.md): how a mod built on top of this game adds its own options and behaviour
+ * without changing this repository's files.
+ *
+ * An extension is a folder of C sources with an extension.mk; `make EXTENSION=path/to/it` builds the game with them. This
+ * repository's own build links native/ext_none.c, which answers every call here with "nothing added": no rows, no rules, no
+ * pictures, no sound, so the game is exactly what this repository's own options make it (and the cartridge with those at
+ * their defaults). The game side's own extension points (src/ext.h) work the same way, with mods/ext_none.c.
+ *
+ * What an extension can add:
+ *   - Game page rows: ext_rows lists them (each with its settings key, its choices, its default and its value in each of the
+ *     page's presets, its group, where it goes, its help line); ext_row_changed hears a change, as the page's own rows do.
+ *     A row may set a game rule (its rule slot: below), kept in settings.ini as rules.<key> like the page's own.
+ *   - Game rules: src/rules.h leaves rule numbers free between this game's own (rules[] has RULE_COUNT slots); ext_rules
+ *     names the extension's (their settings.ini keys and choices), and the game keeps them in its states and online sessions
+ *     with the rest.
+ *   - Command line options, for its tests and headless runs: ext_arg, then ext_setup once they are all read.
+ *   - Its state in every saved state, rewind and online session (ext_state_save / ext_state_load).
+ *   - Sound mixed into the game's (ext_mix), pads read before the game sees them (ext_pads), work at each shown frame
+ *     (ext_frame), pictures over the game's (ext_compose at each stage). */
+#ifndef NHL94_EXT_H
+#define NHL94_EXT_H
+#include <stddef.h>
+#include <stdint.h>
+struct mdrt_vdp;
+struct mdrt_sdl_option;
+
+/* the Game page's groups (the page shows them in this order, each headed) */
+enum { EXT_GROUP_ROSTERS, EXT_GROUP_GAMEPLAY, EXT_GROUP_REFEREE, EXT_GROUP_RINK, EXT_GROUP_PRESENTATION, EXT_GROUP_SOUND,
+       EXT_GROUP_SEGACD, EXT_GROUP_DEBUG, EXT_GROUPS };
+/* the page's presets, in the order ext_row's preset[] gives a row's value in each */
+enum { EXT_PRESET_RECOMMENDED, EXT_PRESET_CARTRIDGE, EXT_PRESET_SEGACD, EXT_PRESETS };
+
+/* a Game page row of the extension's */
+typedef struct ext_row {
+    const char *key;                  /* overbar.ini's game_<key> (and settings.ini's rules.<key> for a rule's row) */
+    const char *label;                /* NULL: kept in the ini, never shown (its value set by another row) */
+    const char *const *choices;
+    int nchoices;
+    int def;                          /* the choice a new install starts with */
+    int net;                          /* 1: online, every machine plays the host's choice */
+    signed char preset[EXT_PRESETS];  /* its choice in each preset (-1: the preset leaves it as it is) */
+    int group;                        /* EXT_GROUP_... */
+    const char *after;                /* the key of the row it follows in its group (NULL: the group's end) */
+    const char *help;                 /* the line under the page's title while it is highlighted */
+    int rule;                         /* the game rule it sets (src/rules.h, one of ext_rules' slots), or -1 */
+} ext_row;
+/* the extension's rows (static storage; the label may change later, as the page's own do when a file is not found): their
+ * count. Called once, when the Game page is made */
+int ext_rows(ext_row **rows);
+/* a row's choice set: by the player, the ini, a preset or a session. setting_up 1 while the page tells each row its first
+ * value. A rule's row: the rule itself is set by the page (the next game's and, offline, this one's from now on) */
+void ext_row_changed(int row, int value, int setting_up);
+
+/* the extension's game rules: their entries put in slots (rule_options[slot], each with key "rules.<key>"); the count */
+int ext_rules(struct mdrt_sdl_option *slots, int count);
+
+/* the window: the files the extension reads looked for (in the background) as the Game page is made; ext_frame at each
+ * shown frame (on the window's thread) */
+void ext_start(void);
+void ext_frame(void);
+/* the sound: the extension's own mixed into the game's frames (interleaved stereo, n frames at rate), the window's and a
+ * headless run's --wav alike */
+void ext_mix(int16_t *mixed, int n, int rate);
+/* the pads, as the game is about to read them (n of them) */
+void ext_pads(uint16_t *b, int n);
+
+/* the command line (native/main.c): argv[*i] is an option this game does not know; 1 if it is the extension's (it moves *i
+ * past any value it takes), 0 if not. ext_setup once every option is read: -1 to go on, else the program's exit code */
+int ext_arg(int argc, char **argv, int *i);
+int ext_setup(void);
+
+/* the picture (native/compose.c): the game's picture as RGB in pic (stride pixels a line, w x h; the VDP's own picture px, vstride a line), the extension's drawing added
+ * at each stage of this game's own layers */
+enum { EXT_COMPOSE_FIRST,             /* over the game's picture, before any of this game's own layers */
+       EXT_COMPOSE_UNDER_MEN,         /* over the ice and its markings, under the players */
+       EXT_COMPOSE_SHADOWS,           /* the shadows darken what is under them */
+       EXT_COMPOSE_OVER_MEN,          /* over the players, under the photos */
+       EXT_COMPOSE_LAST };            /* over everything */
+void ext_compose(int stage, const struct mdrt_vdp *v, const uint16_t *px, int vstride, uint32_t *pic, int w, int h, int stride);
+
+/* the extension's part of every state (saved states, rewind, online sessions): ext_state_save writes it (out NULL: only its
+ * size), ext_state_load reads it back (in NULL: a state without it, the extension starts afresh); -1 for bytes that are not
+ * the extension's */
+size_t ext_state_save(uint8_t *out);
+int ext_state_load(const uint8_t *in, size_t n);
+
+/* what the extension can ask of the window (native/frontend.c): a row's choice (its index in ext_rows), and a change to it
+ * as the player's would be (the page shows it; a rule's row sets the rule) */
+int ext_row_get(int row);
+void ext_row_set(int row, int value);
+#endif

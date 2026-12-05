@@ -110,7 +110,7 @@ int native_net_window_status(char *line, size_t size);
 
 /* game rules (rules.c; src/rules.h): the menu's catalogue, the next game's rules (the platform's
  * options_use, or the command line's --rule NAME=VALUE), set at power on, and the state part */
-extern const mdrt_sdl_option rule_options[];
+extern mdrt_sdl_option rule_options[];
 void rules_next(const int *values, void *user);
 void rules_next_get(uint8_t *v);
 void rules_next_send(uint8_t *v);                        /* the same with the Widescreen setting's wide rink: what a host sends */

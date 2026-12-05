@@ -6,6 +6,7 @@
 #include <string.h>
 #include "native.h"
 #include "rules.h"
+#include "ext.h"
 
 static const char *const off_on[2] = { "off", "on" };
 static const char *const hats_names[3] = { "off", "snes", "genesis" };   /* (RULE_HATS: native/hats.c) */
@@ -31,8 +32,8 @@ static const char *const celebrate_names[2] = { "cartridge", "NHL 95 PC" };   /*
 static const char *const skip_names[2] = { "off", "B or C (NHL 95 PC)" };   /* (RULE_SKIP: mods/hold.c) */
 static const char *const goalie_names[5] = { "NHL 94 Genesis", "NHL 95 PC", "NHL 96 Genesis", "NHL 95 Genesis", "NHL 96 PC" };   /* (mods/goalie.c; the numbers kept from the first two) */
 
-/* the rules */
-const mdrt_sdl_option rule_options[RULE_COUNT] = {
+/* the rules (the numbers src/rules.h leaves free: an extension's, native/ext.h ext_rules) */
+mdrt_sdl_option rule_options[RULE_COUNT] = {
     [RULE_WEIGHT_FIX] = { "rules.weight_fix", "Weight bug fix", 2, off_on, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_VIEW] = { "rules.view", "Rink view", 2, view_names, view_labels, 0, 0, 0, 0, NULL, NULL, NULL },
     /* the Sega CD's changes (the overlay's Game page: native/frontend.c) */
@@ -72,13 +73,24 @@ const mdrt_sdl_option rule_options[RULE_COUNT] = {
     [RULE_SKIP] = { "rules.skip_between_plays", "Skip between plays", 2, skip_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
 };
 
+/* the extension's rules put in their slots, once (native/ext.h: none in this game's own build) */
+static void catalogue(void)
+{
+    static int done;
+    if (done) return;
+    done = 1;
+    ext_rules(rule_options, RULE_COUNT);
+}
+
 /* a choice's value: its number, or (a list's) its index */
 static int value_of(int rule, int choice) { return rule_options[rule].numbers ? rule_options[rule].numbers[choice] : choice; }
 
 /* a value the rule takes, or -1 */
 static int valid(int rule, long v)
 {
+    catalogue();
     const mdrt_sdl_option *op = &rule_options[rule];
+    if (!op->key) return v == 0 ? 0 : -1;                 /* (a free slot: the original's 0 only) */
     if (op->numbers) return v >= op->min && v <= op->max ? (int)v : -1;
     return v >= 0 && v < op->count ? (int)v : -1;
 }
@@ -97,6 +109,7 @@ static void page_init(void)
 {
     const char *const *names, *const *labels;
     if (rule_page[0].key) return;
+    catalogue();
     int n = rosters_list(&names, &labels);
     if (n > 64) n = 64;                                   /* (the cartridge's, the built-in ones, then the folders of rosters/: the Game page's Rosters row shows 64) */
     rule_page[P_ROSTERS] = (mdrt_sdl_option){ "rules.rosters", "Rosters", n, names, labels, 0, 0, 0, 0, NULL, NULL, NULL };
@@ -210,8 +223,10 @@ const char *rules_arg(const char *arg)
     const char *eq = strchr(arg, '=');
     if (!eq) return "a rule is NAME=VALUE";
     size_t n = (size_t)(eq - arg);
+    catalogue();
     for (int i = 0; i < RULE_COUNT; i++) {
         const mdrt_sdl_option *op = &rule_options[i];
+        if (!op->key) continue;                           /* (a free slot) */
         const char *key = op->key, *bare = strchr(key, '.') + 1;
         if (!((strlen(key) == n && !strncmp(arg, key, n)) || (strlen(bare) == n && !strncmp(arg, bare, n)))) continue;
         for (int v = 0; v < op->count; v++)
@@ -225,8 +240,9 @@ const char *rules_arg(const char *arg)
         return why;
     }
     const char *bares[RULE_COUNT];
-    for (int i = 0; i < RULE_COUNT; i++) bares[i] = strchr(rule_options[i].key, '.') + 1;
-    joined(list, sizeof list, bares, RULE_COUNT);
+    int nb = 0;
+    for (int i = 0; i < RULE_COUNT; i++) if (rule_options[i].key) bares[nb++] = strchr(rule_options[i].key, '.') + 1;
+    joined(list, sizeof list, bares, nb);
     snprintf(why, sizeof why, "no such rule (the rules: %s)", list);
     return why;
 }
@@ -237,9 +253,10 @@ const char *rules_arg(const char *arg)
  * none in a netplay session, whose states stay in memory and whose hash the peers compare), then
  * (version 6) the referee's REFEREE_STATE_SIZE bytes (RULE_REFEREE: mods/referee.c), then (version 7) the
  * pause's HOLD_STATE_SIZE (RULE_HOLD, the anthems: mods/hold.c), then (version 8) the goal siren's
- * HOLD_SIREN_SIZE (RULE_SIREN: mods/hold.c), then (version 9) NHL 95's moves' MOVES_STATE_SIZE (mods/moves.c), then (version 13) the referee's walk's HOLD_WALK_SIZE (mods/hold.c, with the announcer's from version 16), then (version 15) the goalie's GOALIE_STATE_SIZE (mods/goalie.c), then (version 18) the one-timer's PASS_STATE_SIZE (RULE_ONETIMER: mods/pass.c), then (version 19) the PC lines' PCLINES_STATE_SIZE (RULE_PCLINES: mods/pclines.c). The
+ * HOLD_SIREN_SIZE (RULE_SIREN: mods/hold.c), then (version 9) NHL 95's moves' MOVES_STATE_SIZE (mods/moves.c), then (version 13) the referee's walk's HOLD_WALK_SIZE (mods/hold.c, with the announcer's from version 16), then (version 15) the goalie's GOALIE_STATE_SIZE (mods/goalie.c), then (version 18) the one-timer's PASS_STATE_SIZE (RULE_ONETIMER: mods/pass.c), then (version 19) the PC lines' PCLINES_STATE_SIZE (RULE_PCLINES: mods/pclines.c), then (version 20) an extension's part
+ * (native/ext.h ext_state_save: its length in two bytes, high first, then its bytes; 0 without one). The
  * roster set's tables are in the ROM the state's RAM points into, so a state loads with its own
- * roster set or not at all. Version 18 is this layout; version 17 is it without the one-timer's part (none then, none armed); version 16 is it with the referee's part before his picture (REFEREE_STATE_SIZE_12 bytes); version 15 is that with the walk's part before the announcer's (HOLD_WALK_SIZE_13 bytes); version 14 is that without the goalie's part (none then); version 13 is that with RULE_VIEW's 1 the wide view played by (a RULE_VIEW of 1 or 2, the
+ * roster set or not at all. Version 19 is this layout without the extension's part (none then: it starts afresh); version 18 is it version 17 is it without the one-timer's part (none then, none armed); version 16 is it with the referee's part before his picture (REFEREE_STATE_SIZE_12 bytes); version 15 is that with the walk's part before the announcer's (HOLD_WALK_SIZE_13 bytes); version 14 is that without the goalie's part (none then); version 13 is that with RULE_VIEW's 1 the wide view played by (a RULE_VIEW of 1 or 2, the
  * "wide play" taken out on 2026-12-04, loads as the wide picture alone); version 12 is it without the referee's walk (none then); version 11 is it with the referee's part before his penalty call (REFEREE_STATE_SIZE_11 bytes); version 10 is it with the referee's part before his fight watch (REFEREE_STATE_SIZE_10 bytes); version 9 is it with the referee's part before his skating (REFEREE_STATE_SIZE_9 bytes); version 8 is it without the moves (none then); version 7 is it without the siren (none then); version 6 without the pause (none then),
  * version 5 without the referee too (he starts off the ice). Version 4 (before the game's own extras
  * were taken out) held 24 rules and 64 bytes of plus/minus stats; it loads when those extras are at
@@ -261,7 +278,7 @@ size_t rules_state_save(void *user, uint8_t *out)
     size_t n = strlen(dir) > 255 ? 255 : strlen(dir), at = 2 + RULE_COUNT;
     if (out) {
         uint64_t h = rosters_hash();
-        out[0] = 19;
+        out[0] = 20;
         out[1] = RULE_COUNT;
         memcpy(out + 2, rules, RULE_COUNT);
         for (int k = 0; k < 8; k++) out[at + k] = (uint8_t)(h >> (56 - 8 * k));
@@ -276,7 +293,15 @@ size_t rules_state_save(void *user, uint8_t *out)
         pass_state_save(out + at + 9 + n + REFEREE_STATE_SIZE + HOLD_STATE_SIZE + HOLD_SIREN_SIZE + MOVES_STATE_SIZE + HOLD_WALK_SIZE + GOALIE_STATE_SIZE);
         pclines_state_save(out + at + 9 + n + REFEREE_STATE_SIZE + HOLD_STATE_SIZE + HOLD_SIREN_SIZE + MOVES_STATE_SIZE + HOLD_WALK_SIZE + GOALIE_STATE_SIZE + PASS_STATE_SIZE);
     }
-    return at + 9 + n + REFEREE_STATE_SIZE + HOLD_STATE_SIZE + HOLD_SIREN_SIZE + MOVES_STATE_SIZE + HOLD_WALK_SIZE + GOALIE_STATE_SIZE + PASS_STATE_SIZE + PCLINES_STATE_SIZE;
+    size_t e = at + 9 + n + REFEREE_STATE_SIZE + HOLD_STATE_SIZE + HOLD_SIREN_SIZE + MOVES_STATE_SIZE + HOLD_WALK_SIZE + GOALIE_STATE_SIZE + PASS_STATE_SIZE + PCLINES_STATE_SIZE;
+    size_t x = ext_state_save(NULL);                      /* (an extension's part: native/ext.h) */
+    if (x > 0xFFFF) x = 0;
+    if (out) {
+        out[e] = (uint8_t)(x >> 8);
+        out[e + 1] = (uint8_t)x;
+        if (x) ext_state_save(out + e + 2);
+    }
+    return e + 2 + x;
 }
 
 /* the referee's part of a version's state (6 to 9: before his skating; 10: before his fight watch; 11: before his penalty call; 12 to 16: before his
@@ -289,13 +314,19 @@ static size_t ref_size(int v) { return v >= 17 ? REFEREE_STATE_SIZE : v >= 12 ? 
 /* where the roster set's part starts in a state's part, or 0 when it is not this build's */
 static size_t roster_part(const uint8_t *in, size_t size)
 {
-    if (size < 2 || in[0] < 4 || in[0] > 19) return 0;
+    if (size < 2 || in[0] < 4 || in[0] > 20) return 0;
     if (in[0] == 4 ? in[1] > OLD4_COUNT : in[1] > RULE_COUNT) return 0;
     size_t at = 2u + in[1] + (in[0] == 4 ? 64u : 0u);       /* (version 4: the plus/minus stats) */
     size_t tail = ref_size(in[0]) + (in[0] >= 7 ? HOLD_STATE_SIZE : 0) + (in[0] >= 8 ? HOLD_SIREN_SIZE : 0)
                   + (in[0] >= 9 ? MOVES_STATE_SIZE : 0) + walk_size(in[0])
                   + (in[0] >= 15 ? GOALIE_STATE_SIZE : 0) + (in[0] >= 18 ? PASS_STATE_SIZE : 0) + (in[0] >= 19 ? PCLINES_STATE_SIZE : 0);   /* (version 6: the referee; 7: the pause; 8: the siren; 9: NHL 95's moves; 13: the referee's walk; 15: the goalie's poke wait; 16: the announcer's; 18: the one-timer's) */
-    return size >= at + 9 && size - tail >= at + 9 && size == at + 9 + in[at + 8] + tail ? at : 0;
+    if (size < at + 9 || size - tail < at + 9) return 0;
+    if (in[0] >= 20) {                                    /* (version 20: the extension's part, its length first) */
+        size_t e = at + 9 + in[at + 8] + tail;
+        if (size < e + 2) return 0;
+        tail += 2 + (size_t)(in[e] << 8 | in[e + 1]);
+    }
+    return size == at + 9 + in[at + 8] + tail ? at : 0;
 }
 
 int rules_state_rosters(const uint8_t *in, size_t size, uint64_t *hash)
@@ -341,11 +372,14 @@ int rules_state_load(void *user, const uint8_t *in, size_t size)
     const uint8_t *onetimer = in[0] >= 18 ? goalie + GOALIE_STATE_SIZE : NULL;   /* (before version 18: none, none armed) */
     const uint8_t *lines = in[0] >= 19 ? onetimer + PASS_STATE_SIZE : NULL;   /* (before version 19: none, the PC's lines start afresh) */
     if (lines && pclines_state_check(lines) < 0) { fprintf(stderr, "the state: the lines' part is not one of this game's\n"); return -1; }
+    const uint8_t *ext = in[0] >= 20 ? lines + PCLINES_STATE_SIZE : NULL;   /* (before version 20: none, an extension starts afresh) */
+    size_t ext_n = ext ? (size_t)(ext[0] << 8 | ext[1]) : 0;
     if (onetimer && onetimer[0] > 1) { fprintf(stderr, "the state: the one-timer's part is not one of this game's\n"); return -1; }
     if (hold_walk_check(walk, walk_size(in[0])) < 0) { fprintf(stderr, "the state: the referee's walk's part is not one of this game's\n"); return -1; }
     if (referee && referee_state_load(referee, ref_size(in[0])) < 0) { fprintf(stderr, "the state: the referee's part is not one of this game's\n"); return -1; }
     const uint8_t *pause = in[0] >= 7 ? referee + ref_size(in[0]) : NULL;   /* (before version 7: none, no pause) */
     if (pause && hold_state_load(pause) < 0) { fprintf(stderr, "the state: the pause's part is not one of this game's\n"); return -1; }
+    if (ext_state_load(ext_n ? ext + 2 : NULL, ext_n) < 0) { fprintf(stderr, "the state: the extension's part is not one of this game's\n"); return -1; }
     if (rosters_use(dir, h) < 0) { fprintf(stderr, "the state: %s\n", rosters_error()); return -1; }
     if (!referee) referee_state_load(NULL, 0);
     memcpy(rules, v, sizeof rules);

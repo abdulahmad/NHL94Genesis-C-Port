@@ -53,6 +53,7 @@
 #include "pcstars.h"
 #include "wide.h"
 #include "compose.h"
+#include "ext.h"
 #include "overbar/sides.h"
 #include "mdrt/menu.h"
 
@@ -205,6 +206,7 @@ static void options_from_settings(void)
     if (!F.opt_values) return;
     for (int i = 0; i < o->noptions; i++) {
         const mdrt_sdl_option *op = &o->options[i];
+        if (!op->key) continue;                           /* (a rule number no one uses: native/ext.h) */
         if (op->count > 0) {
             int def = clampi(op->def, 0, op->count - 1);
             const char *v;
@@ -459,6 +461,7 @@ static void audio(void *user, const int16_t *samples, int frames)
             voiceclips_anthem_mix(mixed, frames, F.rate, announcer_speaking() || segacd_voice_busy());
             announcer_mix(mixed, frames, F.rate);
         }
+        ext_mix(mixed, frames, F.rate);                   /* (an extension's sound: native/ext.h) */
         samples = mixed;
     }
     SDL_QueueAudio(F.dev, samples, (Uint32)frames * 4);
@@ -499,6 +502,7 @@ static void input(void *user, uint16_t b[MDRT_PADS])
     else for (int p = 0; p < MDRT_PADS; p++) b[p] = (uint16_t)SDL_AtomicGet(&F.buttons[p]);
     for (int p = 0; p < MDRT_PADS; p++) b[p] |= replay_mouse_pad(p);
     voiceclips_anthem_pads(b, MDRT_PADS);               /* (B, C or Start skips the winner's anthem) */
+    ext_pads(b, MDRT_PADS);                             /* (an extension's: native/ext.h) */
 }
 
 static int idle(void *user)
@@ -544,6 +548,7 @@ static const uint32_t *hook_frame(int *w, int *h)
     ref_row_sync();
     anthem_rule_sync(0);
     siren_rule_sync(0);
+    ext_frame();                                        /* (an extension's rows kept in step: native/ext.h) */
     SDL_LockMutex(F.lock);
     memcpy(F.shown, F.picture, sizeof F.shown);
     *w = F.width > 0 ? F.width : 320;
@@ -897,7 +902,10 @@ static void crowd_apply(void)
     pccrowd_set_reactions(ob_game_get(&host, CD_CROWD_REACT) != 0);
     pcsong_set_music_timing(ob_game_get(&host, CD_MUSIC_TIMING) != 0);
 }
-static ob_game_opt cd_opts[CD_OPTS];
+#define EXT_ROWS_MAX 64                                   /* (an extension's rows after this game's own: native/ext.h) */
+static ob_game_opt cd_opts[CD_OPTS + EXT_ROWS_MAX];
+static ext_row *ext_r;                                    /* (the extension's rows, cd_opts[CD_OPTS + k]) */
+static int ext_n;
 static int page_setting_up;                               /* (1 while ob_game_set_ops tells cd_changed each row's first value) */
 static const char *const cd_logo_pc[4] = { "Cartridge", "NHL 95 PC", "NHL 94 PC", "Realistic" };
 /* the Widescreen rows (the Game page's, Overbar's Scaling page's) are one setting: the Scaling page's change shown on the Game page */
@@ -1072,8 +1080,23 @@ static void cd_changed(void *ctx, int index, int value)
         cd_restart = F.thread != NULL;
         return;
     }
+    if (index >= CD_OPTS && index < CD_OPTS + ext_n) {   /* (an extension's row: its rule set as the page's own, then the extension told) */
+        const ext_row *r = &ext_r[index - CD_OPTS];
+        if (r->rule >= 0 && r->rule < RULE_COUNT) rule_from_row(r->key, r->rule, value);
+        ext_row_changed(index - CD_OPTS, value, page_setting_up);
+        return;
+    }
     if (index < 0 || index >= CD_ROWS) return;
     rule_from_row(cd_rows[index].key, cd_rows[index].rule, value);
+}
+
+/* an extension's row (native/ext.h): its choice, and a change to it as the player's (the page shows it, its rule set) */
+int ext_row_get(int row) { return row >= 0 && row < ext_n && host.game_ready ? ob_game_get(&host, CD_OPTS + row) : 0; }
+void ext_row_set(int row, int value)
+{
+    if (row < 0 || row >= ext_n || !host.game_ready) return;
+    ob_game_set(&host, CD_OPTS + row, value);
+    if (ext_r[row].rule >= 0 && ext_r[row].rule < RULE_COUNT) rule_from_row(ext_r[row].key, ext_r[row].rule, value);
 }
 
 /* a Game page row's rule (rules.<key>) set to value: kept in settings.ini, the next power on's and this game's from now on */
@@ -1439,6 +1462,7 @@ static void game_page_init(void)
     pcled_start();
     pcsfx_start();
     pcsong_start();
+    ext_start();                                          /* (an extension's files looked for: native/ext.h) */
     fightrate_start();
     if (!fightrate_found93() || !fightrate_found96()) {   /* (the row says which files were not found) */
         static char fl[96];
@@ -1530,10 +1554,26 @@ static void game_page_init(void)
     fight_cheat_hook = native_fight_cheat_take;
     debugcodes_init(debug_offline);           /* (debug: FIGHT typed, mods/fight.c's checkfight) */
     jersey_colours_hook = jersey_colours;                 /* (the select-sides screen's jerseys: setplayercolors) */
+    ext_n = ext_rows(&ext_r);                             /* (an extension's rows, after this game's own: native/ext.h) */
+    if (ext_n > EXT_ROWS_MAX) ext_n = EXT_ROWS_MAX;
+    if (CD_OPTS + ext_n > OB_GAME_OPTS_MAX) ext_n = OB_GAME_OPTS_MAX - CD_OPTS;
+    if (ext_n < 0) ext_n = 0;
+    for (int k = 0; k < ext_n; k++) {
+        const ext_row *xr = &ext_r[k];
+        int def = xr->def;
+        if (xr->rule >= 0 && xr->rule < RULE_COUNT) {      /* (a rule's row starts at the rule's value in settings.ini, as the page's own) */
+            char key[64];
+            snprintf(key, sizeof key, "rules.%s", xr->key);
+            int i = option_index(key);
+            if (i >= 0 && F.opt_values) def = F.opt_values[i];
+        }
+        cd_opts[CD_OPTS + k] = (ob_game_opt){ xr->key, xr->label, xr->choices, xr->nchoices, def, xr->net, xr->group };
+        if (CD_OPTS + k < (int)(sizeof game_help / sizeof game_help[0])) game_help[CD_OPTS + k] = xr->help;   /* (the page reads game_help as it shows a row) */
+    }
     /* the presets: a quick select over the rows below (each row stays free to change; the row then reads Custom).
      * Cartridge = every row at its default; Sega CD = everything the disc gives, as the disc has it; Recommended =
      * the cartridge's game with the disc's presentation. -1 would leave a row alone (a new row starts there). */
-    static signed char pv[3][CD_OPTS];
+    static signed char pv[3][CD_OPTS + EXT_ROWS_MAX];
     for (int p = 0; p < 3; p++) for (int k = 0; k < CD_OPTS; k++) pv[p][k] = p == 1 ? 1 : 0;   /* Cartridge 0, Sega CD 1 */
     pv[1][CD_DEDITHER] = pv[1][CD_SMOOTH] = pv[1][CD_COLOUR] = pv[1][CD_MOVIELOOK] = 0;            /* (the movie as the disc has it) */
     pv[1][CD_SPLIT] = 0;                                                       /* (the 50/50 demo: off in every preset) */
@@ -1645,6 +1685,11 @@ static void game_page_init(void)
                 for (int c = 0; c < cd_opts[k].nchoices; c++) if (!strcmp(cd_opts[k].choices[c], abdul[a][1])) pv[2][k] = (signed char)c;
     for (int k = 1 + ROSTERS_BUILTINS; k < cd_opts[CD_ROSTERS].nchoices; k++)   /* (his roster set, Current, where the rosters folder has it) */
         if (strstr(cd_opts[CD_ROSTERS].choices[k], "Current")) { pv[2][CD_ROSTERS] = (signed char)k; break; }
+    for (int k = 0; k < ext_n; k++) {                     /* (an extension's rows: their own value in each preset) */
+        pv[2][CD_OPTS + k] = ext_r[k].preset[EXT_PRESET_RECOMMENDED];
+        pv[0][CD_OPTS + k] = ext_r[k].preset[EXT_PRESET_CARTRIDGE];
+        pv[1][CD_OPTS + k] = ext_r[k].preset[EXT_PRESET_SEGACD];
+    }
     static const ob_game_preset presets[3] = { { "Recommended", pv[2] }, { "Cartridge", pv[0] }, { "Sega CD", pv[1] } };
     /* the page's rows by what they change (Abdul: 'group similar game options together'), each group headed; the rows keep their
      * places in cd_opts (the ini keys, the presets, online play) */
@@ -1668,15 +1713,29 @@ static void game_page_init(void)
         { CD_MOVIELOOK, 6 }, { CD_PHOTOS, 6 }, { CD_CAREER, 6 },
         { CD_FIGHTCHEAT, 7 }, { CD_DEBUGPER, 7 },
     };
-    static int order[CD_OPTS];
+    static int order[CD_OPTS + EXT_ROWS_MAX];
     int norder = 0;
-    for (int k = 0; k < (int)(sizeof layout / sizeof layout[0]) && norder < CD_OPTS; k++) {
-        order[norder++] = layout[k].row;
-        cd_opts[layout[k].row].group = layout[k].group;
+    char placed[EXT_ROWS_MAX] = { 0 };
+    for (int g = 0; g < EXT_GROUPS; g++) {                /* (a group's rows, an extension's after the row it names; then its others at the group's end) */
+        for (int k = 0; k < (int)(sizeof layout / sizeof layout[0]); k++) {
+            if (layout[k].group != g) continue;
+            cd_opts[layout[k].row].group = g;
+            int first = norder;
+            order[norder++] = layout[k].row;
+            for (int at = first; at < norder; at++)       /* (the row, then each row that names it: an extension's may name another's) */
+                for (int x = 0; x < ext_n; x++)
+                    if (!placed[x] && ext_r[x].group == g && ext_r[x].after && cd_opts[order[at]].key && !strcmp(ext_r[x].after, cd_opts[order[at]].key)) {
+                        order[norder++] = CD_OPTS + x;
+                        placed[x] = 1;
+                    }
+        }
+        for (int x = 0; x < ext_n; x++)
+            if (!placed[x] && ext_r[x].group == g) { order[norder++] = CD_OPTS + x; placed[x] = 1; }
     }
+    for (int x = 0; x < ext_n; x++) if (!placed[x]) order[norder++] = CD_OPTS + x;   /* (a group past the page's: at the end) */
     ob_game_set_order(order, norder);
     ob_game_set_group_names(group_names, 8);
-    ob_game_ops ops = { NULL, cd_opts, CD_OPTS, cd_changed, NULL, presets, 3 };
+    ob_game_ops ops = { NULL, cd_opts, CD_OPTS + ext_n, cd_changed, NULL, presets, 3 };
     page_setting_up = 1;
     ob_game_set_ops(&host, &ops);
     page_setting_up = 0;

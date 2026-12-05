@@ -1151,7 +1151,7 @@ static void wide_view(void)
     rules[RULE_VIEW] = 0;
     CHECK(view_more() == 0);
 
-    /* the state's part: version 18 is 19 without NHL 95 PC lines' part; version 17 keeps 1 and 2; 16 is it with the referee's part before his picture; version 15 is that with the walk
+    /* the state's part: version 19 is 20 without an extension's part (its two length bytes, 0 here); version 18 is 19 without NHL 95 PC lines' part; version 17 keeps 1 and 2; 16 is it with the referee's part before his picture; version 15 is that with the walk
      * before the announcer's byte; version 14 is that
      * without the goalie's part; version 13's 1 loads as 1, and a 2 (wide play, taken out) as 1 */
     classic_rules();
@@ -1163,9 +1163,15 @@ static void wide_view(void)
         classic_rules();
         rules[RULE_VIEW] = (uint8_t)view;
         size_t n = rules_state_save(NULL, NULL);
-        CHECK(n <= sizeof st && rules_state_save(NULL, st) == n && st[0] == 19);
+        CHECK(n <= sizeof st && rules_state_save(NULL, st) == n && st[0] == 20 && st[n - 2] == 0 && st[n - 1] == 0);
         classic_rules();
         CHECK(rules_state_load(NULL, st, n) == 0 && rules[RULE_VIEW] == view);
+        st[n - 1] = 1;                                     /* (an extension's part this build has none of: not this game's) */
+        CHECK(rules_state_load(NULL, st, n) < 0 && rules_state_load(NULL, st, n + 1) < 0);
+        n -= 2;                                            /* (version 19: without an extension's part) */
+        st[0] = 19;
+        classic_rules();
+        CHECK(rules_state_load(NULL, st, n) == 0 && rules[RULE_VIEW] == view && rules_state_load(NULL, st, n + 2) < 0);
         n -= PCLINES_STATE_SIZE;                           /* (version 18: without NHL 95 PC lines' part) */
         st[0] = 18;
         classic_rules();
@@ -1195,7 +1201,7 @@ static void wide_view(void)
         classic_rules();
         CHECK(rules_state_load(NULL, st, n - GOALIE_STATE_SIZE) == 0 && rules[RULE_VIEW] == 1);
     }
-    st[0] = 20;
+    st[0] = 21;
     CHECK(rules_state_load(NULL, st, rules_state_save(NULL, NULL)) < 0);
     classic_rules();
 }

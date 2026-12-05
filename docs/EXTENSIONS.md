@@ -1,0 +1,43 @@
+# Extensions
+
+An extension is a mod built on top of this game without changing this repository's files: a folder of C sources and an
+`extension.mk`, built in with
+
+    make EXTENSION=path/to/folder nhl94        # build/nhl94-extended (objects in build/obj-extended)
+
+This repository's own build links `native/ext_none.c` instead, where every extension point answers "nothing added". So the
+game is exactly what this repository's options make it, and with those at their defaults it is the cartridge: `make test`,
+`make lockstep` and the golden runs are those of the build without an extension. `test/extension/` is a small sample that
+CI builds.
+
+## extension.mk
+
+| Variable | What |
+|---|---|
+| `EXT_GAME` | the extension's game-side C files (built as `mods/` is: instrumented, as the game's routines are) |
+| `EXT_HOST` | its host-side C files (window, sound, pictures, its rows) |
+| `EXT_OUT`  | this repository's files it replaces, left out of the build: `native/ext_none.c` at least |
+| `EXT_FLAGS` | extra compiler flags for its files (its include folders) |
+
+Paths in `EXT_GAME` and `EXT_HOST` are relative to the extension's folder; `EXT_OUT` paths are this repository's. The
+extension's files are compiled with this game's include folders (`src/`, `native/`, Overbar and PulseMan), so it reads the
+game's headers directly.
+
+## The interface (native/ext.h)
+
+| Call | When |
+|---|---|
+| `ext_rows`, `ext_row_changed` | the Game page's extra rows: key, label, choices, default, online behaviour, a value for each preset (Recommended, Cartridge, Sega CD), the group and the row it follows, its help line, and the game rule it sets if any |
+| `ext_rules` | the extension's game rules, put in the rule numbers `src/rules.h` leaves free (their `rules.<key>` in settings.ini, `--rule key=value`) |
+| `ext_start`, `ext_frame` | the window: its files looked for as the Game page is made; work at each shown frame |
+| `ext_mix` | its sound mixed into the game's (the window's and a headless `--wav` alike) |
+| `ext_pads` | the pads, before the game reads them |
+| `ext_arg`, `ext_setup` | its command line options (tests, headless runs), then its setup once they are read |
+| `ext_compose` | its pictures, at each stage of the game's own layers (`EXT_COMPOSE_FIRST` ... `EXT_COMPOSE_LAST`) |
+| `ext_state_save`, `ext_state_load` | its part of every saved state, rewind and online session (the rules' part of the state, version 20 on) |
+
+It can ask the window for a row's choice and change it as the player would (`ext_row_get`, `ext_row_set`).
+
+Rules: every rule, the extension's too, is in `rules[]` and in the state, and an online session plays by the host's. A
+row with a rule sets it the way the page's own rows do (kept in settings.ini as `rules.<key>`, the next game's, and offline
+this game's from the next frame).
