@@ -31,6 +31,7 @@ int ext_intro_start(uint32_t dev, unsigned rate) { (void)dev; (void)rate; return
 int ext_intro_tick(void) { return 0; }
 void ext_intro_pause(int on) { (void)on; }
 int ext_intro_playing(void) { return 0; }
+uint32_t ext_intro_end_colour(void) { return 0xFF000000u; }
 void ext_more_changed(int k, int value, int setting_up) { (void)k; (void)value; (void)setting_up; }
 int ext_row_default(const char *key, int def) { (void)key; return def; }
 void ext_start(void) {}

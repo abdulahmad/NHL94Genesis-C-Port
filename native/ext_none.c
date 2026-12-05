@@ -24,6 +24,7 @@ int ext_intro_start(uint32_t dev, unsigned rate) { (void)dev; (void)rate; return
 int ext_intro_tick(void) { return 0; }
 void ext_intro_pause(int on) { (void)on; }
 int ext_intro_playing(void) { return 0; }
+uint32_t ext_intro_end_colour(void) { return 0xFF000000u; }
 void ext_start(void) {}
 void ext_frame(void) {}
 void ext_mix(int16_t *mixed, int n, int rate) { (void)mixed; (void)n; (void)rate; }

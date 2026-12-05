@@ -1086,9 +1086,11 @@ static void intro_tick(void)
                                                                     SDL_AtomicGet(&cd_smooth), SDL_AtomicGet(&cd_colour), SDL_AtomicGet(&cd_split), intro_base,
                                                                     beside("rife-v4.6"))) ? 2 : 0);
     } else if (st == 2 && !(ext_movie ? ext_intro_tick() : segacd_movie_tick())) SDL_AtomicSet(&intro_state, 0);
-    if (st && !SDL_AtomicGet(&intro_state)) {           /* (over or skipped: black until the game's next frame, not the screen before the movie) */
+    if (st && !SDL_AtomicGet(&intro_state)) {           /* (over or skipped: black until the game's next frame, not the screen before the movie;
+                                                          * an extension's movie: its colour) */
+        uint32_t c = ext_movie ? ext_intro_end_colour() : 0xFF000000u;
         SDL_LockMutex(F.lock);
-        for (int i = 0; i < WIDE_MAX_W * 240; i++) F.picture[i] = 0xFF000000u;
+        for (int i = 0; i < WIDE_MAX_W * 240; i++) F.picture[i] = c;
         SDL_AtomicSet(&F.fresh, 1);
         SDL_UnlockMutex(F.lock);
     }
