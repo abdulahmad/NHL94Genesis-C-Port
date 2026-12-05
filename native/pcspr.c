@@ -38,7 +38,6 @@
 #include "overbar/cdimage.h"
 #include "pcled.h"
 #include "genposes.h"
-#include "classicjersey.h"
 #include "wide.h"
 
 #define NFRAMES 1150

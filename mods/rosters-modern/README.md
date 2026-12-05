@@ -92,8 +92,7 @@ Team ratings come from points percentage, goals for and against, power play and 
 
 The cartridge's skater sprites take their jersey from 16 colours: 3 to 5 the pants, 8 and 9 the stripes, 10 the
 second stripe, 11 to 13 the jersey (light, main, dark); skin, stick and gloves stay the art team's. `colours.csv`
-has `home` (the dark jersey, as teams wear now), `away` (the white) and `alt1` ... `alt8`, which the select-sides
-screen offers when the Game page's **Alternate jerseys** is on: first the alternates of nhluniforms.com's main picture,
+has `home` (the dark jersey, as teams wear now), `away` (the white) and `alt1` ... `alt8` (docs/ROSTERS.md): first the alternates of nhluniforms.com's main picture,
 then the season's special jerseys (`specials.py`), each under its own name (the `name` column).
 
 NHL 95 PC's sprites (the Game page's **PC sprites**) paint the uniform with colour numbers 0x90 to 0xFF, each a part
@@ -125,4 +124,4 @@ teams, not for the cup.
 in the logo colours the setup screen keeps (7 to 15). `oly.py` adds them after the 32 NHL teams, not for the cup. An
 NHL player has his own ratings and photo; a player from another league gets an NHL player's ratings from the point
 of the set's spread his league sits at (KHL above the AHL, Swiss and Swedish leagues, then Finland, Czechia and
-Germany, then the rest), spread a little by name. They play the Game page's **Olympic tournament** (docs/ROSTERS.md).
+Germany, then the rest), spread a little by name. They play exhibition games (docs/ROSTERS.md, National teams).

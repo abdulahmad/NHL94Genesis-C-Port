@@ -4,7 +4,8 @@
  * An extension is a folder of C sources with an extension.mk; `make EXTENSION=path/to/it` builds the game with them. This
  * repository's own build links native/ext_none.c, which answers every call here with "nothing added": no rows, no rules, no
  * pictures, no sound, so the game is exactly what this repository's own options make it (and the cartridge with those at
- * their defaults). The game side's own extension points (src/ext.h) work the same way, with mods/ext_none.c.
+ * their defaults). Where the game asks for another way to do something (src/rules.h lines_ext; native.h's jersey questions),
+ * mods/cartridge.c and native/ext_game.c give the cartridge's answers; an extension that gives its own leaves those out too.
  *
  * What an extension can add:
  *   - Game page rows: ext_rows lists them (each with its settings key, its choices, its default and its value in each of the
@@ -16,7 +17,10 @@
  *   - Command line options, for its tests and headless runs: ext_arg, then ext_setup once they are all read.
  *   - Its state in every saved state, rewind and online session (ext_state_save / ext_state_load).
  *   - Sound mixed into the game's (ext_mix), pads read before the game sees them (ext_pads), work at each shown frame
- *     (ext_frame), pictures over the game's (ext_compose at each stage). */
+ *     (ext_frame), pictures over the game's (ext_compose at each stage).
+ *   - The game's hooks (src/: lines_ext, the setup menu's, the playoffs' and setplayercolors' hooks) set at ext_init; a roster
+ *     set put in use (ext_rosters_used); its own files beside the setup options (ext_setup_options); the select-sides
+ *     screen's jersey choices (ext_jerseys, ext_jersey, ext_jerseys_picked). */
 #ifndef NHL94_EXT_H
 #define NHL94_EXT_H
 #include <stddef.h>
@@ -83,6 +87,23 @@ void ext_compose(int stage, const struct mdrt_vdp *v, const uint16_t *px, int vs
  * the extension's */
 size_t ext_state_save(uint8_t *out);
 int ext_state_load(const uint8_t *in, size_t n);
+
+/* the program's start (native/main.c, before the command line is read, the window's and a headless run's alike): the
+ * extension sets the game's hooks it fills (src/: lines_ext, the setup menu's and the playoffs' hooks ...) */
+void ext_init(void);
+/* a roster set has been put in use (native/rosters.c: the cartridge's, a built-in one or a folder's) */
+void ext_rosters_used(void);
+/* the setup options' file (out/setup.ini beside the program, or --setup-options): the extension keeps its own files beside it */
+void ext_setup_options(const char *file);
+
+/* the select-sides screen's jerseys. ext_jerseys: the choices team has on that side (away 1: the visitors, setplayercolors'
+ * away), their names in names[] (up to max; names[0] its usual one); 0 or 1: no choice offered. ext_jersey: choice k's 16
+ * colours into c (k 0: c holds the usual ones, as the game has them) and which picture it is (0 the home jersey, 1 the away
+ * one, 2 + n the roster set's alternate n). ext_jerseys_picked: side's team (0 home, 1 visitors) and the choice picked, as
+ * the screen closes (-1 team: none, a new screen) */
+int ext_jerseys(int team, int away, const char **names, int max);
+int ext_jersey(int team, int away, int k, uint16_t c[16]);
+void ext_jerseys_picked(int side, int team, int k);
 
 /* what the extension can ask of the window (native/frontend.c): a row's choice (its index in ext_rows), and a change to it
  * as the player's would be (the page shows it; a rule's row sets the rule) */

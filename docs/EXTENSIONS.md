@@ -16,7 +16,7 @@ CI builds.
 |---|---|
 | `EXT_GAME` | the extension's game-side C files (built as `mods/` is: instrumented, as the game's routines are) |
 | `EXT_HOST` | its host-side C files (window, sound, pictures, its rows) |
-| `EXT_OUT`  | this repository's files it replaces, left out of the build: `native/ext_none.c` at least |
+| `EXT_OUT`  | this repository's files it replaces, left out of the build: `native/ext_none.c` at least, and `mods/cartridge.c` and `native/ext_game.c` when it gives the game's own questions other answers (below) |
 | `EXT_FLAGS` | extra compiler flags for its files (its include folders) |
 
 Paths in `EXT_GAME` and `EXT_HOST` are relative to the extension's folder; `EXT_OUT` paths are this repository's. The
@@ -35,6 +35,18 @@ game's headers directly.
 | `ext_arg`, `ext_setup` | its command line options (tests, headless runs), then its setup once they are read |
 | `ext_compose` | its pictures, at each stage of the game's own layers (`EXT_COMPOSE_FIRST` ... `EXT_COMPOSE_LAST`) |
 | `ext_state_save`, `ext_state_load` | its part of every saved state, rewind and online session (the rules' part of the state, version 20 on) |
+| `ext_init` | the program's start, before the command line: it sets the game's hooks it fills (`src/`'s setup menu, playoffs and `setplayercolors` hooks) |
+| `ext_rosters_used` | a roster set has been put in use (the cartridge's, a built-in one or a folder's) |
+| `ext_setup_options` | the setup options' file: the extension keeps its own files beside it |
+| `ext_jerseys`, `ext_jersey`, `ext_jerseys_picked` | the select-sides screen's jersey choices for each team, each choice's colours and picture, and the ones picked |
+
+## The game's own questions (mods/cartridge.c, native/ext_game.c)
+
+Where the game can do something another way it asks through a hook that `mods/cartridge.c` (the game side) or `native/ext_game.c` (the window)
+answers with the cartridge's way: `lines_ext` (`src/rules.h`: another way to run the lines, its line sets, energy, line change box, names and the
+computer's changes, while its `on()` is 1), and the jersey a team wears (`native_jersey_alt`, `native_jersey_worn`) with
+any edits to its PC sprite colours. An extension that answers them puts those files in its `EXT_OUT` and defines
+them all.
 
 It can ask the window for a row's choice and change it as the player would (`ext_row_get`, `ext_row_set`).
 

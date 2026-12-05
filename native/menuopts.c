@@ -91,7 +91,7 @@ static void power_on(void)
         uint16_t hi = rd16(lim + 2 * i);
         if (i == 1) hi += 2;                                /* (Players: ChangeOption's widest; the menu's own pass keeps it in its mode's range) */
         if (i == 2 || i == 3) hi = rosters.teams;          /* (this roster set's teams) */
-        if (i == 0 && setup_extra_mode) hi++;              /* (the host's sixth play mode: New Tournament, olympics.c) */
+        if (i == 0 && setup_extra_mode) hi++;              /* (the host's sixth play mode, a tournament of its own) */
         if (v[i] >= hi) return;
     }
     if (v[0] == 1 && !playoffs_saved()) v[0] = 2;        /* (Continue Playoffs with none saved: new playoffs, as the menu goes on) */

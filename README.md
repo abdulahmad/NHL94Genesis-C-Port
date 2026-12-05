@@ -195,7 +195,7 @@ on or off, and each machine in an online game can set it for itself. The sounds 
   banners (OFFSIDE, ICING, PENALTY, FACE-OFF, PENALTY SHOT) in place of the text under the referee window, and where the cartridge has that
   text: under the referee's window, or on its line on the penalty screen. Only the picture: states, replays and online play are the
   same on or off (`docs/PC_LAYERS.md` has what differs from the PC). Headless: `--pc-board`, `--pc-clock` (or `--pc-clock-led`, `--pc-clock-led-green`,
-  `--pc-clock-led-colour`, `--pc-clock-led-short`; `--pc-score-one-line`), `--pc-popups`, `--pc-score-92` (`--jerseys H,V`: each side's jersey, 0 its usual, 1 ... its alternates).
+  `--pc-clock-led-colour`, `--pc-clock-led-short`; `--pc-score-one-line`), `--pc-popups`, `--pc-score-92`.
 - **PC player sprites**: draws NHL 95 PC's skaters and goalies in place of the cartridge's, in the teams' PC colours, from the player's own
   files (`000_049.PPV` ... `11001149.PPV`, `RINKPAL.QFS`, `HOMEPALS.BIN` and `AWAYPALS.BIN`, beside the program or on the NHL 95 PC disc image).
   PC frame numbers are the cartridge's less one (less nine from the siren frames on), so where the PC has no matching frame (the cartridge's extra goalie

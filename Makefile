@@ -159,15 +159,15 @@ NATIVE := $(wildcard native/*.c)
 # VANILLA=1: the game without the host extras (game rules, roster sets, states, online play):
 # build/nhl94-vanilla, its own objects (native/vanilla/stubs.c, docs/VANILLA.md)
 ifeq ($(VANILLA),1)
-NATIVE := $(filter-out $(addprefix native/,rules.c rosters.c rom95g.c romsrc.c art.c banner.c ratings.c state.c net.c menuopts.c fightrate.c crest.c voiceclips.c flacdec.c classicjersey.c),$(NATIVE)) native/vanilla/stubs.c native/vanilla/mods.c
-SRC    := $(wildcard src/*.c) mods/pascript.c                    # (the announcer's lines: native/announcer.c says them)
+NATIVE := $(filter-out $(addprefix native/,rules.c rosters.c rom95g.c romsrc.c art.c banner.c ratings.c state.c net.c menuopts.c fightrate.c crest.c voiceclips.c flacdec.c),$(NATIVE)) native/vanilla/stubs.c native/vanilla/mods.c
+SRC    := $(wildcard src/*.c) mods/pascript.c mods/cartridge.c                    # (the announcer's lines: native/announcer.c says them)
 VFLAGS := -DNHL94_VANILLA                                # (src/rules.h: every RULE() the cartridge's 0)
 BIN    ?= build/nhl94-vanilla$(EXE)
 OBJ    ?= build/obj-vanilla
 endif
 # an extension (native/ext.h, docs/EXTENSIONS.md): make EXTENSION=path/to/dir builds the game with the extension's sources. Its
 # extension.mk sets EXT_GAME (its game-side C, built as mods/ is), EXT_HOST (its host-side C), EXT_OUT (this game's files it
-# replaces: native/ext_none.c and mods/ext_none.c at least) and EXT_FLAGS; its objects go to $(OBJ)/extension
+# replaces: native/ext_none.c at least, and mods/cartridge.c and native/ext_game.c when it answers the game's own questions) and EXT_FLAGS; its objects go to $(OBJ)/extension
 ifdef EXTENSION
 EXTENSION := $(abspath $(EXTENSION))
 include $(EXTENSION)/extension.mk
