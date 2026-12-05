@@ -94,6 +94,9 @@ void ext_rule_set(const char *key, int rule, int value);
  * shown), ext_intro_tick() at each window frame while it plays (0 once it has ended or was skipped), ext_intro_pause(on) the
  * overlay over it or gone, ext_intro_playing() nonzero while it is up. All on the window's thread. */
 int ext_intro_on(void);
+/* a Game page row (by key, the game's own or the extension's) greyed while another choice makes it have no effect: NULL live, else
+ * why (shown as its help line); its value is kept and the page does not change it. Asked each time the page is built */
+const char *ext_row_dimmed(const char *key);
 /* the window's title: the extension's game's own name (NULL: the port's, "NHL '94") */
 const char *ext_window_title(void);
 int ext_intro_start(uint32_t dev, unsigned rate);
