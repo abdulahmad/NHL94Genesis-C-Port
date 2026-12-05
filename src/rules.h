@@ -61,6 +61,10 @@ enum {
     RULE_SPARE_35,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_PAD_EXTRA,             /* 1: extra buttons beyond the pad's A, B, C and Start (mods/padx.c): take the goalie, manual / auto goalie,
                                  * a line change to the box's A, B or C line, each at one press */
+    RULE_SPARE_37,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
+    RULE_SPARE_38,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
+    RULE_SPARE_39,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
+    RULE_SPARE_40,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_COUNT
 };
 /* the original's values */
