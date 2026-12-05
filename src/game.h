@@ -343,6 +343,8 @@ extern void (*cd_career_hook)(uint16_t team, uint16_t player);
  * another way), its map, the first char and the map's attribute bits (dobitmap's d4 and printa); its tiles
  * are in VRAM from that char, its map on screen. Nothing of the game's changes. */
 extern void (*picture_drawn_hook)(uint32_t tiles, uint32_t map, uint16_t start, uint16_t attr);
+/* the host's: nonzero skips the attract mode's second screen (ui.c HiScoreScreen; its developer's page) as if it had run to its end */
+extern int (*hiscore_skip_hook)(void);
 extern uint32_t picture_unpacked;          /* (the host's: the tile data UnpackPicture last read, 0 once drawn) */
 extern uint32_t picture_who;               /* (the host's: team << 16 | roster slot + 1 of the last DrawPlayerPicture, 0 none) */
 void ReadJoyData(void);
