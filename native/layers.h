@@ -25,5 +25,6 @@ extern struct pclayers_fade pclayers_fade_now;
  * extension's pictures replaced; NULL: the VDP given), and the pixels (320 a row) of the pictures standing on the rink an
  * extension drew in their place (NULL: none). native/ext_game.c: none */
 const struct mdrt_vdp *pclayers_vdp(void);
+const struct mdrt_vdp *pclayers_sides_vdp(void);   /* (the VDP the 16:9 sides' sprites are drawn from, where an extension draws some of those itself in ext_sides: 0, pclayers_vdp's) */
 const uint8_t *pclayers_sprites(void);
 #endif

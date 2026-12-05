@@ -14,6 +14,7 @@
 #   make rosterstest     roster sets: the cartridge's exported and built again, a 32-team one, broken ones,
 #                       hacks on the 32-team template (../roms or HACKS=) extracted
 #   make scouttest      the Sega CD scouting report: Ron Barr's paragraphs paced by his clips (a made-up disc)
+#   make viewcheck      every picture option on and off in every view (play, penalty, pause, replay, reverse, fades, sides)
 #   make rendercheck    the replay stopped, the camera over every place: each spot of the rink looks the same at the
 #                       middle, the 4:3 edge and the 16:9 sides (4:3 / 16:9; docs/RENDERING.md)
 #   make fightratetest  the fight ratings (native/fightrate.c): name matching, the scales, hostile session blobs
@@ -74,6 +75,11 @@ scouttest: build/nhl94$(EXE)
 # a spot of the rink that looks different at the screen's edge or in the 16:9 sides fails (tools/rendercheck.py, docs/RENDERING.md)
 rendercheck: build/nhl94$(EXE)
 	$(PY) tools/rendercheck.py
+# every picture option on and off in one scripted game with a roster set, 4:3 and 16:9: the play, the penalty screen, the pause,
+# the instant replay, its reverse angle, their fades and their 16:9 sides; an option not drawn in one fails, and a Game page row
+# in neither of its lists (tools/viewcheck.py, docs/RENDERING.md)
+viewcheck: build/nhl94$(EXE)
+	$(PY) tools/viewcheck.py
 
 # pauses with every host overlay on, each frame of their fades: nothing pops in, goes or moves (tools/pausetest.py)
 pausetest: build/nhl94$(EXE)
@@ -344,5 +350,5 @@ gen-pin:
 
 clean:
 	rm -rf build/captest build/oracle_shim.o build/nhl94 build/obj build/cross build/relaytest
-.PHONY: rulestest replaymousetest rosterstest scouttest pausetest rendercheck sramtest setupoptstest test oracle clean nhl94 relaytest mdrt vectors lockstep lockstep-vanilla runtime-check runtime-selfcheck golden golden-check \
+.PHONY: rulestest replaymousetest rosterstest scouttest pausetest rendercheck viewcheck sramtest setupoptstest test oracle clean nhl94 relaytest mdrt vectors lockstep lockstep-vanilla runtime-check runtime-selfcheck golden golden-check \
 	golden-cross golden-ubsan netplay-check gen gen-pin release FORCE

@@ -13,6 +13,7 @@ int classicjersey_pc(int tm, int which, uint8_t rgb[112][3]) { (void)tm; (void)w
 
 /* no cartridge sprites taken out, no pictures standing on the rink of an extension's (layers.h) */
 const struct mdrt_vdp *pclayers_vdp(void) { return 0; }
+const struct mdrt_vdp *pclayers_sides_vdp(void) { return 0; }
 const uint8_t *pclayers_sprites(void) { return 0; }
 /* a cartridge frame's picture in an extension's sprite set: none */
 int pcspr_pc_frame(int fr) { (void)fr; return -1; }

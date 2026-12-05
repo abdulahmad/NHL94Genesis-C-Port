@@ -97,6 +97,7 @@
 #include "segacd.h"
 #include "sfxall.h"
 #include "whiteice.h"
+#include "frame.h"
 #include "fight93.h"
 #include "cardcolor.h"
 #include "wide.h"
@@ -571,6 +572,15 @@ static uint16_t script_buttons(int pad, long frame)
 }
 static long script_reset = -1;          /* alone: the frame a script's RESET was given for (the console powers on again at its wait) */
 
+/* a shot's state (NHL94_SHOTS_STATE): the colours as a fade has them: 0 steady, 1 part way to or from black, 2 black */
+static int shot_fade(const mdrt_vdp *v)
+{
+    int lit = 0;
+    for (int i = 0; i < 64; i++) lit |= v->s.cram[i] & 0xEEE;
+    if (!lit) return 2;
+    return (int16_t)g.palcount >= 0 && memcmp(v->s.cram, g.palfadenew, sizeof v->s.cram) != 0;
+}
+
 /* HOLDTEST=goal:FRAME,pen:FRAME,ps:FRAME,fight:FRAME,score:FRAME[,cup],bench:FRAME (a headless run; HOLDFIGHTAT=X,Y puts the fight there): at that vblank in a game in play the puck is put into a net (",away": the other), a penalty queued on
  * a home skater (HOLDPUCKAT=X,Y: the puck put there then), a home and a visiting skater put together for a fight (checkfight; with --rule fighting=2 it always starts),
  * or a home skater checked over the left bench boards (SPAbenchcheckl / r, as FallDown leaves him: an extension's rule),
@@ -953,7 +963,7 @@ void native_frame_done(long frame, int wait)
                 fprintf(st, "scroll %d %d %d %d ", (int16_t)(sv->s.vram[hs & 0xFFFF] << 8 | sv->s.vram[(hs + 1) & 0xFFFF]) & 0x3FF, sv->s.vsram[0] & 0x3FF,
                         (int16_t)(sv->s.vram[(hs + 2) & 0xFFFF] << 8 | sv->s.vram[(hs + 3) & 0xFFFF]) & 0x3FF, sv->s.vsram[1] & 0x3FF);
                 fprintf(st, "arrows %d %d %d %d ", g.sso[0].Xpos - 128, (int16_t)g.sso[0].Xfrac - 128, g.sso[1].Xpos - 128, (int16_t)g.sso[1].Xfrac - 128);   /* (the off-screen arrows: pinned to the screen) */
-                fprintf(st, "pz %d hor %d pb %02x demo %d gmode %x clock %d gsp %d fight %d skate %d%s\n", !!(g.sflags & HI(sfpz)), !!(g.sflags & HI(sfhor)), (unsigned)(uint8_t)(g.PBnum >> 8), !!g.demoflag, g.gmode, g.gameclock, (int16_t)g.gsp, !!(sortobj(puckscnum)->pflags2 & (1 << pf2fight)), hold_skating(), ext_shot_state()); fclose(st); }
+                fprintf(st, "pz %d hor %d pb %02x demo %d gmode %x clock %d gsp %d fight %d skate %d replay %d rev %d fade %d%s\n", !!(g.sflags & HI(sfpz)), !!(g.sflags & HI(sfhor)), (unsigned)(uint8_t)(g.PBnum >> 8), !!g.demoflag, g.gmode, g.gameclock, (int16_t)g.gsp, !!(sortobj(puckscnum)->pflags2 & (1 << pf2fight)), hold_skating(), frame_replay(), frame_reverse(), shot_fade(sv), ext_shot_state()); fclose(st); }
         }
     }
     if (restart_frame >= 0 && frame >= restart_frame) {   /* --restart-at: back to main, which starts it again */

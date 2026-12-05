@@ -56,22 +56,55 @@ you add its check, and treat "sameness only" and "none" as work owed, not as pas
 
 | View | How to get it headless | White ice |
 |---|---|---|
-| 4:3 live play | `full_game_30s.txt` | sameness only |
-| 16:9 wide rink, live play | `--widescreen` | none |
+| 4:3 live play | `full_game_30s.txt` | sameness; drawn: `viewcheck` |
+| 16:9 wide rink, live play | `--widescreen` | drawn: `viewcheck` |
 | Screen's edge rows and columns | the replay's camera sweep | sameness: `rendercheck` |
-| Instant replay, 4:3 | pause, Instant Replay, `NHL94_TEST_REPLAYCAM` | sameness: `rendercheck` |
-| Instant replay, 16:9 sides | the same with `--widescreen` | sameness: `rendercheck` |
-| Reverse angle | the replay's banner, then C | sameness: `rendercheck` |
-| Fades (into the game, the pause out and back) | each frame kept | `pausetest` |
-| Pause and penalty side views | START in play | none |
+| Instant replay, 4:3 | pause, Instant Replay, `NHL94_TEST_REPLAYCAM` | sameness: `rendercheck`; drawn: `viewcheck` |
+| Instant replay, 16:9 sides | the same with `--widescreen` | sameness: `rendercheck`; drawn: `viewcheck` |
+| Reverse angle | the replay's banner, then C | sameness: `rendercheck`; drawn: `viewcheck` |
+| Fades (into the game, the pause, the penalty screen, the replay, out and back) | each frame kept | `pausetest`; drawn: `viewcheck` |
+| Pause and penalty side views | START in play; `HOLDTEST=pen:300 HOLDPEN=30` | drawn: `viewcheck` |
 
 An extension that draws (docs/EXTENSIONS.md) holds the same table for its own layers and brings the checks that fill it.
 
 "Sameness" means `rendercheck`: a spot looks the same wherever it is on the screen. It does not show the feature is there.
 
+## Every option in every view: `make viewcheck`
+
+The picture bugs Abdul kept finding by eye (2026-12-04 and 05) were one kind: an option drawn in the view its author looked
+at and not in another: in the middle and not in the 16:9 sides of the instant replay, not in the reverse angle, gone
+through a fade. No test saw them because each test picked its own few options and its own few views.
+
+`tools/viewcheck.py` takes the options from one table (`FEATURES`: the name, the headless flags, the Game page rows it
+stands for) and the views from the game itself (each shot's `f*.txt` says replay, reverse angle, side view, paused, and
+whether a fade is part way). One scripted game with the current roster set: play, a forced penalty (the penalty screen and
+its fades), the pause, the instant replay played to its end (so the men are spread over the rink, not at the face off) with
+the camera then moved over it, the reverse angle the same, and out again. It runs in 4:3 and 16:9 with every option on,
+then once more for each option with that option alone off. Where the two pictures differ is where the option draws. For
+each option and each view:
+
+* **seen**: it draws there, or its entry says why it has nothing to draw there (`"not": {view: reason}`, printed);
+* **fades**: part way through a fade it still draws, and on a fade to black what of it stood out from the picture beside
+  it still does (something see-through simply not drawn still "differs" from the cartridge's solid one, so differing alone
+  is not enough);
+* **reverse**: the reverse angle shows as much of it as the normal angle;
+* **16:9**: the 16:9 picture's middle shows what the 4:3 picture does;
+* **sides**: in the replay two camera places 32 apart show the same strip of the rink, one inside the 4:3 edge and one in
+  the side: what the option draws on it inside it draws outside too. On the side-on rink, what crosses the edge as it plays.
+
+An option whose run changes the game itself (the scroll or state of any frame) fails too: it could not be compared.
+
+**A new row on the Game page fails the check until it is in `FEATURES` or in `NOT_PICTURE` (with the reason it draws nothing
+on the rink).** `python3 -I tools/viewcheck.py --rows` checks only that, needs no ROM, and runs in GitHub's `static` job on
+every push, so that part does not wait for `VAULT_TOKEN`.
+
+An extension brings its own options with `--features F.json` (`more_features()` in the script: its options, its rows that
+draw nothing, and where its rows are listed) and runs the same script on its own build (`NHL94=`, `VIEWCHECK_OUT=`). With
+an option that replaces the cartridge's men the script also fails a man drawn twice (`NHL94_TEST_OLDSPR`).
+
 ## When you change the picture
 
-* Run `make rendercheck` before merging anything that draws (native/wide.c, whiteice.c, stands.c, layers.c, compose.c, the
+* Run `make rendercheck viewcheck` before merging anything that draws (native/wide.c, whiteice.c, stands.c, layers.c, compose.c, the
   present path). It must print `ok` for every variant it can run.
 * Draw by what a pixel is (its plane, its cell, its sprite's object), not by where it is on the screen. When a rule needs a
   pixel's neighbours, ask the VDP for the ones past the picture's edge (`wide_line` with a margin), as `whiteice_present`

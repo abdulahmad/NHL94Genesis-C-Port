@@ -126,7 +126,7 @@ int stands_frame(const mdrt_vdp *v, int M, int h, uint32_t *out, int opitch)
     }
     /* (the sprites without the cartridge's men an extension's pictures replace, and then its past the edges: the pause menu showed
      * the cartridge's skater in the sides beside the extension's, Abdul 2026-12-04) */
-    const mdrt_vdp *sv = pclayers_vdp() ? pclayers_vdp() : v;
+    const mdrt_vdp *sv = pclayers_sides_vdp() ? pclayers_sides_vdp() : pclayers_vdp() ? pclayers_vdp() : v;
     for (int y = 0; y < h; y++) {                                                   /* the sprites past the edges, on top */
         uint32_t *o = out + (long)y * opitch;
         wide_line(sv, y, vm, WIDE_S, idx);
