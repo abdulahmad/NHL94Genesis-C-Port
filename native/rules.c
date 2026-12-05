@@ -36,6 +36,7 @@ mdrt_sdl_option rule_options[RULE_COUNT] = {
     [RULE_DROPPASS] = { "rules.drop_pass", "Drop pass", 2, move95_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_TICKER_HL] = { "rules.ticker_highlights", "Ticker highlights", 2, ticker_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_PAD_EXTRA] = { "rules.extra_buttons", "Extra buttons", 2, off_on, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_SEASON] = { "rules.season_mode", "Season mode", 2, off_on, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
 };
 
 /* the extension's rules put in their slots, once (native/ext.h: none in this game's own build) */

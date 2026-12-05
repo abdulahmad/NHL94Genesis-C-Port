@@ -45,8 +45,10 @@ void ScoutingReport(void)
     song(SYM_SngScout);
     g.VBint = SYM_vb2;
     clearTeamStats();
-    Create_HotCold_Table(team_struct(0));
-    Create_HotCold_Table(team_struct(1));
+    if (!(RULE(RULE_SEASON) && season_keep_hotcold())) {   /* (SEASON=1: a season game keeps the season's tables) */
+        Create_HotCold_Table(team_struct(0));
+        Create_HotCold_Table(team_struct(1));
+    }
     BuildHotColdLists();
     g.disflags &= (uint16_t)~HI(df32c);
     g.maps[0].colshift = 6;
@@ -278,7 +280,9 @@ static uint16_t player_rating(uint16_t player, struct Team *tm)
 {
     uint32_t mask = rd32(rom_ptr(g.matchupslot ? SYM_PAttribOverallMask : SYM_GAttribOverallMask));
     uint16_t div, v = CalcAttrib(player, tm, mask, &div);
-    return AttribAdjust((uint16_t)m68k_divu((uint32_t)v * 100u, div));
+    v = (uint16_t)m68k_divu((uint32_t)v * 100u, div);
+    if (RULE(RULE_SEASON)) return season_attrib_adjust(v, player, tm == team_struct(0) ? g.HomeTeam : g.VisTeam);   /* (SEASON=1: SeasonAttribAdjust) */
+    return AttribAdjust(v);
 }
 
 /* scout94.asm:PrintMatchupRatings. Matchup 0: 'Overall' and the teams' ratings (home at x $22,

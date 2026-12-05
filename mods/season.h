@@ -1,0 +1,20 @@
+/* Season mode (src/rules.h RULE_SEASON): the SEASON=1 ROM's season code (mods/season_gen.c) run by the port, and the
+ * places the cartridge's code calls it (NHL94Genesis src: the IF SEASON=1 blocks). */
+#pragma once
+#include <stdint.h>
+#include "season_cpu.h"
+
+/* run the season routine at addr (season_gen.h SX_<name>) from the port's C: in, the registers it takes (NULL: as
+ * they are); out, the registers it leaves (NULL: not wanted). The registers of season code running underneath are
+ * kept. */
+void season_enter(uint32_t addr, const season_cpu *in, season_cpu *out);
+void season_jsr(uint32_t addr);                     /* (from season context: a jsr with S as it is) */
+int season_vblank(uint32_t addr);                    /* VBint at a season address: run it, 1; else 0 */
+void season_reset(void);                             /* (Opening2: the 68000's stack starts again) */
+void season_poll_wait(void);
+/* the NHL 95 ROM (native/rom95g.c) for the pictures; the bytes of a picture at its season address (NULL: none) */
+void season_rom95(const uint8_t *rom, uint32_t size);
+const uint8_t *season_rom95_bytes(uint32_t off, uint32_t n);
+const uint8_t *season_pic_bytes(uint32_t addr);
+const uint8_t *season_far(uint32_t addr);
+extern const uint8_t *(*season_rom95_hook)(uint32_t *size);   /* (set by the host: the NHL 95 ROM image) */

@@ -9,6 +9,7 @@
 #include <stddef.h>
 #include <stdint.h>
 struct Team;
+struct Text;
 struct SortObj;
 struct PuckCross;
 
@@ -62,7 +63,8 @@ enum {
     RULE_PAD_EXTRA,             /* 1: extra buttons beyond the pad's A, B, C and Start (mods/padx.c): take the goalie, manual / auto goalie,
                                  * a line change to the box's A, B or C line, each at one press */
     RULE_SPARE_37,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
-    RULE_SPARE_38,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
+    RULE_SEASON,                /* 1: NHL 95's season mode (mods/season_*.c, NHL94Genesis src/season): Play Mode gains Game With Trades,
+                                 * New / Continue Season, Trade, Create, Sign and Release Players; a 32 KB season save of its own */
     RULE_SPARE_39,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_SPARE_40,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_COUNT
@@ -222,6 +224,38 @@ void padx_input(int16_t d4, struct SortObj *o);
 #define PADX_STATE_SIZE 4
 size_t padx_state_save(uint8_t *out);
 int padx_state_load(const uint8_t *in);
+/* RULE_SEASON (mods/season_*.c: NHL94Genesis src/season, the SEASON=1 ROM's code): the save RAM is 32 KB (SEASON_SAVE bytes, the last two
+ * its checksum), the line data at SEASON_LINEDATA; season_clear_save is ClearSRAM's season part (DefaultRosters, DefaultLineData,
+ * ClearCreatedPlayers), season_batch_sum GameFlags bit 7 (MakeSRAMChecksum waits for a batch's end) */
+#define SEASON_SAVE 0x8000u
+#define SEASON_LINEDATA 0x7EF6u
+#define SAVE_BYTES() (RULE(RULE_SEASON) ? SEASON_SAVE : 0x2000u)
+void season_clear_save(void);
+void season_game_setup(void);                         /* optsetup94.asm GameSetUp: jmp (GameSetUpSeason).l */
+int season_batch_sum(void);
+/* the season's places in the cartridge's code (mods/season_hooks.c; each the IF SEASON=1 block of NHL94Genesis src named) */
+uint32_t season_begin_clear_end(void);                  /* hockey94.asm Begin: the RAM cleared through $E11C */
+void season_begin(void);                                /* (clr.l framermapptr) */
+void season_restore_team(struct Team *tm);              /* restoreteams: SetSeasonInjuries */
+void season_check_injury(void);                         /* CheckInjury: jmp SeasonShowInjury */
+void season_cup_won(void);                              /* clockcont .sc: cupwinner */
+uint32_t season_framer_map(void);                       /* print94.asm Framer: a season screen's frame map, 0 none */
+uint16_t season_attrib_adjust(uint16_t d0, uint16_t player, uint16_t team);   /* scout94 / cards94: SeasonAttribAdjust */
+int season_attrib_rating(uint16_t player, struct Team *tm);   /* stats94.asm SeasonAttribRatingHook: 0 out (no AttribAdjust) */
+int season_saved_rosters(void);                         /* the saved rosters are in play (sflags11 bit 6 clear) */
+int season_keep_hotcold(void);                          /* scout94.asm: a season game keeps its hot / cold tables */
+const uint8_t *season_starters(struct Team *tm);         /* crowd94.asm SeasonStarterListPtr (NULL: the team data's) */
+int season_team_lines(struct Team *tm);                 /* setup94.asm InitTeamStructure: LoadTeamLines, 1 done */
+void season_roster_team(uint16_t team);                 /* the saved roster in roster_team while it plays */
+void season_rosters_put_back(void);
+int season_setup_start(void);                           /* optsetup94.asm SetupStart: modes 5-11, 1 done */
+int season_mode_set(uint16_t line, int16_t d2);          /* ChangeOption .set: 1 done */
+struct Text season_mode_text(uint16_t mode);            /* PlayModeValues 5-11 */
+void season_opening2(void);                             /* setup94.asm Opening2: SeasonMain */
+void season_set_cont_teams(void);                       /* (after GameSetUp: SetContTeams) */
+int season_game_over(void);                             /* GameOver: a season game's end, 1 done (does not return) */
+void season_injury_begin(void);                         /* collide94.asm setInjuryType: bclr #1,sflags12 */
+void season_multi_injury(struct Team *tm, uint16_t slot);   /* out for the game: SeasonMultiGameInjury */
 #define MOVES_STATE_SIZE 6
 size_t moves_state_save(uint8_t *out);
 int moves_state_load(const uint8_t *in);

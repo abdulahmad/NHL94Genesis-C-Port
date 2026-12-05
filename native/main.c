@@ -301,25 +301,43 @@ static void adopt_file(const char *from, const char *to)
 /* the save RAM's file for the game about to start: the roster set's own (the window's sram_file), beside the
  * program unless --sram named one (sram_rel: the working folder's name for it, which earlier builds used) */
 static const char *sram_base, *sram_rel;
+/* season mode (src/rules.h RULE_SEASON) keeps a save of its own: 32 KB (the season ROM's SaveMirrorBytes) in NAME-season.srm, so
+ * the cartridge's save stays the cartridge's 8 KB */
+static size_t sram_bytes(void) { return rules[RULE_SEASON] ? 0x8000 : 0x2000; }
+static const char *season_sram(const char *path)
+{
+    static char spath[1220];
+    if (!rules[RULE_SEASON] || !path) return path;
+    const char *dot = strrchr(path, '.'), *sl = strrchr(path, '/'), *bs = strrchr(path, '\\');
+    if (bs > sl) sl = bs;
+    int stem = dot && (!sl || dot > sl) ? (int)(dot - path) : (int)strlen(path);
+    snprintf(spath, sizeof spath, "%.*s-season%s", stem, path, path + stem);
+    return spath;
+}
 static const char *sram_for(void *user)
 {
     static char path[1200];
     (void)user;
     snprintf(path, sizeof path, "%s", rosters_sram(sram_base));
     if (sram_rel) adopt_file(rosters_sram(sram_rel), path);
-    return path;
+    return season_sram(path);
 }
+static size_t sram_size_for(void *user) { (void)user; return sram_bytes(); }
 
 /* headless: a console's save RAM from its file (none: blank) and back to it when the game wrote it */
 static void sram_read(mdrt *m, const char *path)
 {
+    mdrt_get_sram(m)->size = sram_bytes();
+    path = season_sram(path);
     FILE *f = path ? fopen(path, "rb") : NULL;
-    if (f) { if (fread(mdrt_get_sram(m)->bytes, 1, 0x2000, f) != 0x2000) fprintf(stderr, "%s: short\n", path); fclose(f); }
+    size_t n = mdrt_get_sram(m)->size;
+    if (f) { if (fread(mdrt_get_sram(m)->bytes, 1, n, f) != n) fprintf(stderr, "%s: short\n", path); fclose(f); }
 }
 static void sram_write(mdrt *m, const char *path)
 {
+    path = season_sram(path);
     FILE *f = path && mdrt_get_sram(m)->dirty ? fopen(path, "wb") : NULL;
-    if (f) { fwrite(mdrt_get_sram(m)->bytes, 1, 0x2000, f); fclose(f); }
+    if (f) { fwrite(mdrt_get_sram(m)->bytes, 1, mdrt_get_sram(m)->size, f); fclose(f); }
 }
 /* the window's Start on its Online page: the menu's rules and roster set (options_use has had them) */
 static const void *window_settings(size_t *size, void *user) { (void)user; return native_net_settings(size); }
@@ -1251,7 +1269,8 @@ int main(int argc, char **argv)
         mdrt_sdl_options o = { .title = ext_window_title() ? ext_window_title() : "NHL '94", .scale = scale, .aspect = aspect, .sram_path = sram, .app = "ninety-four",
                                .rom_path = rom_given, .rom_default = rom, .rom_hint = "NHL '94: the 1 MB cartridge (US/Europe)",
                                .rom_check = rom_check, .rom_use = rom_use,
-                               .options_use = rules_page_use, .options_changed = rules_page_changed, .sram_file = sram_for };
+                               .options_use = rules_page_use, .options_changed = rules_page_changed, .sram_file = sram_for,
+                               .sram_size = sram_size_for };
         sram_base = sram;
         o.options = rules_page(&o.noptions);
         o.net_identity = native_net_identity("");        /* (the menu's Online page) */

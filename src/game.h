@@ -916,6 +916,7 @@ uint8_t *ConvertByteToDigits(uint16_t bcd, uint8_t *dst);          /* d0, a1 -> 
 
 /* ---- optsetup94.asm: the game setup screen ---- */
 void GameSetUp(void);                                   /* the setup screen */
+void GameSetUpMenu(void);                               /* (SEASON=1: GameSetUp after the season's jump) */
 void GoNewPlayoffs(void);
 void GoContinuePlayoffs(void);
 uint16_t MoveMenuFrame(uint16_t line, int16_t by);      /* d7, d0 -> d7 */
@@ -1207,6 +1208,7 @@ void ClearSRAM(void);
 void WriteSRAM(uint32_t at, uint32_t count, uint32_t src);  /* d0, d1, a0 */
 void MakeSRAMChecksum(void);
 void ReadSRAM(uint32_t at, uint32_t count, uint32_t dst);   /* d0, d1, a0 */
+void KeepRetailSave(void);                              /* (SEASON=1: a cartridge save kept in the season save) */
 
 /* ---- fourway94.asm: four way play ---- */
 void Detect4WayPlay(void);
@@ -1218,3 +1220,4 @@ void restart_at(void (*entry)(void));                   /* drop the C stack and 
 void run68k_unwind(void);                               /* (weak) restart_at dropped the C frames above run68k: lockstep follows */
 void call68k(uint32_t addr);
 void call68k_missing(uint32_t addr);
+extern int (*call68k_far_hook)(uint32_t addr);       /* (an address past the cartridge: the season code's, mods/season_rt.c) */

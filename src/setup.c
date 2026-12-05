@@ -435,8 +435,10 @@ void setteams(void)
  * (tmdata, from TeamList) and its line sets at $16A (the layout by OptLine). */
 void InitTeamStructure(uint16_t team, struct Team *tm)
 {
+    if (RULE(RULE_SEASON)) season_roster_team(team);      /* (SEASON=1: the saved roster, GetRosterName and the Count hooks) */
     tm->tmteam = team;
     tm->tmdata = rosters_team(team)->data;
+    if (RULE(RULE_SEASON) && season_team_lines(tm)) return;   /* (SEASON=1: jmp LoadTeamLines) */
     InitTeamLines(tm);
 }
 
@@ -514,6 +516,7 @@ void PeriodOver_sp(void)
  * stats and the playoff screen; then back to the title (ExitToOpening). */
 void GameOver(void)
 {
+    if (RULE(RULE_SEASON) && season_game_over()) return;  /* (SEASON=1: a season game: the Cup, SeasonGameOver, the title) */
     EncodePW();
     if (g.OptPlayMode != 0) {
         g.sflags &= (uint16_t)~HI(sfpj);
@@ -544,10 +547,12 @@ void Opening(void)
 void Opening2(void)
 {
     if (cd_event_hook) cd_event_hook(CD_EV_SCREEN, 0);
+    if (RULE(RULE_SEASON)) season_opening2();             /* (SEASON=1: clr.l framermapptr, SeasonMain) */
     KillCrowd();
     cpu_set_sr(0x2700);
     ram_fill(RAM(VSCRLPM), 0, 0xD03E - RAM_OFF_VSCRLPM);
     GameSetUp();
+    if (RULE(RULE_SEASON)) season_set_cont_teams();       /* (SEASON=1: SetContTeams) */
     UserNameEntry();
     Opening3();
 }
@@ -946,6 +951,7 @@ void EASportsScreen(void)
 void UpdatePlayoffLevel(void)
 {
     if ((int16_t)g.OptPlayMode < 2 || g.OptPlayMode == 4) return;
+    if (RULE(RULE_SEASON) && (int16_t)g.OptPlayMode > 4) return;   /* (SEASON=1: the season's modes) */
     g.pojoy = (uint16_t)((g.FourWayPlay ? 0xB : 7) - g.OptNOP);
 }
 
@@ -954,7 +960,7 @@ void UpdatePlayoffLevel(void)
  * the team structs (setteams) and the palette at once. */
 void TeamIcons(void)
 {
-    if (g.OptPlayMode == 4 || g.OptPlayMode == 0) {
+    if (g.OptPlayMode == 4 || g.OptPlayMode == 0 || (RULE(RULE_SEASON) && g.OptPlayMode == 5)) {   /* (SEASON=1: Game With Trades, the menu's teams) */
         g.HomeTeam = g.Opt1team;
         g.VisTeam = g.Opt2team;
     }

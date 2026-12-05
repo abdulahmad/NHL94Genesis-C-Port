@@ -729,7 +729,9 @@ void PrintOverallRating(uint16_t player, uint16_t x, uint16_t y)
     printsmallz(str_PrintOverallRating_2, sizeof str_PrintOverallRating_2);
     uint32_t mask = rd32(rom_ptr(g.matchup ? SYM_GAttribOverallMask : SYM_PAttribOverallMask));
     uint16_t div, v = CalcAttrib(player, GetCardTeam(), mask, &div);
-    v = AttribAdjust((uint16_t)m68k_divu((uint32_t)v * 100u, div));
+    v = (uint16_t)m68k_divu((uint32_t)v * 100u, div);
+    if (RULE(RULE_SEASON)) v = season_attrib_adjust(v, g.cardplayer, g.cardvis ? g.VisTeam : g.HomeTeam);   /* (SEASON=1: SeasonAttribAdjust) */
+    else v = AttribAdjust(v);
     AppendNumber(v, MESAREA);
     printsmall(MESAREA);
 }

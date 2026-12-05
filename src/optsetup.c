@@ -10,6 +10,7 @@
  * home / visitors block drawn, 5 C pressed, 6 / 7 the home / visitors logo shown. */
 #include <string.h>
 #include "game.h"
+#include "rules.h"
 #include "hal.h"
 #include "rom.h"
 #include "symbols_gen.h"
@@ -31,6 +32,8 @@ static int rows(void) { return setup_rows >= 6 && setup_rows <= 8 ? setup_rows :
 uint16_t setup_line;
 struct Text (*setup_rosters_text)(void);
 void (*setup_rosters_hook)(int16_t d2);
+#define XMODE (setup_extra_mode && !RULE(RULE_SEASON))        /* (the host's sixth play mode: not with the season's modes 5-11) */
+#define SEASONMODE() (RULE(RULE_SEASON) && (int16_t)g.OptPlayMode > 4)   /* (SEASON=1: Game With Trades ... Release Players) */
 static int vis(uint16_t line)                            /* (the line's place in the menu) */
 {
     if (setup_rosters_line && line == 1) return 1;
@@ -49,6 +52,12 @@ static int rosters_rows(uint16_t line) { return !setup_rosters_line || line == 0
  * the playoff tree, then the menu until Start (SetupStart) or six minutes (SetupDemo). From
  * Opening2. */
 void GameSetUp(void)
+{
+    if (RULE(RULE_SEASON)) { season_game_setup(); return; }   /* (jmp (GameSetUpSeason).l: a season game skips the menu) */
+    GameSetUpMenu();
+}
+/* optsetup94.asm:GameSetUpMenu (SEASON=1: the menu's own start, after the season's jump) */
+void GameSetUpMenu(void)
 {
     setup_rosters_line = setup_rosters_want && setup_rosters_text && setup_rosters_hook;
     int fast = setup_fast && setup_rosters_line;
@@ -71,7 +80,7 @@ void GameSetUp(void)
     }
     ST_W(g.demoflag);
     if (g.OptPlayMode != 4) {
-        if ((int16_t)g.OptPlayMode >= 2) GoNewPlayoffs();
+        if ((int16_t)g.OptPlayMode >= 2 && !SEASONMODE()) GoNewPlayoffs();   /* (SEASON=1: the season's lines are no playoff tree) */
         if (g.OptPlayMode == 1) GoContinuePlayoffs();
     }
     uint16_t d7 = MoveMenuFrame(0, fast && g.OptPlayMode != 1 ? 1 : 0);   /* the frame on line 0 (the host's change of rosters: on its line) */
@@ -141,7 +150,7 @@ void GameSetUp(void)
         if (setup_rosters_line && d7 == 1) { setup_rosters_hook(d2); continue; }   /* (the host's: the console powers on again with them) */
         if (g.OptPlayMode != 4) FigureJoy();
         ChangeOption(d7, d2);
-        if (g.OptPlayMode == 4 || g.OptPlayMode == 0) {   /* Regular Season and Shootout: the menu's teams */
+        if (g.OptPlayMode == 4 || g.OptPlayMode == 0 || (RULE(RULE_SEASON) && g.OptPlayMode == 5)) {   /* Regular Season and Shootout (and Game With Trades): the menu's teams */
             g.HomeTeam = g.Opt1team;
             g.VisTeam = g.Opt2team;
         }
@@ -199,7 +208,7 @@ uint16_t MoveMenuFrame(uint16_t d7, int16_t d0)
         if (!(g.sflags5 & 4)) g.setupprevline = g.setupfirstline;
         if ((int16_t)d7 >= 0x12) d7 = (uint16_t)(d7 - d0);   /* past Line Changes */
         if (g.OptPlayMode == 1 && d7 != 0 && d7 <= 6) continue;
-        if ((int16_t)g.OptPlayMode >= 2 && g.OptPlayMode != 4 && d7 == 6) continue;
+        if ((int16_t)g.OptPlayMode >= 2 && g.OptPlayMode != 4 && !SEASONMODE() && d7 == 6) continue;
         break;
     }
     /* (the frame's line in view: a skip over lines that are not there (continued playoffs' 1 to 6, the Players line) could step past
@@ -254,7 +263,7 @@ void SetFrameRect(uint16_t line, uint16_t *w, uint16_t *h)
     g.printy -= (uint16_t)(g.setupfirstline * 2);
     *w = 0x17;
     *h = 3;
-    if ((int16_t)g.OptPlayMode < 2 || g.OptPlayMode == 4 || line != 4) return;
+    if ((int16_t)g.OptPlayMode < 2 || g.OptPlayMode == 4 || SEASONMODE() || line != 4) return;
     *h = 5;
 }
 
@@ -288,7 +297,7 @@ void ChangeOption(uint16_t line, int16_t d2)
 {
     if (line == 0 && d2 != 0) {
         int16_t mode = (int16_t)(g.OptPlayMode + d2);
-        if (mode < 0) mode = setup_extra_mode ? 5 : 4;       /* (the host's sixth: the last) */
+        if (mode < 0) mode = RULE(RULE_SEASON) ? 11 : setup_extra_mode ? 5 : 4;   /* (the host's sixth: the last; SEASON=1: Release Players) */
         if (mode == 4) {                                  /* into Shootout */
             g.TmpOptUserRec = g.OptUserRec;
             g.TmpOptPen = g.OptPen;
@@ -304,14 +313,15 @@ void ChangeOption(uint16_t line, int16_t d2)
     uint32_t limits = g.FourWayPlay ? SYM_OptionLimits4Way : SYM_OptionLimits;
     uint16_t lo = 0, hi = rd16(rom_ptr(limits + line)), v = g.options[opt];
     if (line == 4 || line == 6) hi = rosters.teams;        /* (the roster set's; the cartridge's table says 28) */
-    if (line == 0 && setup_extra_mode) hi++;               /* (the host's sixth play mode) */
+    if (line == 0 && XMODE) hi++;                          /* (the host's sixth play mode) */
+    if (line == 0 && RULE(RULE_SEASON)) hi = 12;           /* (SEASON=1: OptionLimits' 12 play modes) */
     if (line == 8 && perlen_extra_hook) hi = (uint16_t)(hi + perlen_extra_hook());   /* (Per. Length: a host's 30 and 5 seconds) */
-    if (line == 4 && g.OptPlayMode == 5 && setup_extra_team) {   /* (its Team 1: the host's teams) */
+    if (line == 4 && g.OptPlayMode == 5 && XMODE && setup_extra_team) {   /* (its Team 1: the host's teams) */
         g.Opt1team = setup_extra_team(g.Opt1team, d2);
         if (d2 != 0) GoNewPlayoffs();
         return;
     }
-    if ((int16_t)g.OptPlayMode >= 2 && g.OptPlayMode != 4 && line == 4) hi = rosters.playoff_teams;
+    if ((int16_t)g.OptPlayMode >= 2 && g.OptPlayMode != 4 && !SEASONMODE() && line == 4) hi = rosters.playoff_teams;
     if (line == 2) {                                      /* Players */
         if (g.OptPlayMode == 4) {
             int16_t t = (int16_t)(d2 + g.OptNOP);
@@ -321,7 +331,7 @@ void ChangeOption(uint16_t line, int16_t d2)
         }
         lo = 5;
         if (g.FourWayPlay) { hi = 0xA; lo += 2; }
-        if (g.OptPlayMode == 4 || g.OptPlayMode == 0) { lo = 0; hi = 5; }
+        if (g.OptPlayMode == 4 || g.OptPlayMode == 0 || SEASONMODE()) { lo = 0; hi = 5; }   /* (SEASON=1: the season's lines take the exhibition's list) */
         goto more;
     }
     for (;;) {
@@ -331,13 +341,14 @@ void ChangeOption(uint16_t line, int16_t d2)
             else if (v == 0xA) v = 8;
         }
         g.options[opt] = v;
+        if (RULE(RULE_SEASON) && season_mode_set(line, d2)) return;   /* (SEASON=1: Create Player full, no season to continue) */
         if (d2 == 0) return;
         if (g.OptPlayMode == 1 && line == 0) {
             ContinuePlayoffs();
             if ((g.gamelevel | g.bosgames) != 0) return;
             goto more;                                    /* nothing saved: on to the next mode */
         }
-        if ((int16_t)g.OptPlayMode < 2 || g.OptPlayMode == 4) return;
+        if ((int16_t)g.OptPlayMode < 2 || g.OptPlayMode == 4 || SEASONMODE()) return;
         if (line == 0 || line == 4) GoNewPlayoffs();
         return;
     more:
@@ -397,7 +408,11 @@ void PrintOptionValue(uint16_t line)
         print_p(setup_continue_text());
         return;
     }
-    if (line == 0 && g.OptPlayMode == 5 && setup_extra_mode_text) {   /* (the host's sixth play mode: a blank value, then its name) */
+    if (line == 0 && SEASONMODE()) {                     /* (SEASON=1: PlayModeValues' modes 5-11) */
+        print_p(season_mode_text(g.OptPlayMode));
+        return;
+    }
+    if (line == 0 && g.OptPlayMode == 5 && XMODE && setup_extra_mode_text) {   /* (the host's sixth play mode: a blank value, then its name) */
         uint16_t x = g.printx;
         print(SYM_BlankValueTxt);
         g.printx = x;
@@ -634,6 +649,7 @@ void SetupStart(void)
         g.gmode2 |= HI(0);
         ClearShootout();
     }
+    if (RULE(RULE_SEASON) && season_setup_start()) return;   /* (SEASON=1: the season's modes) */
     MakeTree();
 }
 
