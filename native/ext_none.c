@@ -1,0 +1,19 @@
+/* No extension (native/ext.h): this repository's own build. Every extension point answers "nothing added", so the game is
+ * what this repository's options make it. `make EXTENSION=dir` leaves this file out and links the extension's in its place. */
+#include "ext.h"
+
+int ext_rows(ext_row **rows) { *rows = 0; return 0; }
+void ext_row_changed(int row, int value, int setting_up) { (void)row; (void)value; (void)setting_up; }
+int ext_rules(struct mdrt_sdl_option *slots, int count) { (void)slots; (void)count; return 0; }
+void ext_start(void) {}
+void ext_frame(void) {}
+void ext_mix(int16_t *mixed, int n, int rate) { (void)mixed; (void)n; (void)rate; }
+void ext_pads(uint16_t *b, int n) { (void)b; (void)n; }
+int ext_arg(int argc, char **argv, int *i) { (void)argc; (void)argv; (void)i; return 0; }
+int ext_setup(void) { return -1; }
+void ext_compose(int stage, const struct mdrt_vdp *v, const uint16_t *px, int vstride, uint32_t *pic, int w, int h, int stride)
+{
+    (void)stage; (void)v; (void)px; (void)vstride; (void)pic; (void)w; (void)h; (void)stride;
+}
+size_t ext_state_save(uint8_t *out) { (void)out; return 0; }
+int ext_state_load(const uint8_t *in, size_t n) { (void)in; return n ? -1 : 0; }

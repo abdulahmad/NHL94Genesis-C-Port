@@ -115,9 +115,11 @@
 #include "pcstars.h"
 #include "wide.h"
 #include "compose.h"
+#include "ext.h"
 #include "rules.h"
 #include "view.h"
 #include "replaymouse.h"
+#include "ext.h"
 #include "mdrt/platform_sdl2.h"
 
 static const char *sides_shot_path;                       /* --sides-shot FILE: the select-sides screen (frontend.c) at the end */
@@ -723,6 +725,7 @@ static void script_source(void *user, uint16_t b[MDRT_PADS])
     if (b[0] & MDRT_NET_RESET_BIT) script_reset = frame + 1;
     b[0] &= (uint16_t)~MDRT_NET_RESET_BIT;               /* (no pad's button) */
     voiceclips_anthem_pads(b, MDRT_PADS);                /* (B, C or Start skips the winner's anthem) */
+    ext_pads(b, MDRT_PADS);                              /* (an extension's: native/ext.h) */
 }
 
 /* the console powered on again in place (mdrt_power_on done: the host's reset, MDRT_NET_RESET, or a
@@ -1043,6 +1046,11 @@ static void wav_audio(void *user, const int16_t *s, int n)
         if (announcer_file && anthem) announcer_mix(mixed, n, wav_rate);
         s = mixed;
     }
+    if (n > 0 && n <= 4096) {                             /* (an extension's sound, after the golden line: native/ext.h) */
+        if (s != mixed) memcpy(mixed, s, (size_t)n * 4);
+        ext_mix(mixed, n, wav_rate);
+        s = mixed;
+    }
     fwrite(s, 4, (size_t)n, wav);                         /* (a little-endian host) */
     wav_frames += (uint32_t)n;
 }
@@ -1225,6 +1233,7 @@ int main(int argc, char **argv)
             else if (!strcmp(v, "smooth")) clock_cli(0);
             else { fprintf(stderr, "--speed: original or smooth (smooth is the default)\n"); return 2; }
         }
+        else if (ext_arg(argc, argv, &i)) {}               /* (an extension's: native/ext.h) */
         else {
             fprintf(stderr, "usage: %s [--rom FILE] [--snap FILE | --boot] [--scale N] [--aspect] [--sram FILE] [--headless]\n"
                             "       [--frames N] [--shot FILE.ppm] [--shots DIR --every N] [--live-shots] [--wav FILE] [--input FILE]\n"
@@ -1410,6 +1419,8 @@ int main(int argc, char **argv)
         if (pcsiren_cli) { pcsfx_set_goal(1); pcsfx_set_horn(1); fprintf(stderr, "--pc-siren: %s\n", pcsfx_found() ? "the PC siren and horn" : "no PC files found: the cartridge's"); }
         pcsfx_on = pcsfx_found();
     }
+    {   int x = ext_setup();                              /* (an extension's options read: native/ext.h) */
+        if (x >= 0) return x; }
     if (timing_cli) { pcsong_start(); pcsong_wait(); pccrowd_start(); pcsong_set_music_timing(1); }   /* (its moments from the game's: pccrowd_hook) */
     if (pc_photos) { cardcolor_start(); cardcolor_wait(); }
     if (segacd_sfx_flag) { segacd_set_sfx(1); segacd_sfx_wait(); }

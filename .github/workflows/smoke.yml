@@ -21,6 +21,8 @@ jobs:
         run: make build/captest build/rulestest
       - name: the vanilla gate (src/ is the cartridge's game; make VANILLA=1 builds without the extras)
         run: tools/check_vanilla.sh
+      - name: the extension interface (docs/EXTENSIONS.md; a sample extension builds in)
+        run: make -j4 EXTENSION=test/extension nhl94
   static:
     runs-on: ubuntu-latest
     steps:

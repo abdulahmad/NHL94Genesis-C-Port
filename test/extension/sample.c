@@ -1,0 +1,47 @@
+/* A sample extension (native/ext.h, docs/EXTENSIONS.md): one Game page row, "Sample rule", that sets a rule in a free slot. The
+ * game reads nothing of it, so the game plays as without it; the row, the rule's settings.ini key, the command line (--rule
+ * sample=on) and the state's part all work as an extension's would. */
+#include <stdio.h>
+#include <string.h>
+#include "ext.h"
+#include "native.h"
+#include "rules.h"
+
+#define SAMPLE_RULE (RULE_COUNT - 1)                     /* (a slot the game leaves free) */
+static const char *const off_on[2] = { "off", "on" };
+static ext_row rows[] = {
+    { "sample", "Sample rule", off_on, 2, 0, 1, { 0, 0, 0 }, EXT_GROUP_DEBUG, NULL, "A sample extension's rule: changes nothing.", SAMPLE_RULE },
+};
+static unsigned frames;
+
+int ext_rows(ext_row **r) { *r = rows; return (int)(sizeof rows / sizeof rows[0]); }
+void ext_row_changed(int row, int value, int setting_up) { (void)row; (void)value; (void)setting_up; }
+int ext_rules(struct mdrt_sdl_option *slots, int count)
+{
+    if (count <= SAMPLE_RULE || slots[SAMPLE_RULE].key) return 0;   /* (taken: the game uses that number now) */
+    slots[SAMPLE_RULE] = (mdrt_sdl_option){ "rules.sample", "Sample rule", 2, off_on, NULL, 0, 0, 0, 0, NULL, NULL, NULL };
+    return 1;
+}
+void ext_start(void) {}
+void ext_frame(void) { frames++; }
+void ext_mix(int16_t *mixed, int n, int rate) { (void)mixed; (void)n; (void)rate; }
+void ext_pads(uint16_t *b, int n) { (void)b; (void)n; }
+int ext_arg(int argc, char **argv, int *i)
+{
+    if (strcmp(argv[*i], "--sample-hello")) return 0;
+    (void)argc;
+    fprintf(stderr, "sample extension: hello\n");
+    return 1;
+}
+int ext_setup(void) { return -1; }
+void ext_compose(int stage, const struct mdrt_vdp *v, const uint16_t *px, int vstride, uint32_t *pic, int w, int h, int stride)
+{
+    (void)stage; (void)v; (void)px; (void)vstride; (void)pic; (void)w; (void)h; (void)stride;
+}
+/* its part of a state: one byte, the rule's value as it was (a check that the part comes back) */
+size_t ext_state_save(uint8_t *out) { if (out) out[0] = rules[SAMPLE_RULE]; return 1; }
+int ext_state_load(const uint8_t *in, size_t n)
+{
+    if (!in) return 0;
+    return n == 1 && in[0] == rules[SAMPLE_RULE] ? 0 : -1;
+}

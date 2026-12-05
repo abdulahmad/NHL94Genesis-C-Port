@@ -49,9 +49,9 @@ build/captest: $(SRC) $(HDR) $(TESTSRC) test/replay.h test/ports.h
 	$(CC) $(CFLAGS) -Isrc -Itest -o $@ $(SRC) $(TESTSRC)
 
 # the game rules on the game's routines, RAM set up by hand (test/rules_test.c)
-build/rulestest: $(SRC) $(HDR) test/rules_test.c test/hal_null.c native/ratings.c native/rules.c
+build/rulestest: $(SRC) $(HDR) test/rules_test.c test/hal_null.c native/ratings.c native/rules.c native/ext_none.c
 	@mkdir -p build
-	$(CC) $(CFLAGS) -Isrc -Itest -Inative -I$(MDRT)/include -o $@ $(SRC) test/rules_test.c test/hal_null.c native/ratings.c native/rules.c
+	$(CC) $(CFLAGS) -Isrc -Itest -Inative -I$(MDRT)/include -o $@ $(SRC) test/rules_test.c test/hal_null.c native/ratings.c native/rules.c native/ext_none.c
 rulestest: build/rulestest
 	./build/rulestest
 build/fightratetest: test/fightrate_test.c native/fightrate.c native/fightrate.h native/fightrate_pim.inc
@@ -165,6 +165,17 @@ VFLAGS := -DNHL94_VANILLA                                # (src/rules.h: every R
 BIN    ?= build/nhl94-vanilla$(EXE)
 OBJ    ?= build/obj-vanilla
 endif
+# an extension (native/ext.h, docs/EXTENSIONS.md): make EXTENSION=path/to/dir builds the game with the extension's sources. Its
+# extension.mk sets EXT_GAME (its game-side C, built as mods/ is), EXT_HOST (its host-side C), EXT_OUT (this game's files it
+# replaces: native/ext_none.c and mods/ext_none.c at least) and EXT_FLAGS; its objects go to $(OBJ)/extension
+ifdef EXTENSION
+EXTENSION := $(abspath $(EXTENSION))
+include $(EXTENSION)/extension.mk
+SRC    := $(filter-out $(EXT_OUT),$(SRC))
+NATIVE := $(filter-out $(EXT_OUT),$(NATIVE))
+BIN    ?= build/nhl94-extended$(EXE)
+OBJ    ?= build/obj-extended
+endif
 MDRTB  ?= build/release
 # PulseMan's core only: its SDL2 front end is native/pulseman/sdl2.c, a copy with this game's host
 # changes, so ext/pulseman stays the upstream commit
@@ -188,7 +199,7 @@ OBJ    ?= build/obj
 ifeq ($(OS),Windows_NT)
 ICONO  := $(OBJ)/icon.o                                  # (the exe's icon, res/icon.ico)
 endif
-NOBJ   := $(SRC:%.c=$(OBJ)/%.o) $(NATIVE:%.c=$(OBJ)/%.o)
+NOBJ   := $(SRC:%.c=$(OBJ)/%.o) $(NATIVE:%.c=$(OBJ)/%.o) $(EXT_GAME:%.c=$(OBJ)/extension/%.o) $(EXT_HOST:%.c=$(OBJ)/extension/%.o)
 # Overbar, the host menu and scaler: the git submodule native/overbar (git submodule update --init)
 OVERBAR_DIR := native/overbar
 -include $(OVERBAR_DIR)/overbar.mk
@@ -208,6 +219,15 @@ $(OBJ)/native/%.o: native/%.c $(wildcard $(OVERBAR_DIR)/include/overbar/*.h) $(H
 	@mkdir -p $(dir $@)
 	$(CC) $(NFLAGS) -c $< -o $@
 $(OBJ)/native/clock.o: native/costs.inc
+ifdef EXTENSION
+EXT_HDR := $(shell find $(EXTENSION) -name '*.h' -not -path '*/port/*' 2>/dev/null)
+$(EXT_GAME:%.c=$(OBJ)/extension/%.o): $(OBJ)/extension/%.o: $(EXTENSION)/%.c $(HDR) $(EXT_HDR) $(MDRTHDR)
+	@mkdir -p $(dir $@)
+	$(CC) $(NFLAGS) $(EXT_FLAGS) -finstrument-functions -c $< -o $@
+$(EXT_HOST:%.c=$(OBJ)/extension/%.o): $(OBJ)/extension/%.o: $(EXTENSION)/%.c $(wildcard $(OVERBAR_DIR)/include/overbar/*.h) $(HDR) $(EXT_HDR) native/native.h $(MDRTHDR)
+	@mkdir -p $(dir $@)
+	$(CC) $(NFLAGS) $(EXT_FLAGS) -c $< -o $@
+endif
 # dr_flac (ext/dr_flac, third-party, unmodified): its own object, its header a system one so -Werror and the warnings stay off it
 $(OBJ)/native/flacdec.o: native/flacdec.c native/flacdec.h ext/dr_flac/dr_flac.h
 	@mkdir -p $(dir $@)
