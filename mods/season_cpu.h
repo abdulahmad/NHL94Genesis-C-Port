@@ -22,6 +22,7 @@ void season_jump(uint32_t addr);
 __attribute__((noreturn)) void season_stack_fault(uint32_t pc);
 __attribute__((noreturn)) void season_bad_entry(int group, int entry);
 __attribute__((noreturn)) void season_fell_off(uint32_t pc);
+void season_ext_at(uint32_t routine, int at_return);   /* (an extension's place: native/ext.h ext_season_at) */
 void season_poll_wait(void);                      /* (a busy loop on what a vblank changes: wait for it) */
 void season_set_sr(uint32_t v);
 uint16_t season_get_sr(void);

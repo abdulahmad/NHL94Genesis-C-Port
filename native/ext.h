@@ -174,6 +174,11 @@ void ext_init(void);
 void ext_rosters_used(void);
 /* the setup options' file (out/setup.ini beside the program, or --setup-options): the extension keeps its own files beside it */
 void ext_setup_options(const char *file);
+/* season mode (src/rules.h RULE_SEASON): a place in the season's code (mods/season_gen.c, tools/season/season_xlat.py EXT_AT names
+ * them): routine its SX_ address (mods/season_gen.h), at_return 0 before its first instruction, 1 at its rts (the season's registers as
+ * it returns: mods/season_cpu.h S). The game's thread, the game waiting; the extension may run the season's routines (season_enter) or
+ * frames of its own (native_idle_frame). native_save_path(): the save RAM's file the game uses now (NULL: none, headless) */
+void ext_season_at(uint32_t routine, int at_return);
 
 /* the select-sides screen's jerseys. ext_jerseys: the choices team has on that side (away 1: the visitors, setplayercolors'
  * away), their names in names[] (up to max; names[0] its usual one); 0 or 1: no choice offered. ext_jersey: choice k's 16

@@ -9,6 +9,7 @@
 #include "season_gen.h"
 #include "season_equ_gen.h"
 #include "season.h"
+#include "ext.h"
 
 static uint8_t rb(uint32_t a) { return r8(ram_at(a), 0); }
 static void wb(uint32_t a, uint8_t v) { w8(ram_at(a), 0, v); }
@@ -19,6 +20,9 @@ static uint32_t team_addr(const struct Team *tm) { return rp_addr(team_place(tm)
 static void run(uint32_t addr) { season_enter(addr, NULL, NULL); }
 
 /* sram94.asm ClearSRAM (SEASON=1): the default rosters, lines and no created players in the cleared copy */
+/* an extension's places in the season's code (tools/season/season_xlat.py EXT_AT) */
+void season_ext_at(uint32_t routine, int at_return) { ext_season_at(routine, at_return); }
+
 void season_clear_save(void)
 {
     run(SX_DefaultRosters);
