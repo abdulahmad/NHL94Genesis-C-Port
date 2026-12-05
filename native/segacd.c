@@ -25,10 +25,7 @@
 #include "rosters.h"
 #include "native.h"
 #include "segacd.h"
-#include "voiceclips.h"
-#include "pcsfx.h"
 #include "cardcolor.h"
-#include "announcer.h"
 #include "overbar/cdimage.h"
 
 #define SONG_GAIN 0.70f                     /* the disc's tracks against the FM chip's mix */
@@ -39,7 +36,7 @@
                                              * under full scale (the loudest of all 1,539 new clips: -0.5 dBFS after it, before VOICE_GAIN) */
 #define VOICE_RATE 16276                    /* the RF5C164 at frequency $0400 (32552 Hz x $400 / $800) */
 #define CROWD_LIVE 20                       /* frames the crowd bed keeps going after the game's last updatesound */
-#define DUCK 0.35f                          /* a song's level while NHL 95 PC's rink announcer speaks over it (native/announcer.c) */
+#define DUCK 0.35f                          /* a song's level while NHL 95 PC's rink announcer speaks over it (an extension's) */
 #define DUCK_S 0.25                         /* seconds the song takes to go down to it, or back up */
 #define MISS_MAX 30                         /* the mixer's calls a song's track may fail to read before it counts as ended */
 
@@ -52,8 +49,8 @@ static struct {
     long frames;                            /* its length */
     int song_on_cd;                         /* the game's song is the disc's now: its FM notes are dropped */
     int fm_song;                            /* (the Rink organ's Genesis) song n + 1 about to start: the cartridge's FM, no track; 0 none */
-    int mute_song;                          /* (the in-game music timing, native/pcsong.c) song n + 1 about to start is not heard; 0 none */
-    int cue_track;                          /* the track a cue of NHL 95 PC's timing started (pcsong: segacd_cue), 0 none */
+    int mute_song;                          /* (an extension's in-game music timing) song n + 1 about to start is not heard; 0 none */
+    int cue_track;                          /* the track a cue of NHL 95 PC's timing started (segacd_cue), 0 none */
     uint8_t fx_slot[8];                     /* a track slot's effect is the disc's: its FM notes and samples are dropped */
     int crowd_live;                         /* frames left of the game's crowd (updatesound) */
     float duck;                             /* the song's level under the rink announcer, 1 none (the mixer's) */
@@ -65,7 +62,7 @@ static struct {
     long clip_len;
     double clip_at;
     int clip_id, queue[8], nqueue;          /* its paragraph, and the ones waiting */
-    int clip_vc, queue_vc[8];               /* (the New voice clips row) its new clip in place of the disc's, -1 the disc's: voiceclips.c */
+    int clip_vc, queue_vc[8];               /* (the New voice clips row) its new clip in place of the disc's, -1 the disc's: an extension's */
     int vc_cur, vc_cur_n;                   /* (the game's thread) the paragraph being typed: its new clip (-1 none) and its number */
     int vc_typed;                           /* (VOICE_LOG) its words were logged */
     SDL_atomic_t screens;                   /* the Opening screens row: 1 the disc's */
@@ -478,7 +475,7 @@ void segacd_event(int ev, uint16_t n)
         voice_stop();
         break;
     case CD_EV_SFX: {                         /* the disc's effect in place of the cartridge's (its slot's notes dropped) */
-        int id = n & 0xFF, slot = n >> 8 & 15, disc = !SDL_AtomicGet(&S.session) && segacd_disc() && segacd_sfx_on(id) && !pcsfx_takes(id);   /* (not one NHL 95 PC's plays in place of: pcsfx.c) */
+        int id = n & 0xFF, slot = n >> 8 & 15, disc = !SDL_AtomicGet(&S.session) && segacd_disc() && segacd_sfx_on(id) && !pcsfx_takes(id);   /* (not one an extension plays in place of) */
         if (slot < 8) S.fx_slot[slot] = (uint8_t)disc;
         if (disc) segacd_sfx_play(id);
         break;
@@ -517,11 +514,23 @@ void segacd_event(int ev, uint16_t n)
 int segacd_song_on_cd(void) { return S.song_on_cd; }
 /* (native/sfxall.c) sound effect id plays from the disc in place of the cartridge's (as CD_EV_SFX decides) */
 int segacd_sfx_taken(int id) { return !SDL_AtomicGet(&S.session) && segacd_disc() && segacd_sfx_on(id); }
-/* the in-game music timing (native/pcsong.c): the disc can play the game's songs; the next song n started is not heard (its
+/* the in-game music timing (an extension's): the disc can play the game's songs; the next song n started is not heard (its
  * notes dropped, no track); song n's track played now as a cue of NHL 95 PC's timing; that cue stopped (the PC's drop) */
 int segacd_music(void) { return music_on(); }
 void segacd_mute_song(uint16_t n) { S.mute_song = n + 1; }
 void segacd_fm_song(uint16_t n) { S.fm_song = n + 1; }
+
+/* the Rink organ row's Genesis with the disc's music on: the cartridge's own FM song at each in-game song's moment (pccrowd_hook
+ * PCC_SONG, before its song(); a rollback's frames too). An extension's hook set after this one calls it first */
+static SDL_atomic_t organ_fm;
+void segacd_set_organ(int v) { SDL_AtomicSet(&organ_fm, v == 0); }
+static void organ_moment(int ev, int arg)
+{
+    (void)arg;
+    if (ev != PCC_SONG || !g.demoflag || !SDL_AtomicGet(&organ_fm) || g.SongNum == 0xFFFF) return;
+    if (segacd_music()) segacd_fm_song(g.SongNum);
+}
+void segacd_organ_start(void) { pccrowd_hook = organ_moment; }
 static int song_track_of(uint16_t n) { return n >= 0x30 && n <= 0x77 ? n - 0x29 : 0; }
 int segacd_cue(uint16_t n)
 {
@@ -555,7 +564,7 @@ static int owned(int out, int pcm)
         if ((!pcm && ch->out != out) || ch->key == 0xFF) continue;
         int slot = ch->key & 7;
         if (slot == t ? S.song_on_cd : S.fx_slot[slot]) return 1;
-        if (pcsfx_mutes(g.fm_slots[7 - slot].stream)) return 1;   /* (the PC's siren or horn plays in its place: native/pcsfx.c) */
+        if (pcsfx_mutes(g.fm_slots[7 - slot].stream)) return 1;   /* (an extension's siren or horn plays in its place) */
     }
     return 0;
 }

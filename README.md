@@ -19,7 +19,7 @@ And things the cartridge never had:
   effects, opening screens, intro movie and player cards, each off until you turn it on. The
   game itself is the original, exactly.
 - **NHL 95 PC options**: things NHL 95 PC did that the cartridge did not, built from your own copy of that game's files, each
-  off until you turn it on. The first is the rink announcer; **White ice** is another.
+  off until you turn it on. **White ice** is one.
 - **Save states**: eight slots with a picture each, the Autosave when you quit, and hold F4 to
   rewind the goal you just gave up.
 - **All of it online.** The host's choices go to every machine. Seasons go online in a save state: anyone saves one, and the host loads it for everyone.
@@ -145,33 +145,11 @@ The disc's sound needs your own rip of the NHL '94 Sega CD. Put it beside the pr
 ### NHL 95 PC options
 
 The **Game** page also has what NHL 95 PC added. None of it is in the game's own state, so replays, saved states and online play are the same with it
-on or off, and each machine in an online game can set it for itself. The sounds come from your own NHL 95 PC: nothing of it is in this repository or a release.
+on or off, and each machine in an online game can set it for itself. Nothing of NHL 95 PC is in this repository or a release.
 
-- **Rink announcer**: the arena announcer of NHL 95 PC, which has the expansion teams (Anaheim and Florida) as well as the other 24.
-  It says, in 95 PC's words and with its voice: a goal ("Los Angeles goal number 99, assisted by number 4, and number 7"), a penalty
-  ("Montreal penalty on number 12, 2 minutes, hooking", "and number 14" for another of the same team's stoppage, then "at 12 minutes 30
-  seconds" after the last), a penalty shot ("Toronto penalty shot number 5, at 8 minutes 2 seconds"), "one minute left" (when the clock
-  reaches 1:00 in a period) and, at the end of a game, the three stars ("first star: Los Angeles, number 99"). A goal or a penalty shot
-  takes over from what is being said; a "one minute left" waits for a free voice, as in 95 PC. The announcer is quiet in the demo.
-  The clips are the rink calls of `XBRUCE2.VIV` (the ones for numbers, teams, penalties and the calls themselves). Put the file beside the
-  program (up to three folders below), loose or on a rip of the NHL 95 PC disc (`.cue`, `.ccd` or `.iso` / `.bin`): the game looks in the disc images
-  too. Without it the row says "(no XBRUCE2.VIV found)". The clip rate is 11025 Hz.
 - **White ice**: the rink drawn white, as on the PC games, in place of the cartridge's pale cyan (and the glass's sheen in white). It needs no
   files from anywhere and changes only the picture, in the 4:3 and the wide rink; menus and the opening film keep their colours. Off in every
   preset (a taste). Headless: `--white-ice`.
-- **National anthems**: before the first face off the visitors' anthem is played and then the home team's when it is the other country ("O Canada" for CGY EDM MTL OTT QUE TOR VAN WPG, the "Star Spangled Banner" for the others), NHL 95 PC's own songs (`USA.KMS`, `CANADA.KMS` and the FM timbres `PCFF004.PAT`/`PCFF00n.TIM`, from the same disc image) played by a C sequencer on Nuked OPL3 (`native/nuked_opl3.c`, LGPL 2.1+, licence in `native/LICENSE-nuked-opl3`). The face off waits for them and the cartridge's own songs stay quiet meanwhile, so the row is off by default (the wait changes the game from the first face off on) and NHL 95 PC's in Recommended. As on 95 PC the players stand in two lines facing the flag, the referee waits at the side and the flag (`UFLAG.PPV`/`CFLAG.PPV`, from the disc image, waving) is on the ice while the song plays; then the players and the referee skate to the face off spot, the face off window comes up and the usual time to the drop runs. The players' places are the game's own objects, so every copy of the game agrees. Game page row "National anthems"; `--pc-anthems`, `--pc-anthem-wav FILE` writes both as a wav.
-- **Rink announcer: when he speaks** (a game rule: the host's choice holds for everyone online; off by default, the cartridge's pace; "right after the goal" in Recommended; turning the announcer row on moves "talks over the face off" to "right after the goal"): *right after the goal* the
-  speech starts at the goal, penalty or penalty shot as on NHL 95 PC, and play waits until the announcer has had time to say it (fixed lengths, the
-  same on every machine: about 6 s for a goal with an assist, 6 s a penalty, 7.5 s a penalty shot, with the time the replay and the face off set
-  up already take counted), then the puck drops. *After the goal song*: a home goal's speech waits for the goal song to end, and the face off waits
-  for both (the siren first: the cartridge's, or with the PC goal siren NHL 95 PC's fixed 7 s, the `goal_siren` rule the siren row sets
-  from the file the host has, so every machine of a session waits the same); away goals and penalties have no song, so the speech is after the siren. Headless: `--rule announce_timing="right after the goal"`. "talks over the face off" is the cartridge pace; the celebration then does not wait for the speech.
-- **PC goal siren and PC end of period horn** (host rows, on in Recommended): NHL 95 PC's goal siren (its sound $9C, 7 s) and period end horn
-  ($91, 2.6 s) play in place of the cartridge's, from the player's own `PCFF001.DIG` (beside the program or on the NHL 95 PC disc image). The game is
-  untouched, only the sound: the cartridge's sound still plays in the game (its sound RAM), only its notes are kept from the chips; without the file
-  the cartridge's sounds are heard. At one minute left the PC says "one minute left" with the rink announcer on
-  (the cartridge's beep is not heard), else sounds its one minute horn ($97) with the horn row on. Headless: `--pc-sfx PCFF001.DIG --wav out.wav`
-  (and `--rule goal_siren=1`), or `--pc-siren` for the files found beside the program as the window finds them.
 - **Fighting**: fights in the style of NHL '93, ported from its code. The row has four choices. *NHL 93*: a hard check between two players with
   fighting ratings starts a fight (the 93 odds: fighting ratings, checks taken, how long since the last fight). *NHL 92*: the 92 roll, the two
   players' aggression plus how hard the hit was, so any hard hit between aggressive players can start one. *Hybrid*: 92's aggression roll, but only
@@ -186,32 +164,6 @@ on or off, and each machine in an online game can set it for itself. The sounds 
   in neither his penalty minutes or the cartridge's value. Every roster set, Sega CD and 1993-94 included. On in Recommended (it changes
   nothing with Fighting off), off in Cartridge and Sega CD; online, the host's files decide. Headless: `--rule fight_ratings=1`;
   `--fight-ratings [@sega-cd]` prints the table. The method: [docs/FIGHT_RATINGS.md](docs/FIGHT_RATINGS.md).
-- Headless test: `HOLDTEST=goal:FRAME,pen:FRAME` (with `--announcer FILE`, optional `HOLDPEN=30` for hooking) forces a goal or a penalty at that vblank and logs each change of the stoppage wait (`ANNOUNCER_LOG=1` the clips); the frames are the game's own vblanks, a 30 second period lasts about 1000.
-- Headless: `--announcer FILE` plays the announcer from that `XBRUCE2.VIV` into `--wav`; `ANNOUNCER_LOG=1` prints each clip said.
-- **New voice clips** (off by default, on in Recommended): new, original voices (the `voice-clips` folder, from
-  `mods/voice-clips` in this repository: [its README](mods/voice-clips/README.md)) for what the retail voices never said, each inside a retail
-  sentence and never a sentence of its own. Each role follows the row of the voice it adds to, and says nothing without that voice's own files:
-  - with **Rink announcer**: the team of a goal, a penalty, a penalty shot and the three stars by the roster set's own abbreviation where the
-    folder has it (the 2025-26 sets' Carolina, Columbus, Colorado, Minnesota, Nashville, Seattle, Utah, Vegas and Anaheim, and the 2026 Olympic
-    nations), "for fighting" and "for instigating" after the minutes of those penalties, and "four minutes" for a double minor. A team the folder
-    has no clip for says the retail clip of the team it plays as, as with the row off. The stoppage's wait (Rink announcer: when he speaks) stays
-    the retail clips' length, so play may resume while the last new word ends (by a fraction of a second; online every machine waits the same);
-  - with **Rink announcer**: the highlight line ("take you now to Climate Pledge Arena in Seattle, highlight of game between ... and ...")
-    with the new rinks and teams, the retail host's words around them (`XRBARR2.VIV`); a word missing anywhere and the line is not said at all;
-  - with **Ron Barr scouting voice** and the Sega CD disc: the scouting report of a 1993-94, 2025-26 or Olympic roster set's game, with the new
-    host's welcome, team write-ups and the matchups' players (each paragraph's text is the clip's words, its wait the clip's length). The disc's
-    own paragraphs stay around them, and the disc's own report for the cartridge's and the Sega CD's teams. Each clip is its own player's: found by
-    his team and his name, never by his number or his line (the cartridge's cut down spellings, "Alexnder Mogilny", are the same man). A player
-    with no clip of his own, or a clip not read from the folder in time, says nothing in a 2025-26, Current or Olympic set (his matchup
-    stays on screen two seconds: the disc's paragraph would be about a 1993-94 player), and gets the disc's paragraph in a 1993-94 set. Not in online play, like the disc's report.
-  The folder is found beside the program (or up to three folders below it, or `$NHL94_VOICE_CLIPS`); the row says "(no voice clips found)" without
-  it. Its clips are lossless FLAC (about 525 MB in all), read with [dr_flac](ext/dr_flac); WAV files still load too. A file is read as FLAC or WAV
-  by its first bytes, never its name, and a row's file that is not there is tried with the other extension (`x.flac` finds `x.wav`, and the
-  reverse), so an old folder of WAVs still plays. Each clip must be mono, 16 bit, at its role's rate, at most 40 s and 4 MB, with exactly the
-  samples its header gives; any other is refused with its reason. Headless: `--voice-clips DIR` (the row on), `--voice-log` or `VOICE_LOG=1`
-  (a line for each new clip said, or `MISSING` and what was said instead), `--voice-verify FILE.csv` (decode every file the folder's
-  `pcm_sha256.csv` lists and check each one's samples against its SHA-256; exits 0 when all match), `ANNOUNCER_HLTEST=HOME,AWAY` (the highlight
-  line of those teams), `make voicetest` (a made-up folder in WAV and in FLAC, hostile files, a fuzz, a bank and a disc).
 
 ### Game rules
 
@@ -488,8 +440,6 @@ Big, big greets to everyone whose work this stands on:
 - **[vasm](http://sun.hasenbraten.de/vasm/)** by Volker Barthelmann and Frank Wille: the assembler
   that rebuilds the ROM byte for byte on Linux.
 - **[SDL](https://www.libsdl.org)**: the window, the sound and the controllers.
-- **[dr_flac](https://github.com/mackron/dr_libs)** by David Reid (mackron): the FLAC decoder that reads the new voice
-  clips (`ext/dr_flac`, unmodified; public domain or MIT No Attribution).
 - **MMPX** by Morgan McGuire and Mara Gagiu ("MMPX Style-Preserving Pixel Art Magnification",
   JCGT 2021), **xBR** by Hyllian, and **Scale2x / Scale3x** by Andrea Mazzoleni after Eric
   Johnston's EPX: the upscalers in the Video menu.
@@ -509,7 +459,6 @@ MIT (`LICENSE`), for the code written for this project. It grants nothing over N
 its name or its data, which belong to Electronic Arts: bring your own copy of the game.
 pulseman is MIT too; its FM chip cores are Nuked-OPN2 (LGPL-2.1) and ymfm (BSD-3), and its MMPX
 and xBR upscalers follow their authors' MIT-licensed code.
-dr_flac (`ext/dr_flac`) is public domain or MIT No Attribution (`ext/dr_flac/LICENSE`).
 
 ## Credits
 

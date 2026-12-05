@@ -247,19 +247,19 @@ enum { CD_EV_SONG, CD_EV_STOP, CD_EV_TURNOFF, CD_EV_CROWD, CD_EV_PARAGRAPH /* th
        CD_EV_SCOUT_END /* Start on the scouting report: Ron Barr stops at once */,
        CD_EV_VBLANK /* p_music_vblank: the tracks step (native/sfxall.c's copy of the driver steps with them) */ };
 extern void (*cd_event_hook)(int ev, uint16_t n);
-/* the rink announcer (native/announcer.c): what the cartridge's boxes show, said aloud; it only reads, the game is unchanged. NULL: nobody listens.
+/* the rink announcer (an extension's): what the cartridge's boxes show, said aloud; it only reads, the game is unchanged. NULL: nobody listens.
  * PA_GOAL: tm the scorer's team, player him, a and b his assists (-1 none); PA_PENALTY: tm the penalized team, player him, a the penalty (its
  * Penaltylist offset), b its minutes | the penalties still to come << 8 | 1 << 16 when the next is this team's; PA_PENSHOT: tm the shooter's team,
  * player him; PA_ONEMIN: the clock reached one minute; PA_STAR: tm and player the star, a which (0-2); PA_HIGHLIGHT: a the home team, b the away team (cartridge team numbers);
  * PA_QUIET: a highlight ended or a game starts, nothing said before goes on. The game's events during a highlight (gmode gmhl) are not said */
 enum { PA_GOAL, PA_PENALTY, PA_PENSHOT, PA_ONEMIN, PA_STAR, PA_HIGHLIGHT, PA_QUIET };
 extern void (*pa_hook)(int ev, struct Team *tm, int player, int a, int b);
-/* the goal siren, the horn at a period's end and the one minute beep (native/pcsfx.c): told just before the cartridge's sound starts.
+/* the goal siren, the horn at a period's end and the one minute beep (an extension's): told just before the cartridge's sound starts.
  * The cartridge's always plays (its sound RAM and the Z80's are the game's); a host that plays its own instead keeps the
  * cartridge's notes from the chips (native/segacd.c segacd_ym). It changes nothing in the game. */
 enum { SFX_GOAL, SFX_HORN, SFX_ONEMIN };
 extern void (*sfx_hook)(int ev);
-/* the crowd's moments, for NHL 95 PC's crowd (native/pccrowd.c), told as they happen; the game is unchanged. PCC_TICK: each game
+/* the crowd's moments, for NHL 95 PC's crowd (an extension's), told as they happen; the game is unchanged. PCC_TICK: each game
  * loop pass (its elapsed frames), PCC_SECOND: once a second (lldisp). The arg of a side: 0 home, 1 away */
 enum { PCC_TICK, PCC_SECOND, PCC_PERIOD, PCC_FALL, PCC_BOARDFALL, PCC_CARRIERFALL /* the victim's side */, PCC_INJURY, PCC_POST,
        PCC_GOAL /* the scorer's side */, PCC_GLASS, PCC_FACEOFF, PCC_GOALIEHIT /* the goalie's side */, PCC_SHOT, PCC_SAVE,
@@ -267,7 +267,7 @@ enum { PCC_TICK, PCC_SECOND, PCC_PERIOD, PCC_FALL, PCC_BOARDFALL, PCC_CARRIERFAL
        PCC_REFFALL, PCC_FIGHTCROWD /* a fight's cheer or boo (no PC equivalent) */,
        PCC_SONG /* an in-game song about to start (song SongNum): its SongIndex */ };
 extern void (*pccrowd_hook)(int ev, int arg);
-/* the host's NHL 95 PC sound effects (native/pcsfx.c): a place in the game that is a routine of 95 PC's with a sound. cart: the
+/* the host's NHL 95 PC sound effects (an extension's): a place in the game that is a routine of 95 PC's with a sound. cart: the
  * cartridge's sound that starts next (-1 none follows, -2 whichever newcheck picks); a, b, c: what 95 PC's own choice of its sound
  * reads there. Only read: the game is not changed */
 enum { PCS_PUCKGET, PCS_STDEF, PCS_PUCKBODY /* a Zpos (bit 16: the player in SPAcatch), b c the puck's old Xvel Yvel */, PCS_GOALIE /* a the puck's Yvel */,
@@ -279,9 +279,9 @@ enum { PCS_PUCKGET, PCS_STDEF, PCS_PUCKBODY /* a Zpos (bit 16: the player in SPA
        PCS_REPLAY /* a the replay frame played (its number; -1 none) */, PCS_START /* a cartridge sound effect (cart) starts */ };
 extern void (*pcsfx_site_hook)(int site, int cart, int a, int b, int c);
 #define PCS(site, cart, a, b, c) do { if (pcsfx_site_hook) pcsfx_site_hook((site), (cart), (a), (b), (c)); } while (0)
-/* (a host) 1: no anthem before this game (an international one: the national teams'); NULL: the anthem as RULE_ANTHEM says */
+/* (a host) 1: no anthem before this game (an international one: the national teams'); NULL: the anthem as anthem_rule() says */
 extern int (*anthem_skip_hook)(uint16_t home, uint16_t away);
-extern int (*anthem_hook_fn)(int home_art, int away_art);   /* RULE_ANTHEM, the first face off of a game: the host plays the anthem (the wait is the game's: hold_anthem_frames) */
+extern int (*anthem_hook_fn)(int home_art, int away_art);   /* anthem_rule(), the first face off of a game: the host plays the anthem (the wait is the game's: hold_anthem_frames) */
 extern void (*stoppage_hook)(int pen);                      /* a whistle stops play (src/penalty.c Stop4Pen): the stoppage's penalty number, for the host's own sound; -1 the face off's drop */
 /* The setup screen's options kept between runs (native/menuopts.c): SETUP_OPTS_POWER_ON after DefaultMenus (the host may put
  * back the options a player chose last time), SETUP_OPTS_MENU at each pass of the setup menu (the host keeps them). NULL in

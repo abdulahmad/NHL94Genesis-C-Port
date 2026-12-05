@@ -177,8 +177,24 @@ int native_jersey_worn(int team, int side);
  * made to rgb (the colour numbers 0x90 ... 0xFF), 1 if any. None here (native/ext_none.c) */
 int classicjersey_pc_has(int tm, int which);
 int classicjersey_pc(int tm, int which, uint8_t rgb[112][3]);
-/* a cartridge frame's picture number in an extension's sprite set, -1 none (native/pcsfx.c: its skate and face off sounds; native/ext_game.c: none) */
+/* a cartridge frame's picture number in an extension's sprite set, -1 none (an extension's sounds; native/ext_game.c: none) */
 int pcspr_pc_frame(int fr);
+/* an extension's sound, as the Sega CD's and the sound limit's ask it (native/ext_game.c: none): a voice speaking (the disc's
+ * song lowered under it), a cartridge sound slot at this stream or effect id another sound plays in place of */
+int announcer_speaking(void);
+int pcsfx_mutes(uint32_t stream);
+int pcsfx_takes(int id);
+/* an extension's voice clips in the Sega CD's scouting report (native/segacd.c; native/ext_game.c: none, the disc's own): on,
+ * a line logged, the report begun (disc 0: not the disc's), a paragraph's clip (-1 the disc's), its samples (16276 Hz mono,
+ * SDL_free them; NULL none), its length in frames and its words */
+enum { VC_SILENT = -2, VC_SILENT_FRAMES = 120 };   /* (a roster set's paragraph with no clip: no voice, no words, its matchup on screen two seconds) */
+int voiceclips_on(void);
+void voiceclips_log(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
+void voiceclips_scout_begin(int disc);
+int voiceclips_scout_paragraph(int n);
+int16_t *voiceclips_scout_copy(int idx, long *len);
+int voiceclips_scout_frames(int idx);
+const uint8_t *voiceclips_scout_text(int idx);
 /* the roster set in use as one of the built-in seasons (the cartridge's "1992-93-cart", the Sega CD's "1992-93-segacd", the
  * built-in 1993-94 sets' "1993-94"), NULL a set of its own; a team's cartridge abbreviation (ANH ... WPG), NULL none */
 const char *rosters_season_key(void);
@@ -296,7 +312,6 @@ const char *rosters_root(void);
 /* the teams in play are the cartridge's or a built-in set's (the Sega CD's, 1993-94's): what the disc's scouting write-ups and Ron
  * Barr's clips are of (segacd.c); 0 for a folder's or a package's (2025-26's: the disc's 1993-94 Oilers, Keenan's Rangers) */
 int rosters_classic_teams(void);
-extern int frontend_winner_anthem;         /* --winner-anthem 1, --no-winner-anthem 0: the Game page's Winner's anthem row; -1 as the page has it */
 int rosters_national(uint16_t team);       /* a national team of the roster set (its city and nickname the same words: "Canada", "Canada") */
 void rosters_files(int i, char *text, size_t size);
 int rosters_add(const char *path, char *why, size_t why_size);

@@ -23,8 +23,7 @@ cartridge does.
 |---|---|---|
 | `src/` | the cartridge's game, routine for routine (lockstep against the cartridge) | yes |
 | `mods/` | customizations that run inside the game and change play (NHL 93's fights, NHL 95 Genesis's fake shot and drop pass, the ticker's highlights from the pregame; `mods/cartridge.c` holds the cartridge's behaviour for every hook an extension can fill, docs/EXTENSIONS.md) | no: `native/vanilla/mods.c` stands in with the cartridge's own behaviour |
-| `native/` | the host: window, sound, menus, netplay, and the picture and sound extras (PC sprites, announcer, Sega CD extras, box, widescreen) | yes (host), with `native/vanilla/stubs.c` for rules, roster sets, states and netplay |
-| `native/voiceclips.c` + `native/flacdec.c` (`ext/dr_flac`) + `mods/voice-clips/` | the New voice clips row: original voices for the teams and players the retail voices never had, inside the rink announcer's, the highlight line's and the Sega CD scouting report's sentences (sound, and the scouting report's text; never game state). The clips are FLAC (about 525 MB), decoded by dr_flac on the clip reader's thread; WAV still loads; `--voice-verify` checks every decode against `pcm_sha256.csv` | no: `native/vanilla/stubs.c` (nothing found, the retail voices as they are) |
+| `native/` | the host: window, sound, menus, netplay, and the picture and sound extras (PC sprites, Sega CD extras, box, widescreen) | yes (host), with `native/vanilla/stubs.c` for rules, roster sets, states and netplay |
 
 `src/` reaches `mods/` only through the declarations in `src/game.h` and `src/rules.h`, and every such call is a
 place where the cartridge does nothing or the original thing (`native/vanilla/mods.c` says which). With every option

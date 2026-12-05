@@ -145,30 +145,6 @@ static void sega_cd(void)
 
 
 
-/* NHL 95 PC's rink announcer's lines (mods/pascript.c): the clips each call says and, from their lengths in XBRUCE2.VIV less 26 ticks a
- * joint (SpeechTimerTick), the stoppage's wait for them; a run of penalties to one team says "and number" from the second on */
-static void pascript(void)
-{
-    struct pa_line l;
-    int last = -1;
-    pa_script(PA_ONEMIN, NULL, 0, 0, 0, &last, &l);
-    CHECK(l.n == 1 && !strcmp(l.clip[0], "oneleft.cor") && pa_line_frames(&l) == 128);   /* (213 ticks) */
-    struct Team *tm = team_struct(0);
-    pa_script(PA_GOAL, tm, 1, -1, -1, &last, &l);
-    int g0 = pa_line_frames(&l);
-    CHECK(l.n == 3 && !strcmp(l.clip[1], "goalnum.cor") && g0 > 150 && g0 < 300);
-    pa_script(PA_GOAL, tm, 1, 2, 3, &last, &l);
-    CHECK(l.n == 9 && !strcmp(l.clip[4], "asstnum.cor") && !strcmp(l.clip[7], "andnum.cor") && pa_line_frames(&l) > g0 + 150);
-    pa_script(PA_PENALTY, tm, 1, 0x1E, 2 | 1 << 8 | 1 << 16, &last, &l);   /* (hooking, another to come, the same team's) */
-    CHECK(!strcmp(l.clip[1], "pensnum.cor") && !strcmp(l.clip[5], "hooking.pen") && last == 0);
-    int p1 = pa_line_frames(&l);
-    pa_script(PA_PENALTY, tm, 2, 0x20, 2, &last, &l);                     /* (tripping, the last: "and number", then the time) */
-    CHECK(!strcmp(l.clip[0], "andnum.cor") && !strcmp(l.clip[4], "tripping.pen") && !strcmp(l.clip[6], "at.cor") && last == -1);
-    CHECK(p1 > 200 && p1 < 400 && pa_line_frames(&l) > 200);
-    l.n = 1; strcpy(l.clip[0], "nosuch.cor"); CHECK(pa_line_frames(&l) == 0);
-}
-
-
 /* RULE_FIGHT_RATINGS (mods/fight.c fight_rating): the cartridge's value unless both it and RULE_FIGHT are on and the host has ratings;
  * never for a goalie; the host's value, made even and kept in 0-14 */
 static int fake_rating(const char *name, int cart) { return !strcmp(name, "Bob Probert") ? 14 : !strncmp(name, "Wayne", 5) ? 15 : cart; }
@@ -315,7 +291,6 @@ static void defaults(void)
         if (rule_options[i].def != rule_classic[i]) printf("  %s defaults to %d\n", rule_options[i].key, rule_options[i].def);
         CHECK(rule_options[i].def == rule_classic[i]);
     }
-    CHECK(rule_options[RULE_ANNOUNCE].def == 0);
     int v[RULE_COUNT];
     for (int i = 0; i < RULE_COUNT; i++) v[i] = rule_options[i].def;
     rules_next(v, NULL);
@@ -455,7 +430,6 @@ int main(void)
     overall_ratings();
     column_ratings();
     sega_cd();
-    pascript();
     fight_ratings();
     moves();
     ticker();
