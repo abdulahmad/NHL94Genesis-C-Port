@@ -54,8 +54,16 @@ void season_cup_won(void)
     if (!((int16_t)g.teams[0].tmscore > (int16_t)g.teams[1].tmscore)) s_w16(SQ_cupwinner, away);
 }
 /* print94.asm Framer: jsr (SeasonFramerMap).l -> a1, the frame's map: the one a season screen stored (0: none,
- * FramerMap as the cartridge) */
-uint32_t season_framer_map(void) { return s_r32(SQ_framermapptr); }
+ * FramerMap as the cartridge). framermapptr sits in RAM the game reuses (the replay), so in a game it holds junk:
+ * SeasonFramerMap takes only CreateFramerMap from it; anything else is the cartridge's own FramerMap (0). */
+uint32_t season_framer_map(void)
+{
+    uint32_t stored = s_r32(SQ_framermapptr);
+    if (!stored) return 0;
+    season_cpu out;
+    season_enter(SX_SeasonFramerMap, &S, &out);
+    return out.a[1] == stored ? stored : 0;
+}
 /* scout94.asm / cards94.asm: SeasonAttribAdjust in place of AttribAdjust (d0 the rating, d1 the player, d7 the club) */
 uint16_t season_attrib_adjust(uint16_t d0, uint16_t player, uint16_t team)
 {
