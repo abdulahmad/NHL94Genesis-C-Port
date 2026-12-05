@@ -586,7 +586,7 @@ static int shot_fade(const mdrt_vdp *v)
 }
 
 /* HOLDTEST=goal:FRAME,pen:FRAME,ps:FRAME,fight:FRAME,score:FRAME[,cup],bench:FRAME (a headless run; HOLDFIGHTAT=X,Y puts the fight there): at that vblank in a game in play the puck is put into a net (",away": the other), a penalty queued on
- * a home skater (HOLDPUCKAT=X,Y: the puck put there then; HOLDPENAT=X,Y: that skater), a home and a visiting skater put together for a fight (checkfight; with --rule fighting=2 it always starts),
+ * a home skater (HOLDPUCKAT=X,Y: the puck put there then; HOLDPENAT=X,Y: that skater; HOLDSIDEAT=SC,X,Y: object SC held there while the side-on rink shows), a home and a visiting skater put together for a fight (checkfight; with --rule fighting=2 it always starts),
  * or a home skater checked over the left bench boards (SPAbenchcheckl / r, as FallDown leaves him: an extension's rule),
  * and every change of the stoppage wait is logged with its frame: tests the announcer and the face off wait
  * (an extension's) at the game's own call sites. */
@@ -602,6 +602,14 @@ static void holdtest_frame(void)
     int hw = hold_wait();
     if (hw != holdtest_last) { fprintf(stderr, "holdtest: frame %d (console %ld) wait %d (score %d-%d, clock %d)\n", now, (long)mdrt_frame_count(native_m), hw, team_struct(0)->tmscore, team_struct(1)->tmscore, g.gameclock); holdtest_last = hw; }
     { static int calls; if (++calls % 500 == 0) fprintf(stderr, "holdtest: call %d frame %d demo %d gmode %x clock %d\n", calls, now, g.demoflag, g.gmode, g.gameclock); }
+    if (getenv("HOLDSIDEAT") && frame_sideview()) {     /* (HOLDSIDEAT=SC,X,Y[;SC,X,Y ...]: object SC held there while the side-on rink of the penalty screen or the pause shows, so a test can stand a man in a 16:9 side of it) */
+        int sc, px, py;
+        for (const char *t = getenv("HOLDSIDEAT"); t && sscanf(t, "%d,%d,%d", &sc, &px, &py) == 3; t = strchr(t, ';') ? strchr(t, ';') + 1 : NULL) {
+            if (sc < 0 || sc >= 12) continue;
+            struct SortObj *q = sortobj(sc);
+            q->Xpos = q->OldXpos = (int16_t)px; q->Ypos = q->OldYpos = (int16_t)py; q->Xvel = q->Yvel = 0;
+        }
+    }
     if (!g.demoflag) return;
     long console = (long)mdrt_frame_count(native_m);
     if (console < holdtest_fired) holdtest_fired = -1; /* (a rollback went back before it: its frames again force it the same) */
