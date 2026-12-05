@@ -802,7 +802,7 @@ static ob_host host;
  * Each row is a rule (src/rules.h RULE_CD_*), kept in overbar.ini (game_cd_...) and in settings.ini
  * (rules.cd_...). A change plays from the next frame (the rules are in every state); in an online
  * session the host's rules hold, so a change there waits for the session's end. */
-static const char *const cd_off_on[2] = { "off", "on" };
+static const char *const cd_off_on[2] = { "off", "on" }, *const cd_intro_from[2] = { "off", "Sega CD" };
 static const char *game_help[128];              /* the Game page's description lines (ob_game_set_help) */
 static const struct { int rule; const char *key; int group; } cd_rows[] = {
     { RULE_CD_SKATING, "cd_skating", 1 }, { RULE_CD_CORNERS, "cd_corners", 1 }, { RULE_CD_PSBOX, "cd_penalty_shot_box", 1 },
@@ -962,8 +962,8 @@ static void cd_changed(void *ctx, int index, int value)
     if (index == CD_CROWD || index == CD_CROWD_CARTVOL || index == CD_CROWD_CD || index == CD_CROWD_CDVOL || index == CD_ORGAN) { crowd_apply(); more_changed(index, value); return; }
     if (index == CD_VOICE) { segacd_set_voice(value); return; }
     if (index == CD_SCREENS) { segacd_set_screens(value); return; }
-    if (index == CD_TITLE) { segacd_set_title(value); return; }
-    if (index == CD_INTRO) { segacd_set_intro(value); return; }
+    if (index == CD_TITLE) { segacd_set_title(value == 1); more_changed(index, value); return; }   /* (the cartridge's or the disc's; an extension's after) */
+    if (index == CD_INTRO) { segacd_set_intro(value == 1); more_changed(index, value); return; }
     if (index == CD_DEDITHER) { SDL_AtomicSet(&cd_dedither, value); return; }
     if (index == CD_SMOOTH) { SDL_AtomicSet(&cd_smooth, value); return; }
     if (index == CD_COLOUR) { SDL_AtomicSet(&cd_colour, value); return; }
@@ -1071,7 +1071,7 @@ static void intro_tick(void)
         static int prepared;
         if (!prepared && segacd_searched() && host.game_ready) {
             prepared = 1;
-            if (segacd_disc() && !F.session && ob_game_get(&host, CD_INTRO))
+            if (segacd_disc() && !F.session && ob_game_get(&host, CD_INTRO) == 1)
                 segacd_movie_prepare(segacd_disc(), "HOCKEY.SEG", SDL_AtomicGet(&cd_dedither), SDL_AtomicGet(&cd_smooth), SDL_AtomicGet(&cd_colour),
                                      SDL_AtomicGet(&cd_split), intro_base, beside("rife-v4.6"));
         }
@@ -1163,8 +1163,8 @@ static void game_page_init(void)
     static const char *const voice[3] = { "off", "speech only", "speech and music" };   /* (speech only: Ron Barr alone as on the disc) */
     cd_opts[CD_VOICE] = (ob_game_opt){ "cd_voice", "Ron Barr scouting voice", voice, 3, 0, 0, 3 };
     cd_opts[CD_SCREENS] = (ob_game_opt){ "cd_screens", "Opening screens", music, 2, 0, 0, 3 };
-    cd_opts[CD_TITLE] = (ob_game_opt){ "cd_title", "Title page", music, 2, 0, 0, 3 };
-    cd_opts[CD_INTRO] = (ob_game_opt){ "cd_intro", "Intro movie", cd_off_on, 2, 0, 0, 3 };
+    cd_opts[CD_TITLE] = (ob_game_opt){ "cd_title", "Title page", music, 2, 0, 0, 3 };   /* (an extension may give more choices: ext_more_rows) */
+    cd_opts[CD_INTRO] = (ob_game_opt){ "cd_intro", "Intro movie", cd_intro_from, 2, 0, 0, 3 };   /* (an extension may give more choices: ext_more_rows) */
     cd_opts[CD_DEDITHER] = (ob_game_opt){ "cd_dedither", "Movie de-dither", ob_postfx_names, OB_POSTFX_MODES, 0, 0, 3 };
     static const char *const smooth[2] = { "original", "30 fps" }, *const colour[2] = { "original", "enhanced" };
     cd_opts[CD_SMOOTH] = (ob_game_opt){ "cd_smooth", "Movie frame rate", smooth, 2, 0, 0, 3 };

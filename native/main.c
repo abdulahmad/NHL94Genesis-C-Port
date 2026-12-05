@@ -108,7 +108,6 @@
 #include "rules.h"
 #include "view.h"
 #include "replaymouse.h"
-#include "ext.h"
 #include "mdrt/platform_sdl2.h"
 
 static const char *sides_shot_path;                       /* --sides-shot FILE: the select-sides screen (frontend.c) at the end */
@@ -1236,7 +1235,7 @@ int main(int argc, char **argv)
     fight93_start();                                      /* (NHL 93's fight frames, when its cartridge is beside the program) */
     c.read68k = read68k;
     if (!headless) {
-        mdrt_sdl_options o = { .title = "NHL '94", .scale = scale, .aspect = aspect, .sram_path = sram, .app = "ninety-four",
+        mdrt_sdl_options o = { .title = ext_window_title() ? ext_window_title() : "NHL '94", .scale = scale, .aspect = aspect, .sram_path = sram, .app = "ninety-four",
                                .rom_path = rom_given, .rom_default = rom, .rom_hint = "NHL '94: the 1 MB cartridge (US/Europe)",
                                .rom_check = rom_check, .rom_use = rom_use,
                                .options_use = rules_page_use, .options_changed = rules_page_changed, .sram_file = sram_for };
