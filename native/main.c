@@ -864,6 +864,11 @@ static void write_ppm(const char *path)
     const uint32_t *src = pic;
     if (shots_wide) { w = wide_frame(v, pic, w, h, 320, wide, WIDE_MAX_W, screen_frame); src = wide; pitch = WIDE_MAX_W; }
     else if (shots_crop(w)) { w = wide_crop(v, pic, h, 320, wide, WIDE_MAX_W); src = wide; pitch = WIDE_MAX_W; }
+    if (src == pic) {                                    /* (an extension's screens over the whole picture: native/ext.h) */
+        for (int y = 0; y < h; y++) memcpy(wide + (long)y * WIDE_MAX_W, pic + (long)y * 320, (size_t)w * 4);
+        src = wide; pitch = WIDE_MAX_W;
+    }
+    w = ext_present(v, wide, WIDE_MAX_W, w, h, shots_wide);
     if (path && getenv("NHL94_SHOTS_SRC") && !screen_frame && h <= 240) {   /* (a test's: where each pixel came from, f*.src beside it: 0 the backdrop,
                                                          * 1 plane A or the window, 2 plane B, 3 a sprite; tools/rendercheck.py) */
         char sp[600];

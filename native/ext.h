@@ -111,6 +111,11 @@ enum { EXT_COMPOSE_BEGIN,             /* each picture, before anything is drawn 
        EXT_COMPOSE_OVER_MEN,          /* over the players, under the photos */
        EXT_COMPOSE_LAST };            /* over everything */
 void ext_compose(int stage, const struct mdrt_vdp *v, const uint16_t *px, int vstride, uint32_t *pic, int w, int h, int stride);
+/* the whole picture as it is about to show (native/frontend.c's present, a headless run's shots): out holds it, w x h, opitch
+ * pixels a line, room for WIDE_MAX_W x 240 (wide.h); wide 1 when it is the 16:9 picture (the sides in), 0 the 4:3 one. The
+ * extension may draw over it or put a screen of its own in its place, of any width up to WIDE_MAX_W (shown in the same shape:
+ * 16:9 when wide, else 4:3) and h lines: the picture's width returned (w: as it was) */
+int ext_present(const struct mdrt_vdp *v, uint32_t *out, int opitch, int w, int h, int wide);
 /* the layers drawn through the game's fades (native/layers.c): ext_layers_begin at the start of each picture (it may give
  * another VDP and picture to draw from, *v and *px with *vstride a line: the cartridge's own sprites taken out where the
  * extension draws its own); 1 if it draws this frame. Then ext_layers under the white ice and over it: on the picture as it

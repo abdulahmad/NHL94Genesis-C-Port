@@ -37,6 +37,7 @@ game's headers directly.
 | `ext_layers_begin`, `ext_layers` | its layers drawn through the game's fades (native/layers.c): at the start of each picture (it may give another VDP to draw from), then under and over the white ice, on the picture as it would be unfaded, which the fade then darkens |
 | `ext_sides` | its layers in the 16:9 sides (the live rink's and the instant replay's), as it draws them in the middle |
 | `ext_skater` | the select-sides screen's skater picture for a team, in place of the cartridge's (-1: the cartridge's) |
+| `ext_present` | the whole picture as it is about to show (the 16:9 sides in): drawn over, or a screen of the extension's own in its place, of its own width (the same shape) |
 | `ext_shot`, `ext_shot_state` | a headless run's pictures as they are written (its own checks), and its words on each picture's state line (`NHL94_SHOTS_STATE`) |
 | `ext_state_save`, `ext_state_load` | its part of every saved state, rewind and online session (the rules' part of the state, version 20 on) |
 | `ext_state_old` | an older state's parts the game no longer keeps itself (before version 22: the referee's, the pause's, the siren's, the walk's, the goalie's and the one-timer's), for the extension that plays them now |

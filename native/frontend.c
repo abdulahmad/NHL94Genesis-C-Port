@@ -387,6 +387,7 @@ static void present(void *user, const uint16_t *px, int w, int h, int pitch)
     if (F.wide) w = wide_frame(vdp, pic, w, h, 320, F.picture, WIDE_MAX_W, cd);   /* (the sides: wide.c) */
     else if (!cd && native_net_on() && (wide_rink_frame(w) || wide_hor_frame(w))) w = wide_crop(mdrt_get_vdp(F.m), pic, h, 320, F.picture, WIDE_MAX_W);   /* (a 16:9 player's wide rink, here 4:3) */
     else for (int y = 0; y < h; y++) memcpy(F.picture + y * WIDE_MAX_W, pic + y * 320, (size_t)w * 4);
+    w = ext_present(vdp, F.picture, WIDE_MAX_W, w, h, F.wide);   /* (an extension's screens over the whole picture: native/ext.h) */
     {   /* a new picture width (the 320-wide screens and the 256-wide ones, or the wide rink's: the window's shape changes): the old picture
          * fades out first, then black while the game's own picture is still fading out (no flash of it back), then the new one fades in,
          * so the shape never changes under a picture that is showing */
