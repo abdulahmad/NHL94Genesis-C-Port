@@ -122,7 +122,8 @@ OBJ    ?= build/obj-vanilla
 endif
 # an extension (native/ext.h, docs/EXTENSIONS.md): make EXTENSION=path/to/dir builds the game with the extension's sources. Its
 # extension.mk sets EXT_GAME (its game-side C, built as mods/ is), EXT_HOST (its host-side C), EXT_OUT (this game's files it
-# replaces: native/ext_none.c at least, and mods/cartridge.c and native/ext_game.c when it answers the game's own questions) and EXT_FLAGS; its objects go to $(OBJ)/extension
+# replaces: native/ext_none.c at least, and mods/cartridge.c and native/ext_game.c when it answers the game's own questions), EXT_FLAGS
+# and EXT_ICON (its own Windows icon, a file named icon.ico; else res/icon.ico); its objects go to $(OBJ)/extension
 ifdef EXTENSION
 EXTENSION := $(abspath $(EXTENSION))
 include $(EXTENSION)/extension.mk
@@ -153,7 +154,7 @@ SDLLIBS := $(filter-out -mwindows,$(shell pkg-config --libs sdl2))
 BIN    ?= build/nhl94$(EXE)
 OBJ    ?= build/obj
 ifeq ($(OS),Windows_NT)
-ICONO  := $(OBJ)/icon.o                                  # (the exe's icon, res/icon.ico)
+ICONO  := $(OBJ)/icon.o                                  # (the exe's icon, res/icon.ico, or an extension's EXT_ICON)
 endif
 NOBJ   := $(SRC:%.c=$(OBJ)/%.o) $(NATIVE:%.c=$(OBJ)/%.o) $(EXT_GAME:%.c=$(OBJ)/extension/%.o) $(EXT_HOST:%.c=$(OBJ)/extension/%.o)
 # Overbar, the host menu and scaler: the git submodule native/overbar (git submodule update --init)
@@ -194,9 +195,10 @@ build/build_id.h: FORCE
 	    id='#define NHL94_BUILD "'"$${c:-unknown}"'"'; \
 	    [ "$$(cat $@ 2>/dev/null)" = "$$id" ] || echo "$$id" > $@
 FORCE:
-$(OBJ)/icon.o: res/icon.rc res/icon.ico
+ICON_ICO := $(if $(EXT_ICON),$(EXT_ICON),res/icon.ico)        # (an extension's own icon: EXT_ICON, a file named icon.ico)
+$(OBJ)/icon.o: res/icon.rc $(ICON_ICO)
 	@mkdir -p $(dir $@)
-	$(WINDRES) -I res $< -O coff -o $@
+	$(WINDRES) -I $(dir $(ICON_ICO)) $< -O coff -o $@
 $(OBJ)/native/overbar/%.o: $(OVERBAR_DIR)/src/%.c $(OVERBAR_HDRS) | overbar
 	@mkdir -p $(dir $@)
 	$(CC) $(NFLAGS) $(OVERBAR_DEFS) -c $< -o $@
