@@ -97,7 +97,6 @@
 #include "segacd.h"
 #include "announcer.h"
 #include "voiceclips.h"
-#include "classicjersey.h"
 #include "pcsfx.h"
 #include "sfxall.h"
 #include "whiteice.h"
@@ -1081,6 +1080,7 @@ static void make_parent(const char *path)
 
 int main(int argc, char **argv)
 {
+    ext_init();                                           /* (an extension's hooks into the game: native/ext.h) */
     if (argc == 4 && !strcmp(argv[1], "--hats-sheet")) {      /* (testing: --hats-sheet SNESROM FILE, the ten SNES hat frames, a PPM) */
         static uint32_t sheet[100 * 10];
         if (!hats_load_file(argv[2])) { fprintf(stderr, "--hats-sheet: %s is not an NHL 94 SNES ROM\n", argv[2]); return 2; }
@@ -1118,8 +1118,6 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--sides-shot") && i + 1 < argc) sides_shot_path = argv[++i];
         else if (!strcmp(argv[i], "--sram") && i + 1 < argc) { sram = argv[++i]; sram_given = 1; }
         else if (!strcmp(argv[i], "--rosters") && i + 1 < argc) rosters_arg = rosters_folder(argv[++i]);
-        else if (!strcmp(argv[i], "--olympics") && i + 1 < argc) olympics_set(atoi(argv[++i]));
-        else if (!strcmp(argv[i], "--classic-jerseys") && i + 1 < argc) classicjersey_set(atoi(argv[++i]));   /* (the Game page's Classic jersey edits: rosters/jerseyfixes-classic.txt) */   /* (the Game page's Olympic tournament row: 0 off, 1 on) */
         else if (!strcmp(argv[i], "--export-rosters") && i + 1 < argc) export_dir = argv[++i];
         else if (!strcmp(argv[i], "--fight-ratings")) fight_report = i + 1 < argc && argv[i + 1][0] != '-' ? argv[++i] : "";
         else if (!strcmp(argv[i], "--check-rosters") && i + 1 < argc) check_dir = rosters_folder(argv[++i]);
@@ -1147,7 +1145,6 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--pc-clock-led-short")) pcled_cli[PCLED_CLOCK] = PCLED_CLOCK_LED_SHORT;
         else if (!strcmp(argv[i], "--pc-score-one-line")) pcled_cli[PCLED_SCORE] = PCLED_SCORE_ONE;
         else if (!strcmp(argv[i], "--pc-score-92")) pcled_cli[PCLED_SCORE] = PCLED_SCORE_92;
-        else if (!strcmp(argv[i], "--jerseys") && i + 1 < argc) { int hj = 0, vj = 0; sscanf(argv[++i], "%d,%d", &hj, &vj); native_jerseys_cli(hj, vj); }
         else if (!strcmp(argv[i], "--pc-popups")) pcled_cli[PCLED_POPUP] = 1;
         else if (!strcmp(argv[i], "--pc-poses")) pcposes_cli = 1;
         else if (!strcmp(argv[i], "--pc-ref")) pcref_cli = 1;
@@ -1242,7 +1239,7 @@ int main(int argc, char **argv)
                             "       [--record DIR] [--fm-core nuked|ymfm] [--fm-model ym2612|ym3438] [--watch ADDR,...]\n"
                             "       [--all-sounds] (the Sound limit row's all sounds: sfxall.c)\n"
                             "       [--restart-at FRAME] [--four-way] [--input2 FILE] [--input3 FILE] [--input4 FILE]\n"
-                            "       [--rule NAME=VALUE ...] (the game rules: native/rules.c) [--rosters DIR] (rosters.c) [--olympics N] (olympics.c)\n"
+                            "       [--rule NAME=VALUE ...] (the game rules: native/rules.c) [--rosters DIR] (rosters.c)\n"
                             "       [--fight-ratings [@sega-cd | DIR]] (each skater's fight rating: fightrate.c)\n"
                             "       [--check-rosters DIR] [--export-rosters DIR] [--extract-rom HACK DIR] [--pack-rosters DIR FILE.zip]\n"
                             "       [--art-check | --art-map] (the art map: art.c) [--hashes FILE] [--play-hashes FILE]\n"
@@ -1284,14 +1281,7 @@ int main(int argc, char **argv)
     static char opts_beside[1100];
     if (!headless && !setup_opts) setup_opts = beside_program("out/setup.ini", opts_beside, sizeof opts_beside);
     if (setup_opts) { make_parent(setup_opts); menuopts_use(setup_opts); }   /* (headless: only when --setup-options names a file) */
-    if (setup_opts) {                                     /* (the Olympic tournament in progress: beside the setup options) */
-        static char oly[1100];
-        snprintf(oly, sizeof oly, "%s", setup_opts);
-        char *slash = strrchr(oly, '/'), *bslash = strrchr(oly, '\\');
-        if (bslash > slash) slash = bslash;
-        snprintf(slash ? slash + 1 : oly, sizeof oly - (size_t)(slash ? slash + 1 - oly : 0), "olympics.ini");
-        olympics_use(oly);
-    }
+    if (setup_opts) ext_setup_options(setup_opts);       /* (an extension's own files beside them: native/ext.h) */
     if (rosters_line && headless) {
         const char *const *names, *const *labels;
         rosters_list(&names, &labels);                    /* (the built-in sets' places on the list) */

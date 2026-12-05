@@ -67,9 +67,9 @@
 #include <string.h>
 #include <sys/stat.h>
 #include "native.h"
+#include "ext.h"
 #include "rosters.h"
 #include "rules.h"
-#include "classicjersey.h"
 #include "rom.h"
 #include "symbols_gen.h"
 #include "mdrt/zip.h"
@@ -141,7 +141,7 @@ struct team {
     struct player pl[ROSTER];
     int players, goalies, forwards;
     uint8_t line[8][7];         /* roster slots from 1, 0 nobody */
-    uint8_t f4[3];              /* the fourth forward line's LW C RW (lines.csv F4: NHL 95 PC's lines, mods/pclines.c), 0 none */
+    uint8_t f4[3];              /* the fourth forward line's LW C RW (lines.csv F4: an extension's lines may use it, rosters_fourth_line), 0 none */
     int has_lines;
     struct { uint32_t pic; uint8_t slot; int16_t photo; } pic[PICTURES];   /* the cartridge's picture, or photo (>= 0) one of the folder's */
     int pics;
@@ -1829,8 +1829,8 @@ int rosters_national(uint16_t team) { return team < rosters.teams && city_is_nic
 extern int (*anthem_skip_hook)(uint16_t home, uint16_t away);
 static int international(uint16_t home, uint16_t away) { return city_is_nickname(home) || city_is_nickname(away); }
 
-/* pclines_f4_hook: the roster set's fourth line of team (mods/pclines.c), 1 when it has a whole one */
-static int f4_of(uint16_t team, uint8_t f4[3])
+/* the roster set's fourth forward line of team (lines.csv F4: its LW C RW, roster slot + 1), 1 when it has a whole one */
+int rosters_fourth_line(uint16_t team, uint8_t f4[3])
 {
     if (team >= ROSTERS_MAX || !extra.f4[team][0] || !extra.f4[team][1] || !extra.f4[team][2]) return 0;
     memcpy(f4, extra.f4[team], 3);
@@ -1919,18 +1919,16 @@ static void classic_ice(const char *season)
     }
 }
 
-/* Abdul's edits to the classic sets' jerseys (classicjersey.c: rosters/jerseyfixes-classic.txt), for the set now in use: the
- * cartridge's (1992-93-cart), the Sega CD's (1992-93-segacd), the built-in 1993-94 ones (1993-94); a set of its own has none */
-static void classic_jerseys(void)
+const char *rosters_season_key(void)
 {
     int b = builtin_of(now.dir);
-    const char *season = !now.dir[0] ? "1992-93-cart" : b == 0 ? "1992-93-segacd" : b > 0 ? "1993-94" : NULL;
-    const char *abbr[ROSTERS_MAX];
-    char path[600];
-    int n = rosters.teams < ROSTERS_MAX ? rosters.teams : ROSTERS_MAX;
-    for (int t = 0; t < n; t++) { int a = rosters_art((uint16_t)t); abbr[t] = a < CART_TEAMS ? cart_abbr[a] : NULL; }
-    snprintf(path, sizeof path, "%s/jerseyfixes-classic.txt", rosters_root());
-    classicjersey_load(season, path, abbr, n);
+    return !now.dir[0] ? "1992-93-cart" : b == 0 ? "1992-93-segacd" : b > 0 ? "1993-94" : NULL;
+}
+const char *rosters_cart_abbr(uint16_t team)
+{
+    if (team >= rosters.teams) return NULL;
+    int a = rosters_art(team);
+    return a < CART_TEAMS ? cart_abbr[a] : NULL;
 }
 
 static void use_cartridge(void)
@@ -1944,9 +1942,8 @@ static void use_cartridge(void)
     now.dir[0] = now.name[0] = 0;
     now.hash = 0;
     art_map_make();
-    olympics_apply();                                     /* (its draws: the Olympic tournament's none) */
     classic_ice("1992-93");                               /* (the cartridge's season) */
-    classic_jerseys();
+    ext_rosters_used();                                   /* (an extension's: native/ext.h) */
 }
 
 static void use_built(struct built *B, const char *dir, const char *name)
@@ -1971,7 +1968,6 @@ static void use_built(struct built *B, const char *dir, const char *name)
     memcpy(extra.pcj_rec, B->tables->pcj_rec, sizeof extra.pcj_rec);
     memcpy(extra.pcj, B->tables->pcj, sizeof extra.pcj);
     memcpy(extra.f4, B->tables->f4, sizeof extra.f4);
-    pclines_f4_hook = f4_of;
     scout_city_skip = city_is_nickname;
     anthem_skip_hook = international;
     memcpy(extra.alts, B->tables->alts, sizeof extra.alts);
@@ -1984,9 +1980,8 @@ static void use_built(struct built *B, const char *dir, const char *name)
     free(B->tables);
     B->tables = NULL;
     art_map_make();
-    olympics_apply();                                     /* (the Olympic tournament's draw, when it is on) */
     if (!extra.full && is_builtin(dir)) classic_ice(builtin_of(dir) ? "1993-94" : "1992-93");   /* (the Sega CD's: the cartridge's season) */
-    classic_jerseys();
+    ext_rosters_used();                                   /* (an extension's: native/ext.h) */
 }
 
 static atomic_flag reading = ATOMIC_FLAG_INIT;   /* (one roster set read at a time: below) */

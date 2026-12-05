@@ -16,12 +16,12 @@
 #include <string.h>
 #include <unistd.h>
 #include "native.h"
+#include "ext.h"
 #include "rosters.h"
 #include "rom.h"
 #include "symbols_gen.h"
 
-void olympics_apply(void) {}                            /* (the Olympic tournament's draw: the game's, not this test's) */
-int (*pclines_f4_hook)(uint16_t team, uint8_t f4[3]);     /* (mods/pclines.c's: the game's, not this test's) */
+void ext_rosters_used(void) {}                          /* (an extension's: native/ext.h, none in this test) */
 
 static int checks, failed;
 #define CHECK(c, ...) do { checks++; if (!(c)) { failed++; printf("FAIL %s:%d: ", __FILE__, __LINE__); printf(__VA_ARGS__); printf("\n"); } } while (0)

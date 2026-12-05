@@ -288,10 +288,10 @@ extern void (*stoppage_hook)(int pen);                      /* a whistle stops p
  * the game, in tests and in netplay; only the window sets it. */
 enum { SETUP_OPTS_POWER_ON, SETUP_OPTS_MENU };
 extern void (*setup_options_hook)(int when);
-/* (a host) after NewPO's tree: a tournament of its own (native/olympics.c), the tree and round its to set; NULL: the cartridge's */
+/* (a host) after NewPO's tree: a tournament of its own, the tree and round its to set; NULL: the cartridge's */
 extern void (*new_playoffs_hook)(void);
 /* (a host) its own tournament: playoff_screen_hook shows its page in place of the playoff tree, the screen set up (1: shown), playoff_resolve_hook
- * settles a game played in place of ResolveGames (1: settled, its next game in the tree); NULL: the cartridge's (native/olympics.c) */
+ * settles a game played in place of ResolveGames (1: settled, its next game in the tree); NULL: the cartridge's */
 extern int (*playoff_screen_hook)(void);
 extern int (*playoff_resolve_hook)(void);
 /* (a host) the scouting report's text: 1 leaves team's city out where the script names its city and then its nickname, for a team whose
@@ -1184,7 +1184,7 @@ void SetMenuPrintX(void);
 int HandleMenuInput(uint16_t *d1);                      /* d1 = pad -> Z (1 = leave the menu), d1 */
 uint16_t Pausemode_Pmenu(void);                     /* -> d1 */
 uint32_t PrintMenuItem(uint32_t item);                  /* a1 -> a1 */
-extern const uint8_t *(*menu_item_text_hook)(uint32_t item);   /* (a host's own String for menu item a1, NULL the ROM's: native/olympics.c) */
+extern const uint8_t *(*menu_item_text_hook)(uint32_t item);   /* (a host's own String for menu item a1, NULL the ROM's) */
 void PutTeamBlock(uint16_t off);                        /* d0 */
 void MenuWaitVblank(void);
 

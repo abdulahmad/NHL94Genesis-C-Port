@@ -452,7 +452,7 @@ void InitTeamLines(struct Team *tm)
     } else {
         memcpy(dst, src + 8, 14 * 4);
     }
-    if (RULE(RULE_PCLINES)) pclines_distinct(tm);         /* (rules: NHL 95 PC's lines, four forward lines and three pairs of their own) */
+    if (LINES_EXT) lines_ext->distinct(tm);              /* (an extension's lines: lines of their own) */
 }
 
 /* setup94.asm:setplayercolors. Each team's colours (team data + its palette offset) to
@@ -601,7 +601,7 @@ void PlayoffScreen(void)
     g.clampcounter = 0x104;
     g.playoffspritey = 0xA0;
     vdp_ctrl16(SYM_VDPR_WINY + 2);
-    if (playoff_screen_hook && playoff_screen_hook()) return;   /* (the host's: its own tournament's page on the screen set up, native/olympics.c) */
+    if (playoff_screen_hook && playoff_screen_hook()) return;   /* (the host's: its own tournament's page on the screen set up) */
     uint8_t *tree = g.potree;
     const uint8_t *a0 = rom_ptr(SYM_PlayoffTreeSetup + (int16_t)rd16(rom_ptr(SYM_PlayoffTreeSetup + (uint16_t)(g.gamelevel << 1))));
     for (int16_t n = *a0++; n >= 0; n--) {                /* the team blocks */

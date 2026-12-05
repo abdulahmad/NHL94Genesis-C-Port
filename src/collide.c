@@ -1401,7 +1401,7 @@ void SetPlList(struct Team *team)
     const uint8_t *prio = rom_ptr(SYM_priolist);
     if ((int16_t)team->tmgoalie < 0)
         prio++;                                            /* no goalie: an extra attacker */
-    const uint8_t *line = RULE(RULE_PCLINES) ? pclines_line(team) : team->tmlines[team->tmline];   /* (rules: NHL 95 PC's lines, mods/pclines.c) */
+    const uint8_t *line = LINES_EXT ? lines_ext->line(team) : team->tmlines[team->tmline];   /* (an extension's lines: src/rules.h lines_ext) */
     for (int d4 = (int16_t)team->tmap - 1; d4 >= 0; d4--) {
         uint8_t pos = prio[d4];
         g.PlList[d4] = line[pos];

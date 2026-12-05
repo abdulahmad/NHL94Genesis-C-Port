@@ -160,15 +160,8 @@ int rosters_check(const char *dir, int describe);   /* it builds (described on s
 uint32_t *rosters_picture(const char *name, int *w, int *h, int clear0);   /* clear0: colour 0 of each line is clear */
 /* the roster set's extras for the picture alone: a team's alternate jerseys (colours.csv alt1 ...: how many, and alternate k's
  * 16 colours: 0, -1), and a photo's colour face (art/photos/colour/NAME.png) by the picture's address: 48 x 48 RGB, NULL none */
-/* New Olympic Tournament (olympics.c): the Game page's row (0 off, 1 + a nation), the tournament's draw put
- * into a roster set as it is used, a nation's abbreviation */
-#define OLYMPICS_NATIONS 12
-void olympics_set(int value);
-void olympics_apply(void);
-void olympics_use(const char *file);                      /* the tournament in progress kept in file (NULL: not kept) */
-void olympics_present(uint32_t *pic, int w, int h, int pitch);   /* the tournament page's flags and medal in full colour */
-const char *olympics_nation(int k);
 int rosters_jerseys(uint16_t team);
+int rosters_fourth_line(uint16_t team, uint8_t f4[3]);   /* the roster set's fourth forward line (lines.csv F4: LW C RW, slot + 1), 1 when whole */
 const char *rosters_jersey_name(uint16_t team, int k);
 int rosters_pc_jersey(uint16_t team, int which, uint8_t rgb[112][3]);   /* jersey which (0 home, 1 away, 2 + k alternate k)'s PC sprite colours
                                                                      * (0x90 ... 0xFF), the record it recolours (0 home, 1 away), or -1 */   /* alternate k's name (colours.csv's name column), or NULL */
@@ -180,9 +173,18 @@ const uint32_t *rosters_alt_logo(uint16_t team, int k);  /* alternate jersey k's
  * roster set has a crest for, else its logo; 48 x 48 0xAARRGGBB, what is not the logo clear (the logo box behind it too). A key
  * that changes with what it is: 0, -1 */
 int team_logo_for_jersey(int team, int side, uint32_t out[48 * 48], uint32_t *key);
+/* the jersey team wears on side (0 home, 1 visitors), an extension's choice (native/ext.h ext_jerseys) or its usual one:
+ * native_jersey_alt the roster set's alternate (1 ...) or 0 none; native_jersey_worn 0 home, 1 away, 2 + k alternate k */
 int native_jersey_alt(int team, int side);
-int native_jersey_worn(int team, int side);   /* the jersey team wears on side (0 home, 1 visitors): 0 home, 1 away, 2 + k alternate k */
-void native_jerseys_cli(int home, int away);   /* --jerseys H,V: each side's jersey (0 its usual, 1 ... its alternates, then its other one) */  /* frontend.c: the alternate jersey (1 ...) team wears on side as picked on the select-sides screen, 0 none */
+int native_jersey_worn(int team, int side);
+/* an extension's edits to a team's jersey which (0 home, 1 away) for the PC sprites (pcspr.c): 1 if it has any; and those edits
+ * made to rgb (the colour numbers 0x90 ... 0xFF), 1 if any. None here (native/ext_none.c) */
+int classicjersey_pc_has(int tm, int which);
+int classicjersey_pc(int tm, int which, uint8_t rgb[112][3]);
+/* the roster set in use as one of the built-in seasons (the cartridge's "1992-93-cart", the Sega CD's "1992-93-segacd", the
+ * built-in 1993-94 sets' "1993-94"), NULL a set of its own; a team's cartridge abbreviation (ANH ... WPG), NULL none */
+const char *rosters_season_key(void);
+const char *rosters_cart_abbr(uint16_t team);
 /* a logo shrunk to n x n (crest.c): full colour, anti-aliased (an area average in linear light, its alpha premultiplied), over black,
  * fitted by its outline, with a light rim where its edge is too dark to see on black, then sharpened a little; 0xFFRRGGBB */
 void crest_shrink(const uint32_t *argb, int w, int h, int n, uint32_t *out);

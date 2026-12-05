@@ -2,6 +2,13 @@
  * what this repository's options make it. `make EXTENSION=dir` leaves this file out and links the extension's in its place. */
 #include "ext.h"
 
+void ext_init(void) {}
+void ext_rosters_used(void) {}
+void ext_setup_options(const char *file) { (void)file; }
+int ext_jerseys(int team, int away, const char **names, int max) { (void)team; (void)away; (void)names; (void)max; return 0; }
+int ext_jersey(int team, int away, int k, uint16_t c[16]) { (void)team; (void)k; (void)c; return away; }
+void ext_jerseys_picked(int side, int team, int k) { (void)side; (void)team; (void)k; }
+
 int ext_rows(ext_row **rows) { *rows = 0; return 0; }
 void ext_row_changed(int row, int value, int setting_up) { (void)row; (void)value; (void)setting_up; }
 int ext_rules(struct mdrt_sdl_option *slots, int count) { (void)slots; (void)count; return 0; }

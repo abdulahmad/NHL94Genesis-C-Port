@@ -23,6 +23,12 @@ int ext_rules(struct mdrt_sdl_option *slots, int count)
     return 1;
 }
 void ext_start(void) {}
+void ext_init(void) {}
+void ext_rosters_used(void) {}
+void ext_setup_options(const char *file) { (void)file; }
+int ext_jerseys(int team, int away, const char **names, int max) { (void)team; (void)away; (void)names; (void)max; return 0; }
+int ext_jersey(int team, int away, int k, uint16_t c[16]) { (void)team; (void)k; (void)c; return away; }
+void ext_jerseys_picked(int side, int team, int k) { (void)side; (void)team; (void)k; }
 void ext_frame(void) { frames++; }
 void ext_mix(int16_t *mixed, int n, int rate) { (void)mixed; (void)n; (void)rate; }
 void ext_pads(uint16_t *b, int n) { (void)b; (void)n; }

@@ -45,6 +45,5 @@ void compose_layers(const mdrt_vdp *v, const uint16_t *px, int stride, uint32_t 
     ext_compose(EXT_COMPOSE_OVER_MEN, v, px, stride, pic, w, h, 320);
     cardcolor_present(v, pic, w, h, 320);               /* (the players' photos in colour, when on) */
     pcstars_present(pic, w, h, 320);                    /* (NHL 95 PC's three stars' text overlay, while they run) */
-    olympics_present(pic, w, h, 320);                   /* (the Olympic tournament's page: its flags and medal) */
     ext_compose(EXT_COMPOSE_LAST, v, px, stride, pic, w, h, 320);
 }
