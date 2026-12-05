@@ -369,6 +369,7 @@ static void sram_load(void)
 }
 
 static ob_host host;                                  /* (Overbar's settings: defined below) */
+static SDL_atomic_t after_movie;                      /* (intro_tick) a movie was just on the window: the picture before it is not faded out again after it */
 static SDL_atomic_t screen_changed;                   /* (present) the picture's width changed: ob_pads_mouse_fresh in the window's loop */
 static void present(void *user, const uint16_t *px, int w, int h, int pitch)
 {
@@ -395,6 +396,9 @@ static void present(void *user, const uint16_t *px, int w, int h, int pitch)
         static uint32_t last[WIDE_MAX_W * 240];
         static int last_w, last_h, out, in, dark, still;
         static long prev;
+        if (SDL_AtomicCAS(&after_movie, 1, 0)) last_w = 0, out = in = dark = 0;   /* (the movie's end is the old picture now: without this
+                                                          * the screen before the movie came back and faded out through black, then the next
+                                                          * faded in: Abdul 2026-12-05 "i still see the ea sports sega cd graphic after ... a black screen") */
         if (last_w && (w != last_w) && !out && !dark && !native_net_on()) {
             long sum = 0;
             for (int y = 0; y < last_h; y += 4)
@@ -1091,6 +1095,7 @@ static void intro_tick(void)
         uint32_t c = ext_movie ? ext_intro_end_colour() : 0xFF000000u;
         SDL_LockMutex(F.lock);
         for (int i = 0; i < WIDE_MAX_W * 240; i++) F.picture[i] = c;
+        SDL_AtomicSet(&after_movie, 1);
         SDL_AtomicSet(&F.fresh, 1);
         SDL_UnlockMutex(F.lock);
     }
