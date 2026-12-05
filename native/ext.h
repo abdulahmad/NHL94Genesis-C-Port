@@ -88,6 +88,17 @@ int ext_game_row_set(const char *key, int value);
 int ext_rule_setting(const char *key);
 void ext_rule_set(const char *key, int rule, int value);
 
+/* an opening movie of the extension's own in place of the Sega CD disc's (the Game page's Intro movie row, a choice the
+ * extension adds with ext_more_rows): ext_intro_on() nonzero while that choice is set (the movie then plays where the disc's
+ * would, before the title, with or without the disc); ext_intro_start(dev, rate) puts it up on the window (0: it cannot, nothing
+ * shown), ext_intro_tick() at each window frame while it plays (0 once it has ended or was skipped), ext_intro_pause(on) the
+ * overlay over it or gone, ext_intro_playing() nonzero while it is up. All on the window's thread. */
+int ext_intro_on(void);
+int ext_intro_start(uint32_t dev, unsigned rate);
+int ext_intro_tick(void);
+void ext_intro_pause(int on);
+int ext_intro_playing(void);
+
 /* the window: the files the extension reads looked for (in the background) as the Game page is made; ext_frame at each
  * shown frame (on the window's thread) */
 void ext_start(void);

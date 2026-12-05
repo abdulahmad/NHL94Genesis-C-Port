@@ -25,6 +25,7 @@
 #include "rosters.h"
 #include "native.h"
 #include "segacd.h"
+#include "ext.h"
 #include "cardcolor.h"
 #include "overbar/cdimage.h"
 
@@ -481,7 +482,7 @@ void segacd_event(int ev, uint16_t n)
         break;
     }
     case CD_EV_SCREEN:
-        if (n == 2 && !S.intro_done && SDL_AtomicGet(&S.intro) && segacd_intro_hook && segacd_disc()) {
+        if (n == 2 && !S.intro_done && SDL_AtomicGet(&S.intro) && segacd_intro_hook && (segacd_disc() || ext_intro_on())) {
             S.intro_done = 1;                 /* (the disc's movie before its title, as the disc plays it: the game waits) */
             S.screen = 0;                     /* (the last disc picture is gone: not shown again between the movie and the title) */
             S.pic_of = 0;

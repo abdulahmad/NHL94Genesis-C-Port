@@ -1057,7 +1057,7 @@ static void rule_from_row(const char *bare, int rule, int value)
 static SDL_atomic_t intro_state;                         /* 1 asked for, 2 playing, 0 none */
 static void intro_hook(void)
 {
-    if (F.session || !segacd_disc()) return;           /* (a session's machines keep step: no movie) */
+    if (F.session || (!segacd_disc() && !ext_intro_on())) return;   /* (a session's machines keep step: no movie; an extension's own needs no disc) */
     SDL_AtomicSet(&intro_state, 1);
     while (SDL_AtomicGet(&intro_state) && !ending()) SDL_Delay(5);
 }
@@ -1076,10 +1076,14 @@ static void intro_tick(void)
                                      SDL_AtomicGet(&cd_split), intro_base, beside("rife-v4.6"));
         }
     }
-    if (st == 1) SDL_AtomicSet(&intro_state, segacd_movie_start(segacd_disc(), "HOCKEY.SEG", F.dev, F.rate, SDL_AtomicGet(&cd_dedither),
-                                                                        SDL_AtomicGet(&cd_smooth), SDL_AtomicGet(&cd_colour), SDL_AtomicGet(&cd_split), intro_base,
-                                                                        beside("rife-v4.6")) ? 2 : 0);
-    else if (st == 2 && !segacd_movie_tick()) SDL_AtomicSet(&intro_state, 0);
+    static int ext_movie;                                /* (the extension's own movie in the disc's place: ext_intro_on) */
+    if (st == 1) {
+        ext_movie = ext_intro_on() != 0;
+        SDL_AtomicSet(&intro_state, (ext_movie ? ext_intro_start(F.dev, F.rate)
+                                               : segacd_movie_start(segacd_disc(), "HOCKEY.SEG", F.dev, F.rate, SDL_AtomicGet(&cd_dedither),
+                                                                    SDL_AtomicGet(&cd_smooth), SDL_AtomicGet(&cd_colour), SDL_AtomicGet(&cd_split), intro_base,
+                                                                    beside("rife-v4.6"))) ? 2 : 0);
+    } else if (st == 2 && !(ext_movie ? ext_intro_tick() : segacd_movie_tick())) SDL_AtomicSet(&intro_state, 0);
     if (st && !SDL_AtomicGet(&intro_state)) {           /* (over or skipped: black until the game's next frame, not the screen before the movie) */
         SDL_LockMutex(F.lock);
         for (int i = 0; i < WIDE_MAX_W * 240; i++) F.picture[i] = 0xFF000000u;
@@ -1850,7 +1854,8 @@ int mdrt_sdl_run(mdrt_config *cfg, const mdrt_sdl_options *o, mdrt_game_fn game,
             if (click_until && SDL_GetTicks() < click_until) SDL_AtomicSet(&F.buttons[0], SDL_AtomicGet(&F.buttons[0]) | MDRT_PAD_START);
             else click_until = 0;
         }
-        segacd_movie_pause(hold_state && !(segacd_movie_playing() && !hold_other));   /* (the movie is a full-window screen itself: only something over it pauses it) */
+        segacd_movie_pause(hold_state && !(segacd_movie_playing() && !hold_other));
+        ext_intro_pause(hold_state && !(ext_intro_playing() && !hold_other));   /* (the movie is a full-window screen itself: only something over it pauses it) */
         intro_tick();
         segacd_career_tick(F.dev, F.rate, SDL_AtomicGet(&cd_dedither));
         cd_no_disc();
