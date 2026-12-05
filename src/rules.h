@@ -341,6 +341,20 @@ struct lines_ext {
     void (*distinct)(struct Team *tm);
 };
 extern const struct lines_ext *const lines_ext;
+/* the rink's size across (an extension's wider rink, a rule of play: both ends of an online game the same): side the side boards'
+ * x ($88), dot the face off dots' x ($46), cam the camera's reach either side of the middle ($3C); NULL: the cartridge's rink.
+ * Only what is measured from the side boards or the dots moves with it: the nets, the creases and the lines up and down stay */
+struct rink_size { int16_t side, dot, cam; };
+const struct rink_size *rink_size(void);
+#ifdef NHL94_VANILLA
+#define RINK_SIDE 0x88
+#define RINK_DOT 0x46
+#define RINK_CAM 0x3C
+#else
+#define RINK_SIDE (rink_size() ? rink_size()->side : 0x88)
+#define RINK_DOT (rink_size() ? rink_size()->dot : 0x46)
+#define RINK_CAM (rink_size() ? rink_size()->cam : 0x3C)
+#endif
 #ifdef NHL94_VANILLA
 #define LINES_EXT 0
 #else

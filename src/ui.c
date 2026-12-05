@@ -100,8 +100,8 @@ void PlaceBoardFall(struct SortObj *o)
     int flip = (o->attribute & 0x0800) != 0;
     int corner = (int16_t)g.FallXPos > 0x56 || (int16_t)g.FallXPos <= -0x56;
     switch (o->SPA) {
-    case SPAbenchcheckl: o->Xpos = half_way(o->Xpos, flip ? 0x88 : -0x88); break;
-    case SPAbenchcheckr: o->Xpos = half_way(o->Xpos, flip ? -0x88 : 0x88); break;
+    case SPAbenchcheckl: o->Xpos = half_way(o->Xpos, flip ? RINK_SIDE : -RINK_SIDE); break;
+    case SPAbenchcheckr: o->Xpos = half_way(o->Xpos, flip ? -RINK_SIDE : RINK_SIDE); break;
     case SPAboardleft:   o->Xpos = half_way(o->Xpos, flip ? 0x82 : -0x82); break;
     case SPAboardright:  o->Xpos = half_way(o->Xpos, flip ? -0x82 : 0x82); break;
     case SPAboardfront: {

@@ -287,8 +287,8 @@ void view_rink_resume(void)
 {
     if (!view_wide()) return;
     view_rink_mode();
-    if ((int16_t)g.Hpos > 0x3C) g.Hpos = 0x3C;           /* (and the camera within the game's reach, the cartridge's) */
-    if ((int16_t)g.Hpos < -0x3C) g.Hpos = (uint16_t)-0x3C;
+    if ((int16_t)g.Hpos > RINK_CAM) g.Hpos = (uint16_t)RINK_CAM;   /* (and the camera within the game's reach, the cartridge's) */
+    if ((int16_t)g.Hpos < -RINK_CAM) g.Hpos = (uint16_t)-RINK_CAM;
     DoFill(0x20, (uint16_t)(g.maps[0].vram + 0x40), 0x7FF);
     DoFill(0x20, (uint16_t)(g.maps[0].vram + 0xC0), 0x7FF);
 }

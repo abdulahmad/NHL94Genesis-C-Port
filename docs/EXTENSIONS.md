@@ -58,7 +58,7 @@ computer's changes, while its `on()` is 1); `anims_ext` (animations of its own, 
 referee in play (`referee_on` and `referee_*`), another passing and one-timer (`pass_on`, `onetimer_on` and their calls), face off
 (`faceoff_pc_*`), goalie (`goalie_*`), bench fall (`benchfall_*`), penalties (`pen_minutes`, `pen_goal_keep`), three stars
 (`stars_rule_on`, `stars_*`), Stanley Cup presentation (`cup_rule_on`, `cup_*`, `celebrate_on`) and moves (`moves_fake_pc`,
-`moves_scatter`, the shot blocks; `moves_shared` is the game's moves state they share). Hat trick hats (`hats_rule_on`: the face off waits for them); and in `native/ext_game.c` the window's: the VDP and sprites another layer draws from (`pclayers_vdp`, `pclayers_sprites`) and the frame another sprite set shows for a player (`pcspr_pc_frame`, -1 none). Each answers "the cartridge's" in
+`moves_scatter`, the shot blocks; `moves_shared` is the game's moves state they share). Hat trick hats (`hats_rule_on`: the face off waits for them); a wider rink (`rink_size`: the side boards', face off dots' and camera's x, `NULL` the cartridge's; only what is measured from the boards or the dots moves); and in `native/ext_game.c` the window's: the VDP and sprites another layer draws from (`pclayers_vdp`, `pclayers_sprites`) and the frame another sprite set shows for a player (`pcspr_pc_frame`, -1 none). Each answers "the cartridge's" in
 `mods/cartridge.c`; and the jersey a team wears (`native_jersey_alt`, `native_jersey_worn`) with
 any edits to its PC sprite colours. An extension that answers them puts those files in its `EXT_OUT` and defines
 them all.
