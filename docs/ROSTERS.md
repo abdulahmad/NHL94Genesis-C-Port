@@ -212,7 +212,7 @@ The jerseys for the Game page's **PC sprites** (NHL 95 PC's skaters): a row a je
 `away`, `alt1` ...: the `colours.csv` jerseys), `record` (`home` or `away`: which of the art team's NHL 95 PC
 records, HOMEPALS.BIN or AWAYPALS.BIN, it recolours) and `colours`: 112 colours `RRGGBB` with spaces between, the
 PC sprites' colour numbers 0x90 to 0xFF in order (the uniform's parts, each in one shade). A team without a row for
-the jersey it wears keeps its art team's PC colours. `mods/rosters-modern/pcjerseys.py` makes them.
+the jersey it wears keeps its art team's PC colours.
 
 ### pictures.csv
 
@@ -261,7 +261,7 @@ The full-colour pictures show only with their options on (the Game page): **Full
 (on in the Recommended preset), **Centre ice logo: Realistic** for `ice/rgba` (Recommended). The score box takes
 `logos/dark`. The cartridge's own rosters, the Sega CD's and the built-in 1993-94 ones have their realistic centre ice in
 `rosters/centre-ice/1992-93/ABBR.png` and `rosters/centre-ice/1993-94/ABBR.png` (ABBR the cartridge's team: ANH, BOS ... WPG),
-made by `mods/rosters-modern/classic.py`.
+in the player's own folder.
 
 How a picture is read back: an indexed PNG keeps each pixel's palette place, so an editor that
 leaves the palette as it is (most do) changes nothing you did not draw. A PNG that is not indexed,

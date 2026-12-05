@@ -16,7 +16,7 @@ out/, and nhl94 runs headless there (the disc is looked for in the working folde
      talks stops his voice that frame and the picture fades out once, never brighter again, until the
      game's next song (the wide rink's new width faded the old picture out, then flashed it back, over and
      over: 0.3.x builds before this test).
-  5. A roster set of other teams (mods/rosters-modern's 2025-26): none of the disc's words about its own 1993-94 teams (Keenan's
+  5. A roster set of other teams (ROSTER_SET: a roster set folder of later seasons; skipped without it): none of the disc's words about its own 1993-94 teams (Keenan's
      Rangers, Ranford's Oilers, #290): no team's welcome, no team's or player's write-up from the disc (his greeting may stay).
 """
 import os
@@ -159,15 +159,19 @@ def main():
         gaps = [b - a for a, b in zip(voiced, voiced[1:])]
         check(len(gaps) >= 4 and all(clip <= g <= clip + 60 for g in gaps[:4]),
               'each next paragraph after the clip before it (%d frames), no longer: %s' % (clip, gaps[:4]))
-    heard = []
-    run('1200:START,1206:,1320:START,1326:', 2400, ['--rosters', os.path.join(ROOT, 'mods', 'rosters-modern', 'sets', 'current')], heard)
+    other = os.environ.get('ROSTER_SET')                  # (a roster set of other teams, docs/ROSTERS.md; none: skipped)
+    if not other:
+        print('  skip: a roster set of other teams (ROSTER_SET names none)')
+    else:
+        heard = []
+        run('1200:START,1206:,1320:START,1326:', 2400, ['--rosters', other], heard)
 
-    def teams_words(v):                                   # (the made-up disc: paragraph n is line n, RON<n + 1>; welcomes by team)
-        m = re.match(r'RON(\d{4})\.PCM$', v)
-        return v[:-4] in TEAMS or (m and (int(m.group(1)) - 1 == 0x1A or int(m.group(1)) - 1 >= 0x26))
-    bad = [v for v in heard if teams_words(v)]
-    check(not bad, "a roster set of other teams: none of the disc's words about its 1993-94 teams (%d clips heard%s)"
-          % (len(heard), ', these: %s' % bad[:4] if bad else ''))
+        def teams_words(v):                                   # (the made-up disc: paragraph n is line n, RON<n + 1>; welcomes by team)
+            m = re.match(r'RON(\d{4})\.PCM$', v)
+            return v[:-4] in TEAMS or (m and (int(m.group(1)) - 1 == 0x1A or int(m.group(1)) - 1 >= 0x26))
+        bad = [v for v in heard if teams_words(v)]
+        check(not bad, "a roster set of other teams: none of the disc's words about its 1993-94 teams (%d clips heard%s)"
+              % (len(heard), ', these: %s' % bad[:4] if bad else ''))
     ev = run('1200:START,1206:,1320:START,1326:,1700:START,1706:', 2000)
     off = [f for f, e, n in ev if e == 'turnoff' and f > 1700]
     song = [f for f, e, n in ev if e == 'song' and f > 1700]

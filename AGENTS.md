@@ -80,7 +80,7 @@ draws (native/: white ice, overlays, the 16:9 sides; an extension's layers, whic
 2. **Drawn, not only the same.** A check must fail when the feature is missing: compare against the same frame with the option
    off. `make rendercheck` alone cannot see a feature that is missing everywhere.
 3. **Abdul's look, with a roster set.** Test with every picture option on at once (`flags_of(FEATURES)` in tools/viewcheck.py,
-   and an extension's own list with it), `--widescreen` and 4:3 both, and `--rosters mods/rosters-modern/sets/current`.
+   and an extension's own list with it), `--widescreen` and 4:3 both, and a roster set of later seasons (`--rosters`; `ROSTER_SET` for make viewcheck and make pausetest).
 4. **Place by what the game says, never by what the screen happens to show.** Where something is comes from the game's own
    data (plane B's scroll, the rink's map, the object's coordinates), never from matching tiles or colours in view, counting
    votes, or remembering last frame's place. Which screen is up comes from one test shared by every layer.

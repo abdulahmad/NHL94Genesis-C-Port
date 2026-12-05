@@ -7,7 +7,7 @@ not in another (drawn in the middle and not in the 16:9 sides of the instant rep
 own few options and its own few views.
 
 So this takes the options from one table (FEATURES, and an extension's with --features) and the views from the game itself,
-and fills the whole grid. One scripted game with a roster set: play, a penalty (the penalty screen, its fades), the pause
+and fills the whole grid. One scripted game (with a roster set, ROSTER_SET): play, a penalty (the penalty screen, its fades), the pause
 menu (its side view, its fades), the instant replay played to its end and the camera then moved over the rink, then its
 reverse angle the same; in 4:3 and in 16:9. It runs once with every option on, and once more for each option with that
 option alone off. Where the two pictures differ is where the option draws. The game says which view each frame is (f*.txt).
@@ -32,7 +32,8 @@ or in the not-picture list, so a new option cannot be left out: that is checked 
   python3 -I tools/viewcheck.py --rows             only the rows against the lists
   python3 -I tools/viewcheck.py --keep             keep the shots (out/viewcheck/)
 
-Needs the ROM as make nhl94 does, mods/rosters-modern, numpy and Pillow. NHL94: the program to run (an extension's build);
+Needs the ROM as make nhl94 does, numpy and Pillow. ROSTER_SET: a roster set folder to play the game with (docs/ROSTERS.md;
+without it, the cartridge's own teams). NHL94: the program to run (an extension's build);
 VIEWCHECK_OUT: where the report goes. Writes out/viewcheck/report.txt and a picture of each failure
 (out/viewcheck/<option>-<aspect>-<view>.png: all on, the option off, the difference). Exit status 1 when anything fails.
 """
@@ -56,7 +57,7 @@ EXE = '.exe' if os.name == 'nt' else ''
 NHL94 = os.environ.get('NHL94') or os.path.join(ROOT, 'build', 'nhl94' + EXE)   # (NHL94: another build of the game, an extension's)
 ROM = os.path.join(ROOT, 'NHL 94 (UE) [!].gen')
 GAME = os.path.join(ROOT, 'tools', 'oracle', 'scripts', 'full_game_30s.txt')
-ROSTERS = os.path.join(ROOT, 'mods', 'rosters-modern', 'sets', 'current')
+ROSTERS = os.environ.get('ROSTER_SET')                                         # (a roster set folder; none: the cartridge's teams)
 OUT = os.environ.get('VIEWCHECK_OUT') or os.path.join(ROOT, 'out', 'viewcheck')
 INI = 'play_mode=0\nplayers=1\nteam1=26\nteam2=16\nperiod_length=0\ngoalies=0\nuser_records=1\npenalties=2\nline_changes=2\n'
 
@@ -142,8 +143,8 @@ def run(tag, wide, flags):
         f.write(INI)
     env = dict(os.environ, NHL94_TEST_REPLAYCAM=cams(), NHL94_SHOTS_FROM='2400', NHL94_SHOTS_STATE='1', NHL94_TEST_OLDSPR='1', HOLDTEST='pen:%d' % PEN, HOLDPEN='30')
     r = subprocess.run([NHL94, '--rom', ROM, '--headless', '--frames', str(last), '--input', os.path.join(d, 'in.txt'),
-                        '--shots', d, '--every', '1', '--rosters', ROSTERS, '--setup-options', os.path.join(d, 's.ini'),
-                        '--sram', os.path.join(d, 's.srm')] + flags + (['--widescreen'] if wide else []),
+                        '--shots', d, '--every', '1', '--setup-options', os.path.join(d, 's.ini'),
+                        '--sram', os.path.join(d, 's.srm')] + (['--rosters', ROSTERS] if ROSTERS else []) + flags + (['--widescreen'] if wide else []),
                        env=env, cwd=d, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     if r.returncode:
         raise RuntimeError('nhl94 failed (%d) for %s: %s' % (r.returncode, tag, r.stderr[-800:]))

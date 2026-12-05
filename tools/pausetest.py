@@ -11,7 +11,7 @@ Then the end of a period (a 30 second game, the cartridge's own pad script): the
 black on the fades-only interrupt (forceblack), where the 16:9 windows (the referee's) had gone back to their 4:3 places too, and the
 men in the box with them.
 
-A game of the Current set with the overlays on (white ice, the anthems, the 16:9 picture), paused right
+A game (of the roster set ROSTER_SET names, if any) with the overlays on (white ice, the anthems, the 16:9 picture), paused right
 after the anthem with the face off window up, and again later in play. Each frame of each fade:
 
   the cartridge fades every colour component by the same levels (cramfade), so in a fade down each component of each pixel is the
@@ -26,7 +26,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EXE = '.exe' if os.name == 'nt' else ''
 NHL94 = os.path.join(ROOT, 'build', 'nhl94' + EXE)
 ROM = os.path.join(ROOT, 'NHL 94 (UE) [!].gen')
-SET = os.path.join(ROOT, 'mods', 'rosters-modern', 'sets', 'current')
+SET = os.environ.get('ROSTER_SET')               # (a roster set folder, docs/ROSTERS.md; none: the cartridge's teams)
+SETARG = ['--rosters', SET] if SET else []
 OUT = os.path.join(ROOT, 'out', 'pausetest')
 BASE = os.path.join(ROOT, 'tools', 'oracle', 'scripts', 'full_game_30s.txt')
 PAUSES = [(3510, 150), (4300, 120)]           # (console frame of Start, frames paused): after the anthem with the face off window up; in play
@@ -121,7 +122,7 @@ def period_end():
         os.remove(os.path.join(d, f))
     # (where the period ends moves as the game's rules change (hold play, the replay's clocks): found by a first run, a shot
     # each 10 frames, then every frame round it)
-    r = subprocess.run([NHL94, '--rom', ROM, '--headless', '--frames', '9000', '--input', BASE, '--rosters', SET,
+    r = subprocess.run([NHL94, '--rom', ROM, '--headless', '--frames', '9000', '--input', BASE] + SETARG + [
                         '--sram', os.path.join(OUT, 'pe.srm'), '--shots', d, '--every', '10'] + OVERLAYS, cwd=OUT,
                        env=dict(os.environ, NHL94_SHOTS_FROM='1000', NHL94_SHOTS_STATE='1'), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     at = next((f for f in range(1010, 9000, 10) if state(d, f - 10, 'gsp') == '0' and state(d, f, 'gsp') not in ('0', '')), None)
@@ -131,7 +132,7 @@ def period_end():
         print('  FAIL period end: not reached by frame 9000')
         return 1
     lo, hi = at - 400, at + 100
-    r = subprocess.run([NHL94, '--rom', ROM, '--headless', '--frames', str(hi), '--input', BASE, '--rosters', SET,
+    r = subprocess.run([NHL94, '--rom', ROM, '--headless', '--frames', str(hi), '--input', BASE] + SETARG + [
                         '--sram', os.path.join(OUT, 'pe.srm'), '--shots', d, '--every', '1'] + OVERLAYS, cwd=OUT,
                        env=dict(os.environ, NHL94_SHOTS_FROM=str(lo), NHL94_SHOTS_STATE='1'), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     if r.returncode:
@@ -175,7 +176,7 @@ def main():
         for f in os.listdir(d):
             os.remove(os.path.join(d, f))
         r = subprocess.run([NHL94, '--rom', ROM, '--headless', '--frames', str(hi), '--input', os.path.join(OUT, 'pad.txt'),
-                            '--rosters', SET, '--setup-options', os.path.join(OUT, 'setup.ini'), '--sram', os.path.join(OUT, 'p.srm'),
+                            ] + SETARG + ['--setup-options', os.path.join(OUT, 'setup.ini'), '--sram', os.path.join(OUT, 'p.srm'),
                             '--shots', d, '--every', '1'] + OVERLAYS, cwd=OUT, env=dict(os.environ, NHL94_SHOTS_FROM=str(lo), NHL94_SHOTS_STATE='1'),
                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
         if r.returncode:
