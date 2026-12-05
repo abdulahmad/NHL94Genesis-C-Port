@@ -456,14 +456,25 @@ def rows_check(features, not_picture, extra=()):
 
 def more_features(path):
     """--features F.json: an extension's options. A list of options as FEATURES, or {"features": [...], "not_picture":
-    {key: reason}, "rows": [{"file": path from F.json's folder, "pattern": regex with the key in group 1}]}"""
+    {key: reason}, "rows": [{"file": path from F.json's folder, "pattern": regex with the key in group 1}], "base": [flags],
+    "extends": "G.json"}. base: flags every run has, all on and each option off alike (a rule of play the pictures are judged
+    with: it changes the game, so it cannot be an option here). extends: G.json's options, lists and base first."""
     with open(path) as f:
         j = json.load(f)
     if isinstance(j, list):
         j = {'features': j}
     here = os.path.dirname(os.path.abspath(path))
-    return (j.get('features', []), j.get('not_picture', {}),
-            [(os.path.join(here, r['file']), r['pattern']) for r in j.get('rows', [])])
+    feats, nots, rows, base = [], {}, [], []
+    if 'extends' in j:                         # (another such file's options first: an entry here of the same name replaces one)
+        feats, nots, rows, base = more_features(os.path.join(here, j['extends']))
+    mine = j.get('features', [])
+    names = set(f['name'] for f in mine)
+    feats = [f for f in feats if f['name'] not in names] + mine
+    nots = dict(nots, **j.get('not_picture', {}))
+    for k in j.get('not_picture', {}):         # (a key moved to the not-picture list leaves the options it came from)
+        feats = [f for f in feats if k not in f.get('keys', []) or f['name'] in names]
+    rows = rows + [(os.path.join(here, r['file']), r['pattern']) for r in j.get('rows', [])]
+    return feats, nots, rows, base + j.get('base', [])
 
 
 def main():
@@ -474,9 +485,9 @@ def main():
     ap.add_argument('--rows', action='store_true', help="only the Game page's rows against FEATURES (no ROM needed)")
     ap.add_argument('--jobs', type=int, default=os.cpu_count() or 2)
     a = ap.parse_args()
-    features, not_picture, extra = list(FEATURES), dict(NOT_PICTURE), []
+    features, not_picture, extra, base = list(FEATURES), dict(NOT_PICTURE), [], []
     if a.features:
-        more, nots, extra = more_features(a.features)
+        more, nots, extra, base = more_features(a.features)
         features += more
         not_picture.update(nots)
     missing = rows_check(features, not_picture, extra)
@@ -489,10 +500,10 @@ def main():
         sys.exit('viewcheck: needs numpy and Pillow (pip install numpy pillow)')
     todo = [f for f in features if not a.only or any(o in f['name'] for o in a.only.split(','))]
     os.makedirs(OUT, exist_ok=True)
-    allon = flags_of(features)
+    allon = base + flags_of(features)
     with ThreadPoolExecutor(a.jobs) as ex:
         bases = {wide: ex.submit(run, 'all', wide, allon) for wide in (0, 1)}
-        runs = {(f['name'], wide): ex.submit(run, f['name'].replace(' ', '-'), wide, flags_of(features, f)) for f in todo for wide in (0, 1)}
+        runs = {(f['name'], wide): ex.submit(run, f['name'].replace(' ', '-'), wide, base + flags_of(features, f)) for f in todo for wide in (0, 1)}
         base = {w: bases[w].result() for w in bases}
         frames = {w: plan(base[w][0], base[w][1]) for w in base}
 
