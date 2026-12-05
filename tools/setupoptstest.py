@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """The setup screen's options kept between runs (native/menuopts.c): make setupoptstest.
 
-  1. A headless run with --setup-options FILE changes options on the setup screen (Team 1, Period Length,
+  1. A headless run with --setup-settings FILE (kept as the window keeps them) changes options on the setup screen (Team 1, Period Length,
      User Records, Penalties: tools/oracle/scripts' pad script format) and stops: FILE holds them.
   2. A new run with the same FILE, no presses: the setup screen's settings ($FFD050-$FFD058, --watch) are
      those, from power on; Play Mode, Players and the teams the game's own (only settings are kept, Abdul
      2026-12-05), also from a file of before that holds them.
+  2b. --setup-options FILE (the tests', which script a game's mode and teams there): all nine, the team too.
   3. A run without --setup-options (the tests', the golden runs'): the cartridge's defaults.
   4. A netplay session (--host / --join over the loopback, both given FILE): the cartridge's defaults; the
      file is never read or written in a session.
@@ -79,20 +80,25 @@ def main():
 
     script = os.path.join(OUT, 'presses.txt')
     open(script, 'w').write(PRESSES)
-    err = headless('--setup-options', FILE, '--input', script, frames=2200)
+    err = headless('--setup-settings', FILE, '--input', script, frames=2200)
     check(options(err, 2200) == CHANGED, 'the presses changed the options: %s' % options(err, 2200))
     check(held() == CHANGED[KEPT:], 'and the file holds the settings, not the team: %s' % held())
 
     want = DEFAULTS[:KEPT] + CHANGED[KEPT:]
-    err = headless('--setup-options', FILE)
+    err = headless('--setup-settings', FILE)
     check(options(err) == want, 'a new run with the file: the settings kept, the team the game\'s: %s' % options(err))
     check(held() == CHANGED[KEPT:], 'and the file is as it was')
 
     old = os.path.join(OUT, 'old.ini')          # (a file of before: mode, players and teams in it too)
     open(old, 'w').write('play_mode=2\nplayers=2\nteam1=16\nteam2=3\n' +
                          ''.join('%s=%d\n' % (k, v) for k, v in zip(KEYS[KEPT:], CHANGED[KEPT:])))
-    err = headless('--setup-options', old)
+    err = headless('--setup-settings', old)
     check(options(err) == want, 'a file of before: its settings, not its mode, players or teams: %s' % options(err))
+
+    every = os.path.join(OUT, 'every.ini')      # (--setup-options: the tests' way to script a game's mode and teams)
+    err = headless('--setup-options', every, '--input', script, frames=2200)
+    err = headless('--setup-options', every)
+    check(options(err) == CHANGED, '--setup-options keeps all nine, the team too: %s' % options(err))
 
     err = headless()
     check(options(err) == DEFAULTS, 'a run without --setup-options: the cartridge\'s: %s' % options(err))

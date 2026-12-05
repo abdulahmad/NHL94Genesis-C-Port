@@ -11,13 +11,16 @@
  * the cartridge's, or the roster set's teams), never kept (Abdul 2026-12-05: "only save settings ... mode/teams
  * selected should default to the game default"); a file from before, which holds them too, has them ignored. In a
  * Shootout the cartridge turns User Records, Penalties and Line Changes off and keeps the player's in TmpOptUserRec ...
- * TmpOptLine for when it leaves; those are kept then. (The roster set is the Game page's, kept in overbar.ini.) */
+ * TmpOptLine for when it leaves; those are kept then. (The roster set is the Game page's, kept in overbar.ini.)
+ * A headless run's --setup-options FILE (the tests': they script a game's mode and teams there) keeps all nine as
+ * before; --setup-settings FILE keeps the settings only, as the window. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "game.h"
 #include "hal.h"
 #include "rom.h"
+#include "rosters.h"
 #include "symbols_gen.h"
 #include "native.h"
 
@@ -25,11 +28,17 @@ static char path[1100];                                   /* the file; empty: no
 static uint16_t last[9];                                  /* what the file holds (written again only when it changes) */
 static int have_last;
 
-#define KEPT 4                                            /* (the first option kept: period_length; those before are the game's at power on) */
+#define KEPT 4                                            /* (the first setting: period_length; those before are the game's at power on) */
+static int first = KEPT;                                  /* (the first option kept: KEPT, or 0 for a test's file: menuopts_use) */
 static const char *const keys[9] = { "play_mode", "players", "team1", "team2", "period_length", "goalies",
                                      "user_records", "penalties", "line_changes" };
 
-void menuopts_use(const char *file) { snprintf(path, sizeof path, "%s", file ? file : ""); have_last = 0; }
+void menuopts_use(const char *file, int all)
+{
+    snprintf(path, sizeof path, "%s", file ? file : "");
+    first = all ? 0 : KEPT;
+    have_last = 0;
+}
 
 static int menuopts_read(uint16_t v[9])
 {
@@ -41,7 +50,7 @@ static int menuopts_read(uint16_t v[9])
         char *eq = strchr(line, '=');
         if (line[0] == '#' || !eq) continue;
         *eq = 0;
-        for (int i = KEPT; i < 9; i++)
+        for (int i = first; i < 9; i++)
             if (!strcmp(line, keys[i])) {
                 char *end;
                 long n = strtol(eq + 1, &end, 10);
@@ -49,7 +58,7 @@ static int menuopts_read(uint16_t v[9])
             }
     }
     fclose(f);
-    return got == (0x1FF & ~((1 << KEPT) - 1));           /* (all five, or the cartridge's defaults) */
+    return got == (0x1FF & ~((1 << first) - 1));          /* (all it keeps, or the cartridge's defaults) */
 }
 
 static void menuopts_write(const uint16_t v[9])
@@ -61,7 +70,7 @@ static void menuopts_write(const uint16_t v[9])
         return;
     }
     fprintf(f, "# NHL '94: the setup screen's options, put back at the next start (the cartridge's at every power on otherwise)\n");
-    for (int i = KEPT; i < 9; i++) fprintf(f, "%s=%u\n", keys[i], v[i]);
+    for (int i = first; i < 9; i++) fprintf(f, "%s=%u\n", keys[i], v[i]);
     fclose(f);
 }
 
@@ -72,14 +81,36 @@ static void menuopts_now(uint16_t v[9])
     if (g.OptPlayMode == 4) { v[6] = g.TmpOptUserRec; v[7] = g.TmpOptPen; v[8] = g.TmpOptLine; }
 }
 
+/* playoffs saved in the save RAM (ContinuePlayoffs' test), the game's RAM left as it was */
+static int playoffs_saved(void)
+{
+    static struct Ram keep;
+    memcpy(&keep, &g, sizeof g);
+    ReadPassBits(pass_bits(RAM(passbits)));
+    int saved = (g.gamelevel | g.bosgames) != 0;
+    memcpy(&g, &keep, sizeof g);
+    return saved;
+}
+
 static void power_on(void)
 {
     uint16_t v[9];
     if (!menuopts_read(v)) return;
     const uint8_t *lim = rom_ptr(g.FourWayPlay ? SYM_OptionLimits4Way : SYM_OptionLimits);
-    for (int i = KEPT; i < 9; i++)                        /* each in its range (the menu keeps them there from then on) */
-        if (v[i] >= rd16(lim + 2 * i)) return;
-    memcpy(g.options + KEPT, v + KEPT, sizeof g.options - KEPT * sizeof g.options[0]);   /* (Play Mode, Players, the teams: DefaultMenus', never a Shootout) */
+    if (v[0] == 5 && !setup_extra_mode) v[0] = 0;          /* (a test's file: New Tournament with its option off, the regular season) */
+    for (int i = first; i < 9; i++) {                     /* each in its range (the menu keeps them there from then on) */
+        uint16_t hi = rd16(lim + 2 * i);
+        if (i == 1) hi += 2;                                /* (Players: ChangeOption's widest; the menu's own pass keeps it in its mode's range) */
+        if (i == 2 || i == 3) hi = rosters.teams;          /* (this roster set's teams) */
+        if (i == 0 && setup_extra_mode) hi++;              /* (the host's sixth play mode, a tournament of its own) */
+        if (v[i] >= hi) return;
+    }
+    if (first == 0 && v[0] == 1 && !playoffs_saved()) v[0] = 2;   /* (Continue Playoffs with none saved: new playoffs, as the menu goes on) */
+    memcpy(g.options + first, v + first, sizeof g.options - (size_t)first * sizeof g.options[0]);   /* (the window's: Play Mode, Players, the teams DefaultMenus') */
+    if (first == 0 && v[0] == 4) {                        /* Shootout: the player's own for when it is left, its own now */
+        g.TmpOptUserRec = v[6]; g.TmpOptPen = v[7]; g.TmpOptLine = v[8];
+        g.OptUserRec = 1; g.OptPen = 0; g.OptLine = 1;
+    }
     memcpy(last, v, sizeof last);
     have_last = 1;
     fprintf(stderr, "setup options: %s\n", path);
@@ -90,7 +121,7 @@ static void menu(void)
     uint16_t v[9];
     if (native_net_on()) return;                          /* (a session's are the host's: never kept) */
     menuopts_now(v);
-    if (have_last && !memcmp(v + KEPT, last + KEPT, sizeof last - KEPT * sizeof last[0])) return;   /* (a change of mode or teams writes nothing) */
+    if (have_last && !memcmp(v + first, last + first, sizeof last - (size_t)first * sizeof last[0])) return;   /* (the window's: a change of mode or teams writes nothing) */
     memcpy(last, v, sizeof last);
     have_last = 1;
     menuopts_write(v);
