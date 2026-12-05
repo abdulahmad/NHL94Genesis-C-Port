@@ -47,6 +47,9 @@ the setup screen), EA's 4 Way Play in the ports (the solo run's --four-way).
   widehost the same with a 16:9 host and a 4:3 guest
   sounds   host and join, 45 ms +-30, 15% lost, delay 1: the host plays all sounds (the Sound limit row, native/sfxall.c,
            this machine's sound only: rollbacks play frames again, quiet), the guest the cartridge's
+  extras   host and join, 30 ms +-15, 5% lost, delay 1: the host's RULE_PAD_EXTRA (mods/padx.c), pad 2's random play pressing
+           the extra buttons too (take the goalie, manual / auto goalie, line A-C: line changes are off, the cartridge's default),
+           carried in its word
 
   An extension's own (docs/EXTENSIONS.md): NETPLAY_EXTRA names a Python file whose SCENARIOS, NEEDS, ENVS, PAD2_LAST and PAD1_CUT are
   added to these (run with NHL94 its build).
@@ -83,11 +86,13 @@ SCENARIOS = [
     ('wide', 6000, [], 'join', 1, '25,15,5,1', 11, [1, 1]),
     ('widehost', 6000, ['--widescreen'], 'join', 1, '25,15,5,1', 12, [1, 1]),
     ('sounds', 7000, ['--all-sounds'], 'join', 1, '45,30,15,1', 16, [1, 1]),
+    ('extras', 6000, ['--rule', 'extra_buttons=1'], 'join', 1, '30,15,5,1', 17, [1, 1]),
 ]
 NEEDS = {'rosters': 'out/rosters/thirty-two'}
 ENVS = {}
 PAD2_LAST = {}                                            # (a scenario's pad 2's random play ends here)
 PAD1_CUT = {}                                             # (a scenario's pad 1's script ends here, then these presses)
+PAD2_EXTRAS = {'extras'}                                  # (a scenario's pad 2 presses the extra buttons too, main.c's XGOALIE ...)
 EXTRA = os.environ.get('NETPLAY_EXTRA')                # (an extension's scenarios: docs/EXTENSIONS.md)
 if EXTRA:
     _x = {}
@@ -133,13 +138,16 @@ def pad1():
     return [e for e in items if e[0] < 1240] + extra + [e for e in items if e[0] >= 1240]
 
 
-def pad2(seed, last):
-    """random play from the first faceoff (frame 2600) to last"""
+def pad2(seed, last, extras=False):
+    """random play from the first faceoff (frame 2600) to last (extras: an extra button now and then)"""
     r = random.Random(seed)
     dirs = ['', 'UP', 'DOWN', 'LEFT', 'RIGHT', 'UP+LEFT', 'UP+RIGHT', 'DOWN+LEFT', 'DOWN+RIGHT']
+    xs = ['XGOALIE', 'XGOALIEMODE', 'XLINEA', 'XLINEB', 'XLINEC']
     out, frame = [], 2600
     while frame < last:
         b = [d for d in [r.choice(dirs)] if d] + ([r.choice('ABC')] if r.random() < 0.4 else [])
+        if extras and r.random() < 0.15:
+            b.append(r.choice(xs))
         out.append((frame, '+'.join(b)))
         frame += r.randint(4, 40)
     return out
@@ -220,7 +228,7 @@ def scenario(k, s):
     if seed is None:                                      # (4 Way Play: the lockstep vector's four scripts)
         pads = [entries(os.path.join(SCRIPTS, 'four_way_p%d.txt' % (j + 1))) for j in range(4)]
     else:
-        pads = [pad1(), pad2(seed, PAD2_LAST.get(name, frames))]
+        pads = [pad1(), pad2(seed, PAD2_LAST.get(name, frames), name in PAD2_EXTRAS)]
         if name in PAD1_CUT:
             cut, then = PAD1_CUT[name]
             pads[0] = [e for e in pads[0] if e[0] < cut] + [(cut, '')] + then

@@ -41,3 +41,6 @@ uint16_t mod_frame(uint16_t fr) { return fr; }
 const uint8_t *mod_spa_table(uint16_t spa) { return rom_ptr(SYM_SPAlist + spa); }
 
 
+
+/* mods/padx.c: the extra buttons. The cartridge's pad has A, B, C and Start only */
+void padx_input(int16_t d4, struct SortObj *o) { (void)d4; (void)o; }
