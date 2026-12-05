@@ -1016,6 +1016,8 @@ void DefaultMenus(void)
     g.OptNOP = rd16(t + 2);
     g.Opt1team = rd16(t + 4);
     g.Opt2team = rd16(t + 6);
+    if (rosters.first_team[0]) g.Opt1team = rosters.first_team[0] - 1u;   /* (a roster set's own: rosters.h; never the cartridge's) */
+    if (rosters.first_team[1]) g.Opt2team = rosters.first_team[1] - 1u;
     g.Optperlen = rd16(t + 8);
     g.OptGoalie = rd16(t + 0xA);
     g.OptUserRec = rd16(t + 0xC);

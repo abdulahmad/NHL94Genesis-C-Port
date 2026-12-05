@@ -163,6 +163,8 @@ struct folder {
     char name[64], dir[512];
     int teams, playoff_teams, rows;
     uint8_t hiscore_at[2][2];   /* (rosters.h) */
+    char first_team[2][8];      /* rosters.ini's team1, team2 (teams.csv's abbreviations; found once it is read): rosters.h's first_team */
+    uint8_t first[2];           /* (them found: team + 1, 0 none) */
     uint8_t seats[ROWS_MAX][16];
     struct team t[ROSTERS_MAX];
     struct photo *photo;        /* the folder's photos (art/photos) the pictures name */
@@ -546,6 +548,7 @@ static int read_ini(const char *dir, struct folder *L)
             if (n != 4) r = fail("hiscore_screen is two places, column,row (0-39, 0-27) each: %s", v);
             else for (int i = 0; i < 4; i++) L->hiscore_at[i / 2][i % 2] = (uint8_t)at[i];
         }
+        else if (!strcmp(line, "team1") || !strcmp(line, "team2")) r = text(v, L->first_team[line[4] - '1'], 7, line) < 0 ? -1 : 0;
     }
     free(t);
     return r;
@@ -1154,6 +1157,12 @@ static int read_rosters(const char *folder, struct folder **out, int art)
     err_file = "rosters.ini";
     err_line = 0;
     if (L->playoff_teams > L->teams) { fail("playoff_teams is %d, of %d teams", L->playoff_teams, L->teams); goto done; }
+    for (int k = 0; k < 2; k++) {                         /* (the setup screen's teams at power on: rosters.ini's team1, team2) */
+        int tm;
+        if (!L->first_team[k][0]) continue;
+        if (find_team(L, L->first_team[k], &tm) < 0) goto done;
+        L->first[k] = (uint8_t)(tm + 1);
+    }
     if (read_players(t[1], L, 0) < 0) goto done;
     for (int i = 0; i < L->teams; i++) L->t[i].goalies = L->t[i].players;
     if (read_players(t[2], L, 1) < 0) goto done;
@@ -1771,6 +1780,7 @@ static int build(struct folder *L, const uint8_t *c, struct built *B)
     rs->teams = (uint16_t)L->teams;
     rs->playoff_teams = (uint16_t)L->playoff_teams;
     memcpy(rs->hiscore_at, L->hiscore_at, sizeof rs->hiscore_at);
+    memcpy(rs->first_team, L->first, sizeof rs->first_team);
     rs->playoff_rows = (uint16_t)L->rows;
     for (int t = 0; t < L->teams; t++) rs->art[t] = (uint8_t)L->t[t].art;
     B->size = at(&b);                                     /* (built on a copy of the cartridge, kept no longer: its art past it) */
@@ -1788,6 +1798,8 @@ static int build(struct folder *L, const uint8_t *c, struct built *B)
         if (B->tables->f4[t][0] | B->tables->f4[t][1] | B->tables->f4[t][2]) h = fnv64(fnv64(h, &t, sizeof t), B->tables->f4[t], 3);
     if (memcmp(rs->hiscore_at, rosters_cartridge.hiscore_at, sizeof rs->hiscore_at))   /* (a roster set with the cartridge's keeps its checksum) */
         h = fnv64(h, rs->hiscore_at, sizeof rs->hiscore_at);
+    if (rs->first_team[0] | rs->first_team[1])           /* (a roster set without team1, team2 keeps its checksum) */
+        h = fnv64(h, rs->first_team, sizeof rs->first_team);
     B->hash = h ? h : 1;                                  /* (0 is the cartridge's) */
     return 0;
 }
