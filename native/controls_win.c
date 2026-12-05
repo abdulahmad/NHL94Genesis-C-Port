@@ -289,7 +289,7 @@ static int chips(int y, int i)
 /* lays the window out (and paints it when draw is set); returns the height it needs */
 static int render(HDC dc, int draw)
 {
-    char t[96], u[96];
+    char t[128], u[96];
     int y, x, i;
     rdc = dc; rdraw = draw; nhit = 0;
     SetBkMode(dc, TRANSPARENT);
