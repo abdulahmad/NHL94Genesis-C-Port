@@ -6629,9 +6629,10 @@ void sg_10B474(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
+    case 0: goto L_10B474;
     default: season_bad_entry(151, entry); return;
     }
-    ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[3]); ea0 -= 4; s_w32(ea0, S.d[7]); ea0 -= 4; s_w32(ea0, S.d[6]); ea0 -= 4; s_w32(ea0, S.d[5]); ea0 -= 4; s_w32(ea0, S.d[4]); ea0 -= 4; s_w32(ea0, S.d[3]); ea0 -= 4; s_w32(ea0, S.d[2]); ea0 -= 4; s_w32(ea0, S.d[1]); ea0 -= 4; s_w32(ea0, S.d[0]); S.a[7] = ea0;   /* 10B474 movem.l d0-d7/a3,-(sp) */
+L_10B474:     ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[3]); ea0 -= 4; s_w32(ea0, S.d[7]); ea0 -= 4; s_w32(ea0, S.d[6]); ea0 -= 4; s_w32(ea0, S.d[5]); ea0 -= 4; s_w32(ea0, S.d[4]); ea0 -= 4; s_w32(ea0, S.d[3]); ea0 -= 4; s_w32(ea0, S.d[2]); ea0 -= 4; s_w32(ea0, S.d[1]); ea0 -= 4; s_w32(ea0, S.d[0]); S.a[7] = ea0;   /* 10B474 movem.l d0-d7/a3,-(sp) */
     { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0x90B47Eu); sg_GetGoalieCountD7(0); if (S.a[7] != sp0) season_stack_fault(0x10B47Eu); }   /* 10B478 jsr (GetGoalieCountD7).l */
     s = 0x1u; d = (S.d[0] & 0xFFFFu); r = f_sub(2, s, d); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 10B47E subq.w #1,d0 */
     s = (S.d[0] & 0xFFFFu); S.d[1] = (S.d[1] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 10B480 move.w d0,d1 */
@@ -6659,9 +6660,10 @@ void sg_10B4B6(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
+    case 0: goto L_10B4B6;
     default: season_bad_entry(152, entry); return;
     }
-    ea0 = (S.a[0] + (uint32_t)0 + (uint32_t)(int16_t)S.d[5]); s_w8(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 10B4B6 clr.b (a0,d5.w) */
+L_10B4B6:     ea0 = (S.a[0] + (uint32_t)0 + (uint32_t)(int16_t)S.d[5]); s_w8(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 10B4B6 clr.b (a0,d5.w) */
     S.a[7] += 4; return;   /* 10B4BA rts */
     season_fell_off(0x10B4BAu);
 }
@@ -6670,9 +6672,10 @@ void sg_10B4BC(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
+    case 0: goto L_10B4BC;
     default: season_bad_entry(153, entry); return;
     }
-    ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[6]); ea0 -= 4; s_w32(ea0, S.a[5]); ea0 -= 4; s_w32(ea0, S.a[4]); ea0 -= 4; s_w32(ea0, S.a[3]); ea0 -= 4; s_w32(ea0, S.a[2]); ea0 -= 4; s_w32(ea0, S.a[1]); ea0 -= 4; s_w32(ea0, S.a[0]); ea0 -= 4; s_w32(ea0, S.d[7]); ea0 -= 4; s_w32(ea0, S.d[6]); ea0 -= 4; s_w32(ea0, S.d[5]); ea0 -= 4; s_w32(ea0, S.d[4]); ea0 -= 4; s_w32(ea0, S.d[3]); ea0 -= 4; s_w32(ea0, S.d[2]); ea0 -= 4; s_w32(ea0, S.d[1]); ea0 -= 4; s_w32(ea0, S.d[0]); S.a[7] = ea0;   /* 10B4BC movem.l d0-d7/a0-a6,-(sp) */
+L_10B4BC:     ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[6]); ea0 -= 4; s_w32(ea0, S.a[5]); ea0 -= 4; s_w32(ea0, S.a[4]); ea0 -= 4; s_w32(ea0, S.a[3]); ea0 -= 4; s_w32(ea0, S.a[2]); ea0 -= 4; s_w32(ea0, S.a[1]); ea0 -= 4; s_w32(ea0, S.a[0]); ea0 -= 4; s_w32(ea0, S.d[7]); ea0 -= 4; s_w32(ea0, S.d[6]); ea0 -= 4; s_w32(ea0, S.d[5]); ea0 -= 4; s_w32(ea0, S.d[4]); ea0 -= 4; s_w32(ea0, S.d[3]); ea0 -= 4; s_w32(ea0, S.d[2]); ea0 -= 4; s_w32(ea0, S.d[1]); ea0 -= 4; s_w32(ea0, S.d[0]); S.a[7] = ea0;   /* 10B4BC movem.l d0-d7/a0-a6,-(sp) */
     ea1 = 0xFFFFC2F8u; d = s_r8(ea1); s = 1u << 6; S.z = !(d & s); s_w8(ea1, d & ~s);   /* 10B4C0 bclr #6,(sflags6).w */
     { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0x90B4CCu); sg_GetPlayerCountD7(0); if (S.a[7] != sp0) season_stack_fault(0x10B4CCu); }   /* 10B4C6 jsr (GetPlayerCountD7).l */
     s = (S.d[0] & 0xFFFFu); S.d[2] = (S.d[2] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 10B4CC move.w d0,d2 */
@@ -6768,9 +6771,10 @@ void sg_10B5CE(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
+    case 0: goto L_10B5CE;
     default: season_bad_entry(155, entry); return;
     }
-    ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[6]); ea0 -= 4; s_w32(ea0, S.a[5]); ea0 -= 4; s_w32(ea0, S.a[4]); ea0 -= 4; s_w32(ea0, S.a[3]); ea0 -= 4; s_w32(ea0, S.a[2]); ea0 -= 4; s_w32(ea0, S.a[1]); ea0 -= 4; s_w32(ea0, S.a[0]); ea0 -= 4; s_w32(ea0, S.d[7]); ea0 -= 4; s_w32(ea0, S.d[6]); ea0 -= 4; s_w32(ea0, S.d[5]); ea0 -= 4; s_w32(ea0, S.d[4]); ea0 -= 4; s_w32(ea0, S.d[3]); ea0 -= 4; s_w32(ea0, S.d[2]); ea0 -= 4; s_w32(ea0, S.d[1]); ea0 -= 4; s_w32(ea0, S.d[0]); S.a[7] = ea0;   /* 10B5CE movem.l d0-d7/a0-a6,-(sp) */
+L_10B5CE:     ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[6]); ea0 -= 4; s_w32(ea0, S.a[5]); ea0 -= 4; s_w32(ea0, S.a[4]); ea0 -= 4; s_w32(ea0, S.a[3]); ea0 -= 4; s_w32(ea0, S.a[2]); ea0 -= 4; s_w32(ea0, S.a[1]); ea0 -= 4; s_w32(ea0, S.a[0]); ea0 -= 4; s_w32(ea0, S.d[7]); ea0 -= 4; s_w32(ea0, S.d[6]); ea0 -= 4; s_w32(ea0, S.d[5]); ea0 -= 4; s_w32(ea0, S.d[4]); ea0 -= 4; s_w32(ea0, S.d[3]); ea0 -= 4; s_w32(ea0, S.d[2]); ea0 -= 4; s_w32(ea0, S.d[1]); ea0 -= 4; s_w32(ea0, S.d[0]); S.a[7] = ea0;   /* 10B5CE movem.l d0-d7/a0-a6,-(sp) */
     ea1 = 0xFFFFC2F8u; d = s_r8(ea1); s = 1u << 6; S.z = !(d & s); s_w8(ea1, d & ~s);   /* 10B5D2 bclr #6,(sflags6).w */
     { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0x90B5DEu); sg_GetDefenseStartD7(0); if (S.a[7] != sp0) season_stack_fault(0x10B5DEu); }   /* 10B5D8 jsr (GetDefenseStartD7).l */
     s = (S.d[0] & 0xFFFFu); S.d[2] = (S.d[2] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 10B5DE move.w d0,d2 */
@@ -6847,9 +6851,10 @@ void sg_10B6C2(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
+    case 0: goto L_10B6C2;
     default: season_bad_entry(156, entry); return;
     }
-    ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[6]); ea0 -= 4; s_w32(ea0, S.a[5]); ea0 -= 4; s_w32(ea0, S.a[4]); ea0 -= 4; s_w32(ea0, S.a[3]); ea0 -= 4; s_w32(ea0, S.a[2]); ea0 -= 4; s_w32(ea0, S.a[1]); ea0 -= 4; s_w32(ea0, S.a[0]); ea0 -= 4; s_w32(ea0, S.d[7]); ea0 -= 4; s_w32(ea0, S.d[6]); ea0 -= 4; s_w32(ea0, S.d[5]); ea0 -= 4; s_w32(ea0, S.d[4]); ea0 -= 4; s_w32(ea0, S.d[3]); ea0 -= 4; s_w32(ea0, S.d[2]); ea0 -= 4; s_w32(ea0, S.d[1]); ea0 -= 4; s_w32(ea0, S.d[0]); S.a[7] = ea0;   /* 10B6C2 movem.l d0-d7/a0-a6,-(sp) */
+L_10B6C2:     ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[6]); ea0 -= 4; s_w32(ea0, S.a[5]); ea0 -= 4; s_w32(ea0, S.a[4]); ea0 -= 4; s_w32(ea0, S.a[3]); ea0 -= 4; s_w32(ea0, S.a[2]); ea0 -= 4; s_w32(ea0, S.a[1]); ea0 -= 4; s_w32(ea0, S.a[0]); ea0 -= 4; s_w32(ea0, S.d[7]); ea0 -= 4; s_w32(ea0, S.d[6]); ea0 -= 4; s_w32(ea0, S.d[5]); ea0 -= 4; s_w32(ea0, S.d[4]); ea0 -= 4; s_w32(ea0, S.d[3]); ea0 -= 4; s_w32(ea0, S.d[2]); ea0 -= 4; s_w32(ea0, S.d[1]); ea0 -= 4; s_w32(ea0, S.d[0]); S.a[7] = ea0;   /* 10B6C2 movem.l d0-d7/a0-a6,-(sp) */
     { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0x90B6CCu); sg_GetGoalieCountD7(0); if (S.a[7] != sp0) season_stack_fault(0x10B6CCu); }   /* 10B6C6 jsr (GetGoalieCountD7).l */
 L_10B6CC:     { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0x90B6D0u); sg_10B5AC(0); if (S.a[7] != sp0) season_stack_fault(0x10B6D0u); }   /* 10B6CC bsr.w .inlines */
     if (!S.z) goto L_10B6D8;   /* 10B6D0 bne.w .xset */
@@ -16398,7 +16403,12 @@ const struct season_entry season_entries[] = {
     { 0x90B256u, sg_ReadTeamPlayerStats, 0 },   /* ReadTeamPlayerStats */
     { 0x90B328u, sg_WriteTeamPlayerStats, 0 },   /* WriteTeamPlayerStats */
     { 0x90B3FAu, sg_MarkSeasonRosters, 0 },   /* MarkSeasonRosters */
+    { 0x90B474u, sg_10B474, 0 },   /* X10B474 */
+    { 0x90B4B6u, sg_10B4B6, 0 },   /* X10B4B6 */
+    { 0x90B4BCu, sg_10B4BC, 0 },   /* X10B4BC */
     { 0x90B5ACu, sg_10B5AC, 0 },   /* X10B5AC */
+    { 0x90B5CEu, sg_10B5CE, 0 },   /* X10B5CE */
+    { 0x90B6C2u, sg_10B6C2, 0 },   /* X10B6C2 */
     { 0x90B6E4u, sg_GetForwardCountD7, 1 },   /* GetForwardCountSeason */
     { 0x90B706u, sg_FormatPlayerInitialD7, 0 },   /* FormatPlayerInitialD7 */
     { 0x90B740u, sg_FormatPlayerNumInitialD7, 0 },   /* FormatPlayerNumInitialD7 */
@@ -16698,7 +16708,7 @@ const struct season_entry season_entries[] = {
     { 0x92FDB8u, sg_SeasonReadJoy3, 1 },   /* SeasonReadJoy4 */
     { 0x92FDC4u, sg_SeasonReadJoy3, 2 },   /* SeasonNoPad */
 };
-const unsigned season_nentries = 527;
+const unsigned season_nentries = 532;
 
 /* the season's data (strings, tables): its bytes at their addresses (+SEASON_DELTA); the code's bytes are not kept */
 static const uint8_t sd_100000[2378] = {

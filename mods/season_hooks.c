@@ -1,6 +1,8 @@
 /* Season mode (src/rules.h RULE_SEASON): the places the cartridge's code calls the season, NHL94Genesis src's IF SEASON=1
  * blocks outside src/season, each as the season ROM has it. The season's routines run in the season code's machine
  * (mods/season_rt.c season_enter) with the registers the 68000 routine takes. */
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "game.h"
 #include "rules.h"
@@ -246,5 +248,15 @@ void season_roster_team(uint16_t team)
         in.d[7] = (in.d[7] & 0xFFFF0000u) | team;
         season_enter(SX_GetJerseyNumber, &in, NULL);
         P->number = s_r8(SQ_jerseynum);
+    }
+    if (getenv("NHL94_TEST_SEASONROSTERS")) {           /* (test aid: the saved roster against the cartridge's, players that differ) */
+        const struct RosterTeam *C = &kept[team];
+        fprintf(stderr, "season roster %u: %u players (%u G %u F %u D), cartridge %u (%u G %u F %u D)\n", team, T->players, T->goalies,
+                T->forwards, T->defensemen, C->players, C->goalies, C->forwards, C->defensemen);
+        for (unsigned k = 0; k < T->players && k < RS_ROSTER; k++)
+            if (memcmp(T->player[k].name.s, C->player[k].name.s, RS_TEXT) || T->player[k].number != C->player[k].number
+                || memcmp(T->player[k].rating, C->player[k].rating, LR_RATINGS))
+                fprintf(stderr, "  slot %u: %.*s #%02X / cartridge %.*s #%02X\n", k, (int)(T->player[k].name.s[1] - 2), T->player[k].name.s + 2,
+                        T->player[k].number, (int)(C->player[k].name.s[1] - 2), C->player[k].name.s + 2, C->player[k].number);
     }
 }

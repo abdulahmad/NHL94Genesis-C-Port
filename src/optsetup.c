@@ -150,7 +150,7 @@ void GameSetUpMenu(void)
         if (setup_rosters_line && d7 == 1) { setup_rosters_hook(d2); continue; }   /* (the host's: the console powers on again with them) */
         if (g.OptPlayMode != 4) FigureJoy();
         ChangeOption(d7, d2);
-        if (g.OptPlayMode == 4 || g.OptPlayMode == 0 || (RULE(RULE_SEASON) && g.OptPlayMode == 5)) {   /* Regular Season and Shootout (and Game With Trades): the menu's teams */
+        if (g.OptPlayMode == 4 || g.OptPlayMode == 0 || (RULE(RULE_SEASON) && (int16_t)g.OptPlayMode >= 5)) {   /* Regular Season and Shootout (and the season modes): the menu's teams */
             g.HomeTeam = g.Opt1team;
             g.VisTeam = g.Opt2team;
         }

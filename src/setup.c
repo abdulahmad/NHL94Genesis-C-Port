@@ -960,7 +960,7 @@ void UpdatePlayoffLevel(void)
  * the team structs (setteams) and the palette at once. */
 void TeamIcons(void)
 {
-    if (g.OptPlayMode == 4 || g.OptPlayMode == 0 || (RULE(RULE_SEASON) && g.OptPlayMode == 5)) {   /* (SEASON=1: Game With Trades, the menu's teams) */
+    if (g.OptPlayMode == 4 || g.OptPlayMode == 0 || (RULE(RULE_SEASON) && (int16_t)g.OptPlayMode >= 5)) {   /* (SEASON=1: Game With Trades and the season modes, the menu's teams) */
         g.HomeTeam = g.Opt1team;
         g.VisTeam = g.Opt2team;
     }
@@ -1120,7 +1120,7 @@ void FigureJoy(void)
     static const uint8_t pojoylist[8] = { 0, 1, 0, 0, 0, 1, 0, 1 };      /* its first two pairs */
     g.cont1team = g.cont2team = g.cont3team = g.cont4team = 0;
     if (g.demoflag != 0) {
-        if (g.OptPlayMode != 0 && !(g.gmode2 & HI(0))) {
+        if (g.OptPlayMode != 0 && !(RULE(RULE_SEASON) && (int16_t)g.OptPlayMode > 4) && !(g.gmode2 & HI(0))) {   /* (SEASON=1: the season's modes are not the playoffs) */
             uint16_t first, n = GetShifter(&first);       /* (games this round - 1) */
             uint16_t team = g.potree[g.potreeteam];
             struct Matchup *gs = &g.matchups[n];

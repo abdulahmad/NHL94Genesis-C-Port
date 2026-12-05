@@ -126,6 +126,14 @@ def main(season_lst, season_bin, retail_lst, out_c, out_h):
         t = target(INS[a])
         if INS[a].op in ('jsr', 'bsr', 'jmp') and t is not None and LO <= t < hi and t in INS:
             if t not in entries.setdefault(gid[t], []): entries[gid[t]].append(t)
+    # jump tables: a code address in a dc.l (dc.l .goalie,.defense,... called through a register) is an entry too
+    for addr, text, macro, val in L:
+        if not (LO <= addr < hi): continue
+        m = re.match(r'^(?:[A-Za-z_.@][\w.@]*:?)?\s+dc\.l\s+(.*)$', text.split(';')[0], re.I)
+        if not m: continue
+        for n2 in range(len(m.group(1).split(','))):
+            t = struct.unpack('>I', rom[addr + 4 * n2:addr + 4 * n2 + 4])[0]
+            if t in INS and t not in entries.setdefault(gid[t], []): entries[gid[t]].append(t)
     for k in entries: entries[k].sort()
     entry_no = {}
     for k, es in entries.items():

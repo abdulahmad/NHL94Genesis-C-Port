@@ -752,6 +752,28 @@ static void testcam_pass(unsigned entries)
 static void script_source(void *user, uint16_t b[MDRT_PADS])
 {
     long frame = (long)mdrt_frame_count(user);
+    {   /* (test aid: NHL94_TEST_POKE=FRAME:ADDR:BYTE[,..] writes a work RAM byte, as a debugger would) */
+        const char *d = getenv("NHL94_TEST_POKE");
+        for (; d && *d; d = strchr(d, ',') ? strchr(d, ',') + 1 : NULL) {
+            long at = atol(d);
+            const char *c = strchr(d, ':');
+            if (!c || at != frame) continue;
+            char *e;
+            uint32_t ad = (uint32_t)strtoul(c + 1, &e, 16);
+            if (*e == ':') w8(ram_at(0xFF0000u | (ad & 0xFFFF)), 0, (uint8_t)strtoul(e + 1, NULL, 16));
+        }
+    }
+    {   /* (test aid: NHL94_TEST_RAMDUMP=FRAME:FILE[,FRAME:FILE..] writes work RAM, $FF0000-$FFFFFF as the 68000 reads it) */
+        const char *d = getenv("NHL94_TEST_RAMDUMP");
+        for (; d && *d; d = strchr(d, ',') ? strchr(d, ',') + 1 : NULL) {
+            char path[512]; long at = atol(d);
+            const char *c = strchr(d, ':'), *e = strchr(d, ',');
+            if (!c || at != frame) continue;
+            snprintf(path, sizeof path, "%.*s", (int)(e ? e - c - 1 : (long)strlen(c + 1)), c + 1);
+            FILE *f = fopen(path, "wb");
+            if (f) { for (uint32_t a = 0; a < 0x10000; a++) fputc(r8(ram_at(0xFF0000u + a), 0), f); fclose(f); }
+        }
+    }
     for (int pad = 0; pad < MDRT_PADS; pad++) b[pad] = script_buttons(pad, frame);
     if (b[0] & MDRT_NET_RESET_BIT) script_reset = frame + 1;
     b[0] &= (uint16_t)~MDRT_NET_RESET_BIT;               /* (no pad's button) */

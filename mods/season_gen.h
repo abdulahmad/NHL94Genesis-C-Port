@@ -677,7 +677,12 @@ void sg_SeasonReadJoy3(int entry);
 #define SX_ReadTeamPlayerStats 0x90B256u
 #define SX_WriteTeamPlayerStats 0x90B328u
 #define SX_MarkSeasonRosters 0x90B3FAu
+#define SX_X10B474 0x90B474u
+#define SX_X10B4B6 0x90B4B6u
+#define SX_X10B4BC 0x90B4BCu
 #define SX_X10B5AC 0x90B5ACu
+#define SX_X10B5CE 0x90B5CEu
+#define SX_X10B6C2 0x90B6C2u
 #define SX_FormatPlayerInitialD7 0x90B706u
 #define SX_FormatPlayerNumInitialD7 0x90B740u
 #define SX_NumInitialBody 0x90BA40u
