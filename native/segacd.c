@@ -488,6 +488,10 @@ void segacd_event(int ev, uint16_t n)
             S.pic_of = 0;
             S.out = 0;
             S.hold = 1;
+            SDL_AtomicSet(&S.ea_halt, 1);     /* (what the screens before left playing does not wait out the movie to go on after it: the EA SPORTS
+                                               * logo's voice, the cartridge's own sounds; with the attract screen between skipped they were still
+                                               * playing, Abdul 2026-12-05 "i hear the ea sports audio again afterwards") */
+            p_turnoff();
             segacd_intro_hook();
         }
         {

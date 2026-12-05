@@ -103,6 +103,8 @@ int ext_intro_start(uint32_t dev, unsigned rate);
 int ext_intro_tick(void);
 void ext_intro_pause(int on);
 int ext_intro_playing(void);
+/* the colour the window shows from the extension's movie's end (or skip) until the game's next picture (0xFFRRGGBB; black: the port's) */
+uint32_t ext_intro_end_colour(void);
 
 /* the window: the files the extension reads looked for (in the background) as the Game page is made; ext_frame at each
  * shown frame (on the window's thread) */
