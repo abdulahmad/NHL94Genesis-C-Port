@@ -330,6 +330,7 @@ static int ending(void) { return SDL_AtomicGet(&F.quit) || SDL_AtomicGet(&F.stop
 
 static int hold_other;                                /* the same, less a full-window screen (the intro movie is one) */
 static int hold_state;                                /* the overlay, the setup screen or a full-window screen (the box) is open */
+static int bar_hold;                                  /* (Windows) the window's menu bar or sizing loop is running, offline */
 
 static void sram_save(void)
 {
@@ -684,6 +685,14 @@ static void shutdown_game(void)
 }
 
 static void hook_quit(void) { native_net_window_leave(); shutdown_game(); }
+/* (Windows) the menu bar is open, or the window is being dragged or sized: Windows runs its own loop in this thread, so the loop below
+ * does not run, but the game's thread would play on unseen. It waits, silent, as for the overlay, and goes on when the loop ends.
+ * Not online: a session keeps its pace with the other machine. */
+static void hook_modal(int on)
+{
+    bar_hold = on && !F.session && !native_net_on();
+    if (bar_hold) hold_state = 1;
+}
 
 /* ---- online play: the Online page (net.c's window sessions) ---- */
 
@@ -2133,7 +2142,7 @@ int mdrt_sdl_run(mdrt_config *cfg, const mdrt_sdl_options *o, mdrt_game_fn game,
         ob_plat_hooks hooks = { .title = o->title ? o->title : "NHL '94", .win_w = (host.widescreen ? 400 : 320) * (o->scale > 0 ? o->scale : 3), .win_h = 224 * (o->scale > 0 ? o->scale : 3),
                                 .cls = OB_CLASS_LORES, .src_w = 320, .src_h = 224, .frame = hook_frame, .wide = hook_wide, .changed = hook_changed,
                                 .action = hook_action, .captures = hook_captures, .raw_key = hook_raw_key, .raw_button = hook_raw_button,
-                                .draw_over = hook_draw_over, .quit = hook_quit, .esc_opens = 1, .event = hook_event,
+                                .draw_over = hook_draw_over, .quit = hook_quit, .modal = hook_modal, .esc_opens = 1, .event = hook_event,
                                 .game_name = "NHL 94", .game_platform = "For Sega Genesis" };
         host.widescreen_ok = 1;                       /* (the Widescreen setting: wide.c) */
         if (!ob_plat_open(&hooks, &host)) return 1;
@@ -2270,7 +2279,7 @@ int mdrt_sdl_run(mdrt_config *cfg, const mdrt_sdl_options *o, mdrt_game_fn game,
         pcsong_no_file();
         pc_no_files();
         hold_other = ob_pads_setup_active() || (ob_pads_sides_active() && !SDL_AtomicGet(&sides_state)) || host.overlay_open;   /* (the sides screen a new game asked for: the game waits on it itself, its song playing on) */
-        hold_state = hold_other || ob_screen_up();
+        hold_state = hold_other || ob_screen_up() || bar_hold;
         ob_plat_present();
         ob_plat_frame_done(SDL_AtomicSet(&F.fresh, 0));
         if (SDL_AtomicGet(&F.done)) break;
