@@ -19,6 +19,7 @@
 #   make icefadetest    the ice's reflections, shimmer and wear through the fades: dimmed with the picture, no starbursts back
 #   make rendercheck    the replay stopped, the camera over every place: each spot of the rink looks the same at the
 #                       middle, the 4:3 edge and the 16:9 sides (4:3 / 16:9, Genesis / PC sprites; docs/RENDERING.md)
+#   make viewcheck      every picture option on and off in every view (play, penalty, pause, replay, reverse, fades, sides)
 #   make centreicecheck  the Realistic centre ice and red line drawn in every view: edges, 16:9 sides, the reverse angle
 #   make benchcheck     the PC's bench players in each of their pictures: no painted man of the cartridge's, none of the
 #                       PC's ice on the benches (4:3 / 16:9; needs NHL 95 PC's files, skipped without)
@@ -94,6 +95,11 @@ icefadetest: build/nhl94$(EXE)
 # a spot of the rink that looks different at the screen's edge or in the 16:9 sides fails (tools/rendercheck.py, docs/RENDERING.md)
 rendercheck: build/nhl94$(EXE)
 	$(PY) tools/rendercheck.py
+
+# every picture option of the Game page on and off in every view: play, the penalty screen, the pause, the instant replay, its
+# reverse angle, their fades and their 16:9 sides; an option not drawn in one fails (tools/viewcheck.py, docs/RENDERING.md)
+viewcheck: build/nhl94$(EXE)
+	$(PY) tools/viewcheck.py
 
 # the Realistic centre ice and red line drawn, and the same, at the screen's edges, in the 16:9 sides and in the reverse angle
 # (tools/centreicecheck.py, docs/RENDERING.md)
@@ -399,5 +405,5 @@ gen-pin:
 
 clean:
 	rm -rf build/captest build/oracle_shim.o build/nhl94 build/obj build/cross build/relaytest
-.PHONY: rulestest replaymousetest rosterstest scouttest logocolortest redlinetest clipcheck pausetest fadetest icefadetest rendercheck benchcheck presencecheck voicetest anthemtest sramtest setupoptstest test oracle clean nhl94 relaytest mdrt vectors lockstep lockstep-vanilla runtime-check runtime-selfcheck golden golden-check \
+.PHONY: rulestest replaymousetest rosterstest scouttest logocolortest redlinetest clipcheck pausetest fadetest icefadetest rendercheck benchcheck presencecheck viewcheck voicetest anthemtest sramtest setupoptstest test oracle clean nhl94 relaytest mdrt vectors lockstep lockstep-vanilla runtime-check runtime-selfcheck golden golden-check \
 	golden-cross golden-ubsan netplay-check gen gen-pin release FORCE

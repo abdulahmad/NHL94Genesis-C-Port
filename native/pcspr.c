@@ -92,6 +92,7 @@ static struct {
     int armup;                              /* a delayed penalty with the clock running: the arm up pictures (SPAarmupglide ...) */
     int sig;                                /* REF_SIGNAL: the call (REF_SIG_ROUGH ...) */
     int sx, sy, valid;                      /* the sprite table position of the last frame */
+    int there;                              /* he is on the ice this frame, in the picture or out of it (valid: in it) */
 } R;
 
 static long file_len(const char *p) { struct stat st; return stat(p, &st) == 0 ? (long)st.st_size : -1; }
@@ -1051,6 +1052,7 @@ static void ref_live(void)
 {
     struct referee_view gv;
     R.valid = 0;
+    R.there = 0;
     R.fall = -1;
     R.armup = (g.gmode & (1 << gmpendel)) && !(g.gmode & (1 << gmclock));   /* (95 PC: refsignal, or the clock running and a delayed penalty (gmpendel);
                                                                          * the cartridge has no delayed offside, the PC's gmode2 bit 7) */
@@ -1124,6 +1126,7 @@ static void ref_live(void)
     }
     vo_live = vis;
     int16_t x = (int16_t)(R.x / 256), y = (int16_t)(R.y / 256);
+    R.there = 1;                                                             /* (for the replay's record: its camera can go where the game's was not) */
     find3d(&x, &y, 0);
     if (y == 0x4E20) return;
     R.sx = x + view_shift();
@@ -1167,7 +1170,8 @@ static void ref_tick(void)
         if (k >= 0) {
             const struct SortObj *pk = sortobj(puckscnum);
             int asn = pk->asslist[pk->assnum & 7];
-            REP[k].have = (int8_t)R.valid; REP[k].x = R.x; REP[k].y = R.y; REP[k].dir = (int8_t)R.dir; REP[k].anim = (int8_t)R.anim; REP[k].armup = (int8_t)R.armup; REP[k].t = R.t;
+            REP[k].have = (int8_t)R.there;   /* (not R.valid: out of the game's picture he was left out of the replay, whose camera can be moved to him: gone in the 4:3 replay, make viewcheck) */
+             REP[k].x = R.x; REP[k].y = R.y; REP[k].dir = (int8_t)R.dir; REP[k].anim = (int8_t)R.anim; REP[k].armup = (int8_t)R.armup; REP[k].t = R.t;
             REP[k].fall = (int16_t)R.fall; REP[k].drop = (int16_t)R.drop; REP[k].fo = (int8_t)(asn == pfaceoff || asn == pfaceoff2);
         }
         return;
@@ -1179,10 +1183,19 @@ static void ref_tick(void)
     if (RPL.slot >= 0) for (int d = 0; d <= 8 && k < 0; d++)          /* (near the last one first: the replay steps a frame or a few) */
         for (int sg = -1; sg <= 1 && k < 0; sg += 2) { int j = ((RPL.slot + sg * d) % (int)REP_N + (int)REP_N) % (int)REP_N; if (rep_matches(j, rev)) k = j; }
     for (int j = 0; j < (int)REP_N && k < 0; j++) if (rep_matches(j, rev)) k = j;
-    if (k < 0 || !REP[k].have) { RPL.slot = k; return; }
-    RPL.slot = k;
-    R.x = rev ? -REP[k].x : REP[k].x; R.y = rev ? -REP[k].y : REP[k].y;
-    R.dir = rev ? (REP[k].dir + 4) & 7 : REP[k].dir; R.t = REP[k].t; R.anim = REP[k].anim; R.armup = REP[k].armup; R.fall = REP[k].fall; R.drop = REP[k].drop; RPL.fo = REP[k].fo;
+    if (k >= 0 && !REP[k].have) { RPL.slot = k; return; }
+    if (k < 0) {
+        /* (no recorded frame has the skaters where they are: the replay played to its end shows the game as it stood when it was
+         * paused, which is no slot of the recording. The referee as he stood then, R_before: he vanished there, and stayed
+         * gone while the camera was moved, make viewcheck's 4:3 replay) */
+        if (RPL.slot < 0 || !R_before.valid) return;
+        R.x = rev ? -R_before.x : R_before.x; R.y = rev ? -R_before.y : R_before.y;
+        R.dir = rev ? (R_before.dir + 4) & 7 : R_before.dir; R.t = R_before.t; R.anim = R_before.anim; R.armup = R_before.armup; R.fall = R_before.fall; R.drop = R_before.drop;
+    } else {
+        RPL.slot = k;
+        R.x = rev ? -REP[k].x : REP[k].x; R.y = rev ? -REP[k].y : REP[k].y;
+        R.dir = rev ? (REP[k].dir + 4) & 7 : REP[k].dir; R.t = REP[k].t; R.anim = REP[k].anim; R.armup = REP[k].armup; R.fall = REP[k].fall; R.drop = REP[k].drop; RPL.fo = REP[k].fo;
+    }
     int16_t x = (int16_t)(R.x / 256), y = (int16_t)(R.y / 256);
     find3d(&x, &y, 0);
     if (y == 0x4E20) return;
@@ -2864,6 +2877,45 @@ static uint32_t side_put(uint32_t c) { return fadec(c); }
  * replace (pclayers_vdp). A man in a penalty box going past the 256's edge showed as the PC's picture on one side of it and the
  * cartridge's sprite on the other, both at once, Abdul 2026-11-29; a pose in the cartridge's style (genposes.c) was not drawn past the
  * edge at all, its cartridge sprite taken out there (Abdul 2026-12-02: sprites to the 16:9 edge, Genesis or PC) */
+/* a see-through shadow's pixel in the sides: the picture there 30% darker (shadows.c's SKATER_A; the sides have no mask to
+ * darken later, nothing of ours is drawn over a side after the men) */
+static void side_shade(uint32_t *p)
+{
+    uint32_t c = *p;
+    *p = 0xFF000000u | ((c >> 16 & 255) * 70 / 100) << 16 | ((c >> 8 & 255) * 70 / 100) << 8 | (c & 255) * 70 / 100;
+}
+/* the referee past the screen's edges, as ref_draw has him in the middle (he was left out of the sides: in the 16:9 instant
+ * replay he was cut at the 4:3 edge, or not there at all, Abdul 2026-12-04) */
+static void ref_side(uint32_t *pic, int pitch, int x0, int x1, int h)
+{
+    if (!ref_on() || !R.valid || frame_sideview()) return;
+    int fr = ref_frame();
+    if (fr < 0 || fr >= NFRAMES) return;
+    const genpic *gp = gen_mode() ? gen_ref(fr) : NULL;
+    if (gp && gen_vdp) {
+        int gx0 = R.sx - 128 - gp->xo, gy0 = R.sy - 128 - gp->yo;
+        for (int y = 0; y < gp->h; y++)
+            for (int x = 0; x < gp->w; x++) {
+                int v = gp->px[y * gp->w + x], X = gx0 + x, Y = gy0 + y;
+                if (!v || X < x0 || X >= x1 || Y < 0 || Y >= h) continue;
+                if (v >= 32 && (v & 15) == 15 && shadows_on()) { side_shade(&pic[(long)Y * pitch + X]); continue; }
+                pic[(long)Y * pitch + X] = pclayers_rgb(gen_vdp, v);
+            }
+        return;
+    }
+    if (gp || !P.f[fr].px) return;
+    const spr *s = &P.f[fr];
+    const uint8_t *rec = P.team[0][9];
+    int sx0 = R.sx - 128 - s->xo, sy0 = R.sy - 128 - s->yo;
+    for (int y = 0; y < s->h; y++)
+        for (int x = 0; x < s->w; x++) {
+            int v = s->px[y * s->w + x], X = sx0 + x, Y = sy0 + y;
+            if (v == 255 || X < x0 || X >= x1 || Y < 0 || Y >= h) continue;
+            int r = v < 0x80 ? rec[192 + v] : rec[320 + v - 0x80];
+            if (r == PC_SHADOW && shadows_on()) { side_shade(&pic[(long)Y * pitch + X]); continue; }
+            pic[(long)Y * pitch + X] = fadec(0xFF000000u | (uint32_t)P.pal[r][0] << 16 | (uint32_t)P.pal[r][1] << 8 | P.pal[r][2]);
+        }
+}
 static void pcspr_sides(uint32_t *pic, int pitch, int x0, int x1, int h)
 {
     for (int i = side_n - 1; i >= 0; i--) {
@@ -2876,6 +2928,7 @@ static void pcspr_sides(uint32_t *pic, int pitch, int x0, int x1, int h)
                     int v = gp->px[y * gp->w + (side_list[i].flip ? gp->w - 1 - x : x)], X = gx0 + x, Y = gy0 + y;
                     if (!v || X < x0 || X >= x1 || Y < 0 || Y >= h) continue;
                     if (side_list[i].away && v >= 32 && v < 48) v += 16;
+                    if (v >= 32 && (v & 15) == 15 && shadows_on()) { side_shade(&pic[(long)Y * pitch + X]); continue; }
                     pic[(long)Y * pitch + X] = pclayers_rgb(gen_vdp, v);
                 }
             continue;
@@ -2893,6 +2946,7 @@ static void pcspr_sides(uint32_t *pic, int pitch, int x0, int x1, int h)
                 if (v == 255 || X < x0 || X >= x1 || Y < 0 || Y >= h) continue;
                 if (side_list[i].flip) v = crest_flip(v);
                 int r = rec[192 + v];
+                if (r == PC_SHADOW && shadows_on()) { side_shade(&pic[(long)Y * pitch + X]); continue; }   /* (his ice shadow, see-through as in the middle) */
                 pic[(long)Y * pitch + X] = fadec(0xFF000000u | (uint32_t)pal[r][0] << 16 | (uint32_t)pal[r][1] << 8 | pal[r][2]);
             }
     }
@@ -2903,10 +2957,13 @@ void pclayers_sides(const mdrt_vdp *vdp, uint32_t *out, int opitch, int M, int w
     uint32_t *pic = out + M;                                     /* (the screen's column 0) */
     pcspr_sides(pic, opitch, -M, 0, h);
     pcspr_sides(pic, opitch, w, w + M, h);
-    if (!benchfloor_view()) return;
-    if (crease_now(w, h)) { crease_cols(vdp, pic, opitch, -M, 0, h, 0, NULL, pclayers_rgb, side_put); crease_cols(vdp, pic, opitch, w, w + M, h, 0, NULL, pclayers_rgb, side_put); }
-    if (BN.drawn) { bench_cols(vdp, pic, opitch, -M, 0, h, 0, pclayers_rgb, side_put); bench_cols(vdp, pic, opitch, w, w + M, h, 0, pclayers_rgb, side_put); }
-    benchfloor_cols(vdp, pic, opitch, -M, 0, h, 0, pclayers_rgb, side_put);
+    ref_side(pic, opitch, -M, 0, h);
+    ref_side(pic, opitch, w, w + M, h);
+    if (benchfloor_view()) {
+        if (crease_now(w, h)) { crease_cols(vdp, pic, opitch, -M, 0, h, 0, NULL, pclayers_rgb, side_put); crease_cols(vdp, pic, opitch, w, w + M, h, 0, NULL, pclayers_rgb, side_put); }
+        if (BN.drawn) { bench_cols(vdp, pic, opitch, -M, 0, h, 0, pclayers_rgb, side_put); bench_cols(vdp, pic, opitch, w, w + M, h, 0, pclayers_rgb, side_put); }
+    }
+    benchfloor_cols(vdp, pic, opitch, -M, 0, h, 0, pclayers_rgb, side_put);   /* (the reverse angle's too: benchfloor.c turns its rectangles) */
     benchfloor_cols(vdp, pic, opitch, w, w + M, h, 0, pclayers_rgb, side_put);
 }
 

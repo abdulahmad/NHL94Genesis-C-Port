@@ -19,3 +19,6 @@ void shadows_present(const struct mdrt_vdp *v, uint32_t *pic, int w, int h, int 
 const struct mdrt_vdp *shadows_vdp(void);
 const uint8_t *shadows_mask(void);                          /* (icefx.c) each pixel's shadow in percent, 320 a row (NULL: none this picture) */                  /* the VDP without the shadows' pixels this picture (NULL: none) */
 void shadows_finish(uint32_t *pic, int w, int h, int pitch);   /* after logocolor_present: the shadows darken what is under them */
+/* the instant replay's 16:9 sides (wide.c) and the side-on rink's (stands.c; vm: wide_line's M there): the cartridge's shadows there see-through as in the middle. out: the wide picture,
+ * its screen's column 0 at out + M */
+void shadows_sides(const struct mdrt_vdp *vdp, uint32_t *out, int opitch, int M, int vm, int w, int h);

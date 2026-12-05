@@ -1,0 +1,572 @@
+#!/usr/bin/env python3
+"""make viewcheck: every picture option, in every view of the game (docs/RENDERING.md).
+
+The bugs this stops (Abdul, 2026-12-04: the referee not drawn past the 4:3 area in the 16:9 instant replay, the bench floors
+not recoloured in the reverse angle, the PC's men cut at the 4:3 edge on the penalty screen, the see-through shadows gone
+through a fade) are one kind: an option that is drawn in the view its author looked at and not in another. Each was found
+by Abdul, not by a test, because every test picked its own few options and its own few views.
+
+So this takes the options from one table (FEATURES) and the views from the game itself, and fills the whole grid. One
+scripted game in Abdul's look with a roster set: play, a penalty (the penalty screen, its fades), the pause menu (its side
+view, its fades), the instant replay stopped and the camera moved over the rink, then its reverse angle the same; in 4:3 and
+in 16:9. It runs once with every option on, and once more for each option with that option alone off. Where the two
+pictures differ is where the option draws. The game says which view each frame is (f*.txt). Then, for each option:
+
+  seen      it draws in every view (or FEATURES says why it has nothing to draw there: "not": {view: reason});
+  fades     while a view fades in or out it still draws (a frame part way: at least FADE of its steady amount), and what of
+            it stands out from the picture beside it still does (the see-through shadows were simply gone in a fade: the
+            ice with no shadow at all still "differs" from the cartridge's solid one, so differing is not enough);
+  reverse   the reverse angle shows as much of it as the normal angle (at least REV of it over the same camera places);
+  16:9      the 16:9 picture's middle shows what the 4:3 picture does (at least WIDE of it);
+  sides     in the views with 16:9 sides it goes on past the 4:3 edge: of what it draws just inside the edge, at least SEAM
+            just outside.
+
+An option's run must not change the game (the same scroll and state every frame as with everything on), or it could not be
+compared: that fails too. And every picture row of the Game page (native/frontend.c) must be in FEATURES or in NOT_PICTURE,
+so a new option cannot be left out: that is checked first, without the ROM.
+
+  python3 -I tools/viewcheck.py                    everything (about 10 minutes on 4 cores)
+  python3 -I tools/viewcheck.py --only referee     the options whose name has it
+  python3 -I tools/viewcheck.py --features F.json  more options (a private layer's): [{"name", "on": [flags], "keys", "not"}]
+  python3 -I tools/viewcheck.py --keep             keep the shots (out/viewcheck/)
+
+Needs the ROM as make nhl94 does, NHL 95 PC's disc beside build/nhl94 (the PC options), mods/rosters-modern, numpy and
+Pillow. Writes out/viewcheck/report.txt and a picture of each failure (out/viewcheck/<option>-<aspect>-<view>.png: all on,
+the option off, the difference). Exit status 1 when anything fails.
+"""
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+
+try:
+    import numpy as np
+    from PIL import Image
+except ImportError:
+    sys.exit('viewcheck: needs numpy and Pillow (pip install numpy pillow)')
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+EXE = '.exe' if os.name == 'nt' else ''
+NHL94 = os.path.join(ROOT, 'build', 'nhl94' + EXE)
+ROM = os.path.join(ROOT, 'NHL 94 (UE) [!].gen')
+GAME = os.path.join(ROOT, 'tools', 'oracle', 'scripts', 'full_game_30s.txt')
+ROSTERS = os.path.join(ROOT, 'mods', 'rosters-modern', 'sets', 'current')
+OUT = os.path.join(ROOT, 'out', 'viewcheck')
+INI = 'play_mode=0\nplayers=1\nteam1=26\nteam2=16\nperiod_length=0\ngoalies=0\nuser_records=1\npenalties=2\nline_changes=2\n'
+
+# ---- the options -------------------------------------------------------------------------------------------------------------
+# name, the headless flags that turn it on, the Game page rows it stands for (native/frontend.c's keys), and the views it has
+# nothing to draw in, each with the reason (printed in the table). Abdul's look is all of them on at once.
+# 'slides': it is not fixed to the rink (the reflections move over it with the camera): the sides rule cannot pair two frames.
+SIDE = 'the rink side on has none'
+FEATURES = [
+    {'name': 'white ice', 'on': ['--white-ice'], 'keys': ['white_ice']},
+    {'name': 'transparent shadows', 'on': ['--shadows'], 'keys': ['transparent_shadows'],
+     'not': {'pause': 'the men on the paused, side-on rink cast none'}},
+    {'name': 'star shadow', 'on': ['--star-shadow'], 'keys': ['star_shadow'],
+     'not': {'pause': 'no control star on the pause screen'}},
+    {'name': 'bench and box floors', 'on': ['--pc-bench-floor'], 'keys': ['bench_floor'],
+     'not': {'pause': SIDE, 'penalty': SIDE}},
+    {'name': 'PC sprites', 'on': ['--pc-sprites'], 'keys': ['pc_sprites']},
+    {'name': 'referee', 'on': ['--pc-ref'], 'keys': ['pc_referee', 'pc_referee_bumps'],
+     'not': {'pause': 'he is not on the side-on rink', 'penalty': 'he is not on the side-on rink'}},
+    {'name': 'realistic centre ice', 'on': ['--real-ice', '--full-logos'], 'keys': ['pc_centre_logo', 'full_colour_logos'],
+     'not': {'pause': SIDE, 'penalty': SIDE}},
+    {'name': 'centre ice arena text', 'on': ['--ice-text'], 'keys': ['centre_ice_text'], 'not': {'pause': SIDE, 'penalty': SIDE}},
+    {'name': 'realistic red line', 'on': ['--ice-line'], 'keys': ['centre_red_line'], 'not': {'pause': SIDE, 'penalty': SIDE}},
+    {'name': 'ice reflections', 'on': ['--ice-reflections', '4'], 'keys': ['ice_reflections'],
+     'not': {'pause': SIDE, 'penalty': SIDE}, 'slides': True},
+    {'name': 'ice line shimmer', 'on': ['--ice-shimmer', '1'], 'keys': ['ice_shimmer'], 'not': {'pause': SIDE, 'penalty': SIDE}},
+    {'name': 'ice wear', 'on': ['--ice-wear', '3'], 'keys': ['ice_wear'], 'not': {'pause': SIDE, 'penalty': SIDE}},
+]
+# the Game page's other rows, each with why it is not here (no layer over the rink's picture, or its own check)
+SOUND, MOVIE, MENU = 'sound only', "the Sega CD's movie and screens, not the rink", 'a menu, a choice or a debug aid, not a layer'
+BOARD = 'the scoreboard, pinned to the screen: make ledtest'
+NOT_PICTURE = {
+    'widescreen': 'the aspect itself: every option here is run in both',
+    'snes_hats': 'drawn only after a hat trick: make hatstest',
+    'pc_led_board': BOARD, 'pc_clock_score': BOARD, 'pc_score_box': BOARD, 'pc_popup_text': BOARD,
+    'pc_photos': 'the player cards, not the rink',
+    'rosters': MENU, 'rosters_menu': MENU, 'alt_jerseys': MENU, 'classic_jersey_edits': MENU, 'olympics': MENU,
+    'debug_fight_cheat': MENU, 'debug_period_lengths': MENU,
+    'cd_music': SOUND, 'crowd_cart': SOUND, 'crowd_cart_vol': SOUND, 'crowd_cd': SOUND, 'crowd_cd_vol': SOUND, 'crowd_pc': SOUND,
+    'crowd_pc_vol': SOUND, 'rink_organ': SOUND, 'crowd_react': SOUND, 'music_timing': SOUND, 'cd_voice': SOUND, 'cd_sfx': SOUND,
+    'sound_limit': SOUND, 'pc_announcer': SOUND, 'voice_clips': SOUND, 'pc_goal_siren': SOUND, 'pc_period_horn': SOUND,
+    'pc_sfx': SOUND, 'pc_anthems': SOUND, 'winner_anthem': SOUND,
+    'cd_screens': MOVIE, 'cd_title': MOVIE, 'cd_intro': MOVIE, 'cd_dedither': MOVIE, 'cd_smooth': MOVIE, 'cd_colour': MOVIE,
+    'cd_movie_split': MOVIE, 'movie_scaling': MOVIE, 'cd_photos': MOVIE, 'cd_career': MOVIE,
+}
+
+# ---- the game ---------------------------------------------------------------------------------------------------------------
+PEN = 300                        # HOLDTEST pen: a penalty this many vblanks into play (the penalty screen, then play again)
+T = 3420                         # the pause (the pause menu's side view), then its Instant Replay, stopped
+HOLD = 8                         # frames at each camera place
+CAMS = [(x, y) for k, y in enumerate(range(-208, 265, 59)) for x in ((-64, -32, 0, 32, 64) if k % 2 == 0 else (64, 32, 0, -32, -64))]
+PLAYED = 200                     # replay passes before the camera is moved: the replay played to its end by then
+SWEEP = HOLD * len(CAMS)         # replay passes of a sweep
+M = 32                           # the 16:9 sides of a 256 screen
+BAND = M                         # the columns each side of the 4:3 edge the sides rule compares: a whole side, and as much inside
+                                 # (the camera's places are M apart: what one shows inside the edge the next shows outside it)
+VIEWS = ['play', 'penalty', 'pause', 'replay', 'reverse']
+SIDES = ('penalty', 'pause', 'replay', 'reverse')
+MIN = 24                         # pixels: fewer and there is nothing to judge by
+FADE, REV, WIDE, SEAM = 0.3, 0.3, 0.6, 0.3
+LOST = 0.3                       # of an option's pixels that stand out in the steady frame: more than this lost in a fade fails
+
+
+def events():
+    with open(GAME) as f:
+        ev = [e for e in f.read().split('\n')[1].split(',') if e and int(e.split(':')[0]) < T]
+    ev += ['%d:' % T, '%d:START' % (T + 20), '%d:' % (T + 26), '%d:DOWN' % (T + 110), '%d:' % (T + 116), '%d:C' % (T + 134), '%d:' % (T + 140)]
+    ev += ['%d:C' % (T + 170), '%d:' % (T + 176)]   # the replay played to its end (it opens stopped at its start, a face off:
+    #                                                 the men and the referee all at the middle; at its end they are spread out)
+    r = T + 140 + PLAYED + SWEEP + HOLD            # the reverse angle: the replay's banner (Start), then C
+    ev += ['%d:START' % r, '%d:' % (r + 6), '%d:C' % (r + 14), '%d:' % (r + 20)]
+    e = r + 40 + SWEEP + 2 * HOLD                  # and out of the replay: its banner (Start), B: it fades out to the pause menu
+    ev += ['%d:START' % e, '%d:' % (e + 6), '%d:B' % (e + 60), '%d:' % (e + 66)]
+    return ev, e + 160
+
+
+def cams():
+    spec, p = [], PLAYED
+    for x, y in CAMS:
+        spec.append('%d=%d,%d' % (p, x, y))
+        p += HOLD
+    p += HOLD + 60               # (the reverse angle comes up: frames with no place asked)
+    for x, y in CAMS:
+        spec.append('%d=%d,%d' % (p, x, y))
+        p += HOLD
+    return ' '.join(spec)
+
+
+def flags_of(features, without=None):
+    out = []
+    for f in features:
+        if f is not without:
+            out += f['on']
+    return out
+
+
+def run(tag, wide, flags):
+    d = os.path.join(OUT, '%s-%s' % (tag, '169' if wide else '43'))
+    shutil.rmtree(d, ignore_errors=True)
+    os.makedirs(d)
+    ev, last = events()
+    with open(os.path.join(d, 'in.txt'), 'w') as f:
+        f.write('# viewcheck\n%s\n' % ','.join(ev))
+    with open(os.path.join(d, 's.ini'), 'w') as f:
+        f.write(INI)
+    env = dict(os.environ, NHL94_TEST_REPLAYCAM=cams(), NHL94_SHOTS_FROM='2400', NHL94_SHOTS_STATE='1', NHL94_TEST_OLDSPR='1', HOLDTEST='pen:%d' % PEN, HOLDPEN='30')
+    r = subprocess.run([NHL94, '--rom', ROM, '--headless', '--frames', str(last), '--input', os.path.join(d, 'in.txt'),
+                        '--shots', d, '--every', '1', '--rosters', ROSTERS, '--setup-options', os.path.join(d, 's.ini'),
+                        '--sram', os.path.join(d, 's.srm')] + flags + (['--widescreen'] if wide else []),
+                       env=env, cwd=d, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    if r.returncode:
+        raise RuntimeError('nhl94 failed (%d) for %s: %s' % (r.returncode, tag, r.stderr[-800:]))
+    with open(os.path.join(d, 'err.txt'), 'w') as f:
+        f.write(r.stderr)
+    settled = set()
+    passes = [int(m.group(1)) for m in re.finditer(r'TEST replaycam pass \d+ frame (\d+)', r.stderr)]
+    for f in passes:
+        settled.add(f + HOLD - 1)
+    return d, settled
+
+
+def state(d, f):
+    try:
+        t = open('%s/f%06d.txt' % (d, f)).read().split()
+    except OSError:
+        return None
+    st, k = {}, 0
+    names = ('pz', 'hor', 'demo', 'gmode', 'replay', 'rev', 'pb', 'fade')
+    while k < len(t):
+        if t[k] == 'scroll':
+            st['scroll'] = ' '.join(t[k + 1:k + 5]); k += 5
+        elif t[k] == 'arrows':
+            k += 5
+        elif t[k] in names:
+            st[t[k]] = t[k + 1]; k += 2
+        else:
+            k += 2
+    return st
+
+
+def view_of(st):
+    if st is None or st.get('demo') != '1':
+        return None
+    if st.get('replay') == '1':
+        return 'reverse' if st.get('rev') == '1' else 'replay'
+    if st.get('hor') == '1':
+        return 'pause' if st.get('pz') == '1' else 'penalty'
+    return 'play'
+
+
+def pic(d, f):
+    return np.asarray(Image.open('%s/f%06d.ppm' % (d, f)).convert('RGB')).astype(np.int16)
+
+
+def frames_of(d):
+    return sorted(int(n[1:7]) for n in os.listdir(d) if n.endswith('.ppm'))
+
+
+def plan(d, settled):
+    """the base run's frames -> {frame: (view, kind, ref)}: kind 'steady', or 'fade' (part way to or from black, as the game
+    says: the middle frames of each fade, each with ref, the steady frame of the same view nearest it)"""
+    out, runs, cur = {}, [], None
+    views, steady = {}, {}
+    for f in frames_of(d):
+        st = state(d, f)
+        w = view_of(st)
+        fd = st.get('fade') if st else None
+        views[f] = w
+        if w and fd == '1':
+            if cur and cur[0] == w and cur[-1] == f - 1:
+                cur.append(f)
+            else:
+                cur = [w, f]
+                runs.append(cur)
+            continue
+        cur = None
+        if not w or fd != '0':
+            continue
+        steady.setdefault(w, []).append(f)
+        if w in ('replay', 'reverse') and f not in settled:
+            continue                                      # (the camera on its way: not a place asked for)
+        if w in ('play', 'penalty', 'pause') and f % 4:
+            continue                                      # (a steady frame in four is enough)
+        out[f] = (w, 'steady', None)
+    for r in runs:
+        w, fs = r[0], r[1:]
+        if len(fs) < 8 or w not in steady:
+            continue                                      # (a frame or two as a view changes: the flags ahead of the picture)
+        near = min(steady[w], key=lambda q: min(abs(q - fs[0]), abs(q - fs[-1])))
+        if min(abs(near - fs[0]), abs(near - fs[-1])) > 12:
+            continue                                      # (the fade is to or from another view)
+        # (to black: the middle frames. Up from black every colour is held under a rising cap, the light colours all one until
+        #  it has risen, white ice the cartridge's ice: only the last frames can show an option)
+        for f in (fs[len(fs) // 3:len(fs) - len(fs) // 3] if near < fs[0] else fs[-2:]):
+            out[f] = (w, 'fade', near)
+    return out
+
+
+def fade_error(steady, faded, where):
+    """Does the option still show in a fade's frame? Each of its pixels (where) that stands out from the pixel beside it in the
+    steady frame (the nearest to its left that is not the option's, clearly darker or brighter) must stand out the same way
+    in the faded frame, as long as that neighbour is not yet near black. A see-through shadow that is simply not drawn in the
+    fade is the ice's colour there: it no longer stands out. -> (pairs that lost it, pairs judged), or None"""
+    if where.sum() < MIN:
+        return None
+    ls = steady.sum(2).astype(np.int32)
+    lf = faded.sum(2).astype(np.int32)
+    todo = where.copy()
+    lost = judged = 0
+    for k in range(1, 9):
+        nb = np.zeros_like(where)
+        nb[:, k:] = ~where[:, :-k]
+        take = todo & nb
+        if take.any():
+            ys, xs = np.nonzero(take)
+            a, b = ls[ys, xs], ls[ys, xs - k]
+            fa, fb = lf[ys, xs], lf[ys, xs - k]
+            ok = (np.abs(a - b) * 6 > np.maximum(a, b)) & (np.maximum(fa, fb) > 96)   # (stands out by a sixth; the fade not near black there)
+            keep = np.where(a < b, fa < fb, fa > fb)
+            judged += int(ok.sum())
+            lost += int((ok & ~keep).sum())
+            todo &= ~take
+    return (lost, judged) if judged >= MIN // 2 else None
+
+
+def measure(base, d, frames, wide):
+    """-> stats {(view, kind): [n frames, pixels, middle pixels, inside the edge, outside it, the most in a frame, the fades'
+    steady frames' pixels]}, the frame the game changed at, the frame of each that shows the most"""
+    st = {}
+    changed = None
+    best = {}
+    cache = {}
+    moved = {}
+
+    def diff(f):
+        if f not in cache:
+            cache[f] = (pic(base, f) != pic(d, f)).any(2)
+        return cache[f]
+    for f, (w, kind, ref) in sorted(frames.items()):
+        try:
+            df = diff(f)
+        except OSError:
+            changed = changed or f
+            continue
+        if state(base, f) != state(d, f) and changed is None:
+            changed = f
+        n = int(df.sum())
+        s = st.setdefault((w, kind), [0, 0, 0, 0, 0, 0, 0, 0, 0.0, 0.0])
+        s[0] += 1
+        s[1] += n
+        s[5] = max(s[5], n)
+        if ref is not None:
+            s[6] += int(diff(ref).sum())
+            # (a fade to black takes the same from every colour, so what stood out still does; a fade up from black holds
+            #  every colour under a rising cap, and the light colours are one until it has risen: nothing to go by. And
+            #  only where the picture held still from the steady frame to this one)
+            both = diff(ref) & df                         # (its pixels in both frames: a man who moved through the fade is not judged)
+            still = ref < f and state(base, ref)['scroll'] == state(base, f)['scroll'] and both.sum() * 10 >= diff(ref).sum() * 6
+            e = fade_error(pic(base, ref), pic(base, f), both) if still else None
+            if e:
+                s[7] += 1
+                s[8] += e[0]
+                s[9] += e[1]
+        if wide and w in SIDES and df.shape[1] == 320:
+            s[2] += int(df[:, M:-M].sum())
+            if w in ('replay', 'reverse') and kind == 'steady':
+                moved.setdefault(w, []).append(f)
+            elif kind == 'steady':                        # (the side view: no camera to move; what crosses the edge as it plays)
+                s[3] += int(df[:, M:M + BAND].sum()) + int(df[:, -M - BAND:-M].sum())
+                s[4] += int(df[:, M - BAND:M].sum()) + int(df[:, -M:].sum())
+        else:
+            s[2] += n
+        k = (w, kind)
+        worth = n if kind == 'steady' else -n             # (a fade's picture: the frame that shows the least)
+        if k not in best or worth > best[k][0]:
+            best[k] = (worth, f)
+    # the replay's sides: two camera places M apart show the same strip of the rink, one inside the 4:3 edge and one outside it
+    # (in the side). What the option draws on that strip inside the edge it must draw outside it too.
+    for w, fs in moved.items():
+        s = st[w, 'steady']
+        sc = {}
+        for f in fs:
+            t = state(base, f)['scroll'].split()
+            sc[f] = (int(t[2]), int(t[3]))                # (plane B: the rink)
+        for fa in fs:
+            for fb in fs:
+                if sc[fa][1] != sc[fb][1]:
+                    continue
+                dx = (sc[fb][0] - sc[fa][0] + 512) % 1024 - 512     # (fb's picture is dx to the right of fa's)
+                if dx == -M:
+                    ins, outs = slice(M, 2 * M), slice(0, M)
+                elif dx == M:
+                    ins, outs = slice(320 - 2 * M, 320 - M), slice(320 - M, 320)
+                else:
+                    continue
+                ni, no = int(diff(fa)[:, ins].sum()), int(diff(fb)[:, outs].sum())
+                s[3] += ni
+                s[4] += no
+                if ni > 3 * no + MIN and ((w, 'sides') not in best or ni - no > best[w, 'sides'][0]):
+                    best[w, 'sides'] = (ni - no, fb)
+    return st, changed, best
+
+
+def sheet(base, d, f, path):
+    a, b = pic(base, f), pic(d, f)
+    df = (a != b).any(2)
+    c = (a // 3).astype(np.uint8)
+    c[df] = (255, 0, 255)
+    Image.fromarray(np.hstack([a.astype(np.uint8), b.astype(np.uint8), c])).resize((a.shape[1] * 6, a.shape[0] * 2), Image.NEAREST).save(path)
+
+
+def judge(feat, s43, s169):
+    """-> {(aspect, column): (status, note)} for the table; status OK / FAIL / n/a"""
+    out = {}
+    no = feat.get('not', {})
+
+    def per(s, w, kind):
+        v = s.get((w, kind))
+        return (v[1] / v[0]) if v and v[0] else None
+
+    def most(s, w):
+        v = s.get((w, 'steady'))
+        return v[5] if v else None
+
+    for asp, s in (('4:3', s43), ('16:9', s169)):
+        for w in VIEWS:
+            n, top = per(s, w, 'steady'), most(s, w)
+            if w in no:
+                out[asp, w] = ('n/a', no[w]) if not top or top < MIN else ('FAIL', 'drawn (%d px in a frame) where FEATURES says it has nothing to draw: take the "not" out' % top)
+                continue
+            if top is None:
+                out[asp, w] = ('FAIL', 'the scripted game never shows this view')
+                continue
+            if top < MIN:
+                out[asp, w] = ('FAIL', 'not drawn (at most %d px of a frame differ with it on)' % top)
+                continue
+            out[asp, w] = ('OK', '%d px a frame, %d at most' % (n, top))
+            fd = s.get((w, 'fade'))
+            if not fd or not fd[0] or fd[6] < MIN * fd[0]:
+                out[asp, w + ' fades'] = ('n/a', 'nothing of it on the screen where this view fades')
+            elif fd[9] and fd[8] > LOST * fd[9]:
+                out[asp, w + ' fades'] = ('FAIL', 'not seen in the fade: %d of its %d pixels that stand out from the picture beside them no longer do' % (fd[8], fd[9]))
+            elif fd[1] < FADE * fd[6]:
+                out[asp, w + ' fades'] = ('FAIL', 'gone in the fade: %d px a frame part way, %d with the fade over' % (fd[1] / fd[0], fd[6] / fd[0]))
+            else:
+                out[asp, w + ' fades'] = ('OK', '%d px a frame part way, %d with the fade over' % (fd[1] / fd[0], fd[6] / fd[0]))
+        a, b = per(s, 'replay', 'steady'), per(s, 'reverse', 'steady')
+        if 'reverse' not in no and a and b is not None and out[asp, 'reverse'][0] == 'OK' and b < REV * a:
+            out[asp, 'reverse'] = ('FAIL', 'the reverse angle shows %d px a frame, the normal angle %d' % (b, a))
+    for w in VIEWS:
+        if w in no:
+            continue
+        a, v = per(s43, w, 'steady'), s169.get((w, 'steady'))
+        if a and v and v[0] and out['16:9', w][0] == 'OK' and out['4:3', w][0] == 'OK' and v[2] / v[0] < WIDE * a:
+            out['16:9', w] = ('FAIL', 'the 16:9 middle shows %d px a frame, 4:3 shows %d' % (v[2] / v[0], a))
+        if w in SIDES and v and v[0]:
+            ins, outs = v[3], v[4]
+            if feat.get('slides') and w in ('replay', 'reverse'):
+                out['16:9', w + ' sides'] = ('n/a', 'it slides over the rink as the camera moves: two camera places do not show the same of it')
+            elif ins < MIN:
+                out['16:9', w + ' sides'] = ('n/a', 'nothing of it at the 4:3 edge in these frames')
+            elif outs < SEAM * ins:
+                out['16:9', w + ' sides'] = ('FAIL', 'cut at the 4:3 edge: %d px inside it, %d outside' % (ins, outs))
+            else:
+                out['16:9', w + ' sides'] = ('OK', '%d px inside the edge, %d outside' % (ins, outs))
+    return out
+
+
+def doubled(d, frames):
+    """One man, drawn twice: the cartridge's man still in the picture where the PC's picture replaces him (the penalty
+    screen's 16:9 side showed the man in the box twice, Abdul 2026-12-05). The game reports, for each frame, how many pixels
+    of the men the PC draws over still show the cartridge's colour (NHL94_TEST_OLDSPR): about a tenth by chance, nearly
+    all when he is left in. Every frame of every view, the fades too (the game leaves those out itself where the colours
+    near black)."""
+    worst = {}
+    try:
+        err = open(os.path.join(d, 'err.txt')).read()
+    except OSError:
+        return worst
+    for m in re.finditer(r'TEST oldspr \S*f(\d+)\.ppm: (unmatched|(\d+) of (\d+))', err):
+        f = int(m.group(1))
+        w = view_of(state(d, f))
+        if w is None:
+            continue
+        if m.group(2) == 'unmatched':      # (a man the game set up this frame and has not put on the screen yet: nothing drawn twice)
+            continue
+        old, all_ = int(m.group(3)), int(m.group(4))
+        n, bad, f0, o0, a0 = worst.get(w, (0, 0, None, 0, 0))
+        hit = old > 24 and old * 3 > all_
+        if hit and old > o0:
+            f0, o0, a0 = f, old, all_
+        worst[w] = (n + 1, bad + hit, f0, o0, a0)
+    return worst
+
+
+def page_rows():
+    """the Game page's own rows (not the game rules' rows) from native/frontend.c: their keys"""
+    src = open(os.path.join(ROOT, 'native', 'frontend.c'), encoding='utf-8', errors='replace').read()
+    return re.findall(r'cd_opts\[CD_[A-Z0-9_]+\]\s*=\s*\(ob_game_opt\)\s*\{\s*"([a-z0-9_]+)"', src)
+
+
+def rows_check(features):
+    known = set(NOT_PICTURE)
+    for f in features:
+        known.update(f.get('keys', []))
+    rows = page_rows()
+    if len(rows) < 10:
+        return ["viewcheck: found too few of the Game page's rows in native/frontend.c (its table moved: teach page_rows())"]
+    return ["the Game page's row %s is in neither FEATURES nor NOT_PICTURE of tools/viewcheck.py: add it to FEATURES so it is "
+            'checked in every view, or to NOT_PICTURE with the reason it draws nothing on the rink' % k for k in rows if k not in known]
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--only')
+    ap.add_argument('--features')
+    ap.add_argument('--keep', action='store_true')
+    ap.add_argument('--rows', action='store_true', help="only the Game page's rows against FEATURES (no ROM needed)")
+    ap.add_argument('--jobs', type=int, default=os.cpu_count() or 2)
+    a = ap.parse_args()
+    features = list(FEATURES)
+    if a.features:
+        with open(a.features) as f:
+            features += json.load(f)
+    missing = rows_check(features)
+    for m in missing:
+        print('FAIL ' + m)
+    if a.rows:
+        print('viewcheck rows: %s' % ('FAIL' if missing else 'ok'))
+        return 1 if missing else 0
+    todo = [f for f in features if not a.only or any(o in f['name'] for o in a.only.split(','))]
+    os.makedirs(OUT, exist_ok=True)
+    allon = flags_of(features)
+    with ThreadPoolExecutor(a.jobs) as ex:
+        bases = {wide: ex.submit(run, 'all', wide, allon) for wide in (0, 1)}
+        runs = {(f['name'], wide): ex.submit(run, f['name'].replace(' ', '-'), wide, flags_of(features, f)) for f in todo for wide in (0, 1)}
+        base = {w: bases[w].result() for w in bases}
+        frames = {w: plan(base[w][0], base[w][1]) for w in base}
+
+        def one(f, wide):
+            d, _ = runs[f['name'], wide].result()
+            r = measure(base[wide][0], d, frames[wide], wide)
+            return d, r
+        res = {k: ex.submit(one, f, k[1]) for f in todo for k in ((f['name'], 0), (f['name'], 1))}
+        res = {k: v.result() for k, v in res.items()}
+    cols = []
+    for w in VIEWS:
+        cols += [w, w + ' fades'] + ([w + ' sides'] if w in SIDES else [])
+    lines, bad = [], len(missing)
+    for wide in (0, 1):
+        seen = {}
+        for f, (w, kind, _) in frames[wide].items():
+            seen[w, kind] = seen.get((w, kind), 0) + 1
+        lines.append('%s frames judged: %s' % ('16:9' if wide else '4:3', ', '.join('%s %s %d' % (w, k, n) for (w, k), n in sorted(seen.items()))))
+    for f in todo:
+        (d43, (s43, ch43, best43)), (d169, (s169, ch169, best169)) = res[f['name'], 0], res[f['name'], 1]
+        j = judge(f, s43, s169)
+        for asp, ch in (('4:3', ch43), ('16:9', ch169)):
+            if ch is not None:
+                j[asp, 'play'] = ('FAIL', 'turning it off changes the game itself from frame %d: not a picture-only option as run here' % ch)
+        lines.append('')
+        lines.append(f['name'])
+        for asp, d, best, wide in (('4:3', d43, best43, 0), ('16:9', d169, best169, 1)):
+            for c in cols:
+                if (asp, c) not in j:
+                    continue
+                stt, note = j[asp, c]
+                lines.append('  %-5s %-16s %-5s %s' % (asp, c, stt, note))
+                if stt == 'FAIL':
+                    bad += 1
+                    w = c.replace(' fades', '').replace(' sides', '')
+                    k = (w, 'fade' if c.endswith('fades') else 'sides' if c.endswith('sides') else 'steady')
+                    fr = best.get(k, best.get((w, 'steady')))
+                    if fr:
+                        p = os.path.join(OUT, '%s-%s-%s.png' % (f['name'].replace(' ', '-'), asp.replace(':', 'x'), c.replace(' ', '-')))
+                        try:
+                            sheet(base[wide][0], d, fr[1], p)
+                        except OSError:
+                            pass
+    if any('--pc-sprites' in f['on'] for f in features):
+        lines.append('')
+        lines.append('no man drawn twice (the cartridge\'s man left in under or beside the PC\'s)')
+        for asp, wide in (('4:3', 0), ('16:9', 1)):
+            got = doubled(base[wide][0], frames[wide])
+            for w in VIEWS:
+                n, hit, f0, o0, a0 = got.get(w, (0, 0, None, 0, 0))
+                if not n:
+                    lines.append('  %-5s %-16s %-5s %s' % (asp, w, 'FAIL', 'no frame of this view reported its men'))
+                    bad += 1
+                elif hit:
+                    lines.append('  %-5s %-16s %-5s %s' % (asp, w, 'FAIL', "%d of %d frames show the cartridge's man too, most at frame %d "
+                                                           '(%d of %d pixels)' % (hit, n, f0, o0, a0)))
+                    bad += 1
+                    try:
+                        im = Image.open('%s/f%06d.ppm' % (base[wide][0], f0))
+                        im.resize((im.width * 2, im.height * 2), Image.NEAREST).save(os.path.join(OUT, 'doubled-%s-%s.png' % (asp.replace(':', 'x'), w)))
+                    except OSError:
+                        pass
+                else:
+                    lines.append('  %-5s %-16s %-5s %s' % (asp, w, 'OK', '%d frames' % n))
+    lines.append('')
+    lines.append('viewcheck: %s' % ('%d FAIL' % bad if bad else 'every option drawn in every view'))
+    text = '\n'.join(lines)
+    print(text)
+    with open(os.path.join(OUT, 'report.txt'), 'w') as f:
+        f.write(text + '\n')
+    if not a.keep:
+        for n in os.listdir(OUT):
+            if os.path.isdir(os.path.join(OUT, n)):
+                shutil.rmtree(os.path.join(OUT, n), ignore_errors=True)
+    return 1 if bad else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

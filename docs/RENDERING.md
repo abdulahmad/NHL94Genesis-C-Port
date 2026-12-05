@@ -58,18 +58,67 @@ A feature the host draws is done when it is drawn in every view below, and a che
 The standing rules are in AGENTS.md ("Anything that draws"). The table is what holds each cell today; fill a cell in when
 you add its check, and treat "sameness only" and "none" as work owed, not as passing.
 
-| View | How to get it headless | Realistic centre ice and red line | Everything else the host draws |
+| View | How to get it headless | Realistic centre ice and red line | Every picture option of the Game page |
 |---|---|---|---|
-| 4:3 live play | `full_game_30s.txt` | drawn: `logocolortest` | sameness only |
-| 16:9 wide rink, live play | `--widescreen` | none (by hand against main, 2026-12-04) | none |
+| 4:3 live play | `full_game_30s.txt` | drawn: `logocolortest`, `viewcheck` | drawn: `viewcheck` |
+| 16:9 wide rink, live play | `--widescreen` | drawn: `viewcheck` | drawn, and as much as 4:3: `viewcheck` |
 | Screen's edge rows and columns | the replay's camera sweep | drawn and the same: `centreicecheck` | sameness: `rendercheck` |
-| Instant replay, 4:3 | pause, Instant Replay, `NHL94_TEST_REPLAYCAM` | drawn and the same: `centreicecheck` | sameness: `rendercheck` |
-| Instant replay, 16:9 sides | the same with `--widescreen` | drawn and the same: `centreicecheck` | sameness: `rendercheck` |
-| Reverse angle | the replay's banner, then C | drawn, the same, turned round: `centreicecheck` | sameness: `rendercheck` |
-| Fades (into the game, the pause out and back) | each frame kept | `fadetest`, `logocolortest` (4:3) | `pausetest`, `icefadetest` (4:3) |
-| Pause and penalty side views | START in play | not drawn there (another map of the rink) | none |
+| Instant replay, 4:3 | pause, Instant Replay, `NHL94_TEST_REPLAYCAM` | drawn and the same: `centreicecheck` | drawn: `viewcheck`; sameness: `rendercheck` |
+| Instant replay, 16:9 sides | the same with `--widescreen` | drawn and the same: `centreicecheck` | goes on past the 4:3 edge: `viewcheck`; sameness: `rendercheck` |
+| Reverse angle | the replay's banner, then C | drawn, the same, turned round: `centreicecheck` | drawn, as much as the normal angle, its sides too: `viewcheck` |
+| Fades (into the game, the pause, the penalty screen, the replay, out of each) | each frame kept | `fadetest`, `logocolortest` (4:3), `viewcheck` | still drawn and still seen part way: `viewcheck`; `pausetest`, `icefadetest` (4:3) |
+| Pause and penalty side views | START in play; `HOLDTEST=pen:300 HOLDPEN=30` | not drawn there (another map of the rink) | drawn, its 16:9 sides too: `viewcheck` |
 
 "Sameness" means `rendercheck`: a spot looks the same wherever it is on the screen. It does not show the feature is there.
+
+## Every option in every view: `make viewcheck`
+
+The bugs Abdul kept finding by eye on 2026-12-04 (the referee not drawn past the 4:3 area in the 16:9 instant replay, the
+bench floors' colour not applied in the reverse angle, the see-through shadows gone through a fade) were one kind: an option
+drawn in the view its author looked at and not in another. No test saw them because each test picked its own few options
+and its own few views; `rendercheck`'s look had neither the referee nor the bench floors on.
+
+`tools/viewcheck.py` takes the options from one table (`FEATURES`: the name, the headless flags, the Game page rows it
+stands for) and the views from the game itself (each shot's `f*.txt` says replay, reverse angle, side view, paused, and
+whether a fade is part way). One scripted game with the current roster set, Toronto at home: play, a forced penalty (the
+penalty screen and its fades), the pause, the instant replay played to its end (so the men and the referee are spread over
+the rink, not at the face off) with the camera then moved over it, the reverse angle the same, and out again. It runs in
+4:3 and 16:9 with every option on, then once more for each option with that option alone off. Where the two pictures
+differ is where the option draws. For each option and each view:
+
+* **seen**: it draws there, or `FEATURES` says why it has nothing to draw there (`"not": {view: reason}`, printed);
+* **fades**: part way through a fade it still draws, and on a fade to black what of it stood out from the picture beside
+  it still does (a see-through shadow simply not drawn still "differs" from the cartridge's solid one, so differing alone
+  is not enough);
+* **reverse**: the reverse angle shows as much of it as the normal angle;
+* **16:9**: the 16:9 picture's middle shows what the 4:3 picture does;
+* **sides**: in the replay two camera places 32 apart show the same strip of the rink, one inside the 4:3 edge and one in
+  the side: what the option draws on it inside it draws outside too. On the side-on rink, what crosses the edge as it plays.
+
+An option whose run changes the game itself (the scroll or state of any frame) fails too: it could not be compared.
+
+With the PC sprites on it also checks **no man is drawn twice**: in every frame of every view the game counts the pixels of
+the men the PC's pictures replace that still show the cartridge's colours (`NHL94_TEST_OLDSPR`), the sides too. The
+penalty screen's 16:9 side showed the man in the box a second time (Abdul 2026-12-05).
+
+**A new row on the Game page fails the check until it is in `FEATURES` or in `NOT_PICTURE` (with the reason it draws nothing
+on the rink).** `python3 -I tools/viewcheck.py --rows` checks only that, needs no ROM, and runs in GitHub's `static` job on
+every push, so that part does not wait for `VAULT_TOKEN`. An option that lives outside this repository gives its own table
+with `--features F.json`.
+
+What it found the first time it ran (34 cells), all fixed with it: the referee and the see-through shadows cut at the 4:3
+edge of the replay's sides, and the shadows of the penalty screen's sides; the bench floors left out of the reverse angle;
+the ice under a see-through shadow turning the cartridge's cyan through a fade with white ice (a teal spot for the puck's
+shadow, no shadow to see); and the referee missing from the replay wherever the game's own camera had not had him in the
+picture when the frame was recorded (4:3 above all), though the replay's camera can be moved to him.
+
+What it does not judge, and says so in its table as n/a: a fade up from black before its last frames (every colour is held
+under a rising cap, so white ice and the cartridge's ice are one colour until it has risen); the ice reflections in the
+replay's sides (they slide over the rink with the camera, so two camera places do not show the same of them: `rendercheck`
+and `icefadetest` hold those); and the scoreboard's rows (`make ledtest`), the hats (`make hatstest`).
+
+Writes `out/viewcheck/report.txt` and a picture of each failing cell (all on, the option off, the difference). About 6
+minutes on 4 cores.
 
 ## The centre ice: `make centreicecheck`
 
@@ -124,7 +173,7 @@ and CI never has the PC disc: run these by hand before merging.
 
 ## When you change the picture
 
-* Run `make rendercheck` and `make presencecheck` (and `make benchcheck` for the benches, `make centreicecheck` for the centre ice and the sides) before merging anything that draws (native/wide.c, pcspr.c, logocolor.c, shadows.c, whiteice.c,
+* Run `make viewcheck`, `make rendercheck` and `make presencecheck` (and `make benchcheck` for the benches, `make centreicecheck` for the centre ice and the sides) before merging anything that draws (native/wide.c, pcspr.c, logocolor.c, shadows.c, whiteice.c,
   hats.c, stands.c, benchfloor.c, the present path). It must print `ok` for every variant it can run.
 * Draw by what a pixel is (its plane, its cell, its sprite's object), not by where it is on the screen. When a rule needs a
   pixel's neighbours, ask the VDP for the ones past the picture's edge (`wide_line` with a margin), as `whiteice_present`

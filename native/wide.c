@@ -20,6 +20,7 @@
 #include <string.h>
 #include "wide.h"
 #include "logocolor.h"
+#include "shadows.h"
 #include "icefx.h"
 #include "whiteice.h"
 #include "pcspr.h"
@@ -536,13 +537,14 @@ int wide_frame(const mdrt_vdp *v, const uint32_t *pic, int w, int h, int pitch, 
     for (int y = 0; y < h; y++) {
         uint32_t *o = out + (long)y * opitch;
         if (w == 320 && sports_line(v, y, M, pic + (long)y * pitch, w, o, pic, pitch, h)) continue;
-        wide_line(replay && pclayers_vdp() ? pclayers_vdp() : v, y, M, replay ? WIDE_BS : WIDE_ALL, idx);   /* (the instant replay's rink: plane A holds its icons;
+        wide_line(replay && shadows_vdp() ? shadows_vdp() : replay && pclayers_vdp() ? pclayers_vdp() : v, y, M, replay ? WIDE_BS : WIDE_ALL, idx);   /* (the instant replay's rink: plane A holds its icons;
                                                                  * without the cartridge sprites the PC's pictures replace: pcspr.c draws those) */
         for (int x = 0; x < M; x++) { o[x] = wide_rgb(v, idx[x]); o[w + M + x] = wide_rgb(v, idx[w + M + x]); }
     }
     whiteice_sides(v, out, ow, h, opitch, M);                /* (white ice's starbursts in the sides as in the middle) */
     if (replay) logocolor_sides(v, out, opitch, M, w, h);   /* (the full-colour centre ice and its red line past the edges: logocolor.c) */
     if (replay) icefx_sides(v, out, opitch, M, w, h);      /* (the ice's reflections, shimmer and wear past the edges: icefx.c) */
+    if (replay) shadows_sides(v, out, opitch, M, M, w, h);    /* (the see-through shadows past the edges: shadows.c; the line above drew the sides without them) */
     if (replay) pclayers_sides(v, out, opitch, M, w, h);   /* (the bench players and floors past the edges: pcspr.c) */
     if (replay && RW.on && v == &W) rw_draw(v, out, opitch, M, w, h);
     else memset(rw_mask, 0, sizeof rw_mask);   /* (its icon and banner at their 4:3 gaps, over all) */

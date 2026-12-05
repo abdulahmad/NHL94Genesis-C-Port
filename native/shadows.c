@@ -15,6 +15,7 @@
 #include "../src/anim_gen.h"
 #include "pcspr.h"
 #include "whiteice.h"
+#include "wide.h"
 #include <mdrt/vdp.h>
 #include <string.h>
 
@@ -128,7 +129,11 @@ void shadows_present(const struct mdrt_vdp *vdp, uint32_t *pic, int w, int h, in
             int k = idx_of(A[i]);
             uint32_t was = 0xFF000000u | mdrt_vdp_rgb(vdp->s.cram[k], MDRT_RGB_GPGX);
             if (pic[(long)y * pitch + x] != was) continue;     /* (something of the host's drawn there) */
-            pic[(long)y * pitch + x] = whiteice_rgb(0xFF000000u | mdrt_vdp_rgb(C[i], MDRT_RGB_GPGX));
+            /* (what is under it, as the rest of the picture has that colour: white ice knows a colour only as it is without a
+             *  fade, so through a fade the ice under a shadow stayed the cartridge's cyan, a teal spot where the puck's shadow
+             *  was and no shadow to see, Abdul 2026-12-04. A highlight / shadow mode pixel has no plain entry: as drawn) */
+            pic[(long)y * pitch + x] = C[i] == vdp->s.cram[idx_of(U[i])] ? pclayers_faded(pclayers_unfaded(vdp, idx_of(U[i])))
+                                                                        : whiteice_rgb(0xFF000000u | mdrt_vdp_rgb(C[i], MDRT_RGB_GPGX));
             if (U[i] != M[i]) continue;                        /* (another man under it: he shows, not darkened) */
             mask[i] = (uint8_t)(k == LABEL_SHADOW ? STAR_A : SKATER_A);
             masked = 1;
@@ -168,4 +173,28 @@ void shadows_finish(uint32_t *pic, int w, int h, int pitch)
             unsigned r = (c >> 16 & 255) * (unsigned)(100 - a) / 100, gg = (c >> 8 & 255) * (unsigned)(100 - a) / 100, bb = (c & 255) * (unsigned)(100 - a) / 100;
             pic[(long)y * pitch + x] = 0xFF000000u | r << 16 | gg << 8 | bb;
         }
+}
+
+/* The 16:9 sides of the instant replay (wide.c draws them from the VDP, past the screen's edges): the cartridge's shadows there
+ * see-through too. wide.c draws the sides from the copy without the shadows' pixels (shadows_vdp); here each side pixel that
+ * copy changed, with no other sprite showing under it, is darkened as shadows_finish does the middle. The pause and penalty
+ * screens' sides too (stands.c; vm: the sides' offset in the VDP's own line, 0 in the wide view's 320). They were left solid: a
+ * shadow crossing the 4:3 edge changed there (make viewcheck, the sides rule). */
+void shadows_sides(const struct mdrt_vdp *vdp, uint32_t *out, int opitch, int M, int vm, int w, int h)
+{
+    if (!have_under || M <= 0 || M > 40) return;
+    const mdrt_vdp *v0 = pclayers_vdp();
+    if (!v0) v0 = vdp;
+    static uint8_t ia[WIDE_MAX_W], iu[WIDE_MAX_W];
+    for (int y = 0; y < h; y++) {
+        wide_line(v0, y, vm, WIDE_S, ia);                       /* (the sprites alone: a shadow is a sprite's pixels) */
+        wide_line(&under, y, vm, WIDE_S, iu);
+        uint32_t *o = out + (long)y * opitch;
+        for (int k = 0; k < 2 * M; k++) {
+            int x = k < M ? k : w + k;
+            if (!ia[x] || iu[x]) continue;                      /* (no shadow there, or another sprite shows under it) */
+            uint32_t c = o[x];
+            o[x] = 0xFF000000u | ((c >> 16 & 255) * (100 - SKATER_A) / 100) << 16 | ((c >> 8 & 255) * (100 - SKATER_A) / 100) << 8 | (c & 255) * (100 - SKATER_A) / 100;
+        }
+    }
 }

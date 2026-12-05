@@ -9,8 +9,9 @@
  * Done on the finished picture, as White ice is, so nothing in the game changes: frame hashes, saved states, replays and
  * online play are the same with it on or off. A pixel is changed only where the picture shows the rink's plane B there
  * (the plane's pixel is the floor's or the seat's colour, plane A is clear and no sprite covers it), inside the benches'
- * and boxes' rectangles of the rink (plane x as the map has it, rows from the red line). Only in the normal view (the
- * reverse angle's rink is another map) while a game's rink is up. */
+ * and boxes' rectangles of the rink (plane x as the map has it, rows from the red line), while a game's rink is up. The
+ * reverse angle's rink is another map, the same rink turned half round: the rectangles are turned with it (they were
+ * left out there, the floors the cartridge's colour again, Abdul 2026-12-04). */
 #include "frame.h"
 #include "benchfloor.h"
 #include "../src/game.h"
@@ -140,7 +141,8 @@ static uint32_t mix(uint32_t a, uint32_t b, int wa, int wb)
 void benchfloor_cols(const mdrt_vdp *v, uint32_t *pic, int pitch, int x0, int x1, int h, int fr,
                      uint32_t (*want_of)(const mdrt_vdp *, int), uint32_t (*put)(uint32_t))
 {
-    if (!on || !v || !benchfloor_view() || x1 - x0 > AA_W || h > 240) return;
+    if (!on || !v || !rink_up() || x1 - x0 > AA_W || h > 240) return;
+    int rev = frame_reverse();                           /* (the reverse angle: the rink turned half round about its middle, logocolor.c) */
     static uint8_t st[240][AA_W];                        /* 0 not the rink, 1 a floor pixel drawn (its colour in tgt), 2 the rink as painted */
     static uint32_t tgt[240][AA_W];
     uint32_t back = 0xFF000000u | mdrt_vdp_rgb(v->s.cram[v->s.reg[7] & 0x3F], MDRT_RGB_GPGX);
@@ -156,6 +158,7 @@ void benchfloor_cols(const mdrt_vdp *v, uint32_t *pic, int pitch, int x0, int x1
             int seat = (b & 0xF) == 14 && (b >> 4) >= 2, edge = b == 0x1C;
             if (b && !seat && !edge) continue;
             int r = ((y + vs - REDLINE + 1024) & 2047) - 1024, k = -1;
+            if (rev) { px = 383 - px; r = 1 - r; }
             for (unsigned i = 0; i < sizeof area / sizeof *area && k < 0; i++)
                 if (px >= area[i].x0 && px < area[i].x1 && r >= area[i].r0 && r <= area[i].r1) k = area[i].kind;
             if (k < 0) continue;

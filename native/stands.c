@@ -20,6 +20,7 @@
 #include "wide.h"
 #include "game.h"
 #include "pcspr.h"
+#include "shadows.h"
 
 #define Y0 102          /* the fan block's first line */
 #define Y1 144          /* the glass's top: the block's end */
@@ -125,7 +126,7 @@ int stands_frame(const mdrt_vdp *v, int M, int h, uint32_t *out, int opitch)
     }
     /* (the sprites without the cartridge's men the PC's pictures replace, and then the PC's past the edges: the pause menu showed
      * the cartridge's skater in the sides beside the PC's, Abdul 2026-12-04) */
-    const mdrt_vdp *sv = pclayers_vdp() ? pclayers_vdp() : v;
+    const mdrt_vdp *sv = shadows_vdp() ? shadows_vdp() : pclayers_vdp() ? pclayers_vdp() : v;   /* (and without the see-through shadows' pixels: shadows_sides darkens them) */
     for (int y = 0; y < h; y++) {                                                   /* the sprites past the edges, on top */
         uint32_t *o = out + (long)y * opitch;
         wide_line(sv, y, vm, WIDE_S, idx);
@@ -134,6 +135,7 @@ int stands_frame(const mdrt_vdp *v, int M, int h, uint32_t *out, int opitch)
             o[w + M + x] = idx[w + M + x] ? wide_rgb(v, idx[w + M + x]) : side[y][1][x];
         }
     }
+    shadows_sides(v, out, opitch, M, vm, w, h);
     pclayers_sides(v, out, opitch, M, w, h);
     return 1;
 }
