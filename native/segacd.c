@@ -67,7 +67,7 @@ static struct {
     int vc_cur, vc_cur_n;                   /* (the game's thread) the paragraph being typed: its new clip (-1 none) and its number */
     int vc_typed;                           /* (VOICE_LOG) its words were logged */
     SDL_atomic_t screens;                   /* the Opening screens row: 1 the disc's */
-    SDL_atomic_t title;                     /* the Title page row: 1 the disc's (its credits, then the license page) */
+    SDL_atomic_t title;                     /* the Title page row: 1 the disc's (its credits, then the license page); 2 and on an extension's (no disc pages) */
     int title_live;                         /* the disc's title page is up (segacd_title_hook) */
     int hsp_t;                              /* frames of the High Score Productions page shown (its sparkles' clock) */
     SDL_atomic_t intro;                     /* the Intro movie row: 1 HOCKEY.SEG before the title */
@@ -618,7 +618,7 @@ static int title_hook(int what)
         static uint32_t check[320 * 224];
         return SDL_AtomicGet(&S.screens) && !SDL_AtomicGet(&S.title) && segacd_picture(cd, SEGACD_PIC_LICENSE, check);
     }
-    case CD_TITLE_BEGIN: return S.title_live = SDL_AtomicGet(&S.title) && segacd_title_begin(cd);
+    case CD_TITLE_BEGIN: return S.title_live = SDL_AtomicGet(&S.title) == 1 && segacd_title_begin(cd);
     case CD_TITLE_STEP: return S.title_live && segacd_title_step();
     }
     return 0;
