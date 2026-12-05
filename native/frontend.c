@@ -862,6 +862,8 @@ static void crowd_apply(void)
 }
 #define EXT_ROWS_MAX 64                                   /* (an extension's rows after this game's own: native/ext.h) */
 static ob_game_opt cd_opts[CD_OPTS + EXT_ROWS_MAX];
+/* a row greyed out (Overbar's ob_game_set_dimmed): an extension's say, by the row's key */
+static const char *row_dimmed(int index) { return index >= 0 && index < CD_OPTS + EXT_ROWS_MAX && cd_opts[index].key ? ext_row_dimmed(cd_opts[index].key) : NULL; }
 static ext_row *ext_r;                                    /* (the extension's rows, cd_opts[CD_OPTS + k]) */
 static int ext_n;
 static int page_setting_up;                               /* (1 while ob_game_set_ops tells cd_changed each row's first value) */
@@ -1212,6 +1214,7 @@ static void game_page_init(void)
         game_help[CD_SFXALL] = "The cartridge plays at most 5 FM notes and one sample at once, songs and sound effects together: a new sound cuts an older one, and a sample is refused while a higher priority one plays (the puck pickup most often). All sounds plays every sound, with the cartridge's own instruments and samples, on more channels. Only the sound changes.";
     }
     ob_game_set_help(game_help);
+    ob_game_set_dimmed(row_dimmed);
     segacd_organ_start();                                 /* (the Rink organ's Genesis: before an extension's sound hooks, which call it) */
     ext_start();                                          /* (an extension's files looked for: native/ext.h) */
     fightrate_start();
