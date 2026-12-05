@@ -25,6 +25,7 @@ int ext_rules(struct mdrt_sdl_option *slots, int count)
 void ext_rules_now(uint8_t *now, const uint8_t *next) { (void)now; (void)next; }
 int ext_more_rows(ext_more **more) { *more = 0; return 0; }
 int ext_intro_on(void) { return 0; }
+const char *ext_window_title(void) { return NULL; }
 int ext_intro_start(uint32_t dev, unsigned rate) { (void)dev; (void)rate; return 0; }
 int ext_intro_tick(void) { return 0; }
 void ext_intro_pause(int on) { (void)on; }
