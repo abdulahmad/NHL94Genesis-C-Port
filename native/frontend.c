@@ -1295,8 +1295,9 @@ static void game_page_init(void)
     pv[2][CD_DEDITHER] = OB_POSTFX_LIVE;                                       /* (the movie without the dither) */
     pv[2][CD_MOVIELOOK] = 1;                                                   /* (its own look: soft CRT unless changed on Scaling (Movie)) */
     for (int k = 0; k < CD_ROWS; k++) if (!strcmp(cd_rows[k].key, "cd_clear_shots")) pv[2][k] = 1;   /* (the one fix) */
-    /* Recommended = Abdul's own settings (Abdul 2026-12-01: "my current settings should be recommended"), but for the Debug rows and
-     * the Sega CD's 50/50 movie demo, off in every preset */
+    /* Recommended = Abdul's own settings (Abdul 2026-12-01: "my current settings should be recommended"; again 2026-12-05 from his
+     * settings, the rosters aside: the cartridge's sound effects, its crowd at 100%), but for the Debug rows and the Sega CD's 50/50
+     * movie demo, off in every preset */
     static const char *const abdul[][2] = {
         { "cd_corners", "on" }, { "cd_penalty_shot_box", "on" }, { "cd_colours", "on" }, { "cd_sounds", "on" }, { "cd_songs", "on" },
         { "cd_period_end", "on" }, { "fighting", "hybrid" },
@@ -1304,7 +1305,7 @@ static void game_page_init(void)
         { "ticker_highlights", "from the pregame" },
         { "cd_music", "Sega CD" }, { "cd_voice", "speech and music" }, { "cd_dedither", "cached" },
         { "cd_smooth", "30 fps" }, { "cd_colour", "enhanced" }, { "white_ice", "on" },
-        { "crowd_cart_vol", "15%" }, { "crowd_cd_vol", "15%" }, { "weight_fix", "on" },
+        { "cd_sfx", "cartridge" }, { "crowd_cd_vol", "15%" }, { "weight_fix", "on" },
     };
     for (size_t a = 0; a < sizeof abdul / sizeof *abdul; a++)
         for (int k = 0; k < CD_OPTS; k++)

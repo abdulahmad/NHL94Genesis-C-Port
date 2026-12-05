@@ -33,7 +33,7 @@
  *                 palette not given: the art team's.
  *   pcjerseys.csv optional: team, jersey (home away alt1 ...), record (home away: the art team's
  *                 NHL 95 PC record it recolours), colours: 112 RRGGBB, the PC sprites' colour
- *                 numbers 0x90 ... 0xFF (mods/rosters-modern/pcjerseys.py).
+ *                 numbers 0x90 ... 0xFF.
  *   pictures.csv  team, number (or name, as in lines.csv), picture: a photo of the folder's
  *                 (art/photos/NAME.png), else the cartridge's of that label (CardMarioLemieux,
  *                 NoPicSkater1 ...).
@@ -1874,7 +1874,7 @@ const uint8_t *rosters_colour_photo(uint32_t pic)
 /* the classic seasons' centre ice in full colour (Centre ice logo: Realistic), for the cartridge's roster set and the built-in ones:
  * rosters/centre-ice/<season>/ABBR.png (up to 128 x 128, centred on the centre ice; text/ABBR.png the arena's name, line/ABBR.png
  * the centre red line, as a roster set's art/ice/text and art/ice/line), ABBR the cartridge's team whose centre ice it
- * goes over (cart_abbr). NHL's art: never in the repository, the player's own folder (mods/rosters-modern/classic.py makes it) */
+ * goes over (cart_abbr). NHL's art: never in the repository, the player's own folder */
 static int is_builtin(const char *dir);
 static int builtin_of(const char *dir);
 
