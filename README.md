@@ -63,6 +63,15 @@ make nhl94
 
 Game controllers work too (the first two are players 1 and 2).
 
+**Controls** (Input > Controllers on Windows, NHL 95 PC's Input bindings window on the Genesis pad): a tab for the controllers, each
+keyboard player and the mouse, a row for each button, and the **extra buttons** the pad does not have. With the Game page's
+**Extra buttons** on (Recommended; off in Cartridge and Sega CD), each does at one press what the cartridge does with a hold or the
+pause menu: **Take the goalie** (holding B with manual goalie), **Manual / auto goalie** (the pause menu's goalie item, for your
+pad) and **Line A / B / C** (a line change straight to that line of the line box, with line changes on). Nothing is mapped to them
+at first. Elsewhere Input > Controllers is the controller setup screen, and `settings.ini` maps them: `pad1.goalie`,
+`pad1.goalie_mode`, `pad1.line_a` .. `line_c` (keys), `controller.goalie` .. (controller buttons), `mouse.left` / `right` /
+`middle` (the button each mouse button presses). Online, each player's extra presses go with their pad, so every machine plays them.
+
 | Key | |
 |---|---|
 | Esc / `` ` `` | overlay menu, open and close. Backspace backs out of a page |

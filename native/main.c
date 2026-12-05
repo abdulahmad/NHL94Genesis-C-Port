@@ -499,7 +499,8 @@ static void golden_present(void *user, const uint16_t *px, int w, int h, int pit
 }
 
 /* --input FILE (--input2 to --input4 for pads 2-4): a pad's buttons from a script
- * ("FRAME:BUTTON+BUTTON,..." as tools/oracle/run.py takes, # lines are comments), held from that
+ * ("FRAME:BUTTON+BUTTON,..." as tools/oracle/run.py takes, # lines are comments; XGOALIE, XGOALIEMODE, XLINEA .. XLINEC are the
+ * extra buttons), held from that
  * frame (the handshakes so far) on. In pad 1's, SAVE, LOAD and REWIND are the window's save and load
  * (its menu) and F4, by the handshakes of this process (SAVE and LOAD once, at the handshake they are given),
  * and RESET (once) the host's reset: in a session the host's buttons say it (MDRT_NET_RESET_BIT, every
@@ -522,6 +523,9 @@ static int read_script(const char *path, int pad)
         { "X", MDRT_PAD_X }, { "Y", MDRT_PAD_Y }, { "Z", MDRT_PAD_Z }, { "MODE", MDRT_PAD_MODE },
         { "SAVE", REQ(MDRT_REQUEST_SAVE) }, { "LOAD", REQ(MDRT_REQUEST_LOAD) }, { "REWIND", REQ(MDRT_REQUEST_REWIND) },
         { "RESET", MDRT_NET_RESET_BIT },
+        /* the extra buttons (mods/padx.c, src/hal.h pad_extra): bit 12 and the extra's number in bits 8-11 */
+        { "XGOALIE", 0x1000u | PADX_GOALIE << 8 }, { "XGOALIEMODE", 0x1000u | PADX_GOALIE_MODE << 8 },
+        { "XLINEA", 0x1000u | PADX_LINE_A << 8 }, { "XLINEB", 0x1000u | PADX_LINE_B << 8 }, { "XLINEC", 0x1000u | PADX_LINE_C << 8 },
     };
     char line[65536];
     size_t cap = 0;

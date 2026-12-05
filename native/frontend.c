@@ -42,21 +42,44 @@
 #include "ext.h"
 #include "overbar/sides.h"
 #include "mdrt/menu.h"
+#include "controls.h"
+#ifdef _WIN32
+#include <SDL_syswm.h>
+#endif
 
 #define SETTINGS "settings.ini"
 
 
 #define SQUEUE 3                                      /* frames of sound queued before the game is let go on */
 
-enum { BUTTONS = 12 };
+/* the Genesis pad's buttons, then the extra buttons (mods/padx.c, the Game page's Extra buttons): nothing mapped to them at first; the
+ * Controls window (controls_win.c) or settings.ini (pad1.goalie=G, controller.line_a=lefttrigger ...) maps them */
+enum { BUTTONS = 17 };
+#define PADX_BIT(x) (1u << (15 + (x)))                    /* (an extra's bit from ob_pads_read: PADX_GOALIE (1) .. PADX_LINE_C) */
 static const ob_pad_button buttons[BUTTONS] = {
-    { "up", MDRT_PAD_UP, "Up", "I", "", NULL },       { "down", MDRT_PAD_DOWN, "Down", "K", "", NULL },
-    { "left", MDRT_PAD_LEFT, "Left", "J", "", NULL }, { "right", MDRT_PAD_RIGHT, "Right", "L", "", NULL },
-    { "a", MDRT_PAD_A, "Z", "Q", "x", "A" },          { "b", MDRT_PAD_B, "X", "W", "a", "B" },
-    { "c", MDRT_PAD_C, "C", "E", "b", "C" },          { "start", MDRT_PAD_START, "Return", "Tab", "start", "pause" },
-    { "x", MDRT_PAD_X, "", "", "leftshoulder", "X" }, { "y", MDRT_PAD_Y, "", "", "y", "Y" },
-    { "z", MDRT_PAD_Z, "", "", "rightshoulder", "Z" }, { "mode", MDRT_PAD_MODE, "", "", "", "Mode" },
+    { "up", MDRT_PAD_UP, "Up", "I", "", NULL, 0 },       { "down", MDRT_PAD_DOWN, "Down", "K", "", NULL, 0 },
+    { "left", MDRT_PAD_LEFT, "Left", "J", "", NULL, 0 }, { "right", MDRT_PAD_RIGHT, "Right", "L", "", NULL, 0 },
+    { "a", MDRT_PAD_A, "Z", "Q", "x", "A", 0 },          { "b", MDRT_PAD_B, "X", "W", "a", "B", 0 },
+    { "c", MDRT_PAD_C, "C", "E", "b", "C", 0 },          { "start", MDRT_PAD_START, "Return", "Tab", "start", "pause", 0 },
+    { "x", MDRT_PAD_X, "", "", "leftshoulder", "X", 0 }, { "y", MDRT_PAD_Y, "", "", "y", "Y", 0 },
+    { "z", MDRT_PAD_Z, "", "", "rightshoulder", "Z", 0 }, { "mode", MDRT_PAD_MODE, "", "", "", "Mode", 0 },
+    { "goalie", PADX_BIT(PADX_GOALIE), "", "", "", "Take the goalie", 1 },
+    { "goalie_mode", PADX_BIT(PADX_GOALIE_MODE), "", "", "", "Manual / auto goalie", 1 },
+    { "line_a", PADX_BIT(PADX_LINE_A), "", "", "", "Line A", 1 },
+    { "line_b", PADX_BIT(PADX_LINE_B), "", "", "", "Line B", 1 },
+    { "line_c", PADX_BIT(PADX_LINE_C), "", "", "", "Line C", 1 },
 };
+
+/* a player's buttons as the console's pad word: the Genesis pad's 12 bits; an extra button held (the first, by number) is bit 12 with
+ * its number in bits 8-11, in place of X, Y, Z and Mode, which the game's 3 button pad never reads (src/hal.h pad_extra). Online the
+ * word is what goes to the other machines, so every one plays the same extra */
+static uint16_t pad_word(uint32_t b)
+{
+    uint16_t w = (uint16_t)(b & 0xFFF);
+    for (int x = 1; x < PADX_COUNT; x++)
+        if (b & PADX_BIT(x)) return (uint16_t)((w & ~0x0F00u) | 0x1000u | (unsigned)x << 8);
+    return w;
+}
 
 static struct {
     const mdrt_sdl_options *o;
@@ -133,17 +156,18 @@ static void settings_load(void)
             "# lefttrigger righttrigger. playerN.controller: the controller slot player N plays with (0: none;\n"
             "# controllers take slots 1-8 as they are plugged in). Esc or ` opens and closes the Overbar overlay (Backspace is Back)\n"
             "# (Controllers sets a controller up). F12 shows the stats. The EA 4 Way Play adaptor is in when\n"
-            "# player 3 or 4 has keys or a controller at power on.\n";
+            "# player 3 or 4 has keys or a controller at power on. goalie, goalie_mode, line_a, line_b and line_c are the\n"
+            "# extra buttons (the Game page's Extra buttons). mouse.left / right / middle: the button each mouse button presses.\n";
         mdrt_settings_parse(F.set, head, sizeof head - 1);
     }
 }
 
 /* settings.ini lines nothing reads any more dropped (the old window's video, audio, key and netplay lines, and the
- * rules taken out on 2026-11-25): kept are the options' (the rules, the roster set, game.speed), the pads' and
- * controllers' bindings and sides.at_start */
+ * rules taken out on 2026-11-25): kept are the options' (the rules, the roster set, game.speed), the pads', controllers'
+ * and mouse's bindings and sides.at_start */
 static int settings_read(const char *key)
 {
-    static const char *const prefixes[] = { "pad", "player", "controller.", "sides.at_start" };
+    static const char *const prefixes[] = { "pad", "player", "controller.", "mouse.", "sides.at_start" };
     for (size_t k = 0; k < sizeof prefixes / sizeof *prefixes; k++) if (!strncmp(key, prefixes[k], strlen(prefixes[k]))) return 1;
     for (int i = 0; i < F.o->noptions; i++) if (F.o->options[i].key && !strcmp(key, F.o->options[i].key)) return 1;
     return 0;
@@ -535,7 +559,27 @@ static void hook_wide(int *num, int *den) { if (F.wide) { *num = 5; *den = 4; } 
 static int hook_captures(void) { return ob_pads_setup_active() || ob_pads_sides_active(); }
 static void hook_raw_key(int sc) { ob_pads_setup_key(sc); }
 static void hook_raw_button(int slot, int b) { ob_pads_setup_button(slot, b); }
-static int hook_action(int id) { if (id == OB_ID_CONTROLLERS) ob_pads_setup_open(-1); return 1; }
+/* Input > Controllers: the Controls window where this build has it (Windows: controls_win.c), else Overbar's controller setup screen */
+static void controls_apply(void);
+static const controls_cfg controls = { buttons, BUTTONS, pads_get, pads_set, controls_apply };
+static ob_pads_cfg pads_cfg;
+static void controls_apply(void)
+{
+    settings_write();
+    controls_mouse(&controls, pads_cfg.mouse_btn);
+    ob_pads_reload(&pads_cfg);                            /* (the players keep their controllers) */
+}
+static void controls_window(void)
+{
+    void *parent = NULL;
+#ifdef _WIN32
+    SDL_SysWMinfo info;
+    SDL_VERSION(&info.version);
+    if (ob_plat_window() && SDL_GetWindowWMInfo(ob_plat_window(), &info) && info.subsystem == SDL_SYSWM_WINDOWS) parent = info.info.win.window;
+#endif
+    if (!controls_open(&controls, parent)) ob_pads_setup_open(-1);
+}
+static int hook_action(int id) { if (id == OB_ID_CONTROLLERS) controls_window(); return 1; }
 /* ---- the mouse in the instant replay (replaymouse.h): its own gestures there, not Overbar's mouse pad (quiet while the replay runs) ---- */
 static SDL_Rect pic_dst;                              /* where the picture was drawn in the window (the last draw) */
 static SDL_atomic_t rm_pad_at;                        /* the pad the gestures' buttons go to (F.buttons' index; an online session's local pad) */
@@ -769,6 +813,7 @@ static const struct { int rule; const char *key; int group; } cd_rows[] = {
     { RULE_DROPPASS, "drop_pass", 4 },
     { RULE_TICKER_HL, "ticker_highlights", 4 },          /* (the other games' highlights from the pregame: mods/ticker.c) */
     { RULE_WEIGHT_FIX, "weight_fix", 4 },                /* (the weight bug fix: a check's weights summed in full, src/collide.c CheckWeightOdds) */
+    { RULE_PAD_EXTRA, "extra_buttons", 4 },              /* (extra buttons beyond A, B, C and Start: mods/padx.c; the Controls window maps them) */
 };
 #define CD_ROWS ((int)(sizeof cd_rows / sizeof cd_rows[0]))
 #define CD_FIGHT 9                                        /* (RULE_FIGHT) */
@@ -776,6 +821,7 @@ static const struct { int rule; const char *key; int group; } cd_rows[] = {
 #define CD_FAKESHOT 11                                     /* (RULE_FAKESHOT, then RULE_DROPPASS) */
 #define CD_TICKER 13                                       /* (RULE_TICKER_HL) */
 #define CD_WEIGHT 14                                       /* (RULE_WEIGHT_FIX) */
+#define CD_EXTRABTN 15                                     /* (RULE_PAD_EXTRA) */
 #define CD_ROSTERS CD_ROWS                                /* (the roster set: the cartridge's, or a built-in one, list entries 1-3) */
 #define CD_MUSIC (CD_ROWS + 1)                            /* (this machine's sound only: the disc's music, its crowd bed) */
 #define CD_CROWD (CD_ROWS + 2)
@@ -1079,7 +1125,7 @@ static void game_page_init(void)
                                                   "Sega CD playoff password", "Sega CD shot data fix", "Sega CD uniforms",
                                                   "Sega CD sound choices", "Sega CD song timing", "Sega CD period end", "Fighting", "Fight ratings", 
                                                   "Fake shot", "Drop pass",
-                                                  "Ticker highlights", "Weight bug fix" };
+                                                  "Ticker highlights", "Weight bug fix", "Extra buttons" };
     for (int k = 0; k < CD_ROWS; k++) {
         char key[64];
         snprintf(key, sizeof key, "rules.%s", cd_rows[k].key);
@@ -1139,7 +1185,8 @@ static void game_page_init(void)
             "NHL 95 Genesis's fake shot: let go of A with the puck in the attacking zone and he winds up a shot that does not go.",
             "NHL 95 Genesis's drop pass: press A with the pad pulled back.",
             "The other games on the score ticker. Cartridge: they have played 0 to 2 periods when your game starts, so the first highlight can come at the first intermission at the earliest. From the pregame: they may have played all 3, so a close one goes to overtime and its highlight plays at the Start Game screen.",
-            "The cartridge's weight bug. Off: as on the cartridge, when you check someone the game adds up the two players' weights in a number that runs out at 255 and wraps round, so the heaviest players are the easiest to knock down. On: the weights are added up in full, so a heavy player is harder to knock down than a light one, as the ratings mean." };
+            "The cartridge's weight bug. Off: as on the cartridge, when you check someone the game adds up the two players' weights in a number that runs out at 255 and wraps round, so the heaviest players are the easiest to knock down. On: the weights are added up in full, so a heavy player is harder to knock down than a light one, as the ratings mean.",
+            "Buttons beyond the Genesis pad's A, B, C and Start, each set in Input > Controllers (or settings.ini): Take the goalie (what holding B does with manual goalie), Manual / auto goalie (the pause menu's goalie item, for your pad), and Line A, B or C (a line change straight to that line of the line box, with line changes on). Off: the cartridge's pad, and those buttons do nothing." };
         for (int k = 0; k < CD_ROWS; k++) game_help[k] = hp[k];
         game_help[CD_ROSTERS] = "Who plays: the cartridge's rosters (1992-93 at the trade deadline), the Sega CD's (1992-93 after the expansion draft), or 1993-94's on opening night or after the trade deadline, or a set of rosters in the rosters folder (the game restarts to change them).";
         game_help[CD_ROSTERMENU] = "A Rosters line on the game's own setup menu, under Play Mode, to choose the rosters there (not in an online game).";
@@ -1228,6 +1275,7 @@ static void game_page_init(void)
                                                                                /*  pad, A no longer the one-timer pass but the PC's line change) */
     pv[1][CD_TICKER] = 0;                                                      /* (pregame highlights: not the Sega CD's; off in Recommended too, it changes the other games' scores) */
     pv[1][CD_FIGHT] = 0;                                                       /* (NHL 93's fights: not the Sega CD's; off in Recommended too until tried) */
+    pv[1][CD_EXTRABTN] = 0; pv[2][CD_EXTRABTN] = 1;                            /* (extra buttons: not the disc's; on in Recommended, they do nothing until mapped) */
     pv[1][CD_SFXALL] = 0;                                                      /* (the Sound limit: the cartridge's in Cartridge and Sega CD, all sounds in Recommended) */
     pv[2][CD_SFXALL] = 1;
     pv[1][CD_FIGHTCHEAT] = 0;                                                  /* (the debug aid: off in every preset) */
@@ -1283,7 +1331,7 @@ static void game_page_init(void)
     static const struct { int row, group; } layout[] = {
         { CD_ROSTERS, 0 }, { CD_ROSTERMENU, 0 },
         { CD_FAKESHOT, 1 }, { CD_FAKESHOT + 1, 1 }, { CD_FIGHT, 1 },
-        { CD_FIGHTRATE, 1 }, { CD_WEIGHT, 1 },
+        { CD_FIGHTRATE, 1 }, { CD_WEIGHT, 1 }, { CD_EXTRABTN, 1 },
                 { CD_WIDESCREEN, 3 }, { CD_WHITEICE, 3 },                 { CD_TICKER, 4 },
         { CD_PCPHOTOS, 4 },
         { CD_MUSIC, 5 }, { CD_ORGAN, 5 }, { CD_SFX, 5 }, { CD_SFXALL, 5 }, { CD_VOICE, 5 }, { CD_CROWD, 5 },
@@ -1626,9 +1674,11 @@ int mdrt_sdl_run(mdrt_config *cfg, const mdrt_sdl_options *o, mdrt_game_fn game,
         if (profile != OB_PROFILE_HANDHELD) SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "NHL '94", msg, NULL);
         return 1;
     }
-    ob_pads_init(&(ob_pads_cfg){ .players = MDRT_PADS, .n = BUTTONS, .b = buttons, .start = 7, .src_w = 320, .src_h = 224,
-                                 .get = pads_get, .set = pads_set, .save = settings_write,
-                                 .team_name = { "Away", "Home" }, .skin = &sides_skin, .mouse_btn = { 6, 7, 5 } });   /* the mouse: left B, right C, middle A */
+    pads_cfg = (ob_pads_cfg){ .players = MDRT_PADS, .n = BUTTONS, .b = buttons, .start = 7, .src_w = 320, .src_h = 224,
+                              .get = pads_get, .set = pads_set, .save = settings_write,
+                              .team_name = { "Away", "Home" }, .skin = &sides_skin };
+    controls_mouse(&controls, pads_cfg.mouse_btn);        /* (the mouse: left B, right C, middle A, unless the Controls window changed them) */
+    ob_pads_init(&pads_cfg);
     F.adaptor = ob_pads_extra() ? MDRT_ADAPTOR_EA4WAY : MDRT_ADAPTOR_NONE;
     settings_prune();
     options_from_settings();
@@ -1773,11 +1823,12 @@ int mdrt_sdl_run(mdrt_config *cfg, const mdrt_sdl_options *o, mdrt_game_fn game,
         }
         for (int p = 0; p < MDRT_PADS; p++) {
             int src = seat_n ? (p < seat_n ? seat_pad[p] : -1) : p;       /* (after the select-sides screen the pads are the seated players') */
-            SDL_AtomicSet(&F.buttons[p], src >= 0 ? (int)ob_pads_read(src) : 0);
+            SDL_AtomicSet(&F.buttons[p], src >= 0 ? (int)pad_word(ob_pads_read(src)) : 0);
         }
         if (!in_play) {      /* in the menus any seated device (the keyboard too) drives the game's first pad, wherever the seating put it */
             int any = 0;
-            for (int p = 0; p < 4 && p < MDRT_PADS; p++) if (ob_pads_seated(p) && p != ob_pads_mouse_player()) any |= (int)ob_pads_read(p);
+            for (int p = 0; p < 4 && p < MDRT_PADS; p++) if (ob_pads_seated(p) && p != ob_pads_mouse_player()) any |= (int)(ob_pads_read(p) & 0xFFF);
+            SDL_AtomicSet(&F.buttons[0], SDL_AtomicGet(&F.buttons[0]) & 0xFFF);   /* (no extra button in the menus) */
             SDL_AtomicSet(&F.buttons[0], SDL_AtomicGet(&F.buttons[0]) | any);
         }
         {   /* a left click on the logos, the title and the license page leaves them, as a press of Start does (the movie takes its own) */

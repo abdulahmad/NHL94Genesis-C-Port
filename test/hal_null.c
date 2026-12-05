@@ -22,6 +22,8 @@ uint8_t z80_ram_read8(uint16_t off) { (void)off; return 0; }
 void z80_ram_write8(uint16_t off, uint8_t v) { (void)off; (void)v; }
 void z80_reset(uint16_t v) { (void)v; }
 uint8_t pad_read(uint32_t port) { (void)port; return 0x7F; }
+uint8_t test_pad_extra[4];                    /* (rules_test: the extra button each pad holds) */
+uint8_t pad_extra(int pad) { return pad >= 0 && pad < 4 ? test_pad_extra[pad] : 0; }
 void pad_write(uint32_t port, uint8_t v) { (void)port; (void)v; }
 uint16_t cpu_get_sr(void) { return sr; }
 void cpu_set_sr(uint16_t v) { sr = v; }

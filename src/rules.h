@@ -59,6 +59,8 @@ enum {
     RULE_SPARE_33,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_SPARE_34,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_SPARE_35,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
+    RULE_PAD_EXTRA,             /* 1: extra buttons beyond the pad's A, B, C and Start (mods/padx.c): take the goalie, manual / auto goalie,
+                                 * a line change to the box's A, B or C line, each at one press */
     RULE_COUNT
 };
 /* the original's values */
@@ -208,6 +210,13 @@ void moves_block_try(struct SortObj *o);
 int moves_blocking(const struct SortObj *o);
 int moves_pass_lane(const struct SortObj *p, const struct SortObj *o);   /* (NHL 95 PC's PassLaneChk: 1 p's pass to o is a drop pass) */
 void moves_scatter_pass(struct SortObj *o, struct SortObj *rcv);        /* (NHL 95 PC's ScatterPass: o's pass left on the ice for rcv) */
+/* RULE_PAD_EXTRA (mods/padx.c): padx_input at doinput's start (d4 the game's pad) does the extra the pad's word carries (hal.h pad_extra:
+ * PADX_*), once a press. Its state: PADX_STATE_SIZE bytes (padx_state_load(NULL): none pressed, a state from before it) */
+enum { PADX_NONE, PADX_GOALIE, PADX_GOALIE_MODE, PADX_LINE_A, PADX_LINE_B, PADX_LINE_C, PADX_COUNT };
+void padx_input(int16_t d4, struct SortObj *o);
+#define PADX_STATE_SIZE 4
+size_t padx_state_save(uint8_t *out);
+int padx_state_load(const uint8_t *in);
 #define MOVES_STATE_SIZE 6
 size_t moves_state_save(uint8_t *out);
 int moves_state_load(const uint8_t *in);

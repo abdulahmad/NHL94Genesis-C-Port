@@ -299,11 +299,18 @@ static void defaults(void)
     CHECK(!memcmp(rules, rule_classic, sizeof rules));
 }
 
-/* a state of an older version v made from st (version 22): the parts it had then (zeros: an extension's now, which this build
+/* a state of an older version v made from st (version 23): the parts it had then (zeros: an extension's now, which this build
  * skips) with the moves' where it had them; its size */
 static size_t old_state(uint8_t *out, const uint8_t *st, int v)
 {
     size_t dir = 2 + RULE_COUNT + 9 + st[2 + RULE_COUNT + 8], at = dir;
+    if (v == 22) {                                         /* (no extra buttons' part) */
+        memcpy(out, st, dir + MOVES_STATE_SIZE);
+        out[0] = 22;
+        at = dir + MOVES_STATE_SIZE;
+        out[at++] = 0; out[at++] = 0;
+        return at;
+    }
     size_t ref = v >= 17 ? 43 : v >= 12 ? 38 : v == 11 ? 33 : v == 10 ? 29 : v >= 6 ? 22 : 0, walk = v >= 16 ? 10 : v >= 13 ? 9 : 0;
     size_t before = ref + (v >= 7 ? 372 : 0) + (v >= 8 ? 3 : 0), after = walk + (v >= 15 ? 4 : 0) + (v >= 18 ? 1 : 0) + (v == 19 || v == 20 ? 16 : 0);
     memcpy(out, st, dir);
@@ -378,7 +385,7 @@ static void wide_view(void)
     rules[RULE_VIEW] = 0;
     CHECK(view_more() == 0);
 
-    /* the state's part (version 22): the rules, the roster set, the moves' part and an extension's (none here: its two length bytes
+    /* the state's part (version 23): the rules, the roster set, the moves' part, the extra buttons' and an extension's (none here: its two length bytes
      * 0). Older versions (old_state) had more parts, an extension's now (ext_state_old: this build skips them), and their Fake shot and
      * Drop pass had NHL 95 Genesis's as 2 (loaded as 1); version 13's 1 loads as 1, and a 2 (wide play, taken out) as 1 */
     classic_rules();
@@ -389,13 +396,28 @@ static void wide_view(void)
         rules[RULE_VIEW] = (uint8_t)view;
         rules[RULE_FAKESHOT] = 1;
         size_t n = rules_state_save(NULL, NULL);
-        CHECK(n <= sizeof st && rules_state_save(NULL, st) == n && st[0] == 22 && st[n - 2] == 0 && st[n - 1] == 0);
-        CHECK(n == (size_t)(2 + RULE_COUNT + 9 + st[2 + RULE_COUNT + 8] + MOVES_STATE_SIZE + 2));
+        CHECK(n <= sizeof st && rules_state_save(NULL, st) == n && st[0] == 23 && st[n - 2] == 0 && st[n - 1] == 0);
+        CHECK(n == (size_t)(2 + RULE_COUNT + 9 + st[2 + RULE_COUNT + 8] + MOVES_STATE_SIZE + PADX_STATE_SIZE + 2));
+        {   /* (the extra buttons' part: a pad's last extra kept; one out of range is not this game's) */
+            size_t px = 2 + RULE_COUNT + 9 + st[2 + RULE_COUNT + 8] + MOVES_STATE_SIZE;
+            st[px + 1] = PADX_LINE_B;
+            uint8_t back[PADX_STATE_SIZE];
+            CHECK(rules_state_load(NULL, st, n) == 0 && padx_state_save(back) == PADX_STATE_SIZE && back[1] == PADX_LINE_B);
+            st[px + 1] = PADX_COUNT;
+            CHECK(rules_state_load(NULL, st, n) < 0);
+            st[px + 1] = 0;
+            padx_state_load(NULL);
+        }
         classic_rules();
         CHECK(rules_state_load(NULL, st, n) == 0 && rules[RULE_VIEW] == view && rules[RULE_FAKESHOT] == 1);
         st[n - 1] = 1;                                     /* (an extension's part this build has none of: not this game's) */
         CHECK(rules_state_load(NULL, st, n) < 0 && rules_state_load(NULL, st, n + 1) < 0);
         st[n - 1] = 0;
+        {   size_t on = old_state(ost, st, 22);           /* (version 22: no extra buttons' part, none pressed) */
+            classic_rules();
+            CHECK(rules_state_load(NULL, ost, on) == 0 && rules[RULE_VIEW] == view && rules[RULE_FAKESHOT] == 1);
+            CHECK(rules_state_load(NULL, ost, on + 1) < 0 && rules_state_load(NULL, ost, on - 1) < 0);
+        }
         for (int ver = 5; ver <= 21; ver++) {
             size_t on = old_state(ost, st, ver);
             ost[2 + RULE_FAKESHOT] = 2;                    /* (then NHL 95 Genesis's) */
@@ -412,7 +434,7 @@ static void wide_view(void)
             }
         }
     }
-    st[0] = 23;
+    st[0] = 24;
     CHECK(rules_state_load(NULL, st, rules_state_save(NULL, NULL)) < 0);
     classic_rules();
 }
@@ -420,6 +442,49 @@ static void wide_view(void)
 
 
 
+
+/* the extra buttons (mods/padx.c): a press does its extra once, however long it is held; each pad its own (pads 3 and 4 by the four
+ * way play's joypuckcarrier); Manual / auto goalie toggles the pad's own goalie mode, as the pause menu's item does */
+extern uint8_t test_pad_extra[4];
+static void extra_buttons(void)
+{
+    classic_rules();
+    padx_state_load(NULL);
+    struct SortObj *o = sortobj(1);
+    g.OptNOP = 1; g.cont1team = 1; g.cont2team = 2; g.goaliemode1 = g.goaliemode2 = 0;
+    g.joypuckcarrier = 0xFFFF;
+    test_pad_extra[0] = PADX_GOALIE_MODE;
+    padx_input(0, o);
+    CHECK(g.goaliemode1 == 1 && g.goaliemode2 == 0);
+    padx_input(0, o);                                      /* (still held: nothing more) */
+    CHECK(g.goaliemode1 == 1);
+    test_pad_extra[0] = 0;
+    padx_input(0, o);
+    test_pad_extra[0] = PADX_GOALIE_MODE;
+    padx_input(0, o);
+    CHECK(g.goaliemode1 == 0);
+    test_pad_extra[1] = PADX_GOALIE_MODE;                  /* (pad 2) */
+    padx_input(2, o);
+    CHECK(g.goaliemode2 == 1 && g.goaliemode1 == 0);
+    g.joypuckcarrier = 0;                                  /* (pad 3, in pad 1's place) */
+    test_pad_extra[2] = PADX_GOALIE_MODE;
+    padx_input(0, o);
+    CHECK(g.goaliemode1 == 1);
+    uint8_t st[PADX_STATE_SIZE];
+    CHECK(padx_state_save(st) == PADX_STATE_SIZE && st[0] == PADX_GOALIE_MODE && st[1] == PADX_GOALIE_MODE && st[2] == PADX_GOALIE_MODE && st[3] == 0);
+    padx_state_load(NULL);                                 /* (a state from before: none pressed, so the held one counts again) */
+    padx_input(0, o);
+    CHECK(g.goaliemode1 == 0);
+    g.OptNOP = 0;                                          /* (the demo: the menu's item does nothing) */
+    test_pad_extra[2] = 0;
+    padx_input(0, o);
+    test_pad_extra[2] = PADX_GOALIE_MODE;
+    padx_input(0, o);
+    CHECK(g.goaliemode1 == 0);
+    memset(test_pad_extra, 0, sizeof test_pad_extra);
+    padx_state_load(NULL);
+    g.joypuckcarrier = 0xFFFF;
+}
 
 int main(void)
 {
@@ -435,6 +500,7 @@ int main(void)
     ticker();
     defaults();
     wide_view();
+    extra_buttons();
     printf("rulestest: %d checks, %d failed\n", checks, fails);
     return fails != 0;
 }

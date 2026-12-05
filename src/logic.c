@@ -524,6 +524,7 @@ void checkwindow(void)
  * carrier, player switch (B) and goalie branches. */
 void doinput(uint16_t d0, uint16_t d1, uint16_t d2, uint16_t d3, int16_t d4, struct SortObj *o)
 {
+    if (RULE(RULE_PAD_EXTRA)) padx_input(d4, o);          /* (rules: an extra button's press, mods/padx.c) */
     if ((d1 & BUT_B) && (d1 & BUT_C)) {
         d1 &= (uint16_t)~BUT_B;
         o->pflags3 |= 0x40;
