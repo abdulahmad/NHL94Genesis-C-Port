@@ -151,7 +151,7 @@ static void start_period(void)
     g.HmTeam = g.HomeTeam;
     g.SongIndex = 0;
     ChooseSong();
-    if (pccrowd_hook) pccrowd_hook(PCC_SONG, 0);   /* (the host's in-game music timing: native/pcsong.c) */
+    if (pccrowd_hook) pccrowd_hook(PCC_SONG, 0);   /* (an extension's in-game music timing) */
     song((int16_t)g.SongNum);                             /* the period start tune */
     if ((int16_t)g.gsp < 2) g.sflags3 |= 0x80;            /* periods 1 and 2 */
     Gameloop();
@@ -198,7 +198,7 @@ void DoGameFrame(void)
     if (cup_rule_on()) cup_tick();                       /* (rules: NHL 95 PC's Stanley Cup presentation) */
     if ((int16_t)g.songdelay > 0 && --g.songdelay == 0) {
         stop_current_song(0);                             /* updateplayers' d0 is not followed (a register leak) */
-        if (pccrowd_hook) pccrowd_hook(PCC_SONG, 3);   /* (the host's in-game music timing: native/pcsong.c) */
+        if (pccrowd_hook) pccrowd_hook(PCC_SONG, 3);   /* (an extension's in-game music timing) */
         song((int16_t)g.delayedsong);
     }
     setSlotBit();
@@ -267,7 +267,7 @@ void CheckLateGameSong(void)
     g.HmTeam = g.HomeTeam;
     g.SongIndex = 5;
     ChooseSong();
-    if (pccrowd_hook) pccrowd_hook(PCC_SONG, 5);   /* (the host's in-game music timing: native/pcsong.c) */
+    if (pccrowd_hook) pccrowd_hook(PCC_SONG, 5);   /* (an extension's in-game music timing) */
     song((int16_t)g.SongNum);
 }
 
@@ -318,7 +318,7 @@ void clockcont(void)
     if (g.gameclock != 0) return;
     g.disflags |= HI(dfclock);
     stop_current_song(0);                                /* periodicevents' d0 is not followed (a register leak) */
-    if (sfx_hook) sfx_hook(SFX_HORN);                    /* (the host's own horn in its place: pcsfx.c) */
+    if (sfx_hook) sfx_hook(SFX_HORN);                    /* (an extension's own horn in its place) */
     sfx(SYM_SFXhorn);
     freezewindow();
     clockcont_0();

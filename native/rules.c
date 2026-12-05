@@ -10,12 +10,9 @@
 
 static const char *const off_on[2] = { "off", "on" };
 static const char *const fight_names[4] = { "off", "NHL 93", "NHL 92", "hybrid" };   /* (fighting: mods/fight.c) */
-static const char *const announce_names[3] = { "talks over the face off", "right after the goal", "after the goal song" };
 static const char *const view_names[2] = { "classic", "wide" };   /* (src/view.h: wide the picture alone, which 16:9 gives) */
 static const char *const view_labels[2] = { "256 wide", "320 wide (the picture)" };
-static const char *const anthem_names[3] = { "off", "NHL 95 PC", "NHL 96 PC" };
 static const char *const fight_rating_names[2] = { "cartridge", "NHLPA 93 + NHL 96" };   /* (RULE_FIGHT_RATINGS: native/fightrate.c) */
-static const char *const siren_names[2] = { "cartridge", "NHL 95 PC" };
 static const char *const move95_names[2] = { "off", "NHL 95 Genesis" };   /* (NHL 95 Genesis's moves: mods/moves.c; an extension may add choices) */
 static const char *const ticker_names[2] = { "cartridge", "from the pregame" };   /* (RULE_TICKER_HL: mods/ticker.c) */
 
@@ -34,10 +31,7 @@ mdrt_sdl_option rule_options[RULE_COUNT] = {
     [RULE_CD_SONGS] = { "rules.cd_songs", "Sega CD song timing", 2, off_on, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_CD_PERIOD_END] = { "rules.cd_period_end", "Sega CD period end", 2, off_on, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_FIGHT] = { "rules.fighting", "Fighting", 4, fight_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
-    [RULE_ANNOUNCE] = { "rules.announce_timing", "Rink announcer: when he speaks", 3, announce_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },   /* (the cartridge's by default: Recommended picks right after the goal) */
-    [RULE_ANTHEM] = { "rules.anthems", "National anthems", 3, anthem_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_FIGHT_RATINGS] = { "rules.fight_ratings", "Fight ratings", 2, fight_rating_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
-    [RULE_SIREN] = { "rules.goal_siren", "Goal siren (the announcer waits for it)", 2, siren_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_FAKESHOT] = { "rules.fake_shot", "Fake shot", 2, move95_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_DROPPASS] = { "rules.drop_pass", "Drop pass", 2, move95_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_TICKER_HL] = { "rules.ticker_highlights", "Ticker highlights", 2, ticker_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
@@ -131,10 +125,7 @@ void rules_next(const int *values, void *user)
 {
     (void)user;
     for (int i = 0; i < RULE_COUNT; i++) next[i] = (uint8_t)(valid(i, values[i]) < 0 ? rule_classic[i] : values[i]);
-    if (!native_net_on()) {                               /* (the stoppage waits only time the face off: a change counts at once when playing alone) */
-        rules[RULE_ANNOUNCE] = next[RULE_ANNOUNCE];
-        rules[RULE_SIREN] = next[RULE_SIREN];
-    }
+    if (!native_net_on()) ext_rules_now(rules, next);    /* (an extension's stoppage waits only time the face off: a change counts at once when playing alone) */
 }
 
 /* the Widescreen setting at 16:9: the rink's picture is the wide view's (320, RULE_VIEW 1), so the game fills the

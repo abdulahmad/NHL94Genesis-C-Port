@@ -22,6 +22,9 @@ int ext_rules(struct mdrt_sdl_option *slots, int count)
     slots[SAMPLE_RULE] = (mdrt_sdl_option){ "rules.sample", "Sample rule", 2, off_on, NULL, 0, 0, 0, 0, NULL, NULL, NULL };
     return 1;
 }
+void ext_rules_now(uint8_t *now, const uint8_t *next) { (void)now; (void)next; }
+int ext_more_rows(ext_more **more) { *more = 0; return 0; }
+void ext_more_changed(int k, int value, int setting_up) { (void)k; (void)value; (void)setting_up; }
 void ext_start(void) {}
 void ext_init(void) {}
 void ext_rosters_used(void) {}

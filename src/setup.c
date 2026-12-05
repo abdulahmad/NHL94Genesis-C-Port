@@ -1590,7 +1590,7 @@ void ShowGoalBox(void)
     }
     printbig(text);
     uint16_t scorer = e[3];
-    {                                                    /* (the rink announcer; an extension's rule, RULE_ANNOUNCE: the wait for him) */
+    {                                                    /* (the rink announcer; an extension's rule: the wait for him) */
         int a1 = -1, a2 = -1;
         if (!(e[4] & 0x80) && !(g.sflags4 & HI(5))) {
             a1 = e[4];

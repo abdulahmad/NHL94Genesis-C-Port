@@ -32,15 +32,10 @@ enum {
     RULE_CD_PERIOD_END,         /* PeriodOver_sp without the two vblank waits and the p_turnoff between them */
     RULE_SPARE_11,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_FIGHT,                 /* NHL 93's fighting (mods/fight.c): hard checks between opposing skaters can start a fight */
-    RULE_ANNOUNCE,              /* the rink announcer's timing (the hold_ answers below): 1 the speech starts with the goal or penalty and play waits
-                                 * until it is done, 2 a home goal's speech waits for the goal song to end */
+    RULE_SPARE_13,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_SPARE_14,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
-    RULE_ANTHEM,                /* the national anthem before the first face off (hold_anthem_frames): 1 NHL 95 PC's song, 2 NHL 96 PC's
-                                 * recording. The players line up and the drop waits for the anthem's own length, fixed per
-                                 * recording: every machine waits the same whether it has the PC game's files or not */
-    RULE_SIREN,                 /* the goal siren the rink announcer waits for (RULE_ANNOUNCE 2, hold_siren): 1 NHL 95 PC's, its fixed
-                                 * 7 seconds (the Game page's PC goal siren row sets it from the file the host has). The cartridge's
-                                 * siren plays in the game either way; the host that has the PC's file plays that in its place */
+    RULE_SPARE_15,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
+    RULE_SPARE_16,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_SPARE_17,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_FAKESHOT,              /* the fake shot (mods/moves.c): 1 NHL 95 Genesis's (A let go in the attacking zone); 2 and on an
                                  * extension's (native/ext.h ext_rules may add choices after the game's: moves_fake_pc) */
@@ -81,20 +76,12 @@ extern int (*fight_cheat_hook)(void);
 
 #endif
 
-/* the stoppage's pause, an extension's (mods/cartridge.c: the cartridge's, none; RULE_ANNOUNCE also uses it, for the speech). hold_for makes the next face off wait
+/* the stoppage's pause, an extension's (mods/cartridge.c: the cartridge's, none; an announcer's timing also uses it, for the speech). hold_for makes the next face off wait
  * until frames vblanks have passed since now (a later call adds to what is left); hold_wait is 1 while it
  * must; hold_reset forgets it (a state loaded). The wait is in the game's own vblank count, not in audio:
  * every machine of a session waits the same, with the announcer or without. */
 void hold_for(int frames);
-/* NHL 95 PC's rink announcer's line for a call (PA_GOAL ...: mods/pascript.c): its clips (the host's voice says them) and, from their
- * lengths in the bank, its frames (the stoppage's wait). last_pen_team: the team of the penalty said last in a run of them (-1 none),
- * which the next one's words depend on ("and number"), kept by the caller */
-#define PA_CLIPS 24
-struct pa_line { int n; char clip[PA_CLIPS][16]; };
-void pa_script(int ev, struct Team *tm, int player, int a, int b, int *last_pen_team, struct pa_line *l);
-int pa_line_frames(const struct pa_line *l);
-const char *pa_abbr(uint16_t art);                  /* (95 PC's abbreviation of the cartridge's team art, NULL past 28) */
-/* the stoppage's wait for the announcer's call (a pause's / RULE_ANNOUNCE): the host's voice is told (pa_hook) and the drop waits for
+/* the stoppage's wait for the announcer's call (an extension's pause or timing): the host's voice is told (pa_hook) and the drop waits for
  * the line's length (an extension's); the cartridge's: only the voice */
 void hold_speech(int ev, struct Team *tm, int player, int a, int b);
 void hold_anthem(int frames);
@@ -112,7 +99,8 @@ void hold_skate_place(void);                        /* ... once the controlled p
 int hold_skate_ref(void);                           /* the referee's progress along his way to the dot, 0 to 256 (-1: none) */
 int hold_anthem_time(void);                         /* the frames into the anthem's song; -1 when it is not playing */
 int hold_anthem_pending(void);                      /* 1 once the anthem has been asked for, until the face off drops */
-int hold_anthem_frames(int set, int home_art);      /* RULE_ANTHEM's wait for the home team's anthem (set: the rule's value) */
+int hold_anthem_frames(int set, int home_art);      /* the anthem's wait for the home team's anthem (set: anthem_rule()'s value) */
+int anthem_rule(void);                              /* an extension's anthem before the first face off (its set; 0: none, the cartridge's) */
 int hold_anthem_song(void);                         /* 1 while the anthem's song lasts (the cartridge's songs stay quiet) */
 void hold_skate_puck(int *x, int *y, int *pickup);  /* where the referee picks up the puck (pickup 0: he comes on with it) */
 int hold_skate_pstart(void);                         /* 1 while the skaters (and the referee) come on at the start of a period */
@@ -121,7 +109,7 @@ int hold_hats_out(void);                            /* an extension's: the face 
 int hold_nofade(void);                             /* a pause's face off in the middle of play: no fade to black (1); back from a referee's penalty call: a cut (2) */
 int hold_anthem_ref(int *x, int *y, int *dir, int *moving);   /* the anthem's referee: its place on the rink (1 while the anthem and the skate to the spots last);
                                                                  * moving: 0 standing, else his picture (REF_SKATE, REF_STOP) */
-/* RULE_ANNOUNCE 2: a goal's speech (pa_hook PA_GOAL with these arguments) starts when the goal song has ended; the face off waits for
+/* an extension's announcer timing: a goal's speech (pa_hook PA_GOAL with these arguments) starts when the goal song has ended; the face off waits for
  * both. frames is the speech's length. hold_tick is called every game frame. */
 void hold_goal_after_song(int frames, struct Team *tm, int player, int a1, int a2);
 void hold_tick(void);
@@ -135,7 +123,7 @@ void hold_reset(void);
  * own timers count elapsed frames and do not see them) are not the pause's: its waits, the anthem and the walk to the spots go on from where
  * they were. Before, a replay as long as the walk ended it: back in the game the players were at their spots at once */
 void hold_replay(int end);
-void hold_siren(void);                              /* the goal siren starts (RULE_SIREN: its fixed length from now) */
+void hold_siren(void);                              /* the goal siren starts (an extension's siren: its fixed length from now) */
 #define FACEOFF_DEFER_SIZE 38
 size_t faceoff_defer_save(uint8_t *out);
 int faceoff_defer_check(const uint8_t *in);

@@ -40,6 +40,8 @@ game's headers directly.
 | `ext_shot`, `ext_shot_state` | a headless run's pictures as they are written (its own checks), and its words on each picture's state line (`NHL94_SHOTS_STATE`) |
 | `ext_state_save`, `ext_state_load` | its part of every saved state, rewind and online session (the rules' part of the state, version 20 on) |
 | `ext_state_old` | an older state's parts the game no longer keeps itself (before version 22: the referee's, the pause's, the siren's, the walk's, the goalie's and the one-timer's), for the extension that plays them now |
+| `ext_more_rows`, `ext_more_changed` | more choices for one of the game's own Game page rows (Sound effects, Rink organ): the game's own first, then the extension's; the row's choice in each preset, a label and help line in place of the row's; told when the row's choice is set |
+| `ext_rules_now` | as the rules for this game are put in use (offline only): the extension may set its rules from its own rows |
 | `ext_init` | the program's start, before the command line: it sets the game's hooks it fills (`src/`'s setup menu, playoffs and `setplayercolors` hooks) |
 | `ext_rosters_used` | a roster set has been put in use (the cartridge's, a built-in one or a folder's) |
 | `ext_setup_options` | the setup options' file: the extension keeps its own files beside it |
@@ -59,7 +61,12 @@ referee in play (`referee_on` and `referee_*`), another passing and one-timer (`
 any edits to its PC sprite colours. An extension that answers them puts those files in its `EXT_OUT` and defines
 them all.
 
-It can ask the window for a row's choice and change it as the player would (`ext_row_get`, `ext_row_set`).
+It can ask the window for a row's choice and change it as the player would (`ext_row_get`, `ext_row_set`; a row of the game's own
+by key with `ext_game_row_set`), and read and set a rule as the Game page does (`ext_rule_setting`, `ext_rule_set`).
+
+The sound questions are the window's too (`native/ext_game.c`): whether a voice is speaking (`announcer_speaking`), which cartridge
+sound effects the extension plays in its own place (`pcsfx_mutes`, `pcsfx_takes`), and the Sega CD scouting report's own clips for a
+player (`voiceclips_on`, `voiceclips_scout_*`); `anthem_rule` (`mods/cartridge.c`) says whether the anthems play before the first face off.
 
 Rules: every rule, the extension's too, is in `rules[]` and in the state, and an online session plays by the host's. A
 row with a rule sets it the way the page's own rows do (kept in settings.ini as `rules.<key>`, the next game's, and offline

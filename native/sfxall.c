@@ -37,7 +37,6 @@
 #include "symbols_gen.h"
 #include "native.h"
 #include "segacd.h"
-#include "pcsfx.h"
 #include "sfxall.h"
 #include "mdrt/mdrt.h"
 #include "mdrt/fm.h"
@@ -387,7 +386,7 @@ static void ym(int chip, int part, uint8_t reg, uint8_t val)
 }
 
 /* the track slot of a key: a song the Sega CD disc plays, or a sound the PC's siren or horn plays in place of
- * (segacd.c's and pcsfx.c's filter on the game's chip): its notes and samples are kept from the chips */
+ * (segacd.c's and an extension's filter on the game's chip): its notes and samples are kept from the chips */
 static int muted(uint16_t key)
 {
     if (key == X.nokey) return 0;

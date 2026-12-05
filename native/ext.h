@@ -17,7 +17,7 @@
  *   - Command line options, for its tests and headless runs: ext_arg, then ext_setup once they are all read.
  *   - Its state in every saved state, rewind and online session (ext_state_save / ext_state_load; ext_state_old for an older
  *     state's parts the game no longer keeps itself).
- *   - Sound mixed into the game's (ext_mix), pads read before the game sees them (ext_pads), work at each shown frame
+ *   - More choices on the game's own rows (ext_more_rows: Sound effects, Rink organ), sound mixed into the game's (ext_mix), pads read before the game sees them (ext_pads), work at each shown frame
  *     (ext_frame), pictures over the game's (ext_compose at each stage; ext_layers through the fades; ext_sides in the 16:9
  *     sides), the select-sides screen's skater (ext_skater), a headless run's pictures as they are written (ext_shot).
  *   - The game's hooks (src/: lines_ext, the setup menu's, the playoffs' and setplayercolors' hooks) set at ext_init; a roster
@@ -61,6 +61,30 @@ void ext_row_changed(int row, int value, int setting_up);
  * also give one of the game's own rules more choices: its names and count replaced by a list that starts with the game's own,
  * the same names in the same order (the game's rule plays the game's choices; the extension's code plays the ones after) */
 int ext_rules(struct mdrt_sdl_option *slots, int count);
+/* offline, as the next game's rules are set (native/rules.c rules_next): the extension's rules that count at once copied from
+ * next into now (a stoppage's wait, which only times the face off) */
+void ext_rules_now(uint8_t *now, const uint8_t *next);
+
+/* one of the game's own Game page rows given more choices (the game's own first, the same names in the same order; the game
+ * plays its own, the extension the ones after): key the row's, its whole list, its choice in each preset (-1: the game's own),
+ * a label in place of the row's (NULL: the row's; read again each frame) and a help line (NULL: the row's). ext_more_changed:
+ * the row's choice set, the game's own too (after the game has acted on it; setting_up as ext_row_changed's) */
+typedef struct ext_more {
+    const char *key;
+    const char *const *choices;
+    int nchoices;
+    signed char preset[EXT_PRESETS];
+    const char *label;
+    const char *help;
+} ext_more;
+int ext_more_rows(ext_more **more);
+void ext_more_changed(int k, int value, int setting_up);
+/* a row of the game's own (by key) set as the player would (ext_more's or any other); 0 if there is none */
+int ext_game_row_set(const char *key, int value);
+/* a rule's choice in settings.ini, rules.<key> (the next game's; the Game rules page may change it): -1 none; and the rule set as a
+ * row of the Game page sets it (kept in settings.ini, the next game's and, offline, this one's from now on) */
+int ext_rule_setting(const char *key);
+void ext_rule_set(const char *key, int rule, int value);
 
 /* the window: the files the extension reads looked for (in the background) as the Game page is made; ext_frame at each
  * shown frame (on the window's thread) */

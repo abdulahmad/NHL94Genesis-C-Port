@@ -12,6 +12,9 @@ void ext_jerseys_picked(int side, int team, int k) { (void)side; (void)team; (vo
 int ext_rows(ext_row **rows) { *rows = 0; return 0; }
 void ext_row_changed(int row, int value, int setting_up) { (void)row; (void)value; (void)setting_up; }
 int ext_rules(struct mdrt_sdl_option *slots, int count) { (void)slots; (void)count; return 0; }
+void ext_rules_now(uint8_t *now, const uint8_t *next) { (void)now; (void)next; }
+int ext_more_rows(ext_more **more) { *more = 0; return 0; }
+void ext_more_changed(int k, int value, int setting_up) { (void)k; (void)value; (void)setting_up; }
 void ext_start(void) {}
 void ext_frame(void) {}
 void ext_mix(int16_t *mixed, int n, int rate) { (void)mixed; (void)n; (void)rate; }

@@ -710,9 +710,9 @@ goal:
     ChkShotStat();
     stop_current_song(0);                                /* checkgoal's d0 is not followed (a register leak) */
     hal_wait_vblank();
-    if (sfx_hook) sfx_hook(SFX_GOAL);                    /* (the host's own siren in its place: pcsfx.c) */
+    if (sfx_hook) sfx_hook(SFX_GOAL);                    /* (an extension's own siren in its place) */
     sfx(0);                                              /* SFXsiren */
-    hold_siren();                                        /* (RULE_SIREN: the PC siren's length, for the announcer's wait) */
+    hold_siren();                                        /* (an extension's siren: its length, for the announcer's wait) */
     freezewindow();
     g.Crowdlevel += 0x1F4;
     struct Team *a2 = team_struct(0), *a1 = team_struct(1);
@@ -740,7 +740,7 @@ goal:
         g.SongIndex = 3;
         ChooseSong();
         if (RULE(RULE_CD_SONGS)) {                       /* (rules: the Sega CD plays it now) */
-            if (pccrowd_hook) pccrowd_hook(PCC_SONG, 3);   /* (the host's in-game music timing: native/pcsong.c) */
+            if (pccrowd_hook) pccrowd_hook(PCC_SONG, 3);   /* (an extension's in-game music timing) */
             song((int16_t)g.SongNum);
         }
         else {
@@ -1258,7 +1258,7 @@ void puckgoalie(struct SortObj *gk, struct SortObj *puck, int16_t dx, int16_t dy
     g.sflags4 &= (uint16_t)~HI(2);
     ChkShotStat();
     a2touchpuck(gk, puck);
-    if (pccrowd_hook) pccrowd_hook(PCC_GOALIEHIT, ((gk->pflags & (1 << pfteam)) != 0) | (puck->Yvel < 0 ? -puck->Yvel : puck->Yvel) << 1);   /* (95 PC's own speed test: native/pccrowd.c) */
+    if (pccrowd_hook) pccrowd_hook(PCC_GOALIEHIT, ((gk->pflags & (1 << pfteam)) != 0) | (puck->Yvel < 0 ? -puck->Yvel : puck->Yvel) << 1);   /* (95 PC's own speed test, an extension's) */
     if (puck->Yvel > 0x3000 || puck->Yvel <= -0x3000)
         song((gk->pflags & (1 << pfteam)) ? 0xD : 0xB);
     { PCS(PCS_GOALIE, 0x24, puck->Yvel, 0, 0); sfx(0x24); }                                             /* SFXpuckbody */

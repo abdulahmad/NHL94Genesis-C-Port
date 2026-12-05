@@ -95,15 +95,10 @@
 #include "debugcodes.h"
 #include "fightrate.h"
 #include "segacd.h"
-#include "announcer.h"
-#include "voiceclips.h"
-#include "pcsfx.h"
 #include "sfxall.h"
 #include "whiteice.h"
 #include "frame.h"
 #include "fight93.h"
-#include "pcsong.h"
-#include "pccrowd.h"
 #include "cardcolor.h"
 #include "wide.h"
 #include "compose.h"
@@ -597,13 +592,6 @@ static long holdtest_fired = -1;                          /* (the console frame 
 static long holdtest_pen_fired = -1, holdtest_ps_fired = -1, holdtest_fight_fired = -1, holdtest_score_fired = -1;   /* (the penalty's, the penalty shot's, the fight's: a
                                                          * rollback to before one forces it again, as the goal; before, each fired once a
                                                          * process, and a session whose rollback went back over it lost it: pencall's desync) */
-/* VOICE_COVERAGE=1 (headless, with --voice-clips and a game started): which matchup players of the roster set have their own scouting clip, once */
-static void coverage_frame(void)
-{
-    static int done;
-    if (!done++) voiceclips_coverage();
-}
-
 static void holdtest_frame(void)
 {
     int now = (int)g.Vcount;
@@ -726,7 +714,6 @@ static void script_source(void *user, uint16_t b[MDRT_PADS])
     for (int pad = 0; pad < MDRT_PADS; pad++) b[pad] = script_buttons(pad, frame);
     if (b[0] & MDRT_NET_RESET_BIT) script_reset = frame + 1;
     b[0] &= (uint16_t)~MDRT_NET_RESET_BIT;               /* (no pad's button) */
-    voiceclips_anthem_pads(b, MDRT_PADS);                /* (B, C or Start skips the winner's anthem) */
     ext_pads(b, MDRT_PADS);                              /* (an extension's: native/ext.h) */
 }
 
@@ -995,22 +982,10 @@ void native_frame_done(long frame, int wait)
 
 static FILE *wav;
 static int segacd_on;                                     /* --segacd-music / --segacd-crowd */
-static int announcer_find;
-static int pcsong_cli;                                   /* --pc-anthems: NHL 95 PC's anthems before the first face off (their sound joins the --wav); --pc-anthems-96 (2): NHL 96 PC's */
-static const char *pcsong_wav;                           /* --pc-anthem-wav FILE: both anthems written as a wav, then exit */
-static int pccrowd_cli;                                  /* --pc-crowd (with --pc-sfx FILE): NHL 95 PC's crowd bed */
-static int timing_cli;                                    /* --music-timing-pc: the In-game music timing row at NHL 95 PC (native/pcsong.c) */
-static int pcsfx_cli;                                    /* --pc-sound-effects: the Sound effects row at NHL 95 PC (native/pcsfx.c) */
-static int pcreact_cli;                                  /* --pc-crowd-react: NHL 95 PC's crowd reactions (native/pccrowd.c) */
-static int pcsfx_on;                                      /* the PC sounds join the --wav: --pc-sfx FILE, or --pc-anthems / --pc-crowd (PCFF001.DIG found as the program does) */
-static const char *pcsfx_file;                             /* --pc-sfx FILE: the PC siren and horn from this PCFF001.DIG (their sound joins the --wav) */
-static int pcsiren_cli;                                   /* --pc-siren: the PC siren and horn from the files beside the program, as the Game page's rows (none found: the cartridge's; the announcer's wait is --rule goal_siren's) */
-static const char *announcer_file;                        /* --announcer FILE: the rink announcer, from this XBRUCE2.VIV (its voice joins the --wav) */
-static const char *voice_verify;                          /* --voice-verify FILE.csv (headless, with --voice-clips): every file decoded, against its SHA-256; then exits */
-static const char *voice_dir;                             /* --voice-clips DIR: the new voice clips from this folder, the row on (they join the announcer's and the disc's voices) */
 static int sfxall_cli;                                    /* --all-sounds: the Sound limit row's all sounds (sfxall.c: no sound cut or refused); SFXALL_CHECK / SFXALL_LOG (tests) run its copy too */
 static int segacd_sfx_flag;                               /* --segacd-sfx: the disc's sound effects (rendered before the run starts) */
 static unsigned wav_rate = 48000;
+static int organ_cli = -1;                                /* --rink-organ N */
 static uint32_t wav_frames;
 static long golden_lines;
 long native_golden_lines(void) { return golden_lines; }
@@ -1023,16 +998,10 @@ static void wav_audio(void *user, const int16_t *s, int n)
                         (unsigned long long)fnv(FNV0, s, (size_t)n * 4), n);
     if (!wav) { if (sfxall_cli) sfxall_mix(NULL, n, wav_rate); return; }
     static int16_t mixed[2 * 4096];
-    if ((segacd_on || announcer_file || pcsfx_on || pcsong_cli || pccrowd_cli || sfxall_cli || voiceclips_anthem_active()) && n > 0 && n <= 4096) {   /* (the Sega CD disc's music and crowd, the rink announcer: after the golden line, which is the game's) */
+    if ((segacd_on || sfxall_cli) && n > 0 && n <= 4096) {   /* (the Sega CD disc's music and crowd: after the golden line, which is the game's) */
         memcpy(mixed, s, (size_t)n * 4);
         if (segacd_on) segacd_mix(mixed, n, wav_rate);
         if (sfxall_cli) sfxall_mix(mixed, n, wav_rate);
-        int anthem = voiceclips_anthem_active();           /* (the winner's anthem: the rest lowered under it, the voices over it) */
-        if (announcer_file && !anthem) announcer_mix(mixed, n, wav_rate);
-        if (pcsfx_on) pcsfx_mix(mixed, n, wav_rate);
-        if (pcsong_cli || pccrowd_cli) pcsong_mix(mixed, n, wav_rate);
-        if (anthem) voiceclips_anthem_mix(mixed, n, wav_rate, (announcer_file && announcer_speaking()) || segacd_voice_busy());
-        if (announcer_file && anthem) announcer_mix(mixed, n, wav_rate);
         s = mixed;
     }
     if (n > 0 && n <= 4096) {                             /* (an extension's sound, after the golden line: native/ext.h) */
@@ -1105,25 +1074,9 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--shots") && i + 1 < argc) shots_dir = argv[++i];
         else if (!strcmp(argv[i], "--every") && i + 1 < argc) shots_every = atol(argv[++i]);
         else if (!strcmp(argv[i], "--wav") && i + 1 < argc) wav_path = argv[++i];
-        else if (!strcmp(argv[i], "--announcer-find")) announcer_find = 1;   /* (looks beside the program as the window does, then says what it found) */
         else if (!strcmp(argv[i], "--white-ice")) whiteice_set(1);
-        else if (!strcmp(argv[i], "--pc-crowd")) pccrowd_cli = 1;
-        else if (!strcmp(argv[i], "--pc-crowd-react")) pcreact_cli = 1;
-        else if (!strcmp(argv[i], "--pc-sound-effects")) pcsfx_cli = 1;
-        else if (!strcmp(argv[i], "--music-timing-pc")) timing_cli = 1;
-        else if (!strcmp(argv[i], "--pc-anthems")) { pcsong_cli = 1; rules_arg("anthems=1"); }      /* (RULE_ANTHEM: the game's wait for it) */
-        else if (!strcmp(argv[i], "--pc-anthems-96")) { pcsong_cli = 2; rules_arg("anthems=2"); }
-        else if (!strcmp(argv[i], "--pc-anthem-wav") && i + 1 < argc) pcsong_wav = argv[++i];
-        else if (!strcmp(argv[i], "--announcer") && i + 1 < argc) announcer_file = argv[++i];
-        else if (!strcmp(argv[i], "--voice-clips") && i + 1 < argc) voice_dir = argv[++i];
-        else if (!strcmp(argv[i], "--voice-verify") && i + 1 < argc) voice_verify = argv[++i];
-        else if (!strcmp(argv[i], "--winner-anthem")) frontend_winner_anthem = 1;     /* (the Game page's Winner's anthem row on: with --voice-clips headless) */
-        else if (!strcmp(argv[i], "--no-winner-anthem")) frontend_winner_anthem = 0;
-        else if (!strcmp(argv[i], "--voice-log")) voiceclips_set_log(1);   /* (VOICE_LOG=1 too: a line a clip said, or MISSING and what) */
-        else if (!strcmp(argv[i], "--pc-sfx") && i + 1 < argc) { pcsfx_file = argv[++i]; rules_arg("goal_siren=1"); }   /* (RULE_SIREN: the announcer's wait for it) */
-        else if (!strcmp(argv[i], "--pc-siren")) pcsiren_cli = 1;
         else if (!strcmp(argv[i], "--segacd-music")) { segacd_on = 1; segacd_set_music(1); }
-        else if (!strcmp(argv[i], "--rink-organ") && i + 1 < argc) pcsong_set_organ(atoi(argv[++i]));   /* (the Game page's Rink organ: 0 Genesis, 1 Sega CD, 2 NHL 95 PC) */
+        else if (!strcmp(argv[i], "--rink-organ") && i + 1 < argc) organ_cli = atoi(argv[++i]);   /* (the Game page's Rink organ: 0 Genesis, 1 Sega CD; an extension's choices after) */
         else if (!strcmp(argv[i], "--segacd-crowd") && i + 1 < argc) { segacd_on = 1; segacd_set_crowd(atoi(argv[++i])); }
         else if (!strcmp(argv[i], "--segacd-voice") && i + 1 < argc) { segacd_on = 1; segacd_set_voice(atoi(argv[++i])); }
         else if (!strcmp(argv[i], "--crop43")) crop43 = 1;
@@ -1295,14 +1248,6 @@ int main(int argc, char **argv)
     if (wav) wav_header(c.audio_rate);
     if (segacd_on) { wav_rate = c.audio_rate ? c.audio_rate : 48000; segacd_start(); segacd_wait(); }
     if (sfxall_cli || getenv("SFXALL_CHECK")) { wav_rate = c.audio_rate ? c.audio_rate : 48000; sfxall_start(); sfxall_set(sfxall_cli); sfxall_cli = 1; }   /* (after segacd_start: it follows the game's sound events after it) */
-    if (pcsong_cli || pcsong_wav) {
-        pcsong_start(); pcsong_wait();
-        if (!pcsong_found()) { fprintf(stderr, "--pc-anthems: no NHL 95 PC files found\n"); return 2; }
-        pcsong_set(pcsong_cli ? pcsong_cli : 1);
-        if (pcsong_wav) { int ok = pcsong_write_wav(pcsong_wav); return ok ? 0 : 2; }
-        if (pcsong_cli == 2 && !pcsong_found96()) fprintf(stderr, "--pc-anthems-96: no NHL 96 PC disc image found: NHL 95 PC's anthems\n");
-    }
-    if (pccrowd_cli) { pcsong_start(); pcsong_wait(); pcsong_rock_set(1); if (!netopt.on) pcsong_rock_sync(1); }   /* (a run alone: its cues rendered when needed, so the sound is the same each run) */   /* (the PC crowd's organ and rock cues at the whistles) */
     if (headless && getenv("NHL94_TEST_REPLAYCAM")) native_replay_pass_hook = testcam_pass;   /* (test aid: the replay's right drag) */
     if (getenv("HOLDTEST")) {
         const char *h = getenv("HOLDTEST"), *q;
@@ -1315,41 +1260,13 @@ int main(int argc, char **argv)
         test_frame_hook = holdtest_frame;
     }
     if (getenv("NHL94_DEBUG_CODES")) debugcodes_init(NULL);   /* (test aid: the Game page's debug codes at given frames, debugcodes.c) */
-    if (announcer_find) { announcer_start(); announcer_wait(); fprintf(stderr, "announcer found: %d\n", announcer_found()); return !announcer_found(); }
-    if (voice_dir) {
-        if (!voiceclips_load_dir(voice_dir)) fprintf(stderr, "--voice-clips: no clips read from %s (the retail voices as they are)\n", voice_dir);
-        voiceclips_set(1);
-        if (voice_verify) return voiceclips_verify(voice_verify);
-        if (frontend_winner_anthem == 1) { voiceclips_anthems_set(1); pccrowd_start(); }   /* (the game's end: pccrowd_hook PCC_GAMEEND; its sound joins the --wav) */
-        if (SDL_getenv("VOICE_COVERAGE") && !test_frame_hook) test_frame_hook = coverage_frame;   /* (at the first frame of a game in play: the roster set is in play by then) */
-    }
-    if (announcer_file) {
-        wav_rate = c.audio_rate ? c.audio_rate : 48000;
-        if (!announcer_load_file(announcer_file)) { fprintf(stderr, "--announcer: %s is not a bank of clips\n", announcer_file); return 2; }
-        announcer_start();
-        announcer_set(1);
-    }
-    if (pcsfx_file) {
-        wav_rate = c.audio_rate ? c.audio_rate : 48000;
-        if (!pcsfx_load_file(pcsfx_file)) { fprintf(stderr, "--pc-sfx: %s is not a PCFF001.DIG\n", pcsfx_file); return 2; }
-        pcsfx_start();
-        pcsfx_set_goal(1);
-        pcsfx_set_horn(1);
-        if (pccrowd_cli) pcsfx_set_crowd(1);
-        if (pcreact_cli) pccrowd_set_reactions(1);
-        pcsfx_on = 1;
-    } else if (pcsong_cli || pccrowd_cli || pcsiren_cli || pcreact_cli || pcsfx_cli) {   /* (the anthem's cheer, the crowd bed, the siren: PCFF001.DIG from the disc image, as the Game page finds it) */
-        wav_rate = c.audio_rate ? c.audio_rate : 48000;
-        pcsfx_start(); pcsfx_wait();
-        if (pccrowd_cli) pcsfx_set_crowd(1);
-        if (pcreact_cli) pccrowd_set_reactions(1);
-        if (pcsfx_cli) { pcsfx_set_sfx(1); fprintf(stderr, "--pc-sound-effects: %s\n", pcsfx_sfx_found() ? "NHL 95 PC's" : "no NHL 95 PC disc image found: the cartridge's"); }
-        if (pcsiren_cli) { pcsfx_set_goal(1); pcsfx_set_horn(1); fprintf(stderr, "--pc-siren: %s\n", pcsfx_found() ? "the PC siren and horn" : "no PC files found: the cartridge's"); }
-        pcsfx_on = pcsfx_found();
+    if (organ_cli >= 0) {                                 /* (the Rink organ row's choice, an extension's too) */
+        segacd_set_organ(organ_cli);
+        ext_more *more;
+        for (int k = 0, n = ext_more_rows(&more); k < n; k++) if (!strcmp(more[k].key, "rink_organ")) ext_more_changed(k, organ_cli, 1);
     }
     {   int x = ext_setup();                              /* (an extension's options read: native/ext.h) */
         if (x >= 0) return x; }
-    if (timing_cli) { pcsong_start(); pcsong_wait(); pccrowd_start(); pcsong_set_music_timing(1); }   /* (its moments from the game's: pccrowd_hook) */
     if (pc_photos) { cardcolor_start(); cardcolor_wait(); }
     if (segacd_sfx_flag) { segacd_set_sfx(1); segacd_sfx_wait(); }
     if (golden_path && !(golden = fopen(golden_path, "w"))) { fprintf(stderr, "cannot write %s\n", golden_path); return 1; }

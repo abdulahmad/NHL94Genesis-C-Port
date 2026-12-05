@@ -31,7 +31,7 @@ OUT = os.path.join(ROOT, 'out', 'pausetest')
 BASE = os.path.join(ROOT, 'tools', 'oracle', 'scripts', 'full_game_30s.txt')
 PAUSES = [(3510, 150), (4300, 120)]           # (console frame of Start, frames paused): after the anthem with the face off window up; in play
 SHOTS = [(3490, 3740), (4280, 4500)]          # the frames looked at (each fade out and back)
-OVERLAYS = ['--white-ice', '--pc-anthems', '--widescreen']   # (an extension's own overlays: its own copy of this test)
+OVERLAYS = ['--white-ice', '--widescreen']   # (an extension's own overlays: its own copy of this test)
 TOL = 50                                      # (a component this far from the fade's: not the fade's)
 MIN_PX = 30                                   # (more pixels than this in one frame: something popped)
 

@@ -75,10 +75,8 @@ NOT_PICTURE = {
     'pc_photos': 'the player cards, not the rink',
     'rosters': MENU, 'rosters_menu': MENU,
     'debug_fight_cheat': MENU, 'debug_period_lengths': MENU,
-    'cd_music': SOUND, 'crowd_cart': SOUND, 'crowd_cart_vol': SOUND, 'crowd_cd': SOUND, 'crowd_cd_vol': SOUND, 'crowd_pc': SOUND,
-    'crowd_pc_vol': SOUND, 'rink_organ': SOUND, 'crowd_react': SOUND, 'music_timing': SOUND, 'cd_voice': SOUND, 'cd_sfx': SOUND,
-    'sound_limit': SOUND, 'pc_announcer': SOUND, 'voice_clips': SOUND, 'pc_goal_siren': SOUND, 'pc_period_horn': SOUND,
-    'pc_sfx': SOUND, 'pc_anthems': SOUND, 'winner_anthem': SOUND,
+    'cd_music': SOUND, 'crowd_cart': SOUND, 'crowd_cart_vol': SOUND, 'crowd_cd': SOUND, 'crowd_cd_vol': SOUND,
+    'rink_organ': SOUND, 'cd_voice': SOUND, 'cd_sfx': SOUND, 'sound_limit': SOUND,
     'cd_screens': MOVIE, 'cd_title': MOVIE, 'cd_intro': MOVIE, 'cd_dedither': MOVIE, 'cd_smooth': MOVIE, 'cd_colour': MOVIE,
     'cd_movie_split': MOVIE, 'movie_scaling': MOVIE, 'cd_photos': MOVIE, 'cd_career': MOVIE,
 }

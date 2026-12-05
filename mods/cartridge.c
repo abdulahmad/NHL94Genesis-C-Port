@@ -21,6 +21,7 @@ int NI celebrate_on(void) { return 0; }
 int NI benchfall_on(void) { return 0; }
 int NI faceoff_on(void) { return 0; }
 int NI hats_rule_on(void) { return 0; }
+int NI anthem_rule(void) { return 0; }
 
 /* the cartridge's timing of its animations (spa_table: none of another's) */
 const uint8_t *NI pc_timing_table(uint16_t spa) { (void)spa; return NULL; }
