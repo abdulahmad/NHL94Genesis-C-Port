@@ -1272,11 +1272,23 @@ int hold_skip(uint16_t d1)
             if (moving) stance(pl, pl->facedir);
         }
     }
+    {                                                   /* (where each one now stands is where he stood: the skip runs in the pad player's own
+                                                         * turn (src/logic.c doinput), after his OldXpos was taken, and the game then checks his
+                                                         * way from there to the spot for a collision (checkcoll): one met (the referee, a man on
+                                                         * the way) put him back where the walk began, and the drop was taken there (Abdul: a
+                                                         * face off after a penalty off the dot, a skater left by the bench). With no way to
+                                                         * check, he stays on his spot) */
+        struct SortObj *pl = sortobj(0);
+        for (int i = 0; i < 12; i++, pl++) { pl->OldXpos = pl->Xpos; pl->OldYpos = pl->Ypos; }
+    }
     if (sg.on) sg.frames = 0;                           /* (the speech after the goal song: no wait for it) */
     until = g.Vcount;
-    forceblack2();                                      /* (fadeinpending: black, then the fade in) */
+    int fading = (int16_t)g.palcount >= 0;              /* (the set up's own fade in still running: from the penalty screen, or a skip just after
+                                                         * the whistle's fade. Black again and a second fade in read as the skip done twice
+                                                         * (Abdul, after a penalty); the moves are made under the fade that is on) */
+    if (!fading) forceblack2();                         /* (fadeinpending: black, then the fade in) */
     if (hat_hook) hat_hook(HAT_END, 0);                 /* (RULE_HATS: the hats gone in the dark) */
-    g.palcount = 0x18;
+    if (!fading) g.palcount = 0x18;
     skips++;
     return 1;
 }
