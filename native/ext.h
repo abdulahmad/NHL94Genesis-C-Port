@@ -15,7 +15,8 @@
  *     names the extension's (their settings.ini keys and choices), and the game keeps them in its states and online sessions
  *     with the rest.
  *   - Command line options, for its tests and headless runs: ext_arg, then ext_setup once they are all read.
- *   - Its state in every saved state, rewind and online session (ext_state_save / ext_state_load).
+ *   - Its state in every saved state, rewind and online session (ext_state_save / ext_state_load; ext_state_old for an older
+ *     state's parts the game no longer keeps itself).
  *   - Sound mixed into the game's (ext_mix), pads read before the game sees them (ext_pads), work at each shown frame
  *     (ext_frame), pictures over the game's (ext_compose at each stage).
  *   - The game's hooks (src/: lines_ext, the setup menu's, the playoffs' and setplayercolors' hooks) set at ext_init; a roster
@@ -44,7 +45,7 @@ typedef struct ext_row {
     int net;                          /* 1: online, every machine plays the host's choice */
     signed char preset[EXT_PRESETS];  /* its choice in each preset (-1: the preset leaves it as it is) */
     int group;                        /* EXT_GROUP_... */
-    const char *after;                /* the key of the row it follows in its group (NULL: the group's end) */
+    const char *after;                /* the key of the row it follows in its group (NULL: the group's end; "": the group's first) */
     const char *help;                 /* the line under the page's title while it is highlighted */
     int rule;                         /* the game rule it sets (src/rules.h, one of ext_rules' slots), or -1 */
 } ext_row;
@@ -55,7 +56,9 @@ int ext_rows(ext_row **rows);
  * value. A rule's row: the rule itself is set by the page (the next game's and, offline, this one's from now on) */
 void ext_row_changed(int row, int value, int setting_up);
 
-/* the extension's game rules: their entries put in slots (rule_options[slot], each with key "rules.<key>"); the count */
+/* the extension's game rules: their entries put in slots (rule_options[slot], each with key "rules.<key>"); the count. It may
+ * also give one of the game's own rules more choices: its names and count replaced by a list that starts with the game's own,
+ * the same names in the same order (the game's rule plays the game's choices; the extension's code plays the ones after) */
 int ext_rules(struct mdrt_sdl_option *slots, int count);
 
 /* the window: the files the extension reads looked for (in the background) as the Game page is made; ext_frame at each
@@ -87,6 +90,11 @@ void ext_compose(int stage, const struct mdrt_vdp *v, const uint16_t *px, int vs
  * the extension's */
 size_t ext_state_save(uint8_t *out);
 int ext_state_load(const uint8_t *in, size_t n);
+/* a state from before version 22 of the game's own part (native/rules.c), which kept more parts itself then: in is what it held
+ * from after the roster set's folder to before the extension's part (the referee's, the pause's, the siren's, the moves', the
+ * walk's, the goalie's and the one-timer's, as that version laid them out: the game reads only its moves there), n bytes,
+ * version its version; called after ext_state_load. -1 for bytes not the extension's. (This game's own build skips them) */
+int ext_state_old(int version, const uint8_t *in, size_t n);
 
 /* the program's start (native/main.c, before the command line is read, the window's and a headless run's alike): the
  * extension sets the game's hooks it fills (src/: lines_ext, the setup menu's and the playoffs' hooks ...) */

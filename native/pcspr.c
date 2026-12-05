@@ -894,7 +894,7 @@ static int board_frame(int fr)
                 }
             }
     }
-    if (!RULE(RULE_BENCHFALL) && !other[fr - 738]) return -1;
+    if (!benchfall_on() && !other[fr - 738]) return -1;
     return map[fr - 738] - 1;
 }
 
@@ -968,7 +968,7 @@ static int faceoff_frame(int sc, const struct SortObj *q)
 }
 
 /* the referee is drawn with the Game page's row, or whenever he is in play (RULE_REFEREE: play must not have an unseen man in it) */
-static int ref_on(void) { return SDL_AtomicGet(&R.on) || rules[RULE_REFEREE]; }
+static int ref_on(void) { return SDL_AtomicGet(&R.on) || referee_on(); }
 
 static int in_game(void) { return game_shown() || fade_rink; }
 /* the rink is the picture on the screen: a game's frame, one held, the pause's fade out (sfpz set, the rink still shown) or a fade
@@ -1110,7 +1110,7 @@ static void ref_live(void)
         if (R.wasfo) { R.wasfo = 0; R.drop = 7; }                            /* (the puck is dropped: the last 7 ticks of the referee's drop, then he skates from there) */
         if (R.drop > 0) { R.drop -= elapsed; if (R.drop < 0) R.drop = 0; VO.Xvel = VO.Yvel = 0; }   /* (vblanks: the PC's ticks, whatever the game's passes) */
         else referee_follow(&VO);
-        if (SDL_AtomicGet(&R.phys) && !rules[RULE_REFEREE] && (VO.temp5 < 0x10 || VO.temp5 > 0x13)) {   /* (not on his way to his place at a
+        if (SDL_AtomicGet(&R.phys) && !referee_on() && (VO.temp5 < 0x10 || VO.temp5 > 0x13)) {   /* (not on his way to his place at a
                                                                              * penalty shot: mods/referee.c assrefpenshot) */
             int K = g.PalMode ? 0x16 : 0x11;
             vo_to_r();
@@ -1420,7 +1420,7 @@ static int hook(int ev, int sc, int16_t x, int16_t y, const struct SpriteHead *o
     int pf = pc_frame(shownfr);
     if (sc < 12 && !frame_replay()) {              /* (a replay keeps only the frames: pc_frame's for them) */
         int a = faceoff_frame(sc, sortobj(sc));
-        if (gm && !rules[RULE_FACEOFF]) a = -1;                 /* (the cartridge's style: its own face off, but for NHL 95 PC's, RULE_FACEOFF) */
+        if (gm && !faceoff_on()) a = -1;                      /* (the cartridge's style: its own face off, but for another face off's, faceoff_on) */
         if (a < 0) a = board_live(sortobj(sc));
         if (a == -2) { int m_; if (gm || !gap_pic(shownfr, &m_)) return 0; a = -1; }   /* (the cartridge's bench fall: its own sprite, or its pose drawn for the PC's style) */
         if (gm && a >= 0 && board_kind(sortobj(sc)->SPA) >= 0 && board_kind(sortobj(sc)->SPA) != 4 && board_kind(sortobj(sc)->SPA) != 5) a = -1;   /* (the cartridge's style: its own falls into the boards) */

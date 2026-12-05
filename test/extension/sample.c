@@ -51,3 +51,4 @@ int ext_state_load(const uint8_t *in, size_t n)
     if (!in) return 0;
     return n == 1 && in[0] == rules[SAMPLE_RULE] ? 0 : -1;
 }
+int ext_state_old(int version, const uint8_t *in, size_t n) { (void)version; (void)in; (void)n; return 0; }   /* (none of its own then) */

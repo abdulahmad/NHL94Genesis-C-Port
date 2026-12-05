@@ -145,7 +145,7 @@ def main():
     env = {'PCSFX_LOG': '1', 'HOLDTEST': 'pen:700,goal:1500,away', 'HOLDPEN': '30'}
     total = 0
     allseen = {}
-    for tag, extra in (('cart', []), ('pcfaceoff', ['--rule', 'faceoffs=1', '--rule', 'referee_in_play=1'])):
+    for tag, extra in (('cart', []),):
         wav, log = run(a.bin, a.out, tag, ['--pc-sound-effects'] + extra, env, script, 6000)
         open(os.path.join(a.out, tag + '.log'), 'w').write(log)
         if 'NHL 95 PC\'s' not in log: print('%s: the row found no disc image' % tag); return 1

@@ -24,3 +24,4 @@ void ext_compose(int stage, const struct mdrt_vdp *v, const uint16_t *px, int vs
 }
 size_t ext_state_save(uint8_t *out) { (void)out; return 0; }
 int ext_state_load(const uint8_t *in, size_t n) { (void)in; return n ? -1 : 0; }
+int ext_state_old(int version, const uint8_t *in, size_t n) { (void)version; (void)in; (void)n; return 0; }   /* (the parts skipped) */
