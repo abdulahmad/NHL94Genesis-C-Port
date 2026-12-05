@@ -217,6 +217,23 @@ static uint16_t count(uint32_t addr, uint16_t team)
     return (uint16_t)out.d[0];
 }
 
+/* cards94.asm DrawPlayerPicture (SEASON=1): SeasonPictureRef. With saved rosters, player *player of team *team is the
+ * saved roster's player: both become his team and slot in the team data, whose roster (the one kept before a
+ * season game's override) the picture lists are read from. NULL: a created player (no photo, NoPicSkater1). */
+const struct RosterTeam *season_picture_ref(uint16_t *player, uint16_t *team)
+{
+    if (bit(SQ_sflags11, 6) || *team >= 0x1C) return rosters_team(*team);
+    season_cpu in = S, out;
+    in.d[0] = (in.d[0] & 0xFFFF0000u) | *player;
+    in.d[1] = (in.d[1] & 0xFFFF0000u) | *team;
+    season_enter(SX_SeasonPictureRef, &in, &out);
+    if (out.z) return NULL;
+    *player = (uint16_t)out.d[0];
+    *team = (uint16_t)out.d[1];
+    if (*team >= ROSTERS_MAX) return NULL;
+    return kept_has[*team] ? &kept[*team] : rosters_team(*team);
+}
+
 void season_roster_team(uint16_t team)
 {
     if (!RULE(RULE_SEASON)) return;

@@ -247,6 +247,8 @@ int season_keep_hotcold(void);                          /* scout94.asm: a season
 const uint8_t *season_starters(struct Team *tm);         /* crowd94.asm SeasonStarterListPtr (NULL: the team data's) */
 int season_team_lines(struct Team *tm);                 /* setup94.asm InitTeamStructure: LoadTeamLines, 1 done */
 void season_roster_team(uint16_t team);                 /* the saved roster in roster_team while it plays */
+struct RosterTeam;
+const struct RosterTeam *season_picture_ref(uint16_t *player, uint16_t *team);   /* DrawPlayerPicture: the saved roster's player's own team / slot (NULL: created) */
 void season_rosters_put_back(void);
 int season_setup_start(void);                           /* optsetup94.asm SetupStart: modes 5-11, 1 done */
 int season_mode_set(uint16_t line, int16_t d2);          /* ChangeOption .set: 1 done */
