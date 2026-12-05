@@ -5,14 +5,13 @@ Abdul (2026-11-30): things popped in or vanished as the picture faded: the NHL 9
 a frame or more as the pause faded out, the old GOAL box showed when he paused, and in 16:9 the face off window and the line box
 under it jumped back to their 4:3 places. The cause was one: the overlays took "the pause flag is set" (sfpz) for "the pause screen
 is up", but the flag is set as the fade out starts, with the rink still on the screen for its 26 frames. Every overlay now goes by
-one test (pcspr.c pclayers_rink, src/view.h view_shift); this checks it from the outside.
+one test (src/view.h view_shift, native/frame.h frame_rink); this checks it from the outside.
 
 Then the end of a period (a 30 second game, the cartridge's own pad script): the game counts the period (gsp) and fades the rink to
 black on the fades-only interrupt (forceblack), where the 16:9 windows (the referee's) had gone back to their 4:3 places too, and the
 men in the box with them.
 
-A game of the Current set with the overlays on (NHL 95 PC's skaters, board, clock, popups; the NHL 92 score box; the bench floor;
-white ice; full-colour logos; the Realistic centre ice; the anthems; the PC between-play pause; the 16:9 picture), paused right
+A game of the Current set with the overlays on (white ice, the anthems, the 16:9 picture), paused right
 after the anthem with the face off window up, and again later in play. Each frame of each fade:
 
   the cartridge fades every colour component by the same levels (cramfade), so in a fade down each component of each pixel is the
@@ -32,8 +31,7 @@ OUT = os.path.join(ROOT, 'out', 'pausetest')
 BASE = os.path.join(ROOT, 'tools', 'oracle', 'scripts', 'full_game_30s.txt')
 PAUSES = [(3510, 150), (4300, 120)]           # (console frame of Start, frames paused): after the anthem with the face off window up; in play
 SHOTS = [(3490, 3740), (4280, 4500)]          # the frames looked at (each fade out and back)
-OVERLAYS = ['--pc-sprites', '--pc-board', '--pc-clock', '--pc-score-92', '--pc-popups', '--pc-bench-floor', '--white-ice',
-            '--full-logos', '--real-ice', '--pc-anthems', '--widescreen', '--rule', 'rules.hold_play=1']
+OVERLAYS = ['--white-ice', '--pc-anthems', '--widescreen']   # (an extension's own overlays: its own copy of this test)
 TOL = 50                                      # (a component this far from the fade's: not the fade's)
 MIN_PX = 30                                   # (more pixels than this in one frame: something popped)
 

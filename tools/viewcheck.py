@@ -1,38 +1,40 @@
 #!/usr/bin/env python3
 """make viewcheck: every picture option, in every view of the game (docs/RENDERING.md).
 
-The bugs this stops (Abdul, 2026-12-04: the referee not drawn past the 4:3 area in the 16:9 instant replay, the bench floors
-not recoloured in the reverse angle, the PC's men cut at the 4:3 edge on the penalty screen, the see-through shadows gone
-through a fade) are one kind: an option that is drawn in the view its author looked at and not in another. Each was found
-by Abdul, not by a test, because every test picked its own few options and its own few views.
+The bugs this stops (Abdul, 2026-12-04 and 05) are one kind: an option that is drawn in the view its author looked at and
+not in another (drawn in the middle and not in the 16:9 sides of the instant replay, not in the reverse angle, cut at the
+4:3 edge on the penalty screen, gone through a fade). Each was found by Abdul, not by a test, because every test picked its
+own few options and its own few views.
 
-So this takes the options from one table (FEATURES) and the views from the game itself, and fills the whole grid. One
-scripted game in Abdul's look with a roster set: play, a penalty (the penalty screen, its fades), the pause menu (its side
-view, its fades), the instant replay stopped and the camera moved over the rink, then its reverse angle the same; in 4:3 and
-in 16:9. It runs once with every option on, and once more for each option with that option alone off. Where the two
-pictures differ is where the option draws. The game says which view each frame is (f*.txt). Then, for each option:
+So this takes the options from one table (FEATURES, and an extension's with --features) and the views from the game itself,
+and fills the whole grid. One scripted game with a roster set: play, a penalty (the penalty screen, its fades), the pause
+menu (its side view, its fades), the instant replay played to its end and the camera then moved over the rink, then its
+reverse angle the same; in 4:3 and in 16:9. It runs once with every option on, and once more for each option with that
+option alone off. Where the two pictures differ is where the option draws. The game says which view each frame is (f*.txt).
+Then, for each option:
 
-  seen      it draws in every view (or FEATURES says why it has nothing to draw there: "not": {view: reason});
+  seen      it draws in every view (or its entry says why it has nothing to draw there: "not": {view: reason});
   fades     while a view fades in or out it still draws (a frame part way: at least FADE of its steady amount), and what of
-            it stands out from the picture beside it still does (the see-through shadows were simply gone in a fade: the
-            ice with no shadow at all still "differs" from the cartridge's solid one, so differing is not enough);
+            it stands out from the picture beside it still does (something see-through simply not drawn still "differs"
+            from the cartridge's solid one, so differing is not enough);
   reverse   the reverse angle shows as much of it as the normal angle (at least REV of it over the same camera places);
   16:9      the 16:9 picture's middle shows what the 4:3 picture does (at least WIDE of it);
   sides     in the views with 16:9 sides it goes on past the 4:3 edge: of what it draws just inside the edge, at least SEAM
             just outside.
 
 An option's run must not change the game (the same scroll and state every frame as with everything on), or it could not be
-compared: that fails too. And every picture row of the Game page (native/frontend.c) must be in FEATURES or in NOT_PICTURE,
-so a new option cannot be left out: that is checked first, without the ROM.
+compared: that fails too. And every row of the Game page (native/frontend.c, and an extension's rows) must be in the options
+or in the not-picture list, so a new option cannot be left out: that is checked first, without the ROM (--rows).
 
-  python3 -I tools/viewcheck.py                    everything (about 10 minutes on 4 cores)
-  python3 -I tools/viewcheck.py --only referee     the options whose name has it
-  python3 -I tools/viewcheck.py --features F.json  more options (a private layer's): [{"name", "on": [flags], "keys", "not"}]
+  python3 -I tools/viewcheck.py                    everything
+  python3 -I tools/viewcheck.py --only ice         the options whose name has it
+  python3 -I tools/viewcheck.py --features F.json  an extension's options too (more_features() below says what F.json holds)
+  python3 -I tools/viewcheck.py --rows             only the rows against the lists
   python3 -I tools/viewcheck.py --keep             keep the shots (out/viewcheck/)
 
-Needs the ROM as make nhl94 does, NHL 95 PC's disc beside build/nhl94 (the PC options), mods/rosters-modern, numpy and
-Pillow. Writes out/viewcheck/report.txt and a picture of each failure (out/viewcheck/<option>-<aspect>-<view>.png: all on,
-the option off, the difference). Exit status 1 when anything fails.
+Needs the ROM as make nhl94 does, mods/rosters-modern, numpy and Pillow. NHL94: the program to run (an extension's build);
+VIEWCHECK_OUT: where the report goes. Writes out/viewcheck/report.txt and a picture of each failure
+(out/viewcheck/<option>-<aspect>-<view>.png: all on, the option off, the difference). Exit status 1 when anything fails.
 """
 import argparse
 import json
@@ -46,16 +48,16 @@ from concurrent.futures import ThreadPoolExecutor
 try:
     import numpy as np
     from PIL import Image
-except ImportError:
-    sys.exit('viewcheck: needs numpy and Pillow (pip install numpy pillow)')
+except ImportError:      # (--rows needs neither)
+    np = Image = None
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EXE = '.exe' if os.name == 'nt' else ''
-NHL94 = os.path.join(ROOT, 'build', 'nhl94' + EXE)
+NHL94 = os.environ.get('NHL94') or os.path.join(ROOT, 'build', 'nhl94' + EXE)   # (NHL94: another build of the game, an extension's)
 ROM = os.path.join(ROOT, 'NHL 94 (UE) [!].gen')
 GAME = os.path.join(ROOT, 'tools', 'oracle', 'scripts', 'full_game_30s.txt')
 ROSTERS = os.path.join(ROOT, 'mods', 'rosters-modern', 'sets', 'current')
-OUT = os.path.join(ROOT, 'out', 'viewcheck')
+OUT = os.environ.get('VIEWCHECK_OUT') or os.path.join(ROOT, 'out', 'viewcheck')
 INI = 'play_mode=0\nplayers=1\nteam1=26\nteam2=16\nperiod_length=0\ngoalies=0\nuser_records=1\npenalties=2\nline_changes=2\n'
 
 # ---- the options -------------------------------------------------------------------------------------------------------------
@@ -65,33 +67,13 @@ INI = 'play_mode=0\nplayers=1\nteam1=26\nteam2=16\nperiod_length=0\ngoalies=0\nu
 SIDE = 'the rink side on has none'
 FEATURES = [
     {'name': 'white ice', 'on': ['--white-ice'], 'keys': ['white_ice']},
-    {'name': 'transparent shadows', 'on': ['--shadows'], 'keys': ['transparent_shadows'],
-     'not': {'pause': 'the men on the paused, side-on rink cast none'}},
-    {'name': 'star shadow', 'on': ['--star-shadow'], 'keys': ['star_shadow'],
-     'not': {'pause': 'no control star on the pause screen'}},
-    {'name': 'bench and box floors', 'on': ['--pc-bench-floor'], 'keys': ['bench_floor'],
-     'not': {'pause': SIDE, 'penalty': SIDE}},
-    {'name': 'PC sprites', 'on': ['--pc-sprites'], 'keys': ['pc_sprites']},
-    {'name': 'referee', 'on': ['--pc-ref'], 'keys': ['pc_referee', 'pc_referee_bumps'],
-     'not': {'pause': 'he is not on the side-on rink', 'penalty': 'he is not on the side-on rink'}},
-    {'name': 'realistic centre ice', 'on': ['--real-ice', '--full-logos'], 'keys': ['pc_centre_logo', 'full_colour_logos'],
-     'not': {'pause': SIDE, 'penalty': SIDE}},
-    {'name': 'centre ice arena text', 'on': ['--ice-text'], 'keys': ['centre_ice_text'], 'not': {'pause': SIDE, 'penalty': SIDE}},
-    {'name': 'realistic red line', 'on': ['--ice-line'], 'keys': ['centre_red_line'], 'not': {'pause': SIDE, 'penalty': SIDE}},
-    {'name': 'ice reflections', 'on': ['--ice-reflections', '4'], 'keys': ['ice_reflections'],
-     'not': {'pause': SIDE, 'penalty': SIDE}, 'slides': True},
-    {'name': 'ice line shimmer', 'on': ['--ice-shimmer', '1'], 'keys': ['ice_shimmer'], 'not': {'pause': SIDE, 'penalty': SIDE}},
-    {'name': 'ice wear', 'on': ['--ice-wear', '3'], 'keys': ['ice_wear'], 'not': {'pause': SIDE, 'penalty': SIDE}},
 ]
 # the Game page's other rows, each with why it is not here (no layer over the rink's picture, or its own check)
 SOUND, MOVIE, MENU = 'sound only', "the Sega CD's movie and screens, not the rink", 'a menu, a choice or a debug aid, not a layer'
-BOARD = 'the scoreboard, pinned to the screen: make ledtest'
 NOT_PICTURE = {
     'widescreen': 'the aspect itself: every option here is run in both',
-    'snes_hats': 'drawn only after a hat trick: make hatstest',
-    'pc_led_board': BOARD, 'pc_clock_score': BOARD, 'pc_score_box': BOARD, 'pc_popup_text': BOARD,
     'pc_photos': 'the player cards, not the rink',
-    'rosters': MENU, 'rosters_menu': MENU, 'alt_jerseys': MENU, 'classic_jersey_edits': MENU, 'olympics': MENU,
+    'rosters': MENU, 'rosters_menu': MENU,
     'debug_fight_cheat': MENU, 'debug_period_lengths': MENU,
     'cd_music': SOUND, 'crowd_cart': SOUND, 'crowd_cart_vol': SOUND, 'crowd_cd': SOUND, 'crowd_cd_vol': SOUND, 'crowd_pc': SOUND,
     'crowd_pc_vol': SOUND, 'rink_organ': SOUND, 'crowd_react': SOUND, 'music_timing': SOUND, 'cd_voice': SOUND, 'cd_sfx': SOUND,
@@ -450,21 +432,38 @@ def doubled(d, frames):
     return worst
 
 
-def page_rows():
-    """the Game page's own rows (not the game rules' rows) from native/frontend.c: their keys"""
+def page_rows(extra=()):
+    """the Game page's own rows (not the game rules' rows) from native/frontend.c: their keys. extra: an extension's rows,
+    each (file, pattern): the keys the pattern finds in the file"""
     src = open(os.path.join(ROOT, 'native', 'frontend.c'), encoding='utf-8', errors='replace').read()
-    return re.findall(r'cd_opts\[CD_[A-Z0-9_]+\]\s*=\s*\(ob_game_opt\)\s*\{\s*"([a-z0-9_]+)"', src)
+    rows = re.findall(r'cd_opts\[CD_[A-Z0-9_]+\]\s*=\s*\(ob_game_opt\)\s*\{\s*"([a-z0-9_]+)"', src)
+    for path, pattern in extra:
+        rows += re.findall(pattern, open(path, encoding='utf-8', errors='replace').read())
+    return rows
 
 
-def rows_check(features):
-    known = set(NOT_PICTURE)
+def rows_check(features, not_picture, extra=()):
+    known = set(not_picture)
     for f in features:
         known.update(f.get('keys', []))
-    rows = page_rows()
-    if len(rows) < 10:
-        return ["viewcheck: found too few of the Game page's rows in native/frontend.c (its table moved: teach page_rows())"]
-    return ["the Game page's row %s is in neither FEATURES nor NOT_PICTURE of tools/viewcheck.py: add it to FEATURES so it is "
-            'checked in every view, or to NOT_PICTURE with the reason it draws nothing on the rink' % k for k in rows if k not in known]
+    rows = page_rows(extra)
+    if len(rows) < 10 or any(not re.findall(pt, open(ph, encoding='utf-8', errors='replace').read()) for ph, pt in extra):
+        return ["viewcheck: found too few of the Game page's rows (the table moved: teach page_rows(), or the --features file's rows)"]
+    return ["the Game page's row %s is in neither the options nor the not-picture list of viewcheck (tools/viewcheck.py, or the "
+            "--features file): add it to the options so it is checked in every view, or to the other list with the reason it "
+            'draws nothing on the rink' % k for k in rows if k not in known]
+
+
+def more_features(path):
+    """--features F.json: an extension's options. A list of options as FEATURES, or {"features": [...], "not_picture":
+    {key: reason}, "rows": [{"file": path from F.json's folder, "pattern": regex with the key in group 1}]}"""
+    with open(path) as f:
+        j = json.load(f)
+    if isinstance(j, list):
+        j = {'features': j}
+    here = os.path.dirname(os.path.abspath(path))
+    return (j.get('features', []), j.get('not_picture', {}),
+            [(os.path.join(here, r['file']), r['pattern']) for r in j.get('rows', [])])
 
 
 def main():
@@ -475,16 +474,19 @@ def main():
     ap.add_argument('--rows', action='store_true', help="only the Game page's rows against FEATURES (no ROM needed)")
     ap.add_argument('--jobs', type=int, default=os.cpu_count() or 2)
     a = ap.parse_args()
-    features = list(FEATURES)
+    features, not_picture, extra = list(FEATURES), dict(NOT_PICTURE), []
     if a.features:
-        with open(a.features) as f:
-            features += json.load(f)
-    missing = rows_check(features)
+        more, nots, extra = more_features(a.features)
+        features += more
+        not_picture.update(nots)
+    missing = rows_check(features, not_picture, extra)
     for m in missing:
         print('FAIL ' + m)
     if a.rows:
         print('viewcheck rows: %s' % ('FAIL' if missing else 'ok'))
         return 1 if missing else 0
+    if np is None:
+        sys.exit('viewcheck: needs numpy and Pillow (pip install numpy pillow)')
     todo = [f for f in features if not a.only or any(o in f['name'] for o in a.only.split(','))]
     os.makedirs(OUT, exist_ok=True)
     allon = flags_of(features)

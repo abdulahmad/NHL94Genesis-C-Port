@@ -95,7 +95,7 @@ void chkprogress(void)
 cont:
     if (!(g.gmode & (1 << gmpen))) return;
     if ((int16_t)g.PenCntDwn < 0) { InProgress(); return; }
-    int call = pencall_ready();                           /* (RULE_PENCALL, mods/referee.c: the PC referee's call, then a cut; 0 the cartridge's) */
+    int call = pencall_ready();                           /* (an extension's rule: the PC referee's call, then a cut; 0 the cartridge's) */
     if (call < 0) return;
     if (call) g.PenCntDwn = 0;
     g.PenCntDwn = (uint16_t)(g.PenCntDwn - elapsed);
@@ -108,7 +108,7 @@ cont:
     }
     g.sflags2 |= HI(sf2drec);
     uint16_t vc = g.Vcount;
-    if (!call) forceblack();                              /* (RULE_PENCALL: a cut, no fade) */
+    if (!call) forceblack();                              /* (an extension's: a cut, no fade) */
     g.Vcount = vc;
     SetHor();
     DecompressGraphicsPlain(ART(RefMap2) + 8, g.ExtraChars);   /* the horizontal ref tiles */
@@ -188,7 +188,7 @@ void InProgress(void)
         uint16_t pen = a0[0];
         const uint8_t *e = penalty_entry(pen);
         g.sflags5 &= (uint8_t)~0x20;
-        uint16_t d2 = pen_minutes(pen, e[penmins]);        /* (RULE_PENALTIES: a double minor's 4; else the entry's) */
+        uint16_t d2 = pen_minutes(pen, e[penmins]);        /* (an extension's: a double minor's 4; else the entry's) */
         if (d2 == 0 || (int8_t)d2 < 0) {                  /* no player involved */
             wr16(a0, 0);
             if (g.sflags & HI(sfhor)) continue;
@@ -507,7 +507,7 @@ void PenGoalStuff(struct Team *a1, struct Team *a2)
         uint8_t d2 = *a0++;
         if ((int8_t)d2 < 0) return;
         if (a1->tmpdst[d2 / 2] & 0x4000) continue;          /* coincidental */
-        int32_t keep = pen_goal_keep(a1, d2, a1->tmpdst[d2 / 2]);   /* (RULE_PENALTIES 2: a major stays, a double minor's first 2 minutes end) */
+        int32_t keep = pen_goal_keep(a1, d2, a1->tmpdst[d2 / 2]);   /* (an extension's: a major stays, a double minor's first 2 minutes end) */
         if (keep == -2) continue;
         if (keep >= 0) { a1->tmpdst[d2 / 2] = (uint16_t)keep; a2->tmPwrGoals++; return; }
         a1->tmpdst[d2 / 2] = 0;

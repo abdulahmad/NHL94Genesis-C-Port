@@ -1,7 +1,7 @@
 /* What is on the screen this frame (frame.h): the game's flags read here and nowhere else of ours. */
 #include "frame.h"
 #include "native.h"
-#include "pcspr.h"
+#include "layers.h"
 #include "game.h"
 #include "symbols_gen.h"
 #include "view.h"

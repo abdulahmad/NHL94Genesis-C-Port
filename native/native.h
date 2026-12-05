@@ -169,10 +169,6 @@ int rosters_jersey(uint16_t team, int k, uint16_t c[16]);
 const uint8_t *rosters_colour_photo(uint32_t pic);
 const uint32_t *rosters_alt_logo(uint16_t team, int k);  /* alternate jersey k's crest (art/logos/dark/ABBR_alt<k+1>.png, or art/logos/): 48 x 48 0xAARRGGBB,
                                                         * NULL none; k -1: the team's logo for black (art/logos/dark/ABBR.png) */
-/* a team's logo for the jersey it wears (crest.c): on side (0 home, 1 visitors), its alternate jersey's crest when it wears one the
- * roster set has a crest for, else its logo; 48 x 48 0xAARRGGBB, what is not the logo clear (the logo box behind it too). A key
- * that changes with what it is: 0, -1 */
-int team_logo_for_jersey(int team, int side, uint32_t out[48 * 48], uint32_t *key);
 /* the jersey team wears on side (0 home, 1 visitors), an extension's choice (native/ext.h ext_jerseys) or its usual one:
  * native_jersey_alt the roster set's alternate (1 ...) or 0 none; native_jersey_worn 0 home, 1 away, 2 + k alternate k */
 int native_jersey_alt(int team, int side);
@@ -181,13 +177,12 @@ int native_jersey_worn(int team, int side);
  * made to rgb (the colour numbers 0x90 ... 0xFF), 1 if any. None here (native/ext_none.c) */
 int classicjersey_pc_has(int tm, int which);
 int classicjersey_pc(int tm, int which, uint8_t rgb[112][3]);
+/* a cartridge frame's picture number in an extension's sprite set, -1 none (native/pcsfx.c: its skate and face off sounds; native/ext_game.c: none) */
+int pcspr_pc_frame(int fr);
 /* the roster set in use as one of the built-in seasons (the cartridge's "1992-93-cart", the Sega CD's "1992-93-segacd", the
  * built-in 1993-94 sets' "1993-94"), NULL a set of its own; a team's cartridge abbreviation (ANH ... WPG), NULL none */
 const char *rosters_season_key(void);
 const char *rosters_cart_abbr(uint16_t team);
-/* a logo shrunk to n x n (crest.c): full colour, anti-aliased (an area average in linear light, its alpha premultiplied), over black,
- * fitted by its outline, with a light rim where its edge is too dark to see on black, then sharpened a little; 0xFFRRGGBB */
-void crest_shrink(const uint32_t *argb, int w, int h, int n, uint32_t *out);
 int rosters_banner(int team, uint32_t out[88 * 16]);          /* a team's setup-screen banner: 0, -1 */   /* a shared picture of the cartridge as ARGB, malloc'd; NULL: none */
 int rosters_export(const char *dir);     /* the cartridge's roster set as a folder: 0, -1 */
 /* dir's roster set as a package (zip_path: a zip of its files, to send or keep): 0, -1 */

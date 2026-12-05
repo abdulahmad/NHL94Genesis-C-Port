@@ -32,9 +32,7 @@ jobs:
           bad=$(git ls-files -s | awk '$1!="120000"{print $4}' | grep -iE '\.(sfc|smc|bin|iso|gen|wad|cmv|exe)$' | grep -viE '^(tools|third_party|ext)/' | while read -r f; do s=$(stat -c %s "$f" 2>/dev/null || echo 0); [ "$s" -gt 200000 ] && echo "$f"; done || true)
           [ -z "$bad" ] || { echo "$bad"; exit 1; }
       - name: every Game page row is in the option by view check
-        run: |
-          pip install --quiet numpy pillow
-          python3 -I tools/viewcheck.py --rows
+        run: python3 -I tools/viewcheck.py --rows
   rom:
     runs-on: ubuntu-latest
     env:
@@ -61,18 +59,17 @@ jobs:
           sudo apt-get update -q && sudo apt-get install -y -q libsdl2-dev
           cp vault/NHL94-Genesis/nhl94retail.bin ./nhl94retail.bin
           make -j4 && make rulestest golden-check
-      - name: the picture the same at the edges and in the 16:9 sides (docs/RENDERING.md; the PC sprite variants need NHL 95 PC's files, skipped)
+      - name: the picture the same at the edges and in the 16:9 sides (docs/RENDERING.md)
         if: env.VAULT_TOKEN != ''
         run: |
           python3 -m pip install -q numpy pillow
-          make rendercheck benchcheck presencecheck centreicecheck viewcheck
+          make rendercheck viewcheck
       - uses: actions/upload-artifact@v4
         if: failure() && env.VAULT_TOKEN != ''
         with:
           name: rendercheck
           path: |
             out/rendercheck/*.png
-            out/centreicecheck/*.png
             out/viewcheck/*.png
             out/viewcheck/report.txt
   netsec:

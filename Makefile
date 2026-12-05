@@ -14,17 +14,9 @@
 #   make rosterstest     roster sets: the cartridge's exported and built again, a 32-team one, broken ones,
 #                       hacks on the 32-team template (../roms or HACKS=) extracted
 #   make scouttest      the Sega CD scouting report: Ron Barr's paragraphs paced by his clips (a made-up disc)
-#   make logocolortest  full-colour logos and centre ice: only where the game draws them, under the players, through fades
-#   make fadetest       every frame of the fades: no flicker as one ends, the centre ice back from the pause
-#   make icefadetest    the ice's reflections, shimmer and wear through the fades: dimmed with the picture, no starbursts back
-#   make rendercheck    the replay stopped, the camera over every place: each spot of the rink looks the same at the
-#                       middle, the 4:3 edge and the 16:9 sides (4:3 / 16:9, Genesis / PC sprites; docs/RENDERING.md)
 #   make viewcheck      every picture option on and off in every view (play, penalty, pause, replay, reverse, fades, sides)
-#   make centreicecheck  the Realistic centre ice and red line drawn in every view: edges, 16:9 sides, the reverse angle
-#   make benchcheck     the PC's bench players in each of their pictures: no painted man of the cartridge's, none of the
-#                       PC's ice on the benches (4:3 / 16:9; needs NHL 95 PC's files, skipped without)
-#   make presencecheck  each option on, in every mode (play, pause, replay, reverse angle stopped and playing; 4:3 / 16:9):
-#                       the cartridge's version it replaces is gone (PC sprites: needs NHL 95 PC's files, skipped without)
+#   make rendercheck    the replay stopped, the camera over every place: each spot of the rink looks the same at the
+#                       middle, the 4:3 edge and the 16:9 sides (4:3 / 16:9; docs/RENDERING.md)
 #   make fightratetest  the fight ratings (native/fightrate.c): name matching, the scales, hostile session blobs
 #   make replaymousetest  the instant replay's mouse gestures (test/replaymouse_test.c, no window)
 #   make sramtest       the window's save RAM beside the program, kept between runs from other folders
@@ -79,50 +71,15 @@ rosterstest: build/rosterstest build/nhl94$(EXE)
 # the Sega CD's scouting report: Ron Barr's paragraphs paced by his clips on a made-up disc (tools/scouttest.py)
 scouttest: build/nhl94$(EXE)
 	$(PY) tools/scouttest.py
-# full-colour logos and the Realistic centre ice (native/logocolor.c) against the game as the cartridge draws it (tools/logocolortest.py)
-logocolortest: build/nhl94$(EXE)
-	$(PY) tools/logocolortest.py
-
-# fades frame by frame with the host's pictures on: no flicker as a fade ends, the centre ice back from the pause (tools/fadetest.py)
-fadetest: build/nhl94$(EXE)
-	$(PY) tools/fadetest.py
-
-# the ice's effects (native/icefx.c) frame by frame through the pause's fade out and in and the period's end
-icefadetest: build/nhl94$(EXE)
-	$(PY) tools/icefadetest.py
-
-# the instant replay stopped and its camera moved over every place it goes, in 4:3 and 16:9, the cartridge's sprites and the PC's:
+# the instant replay stopped and its camera moved over every place it goes, in 4:3 and 16:9:
 # a spot of the rink that looks different at the screen's edge or in the 16:9 sides fails (tools/rendercheck.py, docs/RENDERING.md)
 rendercheck: build/nhl94$(EXE)
 	$(PY) tools/rendercheck.py
-
-# every picture option of the Game page on and off in every view: play, the penalty screen, the pause, the instant replay, its
-# reverse angle, their fades and their 16:9 sides; an option not drawn in one fails (tools/viewcheck.py, docs/RENDERING.md)
+# every picture option on and off in one scripted game with a roster set, 4:3 and 16:9: the play, the penalty screen, the pause,
+# the instant replay, its reverse angle, their fades and their 16:9 sides; an option not drawn in one fails, and a Game page row
+# in neither of its lists (tools/viewcheck.py, docs/RENDERING.md)
 viewcheck: build/nhl94$(EXE)
 	$(PY) tools/viewcheck.py
-
-# the Realistic centre ice and red line drawn, and the same, at the screen's edges, in the 16:9 sides and in the reverse angle
-# (tools/centreicecheck.py, docs/RENDERING.md)
-centreicecheck: build/nhl94$(EXE)
-	$(PY) tools/centreicecheck.py
-
-# the PC's bench players: no painted man of the cartridge's and none of the PC's ice on the benches, in every bench picture
-# (tools/benchcheck.py, docs/RENDERING.md)
-benchcheck: build/nhl94$(EXE)
-	$(PY) tools/benchcheck.py
-
-# an option missing in some mode: the cartridge's version it replaces still shown there (tools/presencecheck.py, docs/RENDERING.md)
-presencecheck: build/nhl94$(EXE)
-	$(PY) tools/presencecheck.py
-
-# the Realistic centre red line: every line picture one even pattern, and in the game from boards to boards, off the yellow (tools/redlinetest.py)
-redlinetest: build/nhl94$(EXE)
-	$(PY) tools/redlinetest.py
-
-# the PC sprites' pictures drawn for another's pose (XGAP, X94G, the PC poses in the cartridge's style) against it: none cut off
-# (needs NHL 95 PC's disc or files beside build/nhl94, as --pc-sprites does)
-clipcheck: build/nhl94$(EXE)
-	cd build && PCSPR_CLIPCHECK=1 ./nhl94$(EXE) --rom "../NHL 94 (UE) [!].gen" --pc-sprites --headless
 
 # pauses with every host overlay on, each frame of their fades: nothing pops in, goes or moves (tools/pausetest.py)
 pausetest: build/nhl94$(EXE)
@@ -165,7 +122,7 @@ NATIVE := $(wildcard native/*.c)
 # VANILLA=1: the game without the host extras (game rules, roster sets, states, online play):
 # build/nhl94-vanilla, its own objects (native/vanilla/stubs.c, docs/VANILLA.md)
 ifeq ($(VANILLA),1)
-NATIVE := $(filter-out $(addprefix native/,rules.c rosters.c rom95g.c romsrc.c art.c banner.c ratings.c state.c net.c menuopts.c fightrate.c crest.c voiceclips.c flacdec.c),$(NATIVE)) native/vanilla/stubs.c native/vanilla/mods.c
+NATIVE := $(filter-out $(addprefix native/,rules.c rosters.c rom95g.c romsrc.c art.c banner.c ratings.c state.c net.c menuopts.c fightrate.c voiceclips.c flacdec.c),$(NATIVE)) native/vanilla/stubs.c native/vanilla/mods.c
 SRC    := $(wildcard src/*.c) mods/pascript.c mods/cartridge.c                    # (the announcer's lines: native/announcer.c says them)
 VFLAGS := -DNHL94_VANILLA                                # (src/rules.h: every RULE() the cartridge's 0)
 BIN    ?= build/nhl94-vanilla$(EXE)
@@ -405,5 +362,5 @@ gen-pin:
 
 clean:
 	rm -rf build/captest build/oracle_shim.o build/nhl94 build/obj build/cross build/relaytest
-.PHONY: rulestest replaymousetest rosterstest scouttest logocolortest redlinetest clipcheck pausetest fadetest icefadetest rendercheck benchcheck presencecheck viewcheck voicetest anthemtest sramtest setupoptstest test oracle clean nhl94 relaytest mdrt vectors lockstep lockstep-vanilla runtime-check runtime-selfcheck golden golden-check \
+.PHONY: rulestest replaymousetest rosterstest scouttest pausetest rendercheck viewcheck voicetest anthemtest sramtest setupoptstest test oracle clean nhl94 relaytest mdrt vectors lockstep lockstep-vanilla runtime-check runtime-selfcheck golden golden-check \
 	golden-cross golden-ubsan netplay-check gen gen-pin release FORCE

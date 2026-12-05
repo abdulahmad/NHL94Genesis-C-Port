@@ -24,3 +24,20 @@ void ext_compose(int stage, const struct mdrt_vdp *v, const uint16_t *px, int vs
 }
 size_t ext_state_save(uint8_t *out) { (void)out; return 0; }
 int ext_state_load(const uint8_t *in, size_t n) { (void)in; return n ? -1 : 0; }
+int ext_state_old(int version, const uint8_t *in, size_t n) { (void)version; (void)in; (void)n; return 0; }   /* (the parts skipped) */
+int ext_layers_begin(const struct mdrt_vdp **v, const uint16_t **px, int *vstride, uint32_t *pic, int w, int h, int stride)
+{
+    (void)v; (void)px; (void)vstride; (void)pic; (void)w; (void)h; (void)stride;
+    return 0;
+}
+void ext_layers(int stage, const struct mdrt_vdp *v, const uint16_t *px, int vstride, uint32_t *pic, int w, int h, int stride)
+{
+    (void)stage; (void)v; (void)px; (void)vstride; (void)pic; (void)w; (void)h; (void)stride;
+}
+void ext_sides(int replay, const struct mdrt_vdp *v, uint32_t *out, int opitch, int M, int w, int h)
+{
+    (void)replay; (void)v; (void)out; (void)opitch; (void)M; (void)w; (void)h;
+}
+int ext_skater(int team, int which, int away, uint32_t *out, int ow, int oh) { (void)team; (void)which; (void)away; (void)out; (void)ow; (void)oh; return -1; }
+void ext_shot(const struct mdrt_vdp *v, const uint32_t *pic, int w, int h, const char *path, int screen) { (void)v; (void)pic; (void)w; (void)h; (void)path; (void)screen; }
+const char *ext_shot_state(void) { return ""; }

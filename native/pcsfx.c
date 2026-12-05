@@ -24,7 +24,7 @@
 #include "announcer.h"
 #include "pcsong.h"
 #include "pccrowd.h"
-#include "pcspr.h"
+#include "native.h"
 #include "../mods/pccoord.h"                  /* (cart_pc_speed: a cartridge speed in the PC's units) */
 #include "rules.h"
 #include "rom.h"

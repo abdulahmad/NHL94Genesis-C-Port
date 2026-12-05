@@ -89,10 +89,8 @@ const uint8_t *spa_table(uint16_t spa)
         return fight_spa_tab[(spa - FIGHT_SPA) / SPA_STRIDE];
     }
     if (spa >= MOD_SPA) return mod_spa_table(spa);       /* (NHL 95's moves and the PC goalie, mods/anims.c) */
-    if (RULE(RULE_PCTIMING)) {                            /* (NHL 95 PC's timing of a cartridge animation, mods/anims.c) */
-        const uint8_t *t = pc_timing_table(spa);
-        if (t) return t;
-    }
+    {   const uint8_t *t = pc_timing_table(spa);          /* (an extension's timing of a cartridge animation: none here) */
+        if (t) return t; }
     return rom_ptr(SYM_SPAlist + spa);
 }
 
@@ -146,7 +144,7 @@ static void clear_message_line(void)
 }
 
 /* the fight's middle: 93's xc1 / yc1, which nothing else moves while 93's fight goes on (sfslock). In 94 with NHL 95 PC's
- * referee the view follows him to the penalty box (mods/referee.c sets xc1 / yc1 to his place each frame), and the fighters,
+ * referee the view follows him to the penalty box (an extension's sets xc1 / yc1 to his place each frame), and the fighters,
  * skating to yc1, went with him up the ice (Abdul). So the fight keeps its own */
 static int16_t fight_xc, fight_yc;
 
@@ -392,7 +390,7 @@ void checkfight(struct SortObj *a2, struct SortObj *a3)
     if (a3->position == 0 || a2->position == 0) return;
     if (g.gmode & (1 << gmclock)) return;
     if (g.gmode & (1 << gmhl)) return;
-    if (hold_skating() || hold_skate_pending() || hold_anthem_pending()) return;   /* (RULE_HOLD: the skate to the face off spots, the anthem
+    if (hold_skating() || hold_skate_pending() || hold_anthem_pending()) return;   /* (an extension's: the skate to the face off spots, the anthem
                                                          * before it: no play, so no fight from who bumps whom; "almost always at the start
                                                          * of the 2nd period a fight", Abdul 2026-11-30) */
     struct SortObj *puck = sortobj(puckscnum);
