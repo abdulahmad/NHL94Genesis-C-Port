@@ -303,11 +303,17 @@ static void adopt_file(const char *from, const char *to)
 static const char *sram_base, *sram_rel;
 /* season mode (src/rules.h RULE_SEASON) keeps a save of its own: 32 KB (the season ROM's SaveMirrorBytes) in NAME-season.srm, so
  * the cartridge's save stays the cartridge's 8 KB */
-static size_t sram_bytes(void) { return rules[RULE_SEASON] ? 0x8000 : 0x2000; }
+static int season_on(void)                                /* (the rules the next power on takes: rules[] only has them once it ran) */
+{
+    uint8_t nx[RULE_COUNT];
+    rules_next_get(nx);
+    return nx[RULE_SEASON] != 0;
+}
+static size_t sram_bytes(void) { return season_on() ? 0x8000 : 0x2000; }
 static const char *season_sram(const char *path)
 {
     static char spath[1220];
-    if (!rules[RULE_SEASON] || !path) return path;
+    if (!season_on() || !path) return path;
     const char *dot = strrchr(path, '.'), *sl = strrchr(path, '/'), *bs = strrchr(path, '\\');
     if (bs > sl) sl = bs;
     int stem = dot && (!sl || dot > sl) ? (int)(dot - path) : (int)strlen(path);
