@@ -75,6 +75,7 @@ void AddArenaAnimSprite(uint8_t **sat, uint16_t *link)
     if (g.sflags2 & HI(sf2replay)) return;
     if (g.sflags & HI(sfhor)) return;
     if (hats_rule_on() && g.arenaanim == 0) return;         /* (an extension's hat trick hats drawn in its place) */
+    if (arena_anims_ext()) return;                        /* (an extension's rink: it draws them where its crowd is) */
     const uint8_t *a1 = rom_ptr(g.arenaspritelist);
     a1 += rd32(a1 + 4);
     int16_t d0 = (int8_t)g.arenaframe;

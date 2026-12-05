@@ -186,6 +186,7 @@ int32_t pen_goal_keep(const struct Team *tm, uint8_t box, uint16_t st);
  * puck's way). Each 1 when it did the PC's (the cartridge's then does nothing), 0 the cartridge's */
 int faceoff_on(void);                               /* 1: another face off plays (the host draws its stances) */
 int hats_rule_on(void);                             /* 1: an extension draws the arena animation 0 (the hat trick hats) in place of the game (src/period.c) */
+int arena_anims_ext(void);                         /* 1: an extension draws every arena animation itself (its own rink: src/period.c adds none) */
 int faceoff_pc_pl(struct SortObj *o);
 int faceoff_pc_input(uint16_t d1, struct SortObj *o);
 int faceoff_pc_drop(struct SortObj *puck);
