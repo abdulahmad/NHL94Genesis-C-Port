@@ -3,8 +3,9 @@
 
   1. A headless run with --setup-options FILE changes options on the setup screen (Team 1, Period Length,
      User Records, Penalties: tools/oracle/scripts' pad script format) and stops: FILE holds them.
-  2. A new run with the same FILE, no presses: the setup screen's options ($FFD048-$FFD058, --watch) are
-     those, from power on.
+  2. A new run with the same FILE, no presses: the setup screen's settings ($FFD050-$FFD058, --watch) are
+     those, from power on; Play Mode, Players and the teams the game's own (only settings are kept, Abdul
+     2026-12-05), also from a file of before that holds them.
   3. A run without --setup-options (the tests', the golden runs'): the cartridge's defaults.
   4. A netplay session (--host / --join over the loopback, both given FILE): the cartridge's defaults; the
      file is never read or written in a session.
@@ -25,6 +26,7 @@ OUT = os.path.join(ROOT, 'out', 'setupoptstest')
 FILE = os.path.join(OUT, 'setup.ini')
 WATCH = 'FFD048,FFD04A,FFD04C,FFD04E,FFD050,FFD052,FFD054,FFD056,FFD058'
 KEYS = ['play_mode', 'players', 'team1', 'team2', 'period_length', 'goalies', 'user_records', 'penalties', 'line_changes']
+KEPT = 4                                        # (period_length on: the settings; before it the game's at power on)
 DEFAULTS = [0, 1, 11, 10, 1, 0, 1, 0, 1]       # (the cartridge's at the setup screen: defmenuoptions, User Records off)
 CHANGED = [0, 1, 12, 10, 2, 0, 0, 1, 1]        # (what PRESSES leaves)
 # Start at the title, then on the setup screen: down to Period Length, right; down to User Records, right;
@@ -55,7 +57,9 @@ def headless(*args, frames=AT_SETUP):
 def held():
     try:
         d = dict(l.strip().split('=', 1) for l in open(FILE) if '=' in l and not l.startswith('#'))
-        return [int(d[k]) for k in KEYS]
+        if any(k in d for k in KEYS[:KEPT]):
+            return None                         # (mode, players, teams: never written)
+        return [int(d[k]) for k in KEYS[KEPT:]]
     except (OSError, KeyError, ValueError):
         return None
 
@@ -77,11 +81,18 @@ def main():
     open(script, 'w').write(PRESSES)
     err = headless('--setup-options', FILE, '--input', script, frames=2200)
     check(options(err, 2200) == CHANGED, 'the presses changed the options: %s' % options(err, 2200))
-    check(held() == CHANGED, 'and the file holds them: %s' % held())
+    check(held() == CHANGED[KEPT:], 'and the file holds the settings, not the team: %s' % held())
 
+    want = DEFAULTS[:KEPT] + CHANGED[KEPT:]
     err = headless('--setup-options', FILE)
-    check(options(err) == CHANGED, 'a new run with the file: the setup screen has them: %s' % options(err))
-    check(held() == CHANGED, 'and the file is as it was')
+    check(options(err) == want, 'a new run with the file: the settings kept, the team the game\'s: %s' % options(err))
+    check(held() == CHANGED[KEPT:], 'and the file is as it was')
+
+    old = os.path.join(OUT, 'old.ini')          # (a file of before: mode, players and teams in it too)
+    open(old, 'w').write('play_mode=2\nplayers=2\nteam1=16\nteam2=3\n' +
+                         ''.join('%s=%d\n' % (k, v) for k, v in zip(KEYS[KEPT:], CHANGED[KEPT:])))
+    err = headless('--setup-options', old)
+    check(options(err) == want, 'a file of before: its settings, not its mode, players or teams: %s' % options(err))
 
     err = headless()
     check(options(err) == DEFAULTS, 'a run without --setup-options: the cartridge\'s: %s' % options(err))
@@ -93,7 +104,7 @@ def main():
     herr = host.communicate(timeout=300)[0]
     check(options(herr) == DEFAULTS and options(guest) == DEFAULTS,
           'a netplay session: the cartridge\'s, host %s, guest %s' % (options(herr), options(guest)))
-    check('setup options:' not in herr + guest and held() == CHANGED, 'and the file neither read nor written')
+    check('setup options:' not in herr + guest and held() == CHANGED[KEPT:], 'and the file neither read nor written')
 
     prog = os.path.join(OUT, 'prog')
     os.makedirs(os.path.join(prog, 'out'))
