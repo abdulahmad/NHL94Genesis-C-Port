@@ -22,7 +22,7 @@ cartridge does.
 | Folder | What | In `make VANILLA=1` |
 |---|---|---|
 | `src/` | the cartridge's game, routine for routine (lockstep against the cartridge) | yes |
-| `mods/` | customizations that run inside the game and change play (NHL 93's fights, NHL 95 PC's referee in play, the between-play pause, the anthem and the skate to the spots, NHL 96 Genesis's double minors, NHL 95's fake shot, drop pass and shot blocks, the PC goalie's animations, the ticker's highlights from the pregame, the PC referee's penalty call, NHL 95 PC's face off, NHL 95 PC's bench fall, NHL 95 PC's three stars on the ice, NHL 95 PC's Stanley Cup presentation) | no: `native/vanilla/mods.c` stands in with the cartridge's own behaviour |
+| `mods/` | customizations that run inside the game and change play (NHL 93's fights, NHL 95 Genesis's fake shot and drop pass, the ticker's highlights from the pregame; `mods/cartridge.c` holds the cartridge's behaviour for every hook an extension can fill, docs/EXTENSIONS.md) | no: `native/vanilla/mods.c` stands in with the cartridge's own behaviour |
 | `native/` | the host: window, sound, menus, netplay, and the picture and sound extras (PC sprites, announcer, Sega CD extras, box, widescreen) | yes (host), with `native/vanilla/stubs.c` for rules, roster sets, states and netplay |
 | `native/voiceclips.c` + `native/flacdec.c` (`ext/dr_flac`) + `mods/voice-clips/` | the New voice clips row: original voices for the teams and players the retail voices never had, inside the rink announcer's, the highlight line's and the Sega CD scouting report's sentences (sound, and the scouting report's text; never game state). The clips are FLAC (about 525 MB), decoded by dr_flac on the clip reader's thread; WAV still loads; `--voice-verify` checks every decode against `pcm_sha256.csv` | no: `native/vanilla/stubs.c` (nothing found, the retail voices as they are) |
 
@@ -41,7 +41,7 @@ vectors.
   them (the original's rules, the cartridge's teams, no pages, a plain error for the options that need them).
   `src/` is the same code in both builds. Gate: the lockstep vectors pass on it against the cartridge (2026-11-04: 20 of 20).
 * **`tools/check_vanilla.sh`** (CI, smoke.yml): `src/` includes no host header and reads no setting, and
-  `make VANILLA=1 nhl94` builds. Customizations still inside `src/` (fights, the between-play pause, the referee)
+  `make VANILLA=1 nhl94` builds. Customizations still inside `src/` (fights)
   are listed in the script's `MOD_FILES` while they move out to their own layer; that list only shrinks.
 * Slowdown: an option, off by default (`--original` / `--speed original`, or the window's Speed page
   / `game.speed` in settings.ini). Smooth (the default) is one vblank a pass; Original uses a 68k

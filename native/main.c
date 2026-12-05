@@ -585,9 +585,9 @@ static long script_reset = -1;          /* alone: the frame a script's RESET was
 
 /* HOLDTEST=goal:FRAME,pen:FRAME,ps:FRAME,fight:FRAME,score:FRAME[,cup],bench:FRAME (a headless run; HOLDFIGHTAT=X,Y puts the fight there): at that vblank in a game in play the puck is put into a net (",away": the other), a penalty queued on
  * a home skater (HOLDPUCKAT=X,Y: the puck put there then), a home and a visiting skater put together for a fight (checkfight; with --rule fighting=2 it always starts),
- * or a home skater checked over the left bench boards (SPAbenchcheckl / r, as FallDown leaves him: RULE_BENCHFALL),
+ * or a home skater checked over the left bench boards (SPAbenchcheckl / r, as FallDown leaves him: an extension's rule),
  * and every change of the stoppage wait is logged with its frame: tests the announcer and the face off wait
- * (mods/hold.c) at the game's own call sites. */
+ * (an extension's) at the game's own call sites. */
 static int holdtest_goal = -1, holdtest_pen = -1, holdtest_fight = -1, holdtest_ps = -1, holdtest_last = -1, holdtest_score = -1, holdtest_bench = -1;
 static long holdtest_bench_fired = -1;   /* (bench:FRAME: a home skater checked over the bench boards then, as FallDown leaves him) */
 static long holdtest_fired = -1;                          /* (the console frame the goal was forced at) */

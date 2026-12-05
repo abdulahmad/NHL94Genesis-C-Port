@@ -194,8 +194,8 @@ void DoGameFrame(void)
     if (debug_frame_hook) debug_frame_hook();             /* (a host's debug codes: native/debugcodes.c) */
     periodicevents();
     updateplayers();
-    if (RULE(RULE_STARS)) stars_tick();                   /* (rules: NHL 95 PC's three stars, mods/stars.c) */
-    if (RULE(RULE_CUP)) cup_tick();                       /* (rules: NHL 95 PC's Stanley Cup presentation, mods/cup.c) */
+    if (stars_rule_on()) stars_tick();                   /* (rules: NHL 95 PC's three stars) */
+    if (cup_rule_on()) cup_tick();                       /* (rules: NHL 95 PC's Stanley Cup presentation) */
     if ((int16_t)g.songdelay > 0 && --g.songdelay == 0) {
         stop_current_song(0);                             /* updateplayers' d0 is not followed (a register leak) */
         if (pccrowd_hook) pccrowd_hook(PCC_SONG, 3);   /* (the host's in-game music timing: native/pcsong.c) */
@@ -356,7 +356,7 @@ void clockcont_0(void)
     int16_t d1 = (int16_t)(g.teams[0].tmscore - g.teams[1].tmscore);
     if (d1 != 0) {
         if (d1 < 0) a3 = sortobj(6);                      /* the away team leads */
-        if (cup && RULE(RULE_CUP)) { cup_begin(a3); a3 += 6; goto eog; }   /* (rules: NHL 95 PC's Stanley Cup presentation, mods/cup.c) */
+        if (cup && cup_rule_on()) { cup_begin(a3); a3 += 6; goto eog; }   /* (rules: NHL 95 PC's Stanley Cup presentation) */
         for (int i = 0; i < 6; i++, a3++) {
             if (a3->position <= 0) continue;              /* skip the goalie */
             assinsert(d0, a3);

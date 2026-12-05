@@ -26,7 +26,7 @@ static const int16_t replay_dirtab[16] = { 0, 2, 2, 2, 2, 0, 2, -2, 0, -2, -2, -
 void ReplayMode(void)
 {
     g.sflags5 &= (uint8_t)~1;
-    hold_replay(0);                                       /* (native: the between-play pause's clock stops, mods/hold.c) */
+    hold_replay(0);                                       /* (native: the between-play pause's clock stops) */
     forceblack();
     uint16_t saved = g.disflags;
     g.sflags2 |= HI(sf2replay);
@@ -180,7 +180,7 @@ void ReplayMode(void)
     ReloadEnergyBarTiles();
     ReloadCrowdTiles();
     ReloadRefTiles();
-    if ((g.disflags & HI(4)) || fo_window_pending()) {   /* (RULE_HOLD: a face off window still to open needs its tiles too, Abdul 2026-12-03) */
+    if ((g.disflags & HI(4)) || fo_window_pending()) {   /* (an extension's: a face off window still to open needs its tiles too, Abdul 2026-12-03) */
         ReloadFaceOffMap();
         ReloadFaceOffTiles();
     }

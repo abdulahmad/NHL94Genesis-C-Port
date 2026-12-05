@@ -1,6 +1,6 @@
 /* NHL 95 PC's rink announcer's lines: which clips of XBRUCE2.VIV each call says (PaGoal, PaPenalty's QueuePenaltyClips,
  * PaPenaltyShot, QueueTimeClips, PaOneMinute, the stars), and how long it lasts. The host's voice (native/announcer.c) says
- * them; the stoppage's wait (mods/hold.c, RULE_HOLD / RULE_ANNOUNCE) takes their length, so the drop waits for the speech as
+ * them; the stoppage's wait (an extension's pause, or RULE_ANNOUNCE's) takes their length, so the drop waits for the speech as
  * 95 PC's assrefdrop (4F5BF) waits for PaSpeechBusy. The length is the game's own, from the clips' lengths below (each rink
  * clip's size in the bank, as OpenSpeechBank reads it: size x 100 / 5512 ticks of 1/100 s), not from the voice playing: every
  * machine of a session waits the same, with the bank or without it, and a state or a rollback needs nothing of the host's.
@@ -152,7 +152,7 @@ void pa_script(int ev, struct Team *tm, int player, int a, int b, int *last_pen_
         } else add(l, "andnum.cor", 0);
         add(l, "%d.num", jersey(player, tm));
         add(l, "pause.cor", 0);
-        if (mins == 4) { add(l, "4.num", 0); add(l, "minutes.cor", 0); }   /* (a double minor, RULE_PENALTIES: 95 PC has no clip of its own) */
+        if (mins == 4) { add(l, "4.num", 0); add(l, "minutes.cor", 0); }   /* (a double minor, an extension's: 95 PC has no clip of its own) */
         else add(l, mins == 5 ? "5min.cor" : "2min.cor", 0);
         const char *pc = pen_clip(a);
         if (pc) adds(l, "pen", pc);

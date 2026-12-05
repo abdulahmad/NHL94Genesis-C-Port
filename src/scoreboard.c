@@ -112,8 +112,8 @@ void printscores1(void)
     int was = g.sflags5 & 0x80;
     g.sflags5 &= (uint8_t)~0x80;
     if (was) g.crowdnoisedelay = 0x78;
-    if (RULE(RULE_STARS) && stars_on()) return;          /* (rules: NHL 95 PC's three stars draw no scoreboard (ThreeStarsLoop: no HUD panel); anything
-                                                         * that redrew it then (a line change box closing) put the clock box over them, mods/stars.c) */
+    if (stars_rule_on() && stars_on()) return;          /* (rules: NHL 95 PC's three stars draw no scoreboard (ThreeStarsLoop: no HUD panel); anything
+                                                         * that redrew it then (a line change box closing) put the clock box over them) */
     printz(str_printscores1_1, sizeof str_printscores1_1);
     Framer(9, 5);
     g.disflags |= HI(dfclock);                                  /* dfclock */

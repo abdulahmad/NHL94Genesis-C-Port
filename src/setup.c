@@ -492,8 +492,8 @@ void PeriodOver(void)
  * of the game), the intermission, then the next period or the game over. Does not return. */
 void PeriodOver_sp(void)
 {
-    if (g.gsp == 4 && RULE(RULE_CUP)) cup_end();             /* (rules: the Stanley Cup presentation is over, mods/cup.c) */
-    if (g.gsp == 4 && RULE(RULE_STARS)) stars_begin();     /* (rules: NHL 95 PC's three stars first, then here again: mods/stars.c) */
+    if (g.gsp == 4 && cup_rule_on()) cup_end();             /* (rules: the Stanley Cup presentation is over) */
+    if (g.gsp == 4 && stars_rule_on()) stars_begin();     /* (rules: NHL 95 PC's three stars first, then here again) */
     ResetClock();
     if (!RULE(RULE_CD_PERIOD_END)) {                    /* (rules: the Sega CD goes straight to the song) */
         uint16_t v = g.Vcount;
@@ -1437,7 +1437,7 @@ void ShowThreeStars(void)
     if (g.gmode & 0x80) return;
     g.gmode |= 0x80;
     g.disflags |= HI(dfclock);
-    if (RULE(RULE_STARS)) {                              /* (rules: NHL 95 PC's three stars on the ice after the game, mods/stars.c: no box) */
+    if (stars_rule_on()) {                              /* (rules: NHL 95 PC's three stars on the ice after the game: no box) */
         if ((int16_t)(team_struct(0)->tmscore - team_struct(1)->tmscore) > 0) song(SYM_SFXhomewin);
         return;
     }
@@ -1549,7 +1549,7 @@ void PenaltyShotBox(void)
     Framer(0x1B, 8);
     printbig(SYM_PenShotBigTxt);
     uint16_t shooter = sortobj((int16_t)g.BA_Sktr_SCnum)->pnum;
-    hold_speech(PA_PENSHOT, team_struct(g.BA_Team != 0), shooter, 0, 0);   /* (the rink announcer, and with RULE_HOLD the wait for him) */
+    hold_speech(PA_PENSHOT, team_struct(g.BA_Team != 0), shooter, 0, 0);   /* (the rink announcer, and with an extension's rule the wait for him) */
     print(FormatPlayerNumInitial(shooter, team_struct(g.BA_Team != 0)));
     PRINTZ(str_PenaltyShotBox_2);
     const uint8_t *list = rom_ptr(SYM_Penaltylist);
@@ -1590,7 +1590,7 @@ void ShowGoalBox(void)
     }
     printbig(text);
     uint16_t scorer = e[3];
-    {                                                    /* (the rink announcer; RULE_HOLD, RULE_ANNOUNCE: the wait for him, mods/hold.c) */
+    {                                                    /* (the rink announcer; an extension's rule, RULE_ANNOUNCE: the wait for him) */
         int a1 = -1, a2 = -1;
         if (!(e[4] & 0x80) && !(g.sflags4 & HI(5))) {
             a1 = e[4];

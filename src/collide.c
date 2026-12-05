@@ -89,7 +89,7 @@ void checkplcoll(int16_t x, int16_t y, struct SortObj *o)
         checkcx(nxt, x, dy, o);
         pos--;
     }
-    if (RULE(RULE_REFEREE)) referee_cx(x, y, o);           /* (native: NHL 95 PC's referee, mods/referee.c) */
+    if (referee_on()) referee_cx(x, y, o);                 /* (a referee in play: src/rules.h) */
 }
 
 /* collide94.asm:checkcx. d4 = other object number * 2, d2 = x, d5 = delta y, a3 = moving object.
@@ -897,7 +897,7 @@ void wallcoll(int16_t c, int16_t s, struct SortObj *o)
     v1n = (int16_t)-v1n;
     if (o->SCnum == 0xE) {
         g.sflags2 &= (uint16_t)~HI(sf2shot);
-        pass_wall();                                       /* (RULE_PASSING 1: NHL 95 PC's wallcoll ends the pass, mods/pass.c) */
+        pass_wall();                                       /* (an extension's: NHL 95 PC's wallcoll ends the pass) */
         if (v1n >= 0)
             goto nocoll;
         v1n = (int16_t)(v1n >> 2);                         /* reduce normal speed on the puck */
@@ -911,7 +911,7 @@ void wallcoll(int16_t c, int16_t s, struct SortObj *o)
                 d0 = 0;
             { PCS(PCS_PUCKWALL, (d0 & 3) + 0x28, v1n, o->Zpos, (int16_t)puck_carrier() < 0); sfx((int16_t)((d0 & 3) + 0x28)); }                /* SFXpuckwall1 + 0-3 */
         }
-        onetimer_off();                                    /* (RULE_ONETIMER 1: the PC's wallcoll disarms the one-timer) */
+        onetimer_off();                                    /* (an extension's: the PC's wallcoll disarms the one-timer) */
         int16_t t = (int16_t)(v1t >> 6);                   /* reduce tangent speed on the puck */
         v1t = (int16_t)(v1t - t);
         t = (int16_t)(t >> 1);
@@ -1064,7 +1064,7 @@ void checkpuckcoll(struct SortObj *puck)
         ccx(nxt, puck);
         pos--;
     }
-    if (RULE(RULE_REFEREE)) referee_puck(puck);            /* (native: NHL 95 PC's referee, mods/referee.c) */
+    if (referee_on()) referee_puck(puck);                  /* (a referee in play: src/rules.h) */
 }
 
 /* collide94.asm:puckstick. a2 = player, a3 = puck, d0 = distance squared. A stick on the puck
@@ -1075,7 +1075,7 @@ void puckstick(struct SortObj *p, struct SortObj *puck, uint32_t dsq)
     if (p->position == 0 && (g.gmode & (1 << gmhl)))
         return;                                            /* the goalie lets the highlight shot in */
     p->pflags &= (uint8_t)~(1 << pfdoff);
-    int blk = moves_blocking(p);                           /* (RULE_SHOTBLOCK 1: NHL 95 PC's block, mods/moves.c) */
+    int blk = moves_blocking(p);                           /* (an extension's: NHL 95 PC's block) */
     if ((int16_t)puck_carrier() >= 0) {
         if (blk) return;
         struct SortObj *car = sortobj((int16_t)puck_carrier());
@@ -1181,7 +1181,7 @@ void puckglue(struct SortObj *p, struct SortObj *puck)
         }
     }
     { PCS(PCS_PUCKGET, snd, 0, 0, 0); song(snd); }
-    if (!pass_glue()) {                                    /* (RULE_PASSING 1: asspassrec counts it, mods/pass.c) */
+    if (!pass_glue()) {                                    /* (an extension's: asspassrec counts it) */
         if (d0 == g.passReceiverPlayerNum)
             own->tmpasscomp++;                                  /* pass completed */
         ST_W(g.passReceiverPlayerNum);
