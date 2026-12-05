@@ -42,6 +42,10 @@ struct rosters {
     /* HiScoreScreen's two pictures' places (column, row): the logo, then HiScoreImg (the
      * cartridge's 14, 3 and 16, 16; the hacks draw a whole screen of their own at 0, 0) */
     uint8_t hiscore_at[2][2];
+    /* the setup screen's Team 1 (home) and Team 2 at power on (DefaultMenus), each its team + 1: 0, the
+     * cartridge's (defmenuoptions: Montreal and Los Angeles, the 1993 Cup final); a roster set's rosters.ini
+     * names its own (team1, team2) */
+    uint8_t first_team[2];
 };
 extern struct rosters rosters;
 extern const struct rosters rosters_cartridge;

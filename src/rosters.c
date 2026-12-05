@@ -25,7 +25,8 @@
                    SYM_NoPicGoalie2, SYM_PlayerCardsScreenPic, SYM_CornerLogoMap, SYM_ArenaGfxBank, \
                    SYM_PlayoffSprite, SYM_HiScoreImg, SYM_HotIconMap, SYM_ColdIconMap, \
                    SYM_TeamBitmaps }, \
-                 { { 14, 3 }, { 16, 16 } } }              /* (title94.asm's HiScoreScreen places) */
+                 { { 14, 3 }, { 16, 16 } },               /* (title94.asm's HiScoreScreen places) */ \
+                 { 0, 0 } }                               /* (defmenuoptions' teams) */
 
 struct rosters rosters = RETAIL;                           /* (the cartridge's from the start) */
 const struct rosters rosters_cartridge = RETAIL;
