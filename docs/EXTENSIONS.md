@@ -29,11 +29,15 @@ game's headers directly.
 |---|---|
 | `ext_rows`, `ext_row_changed` | the Game page's extra rows: key, label, choices, default, online behaviour, a value for each preset (Recommended, Cartridge, Sega CD), the group and the row it follows ("" the group's first), its help line, and the game rule it sets if any |
 | `ext_rules` | the extension's game rules, put in the rule numbers `src/rules.h` leaves free (their `rules.<key>` in settings.ini, `--rule key=value`); it may also give one of the game's rules more choices after the game's own (Fake shot and Drop pass: choice 2 on) |
-| `ext_start`, `ext_frame` | the window: its files looked for as the Game page is made; work at each shown frame |
+| `ext_start`, `ext_frame` | the window: its files looked for as the Game page is made; work at each shown frame (a row's label is read again each frame, so it can say a file was not found) |
 | `ext_mix` | its sound mixed into the game's (the window's and a headless `--wav` alike) |
 | `ext_pads` | the pads, before the game reads them |
 | `ext_arg`, `ext_setup` | its command line options (tests, headless runs), then its setup once they are read |
-| `ext_compose` | its pictures, at each stage of the game's own layers (`EXT_COMPOSE_FIRST` ... `EXT_COMPOSE_LAST`) |
+| `ext_compose` | its pictures, at each stage of the game's own layers (`EXT_COMPOSE_BEGIN`, before anything is drawn, then `EXT_COMPOSE_FIRST` ... `EXT_COMPOSE_LAST`) |
+| `ext_layers_begin`, `ext_layers` | its layers drawn through the game's fades (native/layers.c): at the start of each picture (it may give another VDP to draw from), then under and over the white ice, on the picture as it would be unfaded, which the fade then darkens |
+| `ext_sides` | its layers in the 16:9 sides (the live rink's and the instant replay's), as it draws them in the middle |
+| `ext_skater` | the select-sides screen's skater picture for a team, in place of the cartridge's (-1: the cartridge's) |
+| `ext_shot`, `ext_shot_state` | a headless run's pictures as they are written (its own checks), and its words on each picture's state line (`NHL94_SHOTS_STATE`) |
 | `ext_state_save`, `ext_state_load` | its part of every saved state, rewind and online session (the rules' part of the state, version 20 on) |
 | `ext_state_old` | an older state's parts the game no longer keeps itself (before version 22: the referee's, the pause's, the siren's, the walk's, the goalie's and the one-timer's), for the extension that plays them now |
 | `ext_init` | the program's start, before the command line: it sets the game's hooks it fills (`src/`'s setup menu, playoffs and `setplayercolors` hooks) |
@@ -50,7 +54,7 @@ computer's changes, while its `on()` is 1); `anims_ext` (animations of its own, 
 referee in play (`referee_on` and `referee_*`), another passing and one-timer (`pass_on`, `onetimer_on` and their calls), face off
 (`faceoff_pc_*`), goalie (`goalie_*`), bench fall (`benchfall_*`), penalties (`pen_minutes`, `pen_goal_keep`), three stars
 (`stars_rule_on`, `stars_*`), Stanley Cup presentation (`cup_rule_on`, `cup_*`, `celebrate_on`) and moves (`moves_fake_pc`,
-`moves_scatter`, the shot blocks; `moves_shared` is the game's moves state they share). Each answers "the cartridge's" in
+`moves_scatter`, the shot blocks; `moves_shared` is the game's moves state they share). Hat trick hats (`hats_rule_on`: the face off waits for them); and in `native/ext_game.c` the window's: the VDP and sprites another layer draws from (`pclayers_vdp`, `pclayers_sprites`) and the frame another sprite set shows for a player (`pcspr_pc_frame`, -1 none). Each answers "the cartridge's" in
 `mods/cartridge.c`; and the jersey a team wears (`native_jersey_alt`, `native_jersey_worn`) with
 any edits to its PC sprite colours. An extension that answers them puts those files in its `EXT_OUT` and defines
 them all.

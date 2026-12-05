@@ -4,13 +4,8 @@
 #include "mdrt/vdp.h"
 #include "native.h"
 #include "wide.h"
-#include "pcspr.h"
-#include "shadows.h"
-#include "logocolor.h"
-#include "icefx.h"
-#include "hats.h"
+#include "layers.h"
 #include "cardcolor.h"
-#include "pcstars.h"
 #include "ext.h"
 
 const mdrt_vdp *compose_windows(const mdrt_vdp *v, const uint16_t **px, int *pitch, int w, int h)
@@ -31,19 +26,13 @@ void compose_layers(const mdrt_vdp *v, const uint16_t *px, int stride, uint32_t 
 {
     for (int y = 0; y < h && y < 240; y++)
         for (int x = 0; x < w && x < 320; x++) pic[y * 320 + x] = 0xFF000000u | mdrt_vdp_rgb(px[(long)y * stride + x], MDRT_RGB_GPGX);
-    shadows_begin();
+    ext_compose(EXT_COMPOSE_BEGIN, v, px, stride, pic, w, h, 320);   /* (an extension's layers at each stage: native/ext.h) */
     if (w > 320 || h > 240) return;
-    ext_compose(EXT_COMPOSE_FIRST, v, px, stride, pic, w, h, 320);   /* (an extension's layers at each stage: native/ext.h) */
-    pclayers_present(v, px, stride, pic, w, h, 320);     /* (NHL 95 PC's pictures and white ice, when on) */
-    shadows_present(v, pic, w, h, 320);                 /* (the translucent shadows: what is under them) */
-    logocolor_present(v, pic, w, h, 320);               /* (the roster set's logos and centre ice in full colour: under the PC's skaters, which it reads from pclayers, and the hats) */
-    icefx_present(v, pic, w, h, 320);                   /* (the ice's reflections, shimmer and wear: over the ice and its markings, under the men) */
+    ext_compose(EXT_COMPOSE_FIRST, v, px, stride, pic, w, h, 320);
+    pclayers_present(v, px, stride, pic, w, h, 320);     /* (white ice and an extension's layers, through the fades: layers.c) */
     ext_compose(EXT_COMPOSE_UNDER_MEN, v, px, stride, pic, w, h, 320);
-    shadows_finish(pic, w, h, 320);                     /* (then they darken it) */
     ext_compose(EXT_COMPOSE_SHADOWS, v, px, stride, pic, w, h, 320);
-    hats_present(v, pic, w, h, 320);                    /* (the hat trick hats, RULE_HATS) */
     ext_compose(EXT_COMPOSE_OVER_MEN, v, px, stride, pic, w, h, 320);
     cardcolor_present(v, pic, w, h, 320);               /* (the players' photos in colour, when on) */
-    pcstars_present(pic, w, h, 320);                    /* (NHL 95 PC's three stars' text overlay, while they run) */
     ext_compose(EXT_COMPOSE_LAST, v, px, stride, pic, w, h, 320);
 }

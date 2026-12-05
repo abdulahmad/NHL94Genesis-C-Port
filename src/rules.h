@@ -63,10 +63,7 @@ enum {
     RULE_SPARE_32,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_SPARE_33,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_SPARE_34,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
-    RULE_HATS,                  /* hat trick hats (native/hats.c draws them): 1 NHL 94 SNES's, 2 the cartridge's own arena animation 0 where the
-                                 * view is (either way the cartridge's is not drawn at its own place: src/period.c); with the between-play pause the face off
-                                 * after a home hat trick comes by a fade out once the announcer is done (hold_hats_out), the hats
-                                 * on the ice till then */
+    RULE_SPARE_35,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_COUNT
 };
 /* the original's values */
@@ -120,7 +117,7 @@ int hold_anthem_song(void);                         /* 1 while the anthem's song
 void hold_skate_puck(int *x, int *y, int *pickup);  /* where the referee picks up the puck (pickup 0: he comes on with it) */
 int hold_skate_pstart(void);                         /* 1 while the skaters (and the referee) come on at the start of a period */
 int hold_skating(void);                             /* 1 while the skaters walk to the spots (the drop's time waits for them) */
-int hold_hats_out(void);                            /* RULE_HATS: the face off after a home hat trick (the hats out) */
+int hold_hats_out(void);                            /* an extension's: the face off after a home hat trick (the hats out) */
 int hold_nofade(void);                             /* a pause's face off in the middle of play: no fade to black (1); back from a referee's penalty call: a cut (2) */
 int hold_anthem_ref(int *x, int *y, int *dir, int *moving);   /* the anthem's referee: its place on the rink (1 while the anthem and the skate to the spots last);
                                                                  * moving: 0 standing, else his picture (REF_SKATE, REF_STOP) */
@@ -194,6 +191,7 @@ int32_t pen_goal_keep(const struct Team *tm, uint8_t box, uint16_t st);
  * the pull's direction is taken (d1 the new presses), faceoff_pc_drop in Endfaceoff once the face off is over (the winner and the
  * puck's way). Each 1 when it did the PC's (the cartridge's then does nothing), 0 the cartridge's */
 int faceoff_on(void);                               /* 1: another face off plays (the host draws its stances) */
+int hats_rule_on(void);                             /* 1: an extension draws the arena animation 0 (the hat trick hats) in place of the game (src/period.c) */
 int faceoff_pc_pl(struct SortObj *o);
 int faceoff_pc_input(uint16_t d1, struct SortObj *o);
 int faceoff_pc_drop(struct SortObj *puck);

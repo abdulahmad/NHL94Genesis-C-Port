@@ -5,7 +5,7 @@
 #include "frame.h"
 #include "whiteice.h"
 #include "../src/game.h"
-#include "pcspr.h"
+#include "layers.h"
 #include "wide.h"
 
 static volatile int on;
