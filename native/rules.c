@@ -9,7 +9,6 @@
 #include "ext.h"
 
 static const char *const off_on[2] = { "off", "on" };
-static const char *const hats_names[3] = { "off", "snes", "genesis" };   /* (RULE_HATS: native/hats.c) */
 static const char *const fight_names[4] = { "off", "NHL 93", "NHL 92", "hybrid" };   /* (fighting: mods/fight.c) */
 static const char *const announce_names[3] = { "talks over the face off", "right after the goal", "after the goal song" };
 static const char *const view_names[2] = { "classic", "wide" };   /* (src/view.h: wide the picture alone, which 16:9 gives) */
@@ -42,7 +41,6 @@ mdrt_sdl_option rule_options[RULE_COUNT] = {
     [RULE_FAKESHOT] = { "rules.fake_shot", "Fake shot", 2, move95_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_DROPPASS] = { "rules.drop_pass", "Drop pass", 2, move95_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_TICKER_HL] = { "rules.ticker_highlights", "Ticker highlights", 2, ticker_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
-    [RULE_HATS] = { "rules.hat_trick_hats", "Hat trick hats", 3, hats_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
 };
 
 /* the extension's rules put in their slots, once (native/ext.h: none in this game's own build) */

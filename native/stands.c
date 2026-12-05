@@ -19,7 +19,8 @@
 #include "stands.h"
 #include "wide.h"
 #include "game.h"
-#include "pcspr.h"
+#include "layers.h"
+#include "ext.h"
 
 #define Y0 102          /* the fan block's first line */
 #define Y1 144          /* the glass's top: the block's end */
@@ -123,8 +124,8 @@ int stands_frame(const mdrt_vdp *v, int M, int h, uint32_t *out, int opitch)
             side[y][1][x] = R | 0xFF000000u;
         }
     }
-    /* (the sprites without the cartridge's men the PC's pictures replace, and then the PC's past the edges: the pause menu showed
-     * the cartridge's skater in the sides beside the PC's, Abdul 2026-12-04) */
+    /* (the sprites without the cartridge's men an extension's pictures replace, and then its past the edges: the pause menu showed
+     * the cartridge's skater in the sides beside the extension's, Abdul 2026-12-04) */
     const mdrt_vdp *sv = pclayers_vdp() ? pclayers_vdp() : v;
     for (int y = 0; y < h; y++) {                                                   /* the sprites past the edges, on top */
         uint32_t *o = out + (long)y * opitch;
@@ -134,6 +135,6 @@ int stands_frame(const mdrt_vdp *v, int M, int h, uint32_t *out, int opitch)
             o[w + M + x] = idx[w + M + x] ? wide_rgb(v, idx[w + M + x]) : side[y][1][x];
         }
     }
-    pclayers_sides(v, out, opitch, M, w, h);
+    ext_sides(0, v, out, opitch, M, w, h);                                          /* (an extension's layers past the edges: native/ext.h) */
     return 1;
 }

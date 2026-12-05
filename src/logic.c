@@ -3473,7 +3473,7 @@ void puckfaceoff2(struct Team *tm, struct SortObj *o)
     }
     hold_skate_begin();                                      /* (an extension's: where the skaters were) */
     int nofade = hold_nofade();
-    int hats_stay = nofade == 1 && hold_hats_out();          /* (RULE_HATS, an extension's: on the ice till the announcer is done) */
+    int hats_stay = nofade == 1 && hold_hats_out();          /* (an extension's hats: on the ice till the announcer is done) */
     g.BA_PS_flags &= (uint16_t)~(HI(2) | HI(5));
     g.sflags4 &= (uint16_t)~(HI(0) | HI(1));
     g.DelayedPen &= (uint8_t)~7;

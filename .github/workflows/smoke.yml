@@ -57,18 +57,17 @@ jobs:
           sudo apt-get update -q && sudo apt-get install -y -q libsdl2-dev
           cp vault/NHL94-Genesis/nhl94retail.bin ./nhl94retail.bin
           make -j4 && make rulestest golden-check
-      - name: the picture the same at the edges and in the 16:9 sides (docs/RENDERING.md; the PC sprite variants need NHL 95 PC's files, skipped)
+      - name: the picture the same at the edges and in the 16:9 sides (docs/RENDERING.md)
         if: env.VAULT_TOKEN != ''
         run: |
           python3 -m pip install -q numpy pillow
-          make rendercheck benchcheck presencecheck centreicecheck
+          make rendercheck
       - uses: actions/upload-artifact@v4
         if: failure() && env.VAULT_TOKEN != ''
         with:
           name: rendercheck
           path: |
             out/rendercheck/*.png
-            out/centreicecheck/*.png
   netsec:
     runs-on: ubuntu-latest
     steps:

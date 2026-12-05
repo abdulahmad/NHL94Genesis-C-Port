@@ -19,10 +19,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include "wide.h"
-#include "logocolor.h"
-#include "icefx.h"
 #include "whiteice.h"
-#include "pcspr.h"
+#include "layers.h"
+#include "ext.h"
 #include "game.h"
 #include "view.h"
 #include "rom.h"
@@ -158,7 +157,7 @@ static void compose(const mdrt_vdp *v, int line, int M, int what, uint8_t *idx, 
 
 void wide_line(const mdrt_vdp *v, int line, int M, int what, uint8_t *idx) { compose(v, line, M, what, idx, NULL); }
 /* the screen's line (no sides): where plane A (or the window) or plane B shows a high priority pixel, hi[x] = 1 (0 elsewhere), and
- * whether the line shows at all (the display on): what is in front of a low priority sprite there (pcspr.c's layer masks) */
+ * whether the line shows at all (the display on): what is in front of a low priority sprite there (an extension's layer masks) */
 int wide_hi_line(const mdrt_vdp *v, int line, uint8_t *hi)
 {
     int width = mdrt_vdp_width(v);
@@ -197,7 +196,7 @@ void wide_line_at_m(const mdrt_vdp *v, int line, int M, uint8_t *idx, uint32_t *
 
 uint32_t wide_rgb(const mdrt_vdp *v, uint8_t c)
 {
-    return pclayers_rgb(v, c ? c : v->s.reg[7] & 0x3F);   /* (white ice, through a fade: pcspr.c) */
+    return pclayers_rgb(v, c ? c : v->s.reg[7] & 0x3F);   /* (white ice, through a fade: layers.c) */
 }
 
 /* ---- the SPORTS backdrop ---------------------------------------------------------------- */
@@ -537,13 +536,11 @@ int wide_frame(const mdrt_vdp *v, const uint32_t *pic, int w, int h, int pitch, 
         uint32_t *o = out + (long)y * opitch;
         if (w == 320 && sports_line(v, y, M, pic + (long)y * pitch, w, o, pic, pitch, h)) continue;
         wide_line(replay && pclayers_vdp() ? pclayers_vdp() : v, y, M, replay ? WIDE_BS : WIDE_ALL, idx);   /* (the instant replay's rink: plane A holds its icons;
-                                                                 * without the cartridge sprites the PC's pictures replace: pcspr.c draws those) */
+                                                                 * without the cartridge sprites an extension's pictures replace: it draws those) */
         for (int x = 0; x < M; x++) { o[x] = wide_rgb(v, idx[x]); o[w + M + x] = wide_rgb(v, idx[w + M + x]); }
     }
     whiteice_sides(v, out, ow, h, opitch, M);                /* (white ice's starbursts in the sides as in the middle) */
-    if (replay) logocolor_sides(v, out, opitch, M, w, h);   /* (the full-colour centre ice and its red line past the edges: logocolor.c) */
-    if (replay) icefx_sides(v, out, opitch, M, w, h);      /* (the ice's reflections, shimmer and wear past the edges: icefx.c) */
-    if (replay) pclayers_sides(v, out, opitch, M, w, h);   /* (the bench players and floors past the edges: pcspr.c) */
+    if (replay) ext_sides(1, v, out, opitch, M, w, h);     /* (an extension's layers past the edges: native/ext.h) */
     if (replay && RW.on && v == &W) rw_draw(v, out, opitch, M, w, h);
     else memset(rw_mask, 0, sizeof rw_mask);   /* (its icon and banner at their 4:3 gaps, over all) */
     return ow;
@@ -696,7 +693,7 @@ int wide_crop(const mdrt_vdp *v, const uint32_t *pic, int h, int pitch, uint32_t
     int x0 = 32 + (int16_t)g.Hpos - hp, boxes = view_boxes();
     static uint8_t idx[WIDE_MAX_W], am[WIDE_MAX_W];
     const uint8_t *spr = pclayers_sprites();
-    const mdrt_vdp *rv = spr && pclayers_vdp() ? pclayers_vdp() : v;   /* (without the cartridge sprites the PC's replaced) */
+    const mdrt_vdp *rv = spr && pclayers_vdp() ? pclayers_vdp() : v;   /* (without the cartridge sprites an extension's replaced) */
     for (int y = 0; y < h; y++) {
         const uint32_t *p = pic + (long)y * pitch;
         uint32_t *o = out + (long)y * opitch;

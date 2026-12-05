@@ -18,7 +18,8 @@
  *   - Its state in every saved state, rewind and online session (ext_state_save / ext_state_load; ext_state_old for an older
  *     state's parts the game no longer keeps itself).
  *   - Sound mixed into the game's (ext_mix), pads read before the game sees them (ext_pads), work at each shown frame
- *     (ext_frame), pictures over the game's (ext_compose at each stage).
+ *     (ext_frame), pictures over the game's (ext_compose at each stage; ext_layers through the fades; ext_sides in the 16:9
+ *     sides), the select-sides screen's skater (ext_skater), a headless run's pictures as they are written (ext_shot).
  *   - The game's hooks (src/: lines_ext, the setup menu's, the playoffs' and setplayercolors' hooks) set at ext_init; a roster
  *     set put in use (ext_rosters_used); its own files beside the setup options (ext_setup_options); the select-sides
  *     screen's jersey choices (ext_jerseys, ext_jersey, ext_jerseys_picked). */
@@ -78,12 +79,33 @@ int ext_setup(void);
 
 /* the picture (native/compose.c): the game's picture as RGB in pic (stride pixels a line, w x h; the VDP's own picture px, vstride a line), the extension's drawing added
  * at each stage of this game's own layers */
-enum { EXT_COMPOSE_FIRST,             /* over the game's picture, before any of this game's own layers */
+enum { EXT_COMPOSE_BEGIN,             /* each picture, before anything is drawn (pic not yet filled where w > 320 or h > 240,
+                                         * or a screen of the host's: v and px NULL) */
+       EXT_COMPOSE_FIRST,             /* over the game's picture, before any of this game's own layers */
        EXT_COMPOSE_UNDER_MEN,         /* over the ice and its markings, under the players */
        EXT_COMPOSE_SHADOWS,           /* the shadows darken what is under them */
        EXT_COMPOSE_OVER_MEN,          /* over the players, under the photos */
        EXT_COMPOSE_LAST };            /* over everything */
 void ext_compose(int stage, const struct mdrt_vdp *v, const uint16_t *px, int vstride, uint32_t *pic, int w, int h, int stride);
+/* the layers drawn through the game's fades (native/layers.c): ext_layers_begin at the start of each picture (it may give
+ * another VDP and picture to draw from, *v and *px with *vstride a line: the cartridge's own sprites taken out where the
+ * extension draws its own); 1 if it draws this frame. Then ext_layers under the white ice and over it: on the picture as it
+ * shows (no fade), or while a fade runs on the picture as it would be without it (v's colours the fade's, stride 320), which the
+ * game then fades as the cartridge's colours (layers.h pclayers_faded) */
+enum { EXT_LAYERS_UNDER_WHITE, EXT_LAYERS_OVER_WHITE };
+int ext_layers_begin(const struct mdrt_vdp **v, const uint16_t **px, int *vstride, uint32_t *pic, int w, int h, int stride);
+void ext_layers(int stage, const struct mdrt_vdp *v, const uint16_t *px, int vstride, uint32_t *pic, int w, int h, int stride);
+/* the 16:9 picture's sides drawn past the screen's edges (out: the wide line's column 0, opitch a line, M columns a side, the
+ * screen w x h between them): the instant replay's rink (replay 1, native/wide.c) and the pause screen's (replay 0, stands.c) */
+void ext_sides(int replay, const struct mdrt_vdp *v, uint32_t *out, int opitch, int M, int w, int h);
+/* the select-sides screen's skater (native/frontend.c) in team's jersey which (ext_jersey's picture; away 1 the visitors), into
+ * out (ow x oh, 0xAARRGGBB, clear round him, his feet on the bottom row): 0, or -1 for the screen's own */
+int ext_skater(int team, int which, int away, uint32_t *out, int ow, int oh);
+/* a headless run's picture (--shots: native/main.c), as compose_layers left it (320 a row), before it is written to path; screen 1:
+ * a screen of the host's, not the game's */
+void ext_shot(const struct mdrt_vdp *v, const uint32_t *pic, int w, int h, const char *path, int screen);
+/* (NHL94_SHOTS_STATE) the extension's words added to each shot's state line (f*.txt), as " name value ..."; "" none */
+const char *ext_shot_state(void);
 
 /* the extension's part of every state (saved states, rewind, online sessions): ext_state_save writes it (out NULL: only its
  * size), ext_state_load reads it back (in NULL: a state without it, the extension starts afresh); -1 for bytes that are not
