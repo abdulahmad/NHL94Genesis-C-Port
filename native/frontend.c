@@ -535,6 +535,10 @@ static int start_game(void)
     if (F.o->options_use && F.opt_values) F.o->options_use(F.opt_values, F.user);
     save = F.o->sram_file ? F.o->sram_file(F.user) : NULL;
     snprintf(F.sram_file, sizeof F.sram_file, "%s", F.session ? "" : save ? save : F.o->sram_path ? F.o->sram_path : "");
+    if (F.o->sram_size) {                                 /* (another save of another size: the season's) */
+        size_t n = F.o->sram_size(F.user);
+        if (n && n <= MDRT_SRAM_MAX) mdrt_get_sram(F.m)->size = n;
+    }
     F.thread = SDL_CreateThread(game_thread, "game", NULL);
     if (!F.thread) { mdrt_free(F.m); F.m = NULL; }
     return F.thread != NULL;
@@ -819,6 +823,7 @@ static const struct { int rule; const char *key; int group; } cd_rows[] = {
     { RULE_TICKER_HL, "ticker_highlights", 4 },          /* (the other games' highlights from the pregame: mods/ticker.c) */
     { RULE_WEIGHT_FIX, "weight_fix", 4 },                /* (the weight bug fix: a check's weights summed in full, src/collide.c CheckWeightOdds) */
     { RULE_PAD_EXTRA, "extra_buttons", 4 },              /* (extra buttons beyond A, B, C and Start: mods/padx.c; the Controls window maps them) */
+    { RULE_SEASON, "season_mode", 0 },                   /* (NHL 95's season mode: mods/season_*.c, its own save file) */
 };
 #define CD_ROWS ((int)(sizeof cd_rows / sizeof cd_rows[0]))
 #define CD_FIGHT 9                                        /* (RULE_FIGHT) */
@@ -827,6 +832,7 @@ static const struct { int rule; const char *key; int group; } cd_rows[] = {
 #define CD_TICKER 13                                       /* (RULE_TICKER_HL) */
 #define CD_WEIGHT 14                                       /* (RULE_WEIGHT_FIX) */
 #define CD_EXTRABTN 15                                     /* (RULE_PAD_EXTRA) */
+#define CD_SEASON 16                                       /* (RULE_SEASON) */
 #define CD_ROSTERS CD_ROWS                                /* (the roster set: the cartridge's, or a built-in one, list entries 1-3) */
 #define CD_MUSIC (CD_ROWS + 1)                            /* (this machine's sound only: the disc's music, its crowd bed) */
 #define CD_CROWD (CD_ROWS + 2)
@@ -1141,7 +1147,7 @@ static void game_page_init(void)
                                                   "Sega CD playoff password", "Sega CD shot data fix", "Sega CD uniforms",
                                                   "Sega CD sound choices", "Sega CD song timing", "Sega CD period end", "Fighting", "Fight ratings", 
                                                   "Fake shot", "Drop pass",
-                                                  "Ticker highlights", "Weight bug fix", "Extra buttons" };
+                                                  "Ticker highlights", "Weight bug fix", "Extra buttons", "Season mode" };
     for (int k = 0; k < CD_ROWS; k++) {
         char key[64];
         snprintf(key, sizeof key, "rules.%s", cd_rows[k].key);
@@ -1202,7 +1208,8 @@ static void game_page_init(void)
             "NHL 95 Genesis's drop pass: press A with the pad pulled back.",
             "The other games on the score ticker. Cartridge: they have played 0 to 2 periods when your game starts, so the first highlight can come at the first intermission at the earliest. From the pregame: they may have played all 3, so a close one goes to overtime and its highlight plays at the Start Game screen.",
             "The cartridge's weight bug. Off: as on the cartridge, when you check someone the game adds up the two players' weights in a number that runs out at 255 and wraps round, so the heaviest players are the easiest to knock down. On: the weights are added up in full, so a heavy player is harder to knock down than a light one, as the ratings mean.",
-            "Buttons beyond the Genesis pad's A, B, C and Start, each set in Input > Controllers (or settings.ini): Take the goalie (what holding B does with manual goalie), Manual / auto goalie (the pause menu's goalie item, for your pad), and Line A, B or C (a line change straight to that line of the line box, with line changes on). Off: the cartridge's pad, and those buttons do nothing." };
+            "Buttons beyond the Genesis pad's A, B, C and Start, each set in Input > Controllers (or settings.ini): Take the goalie (what holding B does with manual goalie), Manual / auto goalie (the pause menu's goalie item, for your pad), and Line A, B or C (a line change straight to that line of the line box, with line changes on). Off: the cartridge's pad, and those buttons do nothing.",
+            "NHL 95's season mode, in the cartridge's look: Play Mode adds Game With Trades, New Season, Continue Season, Trade Players, Create Player, Sign Free Agents and Release Players. A season with standings, a calendar, league leaders, injuries, trades and the playoffs, kept in a save file of its own (your cartridge save stays as it is). Its pictures come from your NHL 95 Genesis ROM. Off: the cartridge's five play modes. Takes effect when the game starts." };
         for (int k = 0; k < CD_ROWS; k++) game_help[k] = hp[k];
         game_help[CD_ROSTERS] = "Who plays: the cartridge's rosters (1992-93 at the trade deadline), the Sega CD's (1992-93 after the expansion draft), or 1993-94's on opening night or after the trade deadline, or a set of rosters in the rosters folder (the game restarts to change them).";
         game_help[CD_ROSTERMENU] = "A Rosters line on the game's own setup menu, under Play Mode, to choose the rosters there (not in an online game).";
@@ -1296,6 +1303,7 @@ static void game_page_init(void)
                                                                                /*  pad, A no longer the one-timer pass but the PC's line change) */
     pv[1][CD_TICKER] = 0;                                                      /* (pregame highlights: not the Sega CD's; off in Recommended too, it changes the other games' scores) */
     pv[1][CD_FIGHT] = 0;                                                       /* (NHL 93's fights: not the Sega CD's; off in Recommended too until tried) */
+    pv[0][CD_SEASON] = pv[1][CD_SEASON] = pv[2][CD_SEASON] = 0;               /* (season mode: off in every preset for now) */
     pv[1][CD_EXTRABTN] = 0; pv[2][CD_EXTRABTN] = 1;                            /* (extra buttons: not the disc's; on in Recommended, they do nothing until mapped) */
     pv[1][CD_SFXALL] = 0;                                                      /* (the Sound limit: the cartridge's in Cartridge and Sega CD, all sounds in Recommended) */
     pv[2][CD_SFXALL] = 1;
@@ -1352,7 +1360,7 @@ static void game_page_init(void)
     static const char *const group_names[8] = { "Rosters", "Gameplay", "Referee", "Players and rink", "Scoreboard and presentation",
                                                "Sound", "Sega CD", "Debug" };
     static const struct { int row, group; } layout[] = {
-        { CD_ROSTERS, 0 }, { CD_ROSTERMENU, 0 },
+        { CD_ROSTERS, 0 }, { CD_ROSTERMENU, 0 }, { CD_SEASON, 0 },
         { CD_FAKESHOT, 1 }, { CD_FAKESHOT + 1, 1 }, { CD_FIGHT, 1 },
         { CD_FIGHTRATE, 1 }, { CD_WEIGHT, 1 }, { CD_EXTRABTN, 1 },
                 { CD_WIDESCREEN, 3 }, { CD_WHITEICE, 3 },                 { CD_TICKER, 4 },

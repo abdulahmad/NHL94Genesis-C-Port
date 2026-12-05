@@ -25,6 +25,14 @@ void rom_bad_address(uint32_t addr)
     abort();
 }
 
+const uint8_t *(*rom_far_hook)(uint32_t addr);
+const uint8_t *rom_far(uint32_t addr)
+{
+    const uint8_t *p = rom_far_hook ? rom_far_hook(addr) : NULL;
+    if (!p) rom_bad_address(addr);
+    return p;
+}
+
 /* the ROM address of the first copy of bytes in [from, to), 0 if none: for data that sits
  * inline after a call and has no label (a remap table, a raw String) */
 uint32_t rom_find(uint32_t from, uint32_t to, const void *bytes, unsigned n)

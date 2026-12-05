@@ -143,6 +143,9 @@ typedef struct mdrt_sdl_options {
     /* the save RAM's file for the game about to start, asked after options_use (so it can follow
      * the client's options: another save for another set of its data); NULL, or a NULL return: sram_path */
     const char *(*sram_file)(void *user);
+    /* the save RAM's size in bytes for the game about to start, asked after sram_file (another save of another size);
+     * NULL or 0: the config's sram_size */
+    size_t (*sram_size)(void *user);
     /* netplay (mdrt/netplay.h). net_identity: the client's identity for a session (what must match
      * between the two: its build, the ROM, settings), which puts the Online page in the menu: the
      * player picks host, join or both connecting (two machines), the address, port and input

@@ -504,6 +504,7 @@ hitter:
  * the period) or, from a3's fighting byte, $FFFC (out for the game, sflags7 bit 5). */
 void setInjuryType(struct SortObj *a2, struct SortObj *a3)
 {
+    if (RULE(RULE_SEASON)) season_injury_begin();         /* (SEASON=1: bclr #1,sflags12) */
     a2->pflags2 |= 1 << 2;
     g.Crowdlevel += 0x12C;
     g.CwdExciteLvl += 0x1E;
@@ -535,6 +536,7 @@ void setInjuryType(struct SortObj *a2, struct SortObj *a3)
     }
     g.sflags7 |= 1 << 5;
     tm->tmpdst[slot] = 0xFFFC;
+    if (RULE(RULE_SEASON)) season_multi_injury(tm, (uint16_t)slot);   /* (SEASON=1: SeasonMultiGameInjury) */
 }
 
 /* collide94.asm:checkwallcoll. d2/d3 = x/y to test, a3 = object, wcradiusx/y = radius. Checks

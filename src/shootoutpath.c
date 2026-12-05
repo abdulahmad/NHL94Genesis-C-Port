@@ -1,6 +1,7 @@
 /* shootoutpath94.asm: saved line data, win records, and the shootout skate paths. */
 #include <string.h>
 #include "game.h"
+#include "rules.h"
 #include "rom.h"
 #include "symbols_gen.h"
 #include "ram.h"
@@ -12,7 +13,7 @@ static inline int16_t abs16(int16_t v) { return v < 0 ? (int16_t)-v : v; }   /* 
  * sflags bit 4 cleared, lastsfx = none, recbpr = M68K_RAM. */
 void ReadLineData(void)
 {
-    ReadSRAM(SYM_LineDataBase, 0x100, ram_addr(g.databuffer));
+    ReadSRAM(RULE(RULE_SEASON) ? SEASON_LINEDATA : SYM_LineDataBase, 0x100, ram_addr(g.databuffer));
     g.sflags &= (uint16_t)~HI(sfwrap);
     g.lastsfx = 0xFFFF;
     g.recbpr = RAM_BASE;
@@ -22,7 +23,7 @@ void ReadLineData(void)
  * ReadLineData after. */
 void WriteLineData(void)
 {
-    WriteSRAM(SYM_LineDataBase, 0x100, ram_addr(g.databuffer));
+    WriteSRAM(RULE(RULE_SEASON) ? SEASON_LINEDATA : SYM_LineDataBase, 0x100, ram_addr(g.databuffer));
     MakeSRAMChecksum();
     g.sflags &= (uint16_t)~HI(sfwrap);
     g.lastsfx = 0xFFFF;

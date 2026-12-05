@@ -186,6 +186,24 @@ int rom95g_have(void)
     return ok;
 }
 
+/* the whole image (season mode's pictures, mods/season_pics.c): read once, kept; NULL without one */
+const uint8_t *rom95g_image(uint32_t *size)
+{
+    static uint8_t *img;
+    static int read;
+    if (!read) {
+        read = 1;
+        if (rom95g_have()) {
+            FILE *f = fopen(R.path, "rb");
+            img = f ? malloc(ROM95) : NULL;
+            if (img && fread(img, 1, ROM95, f) != ROM95) { free(img); img = NULL; }
+            if (f) fclose(f);
+        }
+    }
+    *size = img ? ROM95 : 0;
+    return img;
+}
+
 int rom95g_ratings(const char *name, uint8_t nib[14])
 {
     char k[32];

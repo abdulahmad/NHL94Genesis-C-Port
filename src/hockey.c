@@ -22,7 +22,8 @@ void VBjsr(void) { call68k(g.VBint); }
 void Begin(void)
 {
     cpu_set_sr(0x2700);
-    ram_fill(RAM(VSCRLPM), 0, 0xDEF4 - RAM_OFF_VSCRLPM);
+    ram_fill(RAM(VSCRLPM), 0, (RULE(RULE_SEASON) ? season_begin_clear_end() : 0xDEF4) - RAM_OFF_VSCRLPM);   /* (SEASON=1: the season's state through $E11C) */
+    if (RULE(RULE_SEASON)) season_begin();
     uint8_t *palflag = g.PALflag;
     wr16(palflag, 0);
     g.PalMode = vdp_status() & 1;                         /* status bit 0: PAL (50 Hz) */
@@ -92,6 +93,7 @@ void restoreteams(void)
         struct Team *tm = team_struct(t);
         tm->tmap = 6;
         for (int16_t d0 = 0x32; d0 >= 0; d0 -= 2) tm->tmpdst[d0 / 2] = 0xFFFE;
+        if (RULE(RULE_SEASON)) season_restore_team(tm);   /* (SEASON=1: SetSeasonInjuries) */
     }
 }
 
@@ -237,6 +239,7 @@ void CheckInjury(void)
 {
     g.InjCntDown--;
     if (g.InjCntDown != 0) return;
+    if (RULE(RULE_SEASON)) { season_check_injury(); return; }   /* (SEASON=1: jmp SeasonShowInjury) */
     ShowInjuryBox();
 }
 
@@ -350,6 +353,7 @@ void clockcont_0(void)
         }
     }
     if (cup) {
+        if (RULE(RULE_SEASON)) season_cup_won();          /* (SEASON=1 .sc: the season's champion) */
         d0 = astanley;
         for (int i = 0; i < 12; i++) sortobj(i)->pflags &= (uint8_t)~(1 << pfjoycon);
     }

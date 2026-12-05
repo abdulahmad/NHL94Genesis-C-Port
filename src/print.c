@@ -110,7 +110,8 @@ void Framer(uint16_t w, uint16_t h)
     uint16_t saved = g.disflags;
     g.disflags |= HI(dfng);
     uint16_t base = (uint16_t)(g.printa + g.framercset);
-    const uint8_t *map = rom_ptr(ART(FramerMap));
+    uint32_t at = RULE(RULE_SEASON) ? season_framer_map() : 0;   /* (SEASON=1: SeasonFramerMap, a season screen's frame) */
+    const uint8_t *map = rom_ptr(at ? at : ART(FramerMap));
     map += rd32(map + 4) + 4;
     uint16_t col = 0;
     frame_row(map, &col, base, w);

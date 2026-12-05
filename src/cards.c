@@ -729,7 +729,9 @@ void PrintOverallRating(uint16_t player, uint16_t x, uint16_t y)
     printsmallz(str_PrintOverallRating_2, sizeof str_PrintOverallRating_2);
     uint32_t mask = rd32(rom_ptr(g.matchup ? SYM_GAttribOverallMask : SYM_PAttribOverallMask));
     uint16_t div, v = CalcAttrib(player, GetCardTeam(), mask, &div);
-    v = AttribAdjust((uint16_t)m68k_divu((uint32_t)v * 100u, div));
+    v = (uint16_t)m68k_divu((uint32_t)v * 100u, div);
+    if (RULE(RULE_SEASON)) v = season_attrib_adjust(v, g.cardplayer, g.cardvis ? g.VisTeam : g.HomeTeam);   /* (SEASON=1: SeasonAttribAdjust) */
+    else v = AttribAdjust(v);
     AppendNumber(v, MESAREA);
     printsmall(MESAREA);
 }
@@ -917,6 +919,10 @@ void PrintSaves(uint16_t player, uint16_t x, uint16_t y)
 uint32_t DrawPlayerPicture(uint16_t player, uint16_t team)
 {
     const struct RosterTeam *T = rosters_team(team);
+    if (RULE(RULE_SEASON)) {                                /* (SEASON=1: SeasonPictureRef, the saved roster's player) */
+        T = season_picture_ref(&player, &team);
+        if (!T) { picture_who = 0; return ART(NoPicSkater1); }
+    }
     picture_who = (uint32_t)team << 16 | (uint16_t)(player + 1);   /* (for a host's picture_drawn_hook) */
     for (int k = 0; k < T->pictures; k++)
         if (T->picture[k].slot == player) return T->picture[k].pic;
@@ -982,7 +988,8 @@ void BuildCardPlayerLists(void)
  * line at +6) in roster order, then the others from a1 + 6. */
 void BuildCardPlayerList(struct Team *tm, uint8_t *list)
 {
-    const uint8_t *line = rosters_team(tm->tmteam)->lines[0];
+    const uint8_t *line = RULE(RULE_SEASON) ? season_starters(tm) : NULL;   /* (SEASON=1: SeasonStarterListPtr) */
+    if (!line) line = rosters_team(tm->tmteam)->lines[0];
     uint8_t *rest = list + 6;
     for (uint16_t p = 0; p < SYM_RosterSlots; p++) {
         int starter = 0;
