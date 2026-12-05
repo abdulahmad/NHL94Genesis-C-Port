@@ -26,6 +26,9 @@ int (*perlen_extra_hook)(void);
 uint16_t (*setup_extra_team)(uint16_t team, int16_t d2);
 struct Text (*setup_continue_text)(void);
 uint8_t setup_rosters_want, setup_rosters_line, setup_fast;
+uint8_t setup_rows;                                       /* (game.h: 0 the cartridge's 6) */
+static int rows(void) { return setup_rows >= 6 && setup_rows <= 8 ? setup_rows : 6; }
+uint16_t setup_line;
 struct Text (*setup_rosters_text)(void);
 void (*setup_rosters_hook)(int16_t d2);
 static int vis(uint16_t line)                            /* (the line's place in the menu) */
@@ -33,7 +36,11 @@ static int vis(uint16_t line)                            /* (the line's place in
     if (setup_rosters_line && line == 1) return 1;
     return (int16_t)line / 2 - (setup_no_players && (int16_t)line > 2) + (setup_rosters_line && (int16_t)line >= 2);
 }
-static int last_first(void) { return 3 - (setup_no_players ? 1 : 0) + (setup_rosters_line ? 1 : 0); }   /* (setupfirstline's most) */
+static int last_first(void)                              /* (setupfirstline's most) */
+{
+    int n = 3 - (setup_no_players ? 1 : 0) + (setup_rosters_line ? 1 : 0) - (rows() - 6);
+    return n > 0 ? n : 0;
+}
 /* the Rosters line's rows past its line offset: 1 for itself (row 2 under Play Mode), 2 for those after it */
 static int rosters_rows(uint16_t line) { return !setup_rosters_line || line == 0 ? 0 : line == 1 ? 1 : 2; }
 
@@ -182,11 +189,11 @@ uint16_t MoveMenuFrame(uint16_t d7, int16_t d0)
         d7 = (uint16_t)(d7 + d0);
         if (setup_no_players && d7 == 2 && d0 != 0) d7 = (uint16_t)(d7 + d0);   /* (the Players line is not there) */
         if ((int16_t)d7 < 0) d7 = 0;
-        if (d0 >= 0 && vis(d7) - (int16_t)g.setupfirstline > 5) {   /* down past the last */
+        if (d0 >= 0 && vis(d7) - (int16_t)g.setupfirstline > rows() - 1) {   /* down past the last */
             g.setupprevline = g.setupfirstline;
             g.sflags5 |= 4;
             g.setupfirstline++;
-            if (vis(d7) - (int16_t)g.setupfirstline > 5) g.setupfirstline++;
+            if (vis(d7) - (int16_t)g.setupfirstline > rows() - 1) g.setupfirstline++;
             if ((int16_t)g.setupfirstline > last_first()) g.setupfirstline = (uint16_t)last_first();
         }
         if (!(g.sflags5 & 4)) g.setupprevline = g.setupfirstline;
@@ -200,7 +207,7 @@ uint16_t MoveMenuFrame(uint16_t d7, int16_t d0)
     if (setup_rosters_line || setup_no_players) {
         int first = (int16_t)g.setupfirstline;
         if (vis(d7) < first) first = vis(d7);
-        else if (vis(d7) - first > 5) first = vis(d7) - 5;
+        else if (vis(d7) - first > rows() - 1) first = vis(d7) - (rows() - 1);
         if (first > last_first()) first = last_first();
         if (first < 0) first = 0;
         if (first != (int16_t)g.setupfirstline) {
@@ -218,7 +225,14 @@ uint16_t MoveMenuFrame(uint16_t d7, int16_t d0)
     SetFrameRect(d7, &w, &h);
     g.printa = 0x6000;
     Framer(w, h);
+    setup_line = d7;
     return d7;
+}
+int setup_line_row(void)
+{
+    int line = (int16_t)setup_line, y = 0xE + line;
+    if (setup_no_players && line > 2) y -= 2;
+    return y + rosters_rows((uint16_t)line) - (int16_t)g.setupfirstline * 2 + 1;
 }
 
 /* optsetup94.asm:SetMenuArea. The menu area: printx $10, printy $E -> d0 = 23 x d1 = 13. */
@@ -366,7 +380,7 @@ void PrintOptionValue(uint16_t line)
     g.printy += line;
     if (setup_no_players && line > 2) g.printy -= 2;
     g.printy += (uint16_t)rosters_rows(line);
-    if ((int16_t)g.printy > 0x1B) return;
+    if ((int16_t)g.printy > 0x1B + 2 * (rows() - 6)) return;
     g.printy--;
     g.printx = 0x11;
     if (setup_rosters_line && line == 1) {                /* (the host's Rosters line: a blank value, then its own) */
@@ -446,7 +460,7 @@ void PrintOptionNames(void)
     g.printy = (uint16_t)(0xF - g.setupfirstline * 2);
     for (int name = 0;; g.printy += 2, name++) {
         if (setup_rosters_line && name == 1) {            /* (the host's Rosters line, before Players) */
-            if ((int16_t)g.printy >= 0xF && (int16_t)g.printy <= 0x19) {
+            if ((int16_t)g.printy >= 0xF && (int16_t)g.printy <= 0x19 + 2 * (rows() - 6)) {
                 static const uint8_t word[] = { 0, 16, 'R', 'o', 's', 't', 'e', 'r', 's', ' ', ' ', ' ', ' ', ' ', 0, 0 };   /* (a String: its length word, the
                                                      * letters, a 0; spaces to the longest name's length, as the cartridge's names
                                                      * are: a scroll printed it over Play Mode and left "Rostersde") */
@@ -459,7 +473,7 @@ void PrintOptionNames(void)
         }
         if (setup_no_players && name == 1) { a1 += (uint32_t)(int16_t)rd16(rom_ptr(a1)); g.printy -= 2; continue; }   /* (no Players line: its name is passed over) */
         if ((int16_t)g.printy < 0xF) { a1 += (uint32_t)(int16_t)rd16(rom_ptr(a1)); continue; }
-        if ((int16_t)g.printy > 0x19) break;
+        if ((int16_t)g.printy > 0x19 + 2 * (rows() - 6)) break;
         g.printx = 3;
         g.printa = 0;
         g.printm = 0;
