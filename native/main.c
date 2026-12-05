@@ -15,7 +15,7 @@
  *              [--extract-rom HACK DIR] [--pack-rosters DIR FILE.zip] [--art-check | --art-map]
  *              [--hashes FILE] [--host [PORT] | --join ADDR[:PORT] | --peer ADDR[:PORT]] [--port PORT]
  *              [--delay N] [--name NAME] [--here N] [--players N] [--net-sim MS,MS,%,%]
- *              [--smooth | --original | --speed smooth|original] [--setup-options FILE]
+ *              [--smooth | --original | --speed smooth|original] [--setup-options FILE | --setup-settings FILE]
  *
  * --art-check (headless) counts every byte the VDP takes by DMA from the game's data and those in
  * no piece of the art map (art.c: every piece of art the game reads by number, the cartridge's
@@ -67,7 +67,8 @@
  * Headless, the save RAM is a new cartridge's unless --sram FILE names one (read at power on and
  * written back if the game changed it); a player's out/nhl94.srm is never touched otherwise.
  * The setup screen's options (period length, penalties, line changes ...) are kept between runs in the
- * window, in out/setup.ini beside the program (native/menuopts.c); headless only with --setup-options FILE,
+ * window, in out/setup.ini beside the program (native/menuopts.c: the settings, not the mode or teams); headless only
+ * with --setup-options FILE (all nine, the mode and teams too: the tests') or --setup-settings FILE (as the window's),
  * and never in a netplay session (the session's are the host's).
  * --smooth (the default) is one vblank a game-loop pass. --original / --slowdown / --speed original
  * is the cartridge's slowdown (a 68k cost model: a pass can take extra vblanks, elapsed > 1). The
@@ -1055,6 +1056,7 @@ int main(int argc, char **argv)
     const char *fight_report = NULL;                     /* (--fight-ratings [@sega-cd | DIR]: native/fightrate.c's table, and nothing else) */
     const char *export_dir = NULL, *check_dir = NULL, *extract_rom = NULL, *extract_dir = NULL, *pack_dir = NULL, *pack_zip = NULL;
     int sram_given = 0, state_given = 0;
+    int setup_all = 0;                                    /* (--setup-options: mode and teams kept too) */
     const char *setup_opts = NULL;                       /* --setup-options FILE: the setup screen's options kept there (the window: out/setup.ini beside it) */
     int scale = 0, aspect = 0, headless = 0;
     const char *hashes_path = NULL, *play_hashes_path = NULL;
@@ -1111,7 +1113,8 @@ int main(int argc, char **argv)
         }
         else if (!strcmp(argv[i], "--hashes") && i + 1 < argc) hashes_path = argv[++i];
         else if (!strcmp(argv[i], "--play-hashes") && i + 1 < argc) play_hashes_path = argv[++i];
-        else if (!strcmp(argv[i], "--setup-options") && i + 1 < argc) setup_opts = argv[++i];
+        else if (!strcmp(argv[i], "--setup-options") && i + 1 < argc) setup_opts = argv[++i], setup_all = 1;
+        else if (!strcmp(argv[i], "--setup-settings") && i + 1 < argc) setup_opts = argv[++i], setup_all = 0;
         else if (!strcmp(argv[i], "--no-players-line")) { extern uint8_t setup_no_players; setup_no_players = 1; }   /* (headless: the setup menu without its Players line, as the window's controller setup at start makes it) */
         else if (!strcmp(argv[i], "--rosters-line")) rosters_line = 1;   /* (headless: the setup menu's Rosters line, a change there powers on again with them) */
         else if (!strcmp(argv[i], "--state") && i + 1 < argc) { state_file = argv[++i]; state_given = 1; }
@@ -1194,7 +1197,7 @@ int main(int argc, char **argv)
     if (!headless && state_file && !state_given) state_file = beside_program(state_file, state_beside, sizeof state_beside);
     static char opts_beside[1100];
     if (!headless && !setup_opts) setup_opts = beside_program("out/setup.ini", opts_beside, sizeof opts_beside);
-    if (setup_opts) { make_parent(setup_opts); menuopts_use(setup_opts); }   /* (headless: only when --setup-options names a file) */
+    if (setup_opts) { make_parent(setup_opts); menuopts_use(setup_opts, setup_all); }   /* (headless: only when --setup-options names a file) */
     if (setup_opts) ext_setup_options(setup_opts);       /* (an extension's own files beside them: native/ext.h) */
     if (rosters_line && headless) {
         const char *const *names, *const *labels;

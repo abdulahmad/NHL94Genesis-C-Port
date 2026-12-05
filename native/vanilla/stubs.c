@@ -93,7 +93,7 @@ void native_net_power_on(mdrt *m) { (void)m; }
 void native_net_close(void) {}
 
 /* the setup screen's options: the cartridge's at every power on, as it has them */
-void menuopts_use(const char *file) { (void)file; }
+void menuopts_use(const char *file, int all) { (void)file; (void)all; }
 void menuopts_power_on(void) { setup_options_hook = NULL; }
 void menuopts_rosters_line(int want, const char *(*word)(void), void (*change)(int)) { (void)want; (void)word; (void)change; }   /* (the cartridge's menu) */
 void menuopts_setup_fast(int on) { (void)on; }
