@@ -78,6 +78,8 @@ typedef struct ext_more {
     const char *help;
 } ext_more;
 int ext_more_rows(ext_more **more);
+/* the choice a new install starts with on one of the game's own Game page rows (by key): def, the game's own, or another */
+int ext_row_default(const char *key, int def);
 void ext_more_changed(int k, int value, int setting_up);
 /* a row of the game's own (by key) set as the player would (ext_more's or any other); 0 if there is none */
 int ext_game_row_set(const char *key, int value);

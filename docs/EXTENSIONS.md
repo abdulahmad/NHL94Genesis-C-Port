@@ -42,6 +42,7 @@ game's headers directly.
 | `ext_state_save`, `ext_state_load` | its part of every saved state, rewind and online session (the rules' part of the state, version 20 on) |
 | `ext_state_old` | an older state's parts the game no longer keeps itself (before version 22: the referee's, the pause's, the siren's, the walk's, the goalie's and the one-timer's), for the extension that plays them now |
 | `ext_more_rows`, `ext_more_changed` | more choices for one of the game's own Game page rows (Sound effects, Rink organ): the game's own first, then the extension's; the row's choice in each preset, a label and help line in place of the row's; told when the row's choice is set |
+| `ext_row_default` | the choice a new install starts with on one of the game's own Game page rows, by key (`box_intro`, ...): the game's own unless the extension gives another |
 | `ext_rules_now` | as the rules for this game are put in use (offline only): the extension may set its rules from its own rows |
 | `ext_init` | the program's start, before the command line: it sets the game's hooks it fills (`src/`'s setup menu, playoffs and `setplayercolors` hooks) |
 | `ext_rosters_used` | a roster set has been put in use (the cartridge's, a built-in one or a folder's) |

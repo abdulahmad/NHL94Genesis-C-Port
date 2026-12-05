@@ -849,7 +849,8 @@ static const struct { int rule; const char *key; int group; } cd_rows[] = {
 #define CD_SFXALL (CD_ROWS + 23)                          /* (the Sound limit: the cartridge driver's 5 FM + 1 PCM channels and 8 track slots, or all sounds: sfxall.c) */
 #define CD_DEBUGPER (CD_ROWS + 24)                       /* (debug: the period 5 or 30 seconds long; offline only: debugcodes.c) */
 #define CD_ORGAN (CD_ROWS + 25)                          /* (the rink organ's source: the cartridge's FM songs, the Sega CD's tracks, or an extension's) */
-#define CD_OPTS (CD_ROWS + 26)
+#define CD_BOX (CD_ROWS + 26)                            /* (Box at start: Overbar's box (experimental) off, on the first launch or every launch) */
+#define CD_OPTS (CD_ROWS + 27)
 #define CROWD_VOLS 40                                     /* (the crowd volumes: 5% to 200% in steps of 5%) */
 #define CROWD_VOL_100 19                                  /* (the choice for 100%) */
 static int crowd_vol_of(int idx) { int v = ob_game_get(&host, idx); return 5 * ((v < 0 ? 0 : v >= CROWD_VOLS ? CROWD_VOLS - 1 : v) + 1); }
@@ -971,6 +972,7 @@ static void cd_changed(void *ctx, int index, int value)
     if (index == CD_PHOTOS) { segacd_set_photos(value); return; }
     if (index == CD_CAREER) { segacd_set_career(value, ending); return; }
     if (index == CD_PCPHOTOS) { cardcolor_set(value); return; }
+    if (index == CD_BOX) { ob_box_set_show(value); return; }   /* (the next start's; Overbar's own row goes) */
     if (index == CD_SFX) { segacd_set_sfx(value == 1); more_changed(index, value); return; }   /* (the cartridge's or the Sega CD disc's; an extension's after) */
     if (index == CD_SFXALL) { sfxall_set(value); return; }
     if (index == CD_WHITEICE) { whiteice_set(value); return; }
@@ -1226,6 +1228,8 @@ static void game_page_init(void)
         game_help[CD_DEBUGPER] = "A debug aid: with this on, the setup menu's Per. Length also offers 30 Seconds and 5 Seconds. Off in online play.";
         game_help[CD_WHITEICE] = "The PC games' white rink instead of the pale cyan one.";
         game_help[CD_PCPHOTOS] = "Player photos in colour.";
+    cd_opts[CD_BOX] = (ob_game_opt){ "box_intro", "Box at start (experimental)", ob_box_show_names, 3, 1, 0, 4 };
+    game_help[CD_BOX] = "The game's retail box in 3D as the program starts (experimental, from your own scans in box-art): take out the manual and the cartridge and put it in the console. First launch: once, then only from View Manual & Materials. Every launch: each time. Off: straight to the game.";
     segacd_start();
     sfxall_start();                                       /* (after segacd_start: it follows the game's sound events after it) */
     cardcolor_start();
@@ -1248,6 +1252,8 @@ static void game_page_init(void)
         cd_opts[CD_OPTS + k] = (ob_game_opt){ xr->key, xr->label, xr->choices, xr->nchoices, def, xr->net, xr->group };
         if (CD_OPTS + k < (int)(sizeof game_help / sizeof game_help[0])) game_help[CD_OPTS + k] = xr->help;   /* (the page reads game_help as it shows a row) */
     }
+    for (int k = 0; k < CD_OPTS; k++)                     /* (a new install's choice an extension may give a row of the game's own) */
+        if (cd_opts[k].key) { int d = ext_row_default(cd_opts[k].key, cd_opts[k].def); if (d >= 0 && d < cd_opts[k].nchoices) cd_opts[k].def = d; }
     more_n = ext_more_rows(&more_r);                      /* (the game's own rows an extension gives more choices: native/ext.h) */
     if (more_n > (int)(sizeof more_idx / sizeof more_idx[0])) more_n = (int)(sizeof more_idx / sizeof more_idx[0]);
     for (int k = 0; k < more_n; k++) {
@@ -1283,6 +1289,7 @@ static void game_page_init(void)
     pv[0][CD_DEBUGPER] = pv[1][CD_DEBUGPER] = pv[2][CD_DEBUGPER] = 0;
     pv[1][CD_WHITEICE] = 0;                                                    /* (the PC games' look: not the Sega CD's; off in Recommended too, it is a taste) */
     pv[2][CD_PCPHOTOS] = 1;
+    pv[0][CD_BOX] = pv[1][CD_BOX] = 0; pv[2][CD_BOX] = 1;                     /* (Box at start: off as the originals, first launch in Recommended) */
     pv[1][CD_WIDESCREEN] = 0;                                                  /* (16:9 in Recommended; the cartridge's and the disc's 4:3) */
     pv[2][CD_WIDESCREEN] = 1;
     pv[0][CD_ROSTERS] = pv[2][CD_ROSTERS] = 0; pv[1][CD_ROSTERS] = 1;          /* (the cartridge's rosters but in Sega CD, the disc's) */
@@ -1335,7 +1342,7 @@ static void game_page_init(void)
         { CD_FAKESHOT, 1 }, { CD_FAKESHOT + 1, 1 }, { CD_FIGHT, 1 },
         { CD_FIGHTRATE, 1 }, { CD_WEIGHT, 1 }, { CD_EXTRABTN, 1 },
                 { CD_WIDESCREEN, 3 }, { CD_WHITEICE, 3 },                 { CD_TICKER, 4 },
-        { CD_PCPHOTOS, 4 },
+        { CD_PCPHOTOS, 4 }, { CD_BOX, 4 },
         { CD_MUSIC, 5 }, { CD_ORGAN, 5 }, { CD_SFX, 5 }, { CD_SFXALL, 5 }, { CD_VOICE, 5 }, { CD_CROWD, 5 },
         { CD_CROWD_CARTVOL, 5 }, { CD_CROWD_CD, 5 }, { CD_CROWD_CDVOL, 5 },
         { 0, 6 }, { 1, 6 }, { 2, 6 }, { 3, 6 }, { 4, 6 }, { 5, 6 }, { 6, 6 }, { 7, 6 }, { 8, 6 },   /* (the Sega CD's rules: cd_rows' first) */
@@ -1374,6 +1381,7 @@ static void game_page_init(void)
     page_setting_up = 1;
     ob_game_set_ops(&host, &ops);
     page_setting_up = 0;
+    ob_box_set_show(ob_game_get(&host, CD_BOX));          /* (the row's value at start, an ini's or its default: before ob_box_init) */
 }
 
 static void shell_controllers(void) { ob_pads_setup_open(-1); }
