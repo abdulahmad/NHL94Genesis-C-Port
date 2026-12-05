@@ -354,7 +354,8 @@ void GetMatchupPlayers(void)
  * of the first of its line sets. */
 uint16_t GetMatchupPlayer(struct Team *tm)
 {
-    const uint8_t *lines = rosters_team(tm->tmteam)->lines[0];
+    const uint8_t *lines = RULE(RULE_SEASON) ? season_starters(tm) : NULL;   /* (SEASON=1: SeasonStarterListPtr) */
+    if (!lines) lines = rosters_team(tm->tmteam)->lines[0];
     int16_t slot = (int8_t)rom_ptr(SYM_MatchupLineSlots)[g.matchup];
     g.matchupslot = (uint16_t)slot;
     return (uint16_t)((int8_t)lines[slot] - 1);

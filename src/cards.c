@@ -984,7 +984,8 @@ void BuildCardPlayerLists(void)
  * line at +6) in roster order, then the others from a1 + 6. */
 void BuildCardPlayerList(struct Team *tm, uint8_t *list)
 {
-    const uint8_t *line = rosters_team(tm->tmteam)->lines[0];
+    const uint8_t *line = RULE(RULE_SEASON) ? season_starters(tm) : NULL;   /* (SEASON=1: SeasonStarterListPtr) */
+    if (!line) line = rosters_team(tm->tmteam)->lines[0];
     uint8_t *rest = list + 6;
     for (uint16_t p = 0; p < SYM_RosterSlots; p++) {
         int starter = 0;
