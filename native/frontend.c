@@ -963,7 +963,7 @@ static void cd_changed(void *ctx, int index, int value)
     if (index == CD_VOICE) { segacd_set_voice(value); return; }
     if (index == CD_SCREENS) { segacd_set_screens(value); return; }
     if (index == CD_TITLE) { segacd_set_title(value); more_changed(index, value); return; }   /* (the cartridge's or the disc's; an extension's after) */
-    if (index == CD_INTRO) { segacd_set_intro(value); more_changed(index, value); return; }
+    if (index == CD_INTRO) { segacd_set_intro(value == 1); more_changed(index, value); return; }
     if (index == CD_DEDITHER) { SDL_AtomicSet(&cd_dedither, value); return; }
     if (index == CD_SMOOTH) { SDL_AtomicSet(&cd_smooth, value); return; }
     if (index == CD_COLOUR) { SDL_AtomicSet(&cd_colour, value); return; }
