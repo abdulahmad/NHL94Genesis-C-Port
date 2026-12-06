@@ -99,6 +99,11 @@ int ext_intro_on(void);
 const char *ext_row_dimmed(const char *key);
 /* the window's title: the extension's game's own name (NULL: the port's, "NHL '94") */
 const char *ext_window_title(void);
+/* square pixels (native/square.h): the rink's screens drawn 240 tall, every pixel square; 0 the cartridge's */
+int ext_square(void);
+/* (square pixels) the rink's picture's bounds in plane B pixels, b = left, top, right, bottom (all inside), in the reverse angle (rev 1)
+ * or not: the picture is kept inside them (the taller and wider frame's camera). 0: the cartridge's map (top and bottom only) */
+int ext_square_bounds(int rev, int b[4]);
 int ext_intro_start(uint32_t dev, unsigned rate);
 int ext_intro_tick(void);
 void ext_intro_pause(int on);

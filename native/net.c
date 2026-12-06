@@ -34,6 +34,7 @@
 #include <stdatomic.h>
 #include <stdlib.h>
 #include <time.h>
+#include "square.h"
 #include "game.h"
 #include "native.h"
 #include "fightrate.h"
@@ -268,7 +269,7 @@ static void messages(void)
         free(big);
     }
     if (net && !wide_sent && !ob_net_is_host(net)) {     /* (a guest: once it is in the room) */
-        uint8_t b = (uint8_t)rules_widescreen_on();
+        uint8_t b = (uint8_t)(rules_widescreen_on() || square_on());   /* (square pixels draws the wide rink in 4:3 too: square.h) */
         if (ob_net_send(net, 0, TYPE_WIDE, &b, 1) == 0) wide_sent = 1;
     }
 }

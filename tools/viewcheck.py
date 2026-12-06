@@ -31,6 +31,7 @@ or in the not-picture list, so a new option cannot be left out: that is checked 
   python3 -I tools/viewcheck.py --features F.json  an extension's options too (more_features() below says what F.json holds)
   python3 -I tools/viewcheck.py --rows             only the rows against the lists
   python3 -I tools/viewcheck.py --keep             keep the shots (out/viewcheck/)
+  python3 -I tools/viewcheck.py --square=FLAG     every run with an extension's square pixels flag (native/square.h): its shapes
 
 Needs the ROM as make nhl94 does, numpy and Pillow. ROSTER_SET: a roster set folder to play the game with (docs/ROSTERS.md;
 without it, the cartridge's own teams). NHL94: the program to run (an extension's build);
@@ -92,6 +93,9 @@ PLAYED = 200                     # replay passes before the camera is moved: the
 SWEEP = HOLD * len(CAMS)         # replay passes of a sweep
 M = 32                           # the 16:9 sides of a 256 screen
 BAND = M                         # the columns each side of the 4:3 edge the sides rule compares: a whole side, and as much inside
+SQUARE = []                      # --square FLAG: every run with that flag, square pixels (native/square.h): the pictures 240 tall,
+SQUARE_169 = 426                 # the 4:3 one 320 wide (a 256 screen with its sides), the 16:9 one 426
+MID = M                          # the 16:9 picture's columns each side of what the 4:3 one shows (53 with square pixels)
                                  # (the camera's places are M apart: what one shows inside the edge the next shows outside it)
 VIEWS = ['play', 'penalty', 'pause', 'replay', 'reverse']
 SIDES = ('penalty', 'pause', 'replay', 'reverse')
@@ -145,7 +149,7 @@ def run(tag, wide, flags):
     env = dict(os.environ, NHL94_TEST_REPLAYCAM=cams(), NHL94_SHOTS_FROM='2400', NHL94_SHOTS_STATE='1', NHL94_TEST_OLDSPR='1', NHL94_TEST_LAYERS='1', HOLDTEST='pen:%d' % PEN, HOLDPEN='30')
     r = subprocess.run([NHL94, '--rom', ROM, '--headless', '--frames', str(last), '--input', os.path.join(d, 'in.txt'),
                         '--shots', d, '--every', '1', '--setup-options', os.path.join(d, 's.ini'),
-                        '--sram', os.path.join(d, 's.srm')] + (['--rosters', ROSTERS] if ROSTERS else []) + flags + (['--widescreen'] if wide else []),
+                        '--sram', os.path.join(d, 's.srm')] + (['--rosters', ROSTERS] if ROSTERS else []) + flags + SQUARE + (['--widescreen'] if wide else []),
                        env=env, cwd=d, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     if r.returncode:
         raise RuntimeError('nhl94 failed (%d) for %s: %s' % (r.returncode, tag, r.stderr[-800:]))
@@ -300,13 +304,15 @@ def measure(base, d, frames, wide):
                 s[7] += 1
                 s[8] += e[0]
                 s[9] += e[1]
-        if wide and w in SIDES and df.shape[1] == 320:
-            s[2] += int(df[:, M:-M].sum())
+        W = df.shape[1]
+        if wide and w in SIDES and W == (SQUARE_169 if SQUARE else 320):
+            E = (W - 256) // 2                            # (the 256 screen's edge: its sides past it)
+            s[2] += int(df[:, MID:-MID].sum())
             if w in ('replay', 'reverse') and kind == 'steady':
                 moved.setdefault(w, []).append(f)
             elif kind == 'steady':                        # (the side view: no camera to move; what crosses the edge as it plays)
-                s[3] += int(df[:, M:M + BAND].sum()) + int(df[:, -M - BAND:-M].sum())
-                s[4] += int(df[:, M - BAND:M].sum()) + int(df[:, -M:].sum())
+                s[3] += int(df[:, E:E + BAND].sum()) + int(df[:, W - E - BAND:W - E].sum())
+                s[4] += int(df[:, E - BAND:E].sum()) + int(df[:, W - E:W - E + BAND].sum())
         else:
             s[2] += n
         k = (w, kind)
@@ -326,10 +332,12 @@ def measure(base, d, frames, wide):
                 if sc[fa][1] != sc[fb][1]:
                     continue
                 dx = (sc[fb][0] - sc[fa][0] + 512) % 1024 - 512     # (fb's picture is dx to the right of fa's)
+                W = diff(fa).shape[1]
+                E = (W - 256) // 2                        # (the 256 screen's edge in the picture)
                 if dx == -M:
-                    ins, outs = slice(M, 2 * M), slice(0, M)
+                    ins, outs = slice(E, E + M), slice(E - M, E)
                 elif dx == M:
-                    ins, outs = slice(320 - 2 * M, 320 - M), slice(320 - M, 320)
+                    ins, outs = slice(W - E - M, W - E), slice(W - E, W - E + M)
                 else:
                     continue
                 ni, no = int(diff(fa)[:, ins].sum()), int(diff(fb)[:, outs].sum())
@@ -521,7 +529,14 @@ def main():
     ap.add_argument('--rows', action='store_true', help="only the Game page's rows against FEATURES (no ROM needed)")
     ap.add_argument('--jobs', type=int, default=os.cpu_count() or 2)
     ap.add_argument('--layers', action='store_true', help='only the layer order, with every option on (no option off runs)')
+    ap.add_argument('--square', help="an extension's flag that turns square pixels on: every run with it (native/square.h)")
     a = ap.parse_args()
+    global MID, OUT
+    if a.square:
+        SQUARE.append(a.square)
+        MID = (SQUARE_169 - 320) // 2
+        if not os.environ.get('VIEWCHECK_OUT'):
+            OUT = OUT + '-square'
     features, not_picture, extra, base = list(FEATURES), dict(NOT_PICTURE), [], []
     if a.features:
         more, nots, extra, base = more_features(a.features)

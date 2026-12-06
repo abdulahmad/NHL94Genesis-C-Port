@@ -498,18 +498,30 @@ static void rw_draw(const mdrt_vdp *v, uint32_t *out, int opitch, int M, int w, 
         }
 }
 
+static int sq_target;                                     /* (wide_frame_to: the width a square pixels frame is drawn at) */
+int wide_frame_to(const mdrt_vdp *v, const uint32_t *pic, int w, int h, int pitch, uint32_t *out, int opitch, int target)
+{
+    sq_target = target;
+    int r = wide_frame(v, pic, w, h, pitch, out, opitch, 0);
+    sq_target = 0;
+    return r;
+}
+
 int wide_frame(const mdrt_vdp *v, const uint32_t *pic, int w, int h, int pitch, uint32_t *out, int opitch, int sega_cd)
 {
     int kind = frame_sides(w, sega_cd);                   /* (what goes beside this screen: frame.h) */
+    if (sq_target && kind == FRAME_SIDES_NONE) kind = FRAME_SIDES_REPLAY;   /* (square pixels' 426 rink: its sides as the replay's) */
     int M = kind == FRAME_SIDES_NONE ? 0 : w == 256 ? 32 : 40;
-    if (kind == FRAME_SIDES_HOR) {                        /* its sides as the pause screen's (stands.c), in the 320 */
-        for (int y = 0; y < h; y++) memcpy(out + (long)y * opitch, pic + (long)y * pitch, (size_t)w * 4);
-        stands_frame(v, 32, h, out, opitch);
-        return w;
+    if (sq_target) M = (sq_target - w) / 2;
+    if (kind == FRAME_SIDES_HOR) {                        /* its sides as the pause screen's (stands.c), in the 320 (square pixels: wider) */
+        int S = sq_target ? (sq_target - 256) / 2 : 32;
+        for (int y = 0; y < h; y++) memcpy(out + (long)y * opitch + S - 32, pic + (long)y * pitch, (size_t)w * 4);
+        stands_frame(v, S, h, out, opitch);
+        return 256 + 2 * S;
     }
     int ow = w + 2 * M;
     for (int y = 0; y < h; y++) memcpy(out + (long)y * opitch + M, pic + (long)y * pitch, (size_t)w * 4);
-    if (!M) return ow;
+    if (M <= 0) return w;
     if (kind == FRAME_SIDES_SEGACD) {                     /* its edges' two columns on to the screen's edges, when */
         int plain = 1;                                    /* both are one colour top to bottom (the EA SPORTS white): */
         for (int y = 0; y < h && plain; y++) {            /* else bars (the licence page's goalie at its edge) */
