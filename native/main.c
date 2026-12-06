@@ -926,7 +926,7 @@ static void write_ppm(const char *path)
         const mdrt_vdp *sv;
         w = square_compose(v, shots_wide, pic, wide, WIDE_MAX_W, &sv);
         v = (mdrt_vdp *)sv; h = 240; src = wide; pitch = WIDE_MAX_W;
-        ext_shot(v, pic, mdrt_vdp_width(v), h, path, 0);  /* (an extension's tests of the picture: native/ext.h) */
+        ext_shot(v, pic, mdrt_vdp_width(v), mdrt_vdp_height(v), path, 0);   /* (an extension's tests of the picture: native/ext.h) */
         layerorder_report(path);
     } else {
         if (shots_wide && !screen_frame) v = (mdrt_vdp *)compose_windows(v, &cpx, &cpitch, w, h);   /* (16:9: the overlay windows keep their 4:3 gaps, wide.c) */
@@ -955,9 +955,11 @@ static void write_ppm(const char *path)
             static uint8_t idx[WIDE_MAX_W + 64], row[WIDE_MAX_W + 64];
             static uint32_t at[WIDE_MAX_W + 64];
             fprintf(sf, "P5\n%d %d\n255\n", w, h);
+            int yo = (h - mdrt_vdp_height(v)) / 2;      /* (square pixels' pause and penalty screens: the cartridge's lines 8 down, square.h) */
             for (int y = 0; y < h; y++) {
                 if (M < 0) M = 0;
-                wide_line_at_m(v, y, M, idx, at);
+                if (y < yo || y >= yo + mdrt_vdp_height(v)) { memset(row, 0, (size_t)w); fwrite(row, 1, (size_t)w, sf); continue; }
+                wide_line_at_m(v, y - yo, M, idx, at);
                 for (int x = 0; x < w; x++) {
                     int pl = WIDE_AT_PLANE(at[x]);
                     row[x] = (uint8_t)((shots_wide && wide_moved_at(x, y)) || (square && square_moved_at(x, y)) ? 1 : !idx[x] ? 0 : pl == WIDE_FROM_B ? 2 : pl ? 1 : 3);
