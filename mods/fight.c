@@ -81,6 +81,49 @@ static void fight_spa_init(void)
     build(FA_FINJURY, fa_finjury[0], NULL, len_of(fa_finjury[0]), 0);
 }
 
+/* A player out for the game lies bleeding (Abdul 2026-12-06: "out for game injuries have the bloody sprite"): with fighting on,
+ * FallDown's SPAinjuryfall for a game injury plays NHLPA 93's SPAinjury1 instead (frames93.asm: the fall back, then lying
+ * bleeding), drawn with NHL 93's SPFinjury1 frames (native/fight93.c, FIGHT_BLEED_ART; 94's own clean ones without the
+ * cartridge). The SPA stays SPAinjuryfall, so every test of it is the cartridge's; pf2inj marks him (the NHL 94 cartridge's
+ * fight mod does the same: mods/fight FightGameInjury). */
+#ifndef pf2inj
+#define pf2inj 6
+#endif
+#define FI SPFinjury1
+static const int16_t bleed[2][32] = {
+    { SPFfallback, 6, SPFfallback + 1, 6, SPFfallback + 2, 30, FI, 10, FI + 1, 10, FI + 2, 10, FI + 3, 8, FI + 4, 8, FI + 5, 8,
+      FI + 3, 8, FI + 4, 8, FI + 5, 8, FI + 3, 8, FI + 4, 8, FI + 5, -900 },
+    { SPFfallback + 16, 6, SPFfallback + 17, 6, SPFfallback + 18, 30, FI + 6, 10, FI + 7, 10, FI + 8, 10, FI + 9, 8, FI + 10, 8, FI + 11, 8,
+      FI + 9, 8, FI + 10, 8, FI + 11, 8, FI + 9, 8, FI + 10, 8, FI + 11, -900 } };
+
+int fight_bleeding(const struct SortObj *o)                /* (his frames: also once the animation has ended on its last) */
+{
+    return fight_mode() && (o->pflags2 & (1 << pf2inj));
+}
+
+void fight_game_injury(struct SortObj *o)
+{
+    if ((g.sflags7 & (1 << 5)) && fight_mode()) o->pflags2 |= 1 << pf2inj;
+    else o->pflags2 &= (uint8_t)~(1 << pf2inj);
+}
+
+const uint8_t *spa_table_of(const struct SortObj *o)
+{
+    static uint8_t t[0x100];
+    static int built;
+    if (o->SPA != SPAinjuryfall || !fight_bleeding(o)) return spa_table(o->SPA);
+    if (!built) {                                         /* (directions 7, 0-2 the first list, 3-6 the second: frames93.asm) */
+        built = 1;
+        int at = 0x12, o0 = at;
+        for (int i = 0; i < 30; i++, at += 2) put(t, at, bleed[0][i]);
+        int o1 = at;
+        for (int i = 0; i < 30; i++, at += 2) put(t, at, bleed[1][i]);
+        for (int d = 0; d < 8; d++) put(t, d * 2, (int16_t)((d < 3 || d == 7) ? o0 : o1));
+        put(t, 0x10, 0);
+    }
+    return t;
+}
+
 /* the animation table of a SPA (SPAlist's entry, or one of the fight animations here) */
 const uint8_t *spa_table(uint16_t spa)
 {

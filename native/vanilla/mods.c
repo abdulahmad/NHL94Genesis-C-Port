@@ -17,6 +17,9 @@ void fightinput(uint16_t d0, uint16_t d1, struct SortObj *o) { (void)d0; (void)d
 uint16_t fight_frame_shown(uint16_t fr, int facedir) { (void)facedir; return fr; }
 uint8_t fight_rating(uint16_t team, uint16_t slot, uint8_t cart) { (void)team; (void)slot; return cart; }   /* (the cartridge's own) */
 int (*fight_rating_hook)(const char *name, int cart);
+const uint8_t *spa_table_of(const struct SortObj *o) { return rom_ptr(SYM_SPAlist + o->SPA); }   /* (updateanim) */
+int fight_bleeding(const struct SortObj *o) { (void)o; return 0; }
+void fight_game_injury(struct SortObj *o) { (void)o; }
 const uint8_t *spa_table(uint16_t spa) { return rom_ptr(SYM_SPAlist + spa); }              /* (updateanim: SPAlist's entry) */
 
 /* mods/moves.c: NHL 95 Genesis's fake shot and drop pass. The cartridge has neither: a wind up goes on, A let go passes, A held changes

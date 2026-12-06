@@ -115,9 +115,13 @@ static int try_dir(const char *dir)
 
 static int art(uint16_t frame, const uint8_t **pieces, int *n, uint32_t *tiles)
 {
-    if (!F.have || frame < SPFfight || frame >= SPFPen) return 0;
+    if (!F.have) return 0;
+    uint32_t fr93;
+    if (frame >= FIGHT_BLEED_ART && frame < FIGHT_BLEED_ART + 12) fr93 = 633u + (frame - FIGHT_BLEED_ART);   /* (NHL 93's SPFinjury1: lying bleeding, fight.c's spa_table_of) */
+    else if (frame >= SPFfight && frame < SPFPen) fr93 = frame;
+    else return 0;
     uint32_t at;
-    if (!frame_at((uint32_t)(frame + F.shift), &at, n) || *n > 8) return 0;
+    if (!frame_at(fr93 + (uint32_t)F.shift, &at, n) || *n > 8) return 0;
     *pieces = F.anim + at;
     *tiles = FIGHT93_BUS + 0xA;
     return 1;

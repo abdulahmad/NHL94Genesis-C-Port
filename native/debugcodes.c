@@ -99,6 +99,7 @@ static void debug_frame(void)
         if ((int16_t)puck_carrier() == (int16_t)a->SCnum) puck_loose();
         SetSPA(a, SPAinjuryfall);                         /* (collide.c's carrier fall, with no penalty) */
         setInjuryType(a, b, 1);
+        fight_game_injury(a);                             /* (with fighting: out for the game, he bleeds) */
         if (!(g.sflags7 & (1 << 5))) SetSPA(a, SPAinjury1);
         g.InjCntDown = 4;
         AddPenalty2(0x14, b);

@@ -406,7 +406,7 @@ void updateanim(struct SortObj *o)
         return;
     }
     if (benchfall_anim(o)) return;                                /* (an extension's: NHL 95 PC's bench fall) */
-    const uint8_t *a0 = spa_table(o->SPA);
+    const uint8_t *a0 = spa_table_of(o);
     uint16_t d1 = rd16(a0 + 0x10);                                /* animation attributes: bit 0 loops */
     int16_t d0 = o->facedir;
     if ((g.sflags & HI(sfhor)) && o->SCnum < 0xC) d0 = (int16_t)((d0 - 2) & 7);
