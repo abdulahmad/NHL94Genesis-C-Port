@@ -59,6 +59,7 @@
 #define SQ_EXPANDED_SCHEDULE 0x0
 #define SQ_FLA 0x8
 #define SQ_FieldTextBuf 0xFFFF8096
+#define SQ_FreeAgentStatTeam 0x1A
 #define SQ_FreeAgentTeam 0x1C
 #define SQ_GGSleft 0x73
 #define SQ_GameFlags 0xFFFFDEF4
@@ -79,6 +80,9 @@
 #define SQ_LeaderTeamTblStride 0x1A
 #define SQ_LeaderTeamTbls 0xFFFFDA1E
 #define SQ_LeaderValues 0xFFFFA1AA
+#define SQ_LeagueGames 0x54
+#define SQ_LeaguePlayoffTeams 0x1A
+#define SQ_LeagueTeams 0x1C
 #define SQ_LineDataBase 0x1EF6
 #define SQ_LineSets 0x6
 #define SQ_MTL 0xB
@@ -168,6 +172,7 @@
 #define SQ_SRGoals 0x21A4
 #define SQ_SRHighlights 0x5FD6
 #define SQ_SRInjuries 0x5E5C
+#define SQ_SRInjuryBytes 0x17A
 #define SQ_SRJerseyNums 0x5700
 #define SQ_SRLineData 0x7EF6
 #define SQ_SRLines 0x3E14
@@ -209,6 +214,7 @@
 #define SQ_SeasonFlags 0xFFFFDF0B
 #define SQ_SeasonGameCount 0xFFFF8224
 #define SQ_SeasonGoalSum 0xFFFF8220
+#define SQ_SeasonHeaderSaveClear 0x1110
 #define SQ_SeasonLength 0xFFFFDF09
 #define SQ_SeasonLine 0xFFFFDF0E
 #define SQ_SeasonPen 0xFFFFDF0D
