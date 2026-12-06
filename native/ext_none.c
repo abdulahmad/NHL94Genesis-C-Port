@@ -39,7 +39,7 @@ int ext_intro_playing(void) { return 0; }
 uint32_t ext_intro_end_colour(void) { return 0xFF000000u; }
 void ext_start(void) {}
 void ext_frame(void) {}
-void ext_mix(int16_t *mixed, int n, int rate) { (void)mixed; (void)n; (void)rate; }
+void ext_mix(int32_t *mixed, int n, int rate) { (void)mixed; (void)n; (void)rate; }
 void ext_pads(uint16_t *b, int n) { (void)b; (void)n; }
 int ext_arg(int argc, char **argv, int *i) { (void)argc; (void)argv; (void)i; return 0; }
 int ext_setup(void) { return -1; }

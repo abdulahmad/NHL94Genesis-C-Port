@@ -33,7 +33,7 @@ int segacd_cue(uint16_t n);              /* (the in-game music timing) song n's 
 void segacd_cue_stop(void);              /* that track stopped (NHL 95 PC's drop) */
 uint8_t segacd_ym(int port, uint8_t v);  /* a YM2612 port write on its way to the chip: v, or the song's notes dropped */
 uint8_t segacd_psg(uint8_t v);           /* a PSG write on its way to the chip */
-void segacd_mix(int16_t *out, int frames, unsigned rate);   /* the disc's track into a frame of sound */
+void segacd_mix(int32_t *out, int frames, unsigned rate);   /* the disc's track into a frame of sound */
 
 /* the disc's sound effects (native/segacd_sfx.c, the Sound effects row): 0 the cartridge's, 1 the disc's (rendered in a thread
  * the first time); segacd_sfx_on: effect id is the disc's now (its cartridge notes are kept from the chips) */
@@ -41,7 +41,7 @@ void segacd_set_sfx(int v);
 int segacd_sfx_on(int id);
 void segacd_sfx_play(int id);
 void segacd_sfx_stop(void);
-void segacd_sfx_mix(int16_t *out, int frames, unsigned rate);
+void segacd_sfx_mix(int32_t *out, int frames, unsigned rate);
 void segacd_sfx_wait(void);             /* (headless) until they are rendered */
 
 /* the disc's opening pictures (native/segacd_pics.c): 320 x 224 ARGB into out; 0 when it cannot */

@@ -32,6 +32,7 @@
 #include "overbar/screen.h"
 #include "segacd.h"
 #include "sfxall.h"
+#include "mixbus.h"
 #include "debugcodes.h"
 #include "fightrate.h"
 #include "whiteice.h"
@@ -470,12 +471,15 @@ static void audio(void *user, const int16_t *samples, int frames)
 {
     (void)user;
     if (!F.dev || hold_state) { sfxall_mix(NULL, frames, F.rate); return; }
+    static int32_t wide[2 * 4096];
     static int16_t mixed[2 * 4096];
+    static mixbus_limiter limiter;
     if (frames > 0 && frames <= 4096) {                 /* (the Sega CD disc's music and crowd, when they play) */
-        memcpy(mixed, samples, (size_t)frames * 4);
-        segacd_mix(mixed, frames, F.rate);
-        sfxall_mix(mixed, frames, F.rate);
-        ext_mix(mixed, frames, F.rate);                   /* (an extension's sound: native/ext.h) */
+        for (int i = 0; i < 2 * frames; i++) wide[i] = samples[i];   /* (summed in 32 bits, limited once: native/mixbus.c) */
+        segacd_mix(wide, frames, F.rate);
+        sfxall_mix(wide, frames, F.rate);
+        ext_mix(wide, frames, F.rate);                    /* (an extension's sound: native/ext.h) */
+        mixbus_limit(&limiter, wide, mixed, frames, F.rate);
         samples = mixed;
     }
     SDL_QueueAudio(F.dev, samples, (Uint32)frames * 4);

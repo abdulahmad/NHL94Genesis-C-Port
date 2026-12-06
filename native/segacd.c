@@ -594,7 +594,7 @@ uint8_t segacd_psg(uint8_t v)
     return att >= 15 ? 0xFF : (uint8_t)(0xF0 | att);
 }
 
-static void mix_voice(int16_t *out, int frames, unsigned rate)
+static void mix_voice(int32_t *out, int frames, unsigned rate)
 {
     double step = (double)VOICE_RATE / rate;
     for (int i = 0; i < frames && S.clip; i++) {
@@ -604,7 +604,7 @@ static void mix_voice(int16_t *out, int frames, unsigned rate)
         float v = (float)(S.clip[j] + (S.clip[j + 1] - S.clip[j]) * frac) * (S.clip_vc >= 0 ? VOICE_GAIN * VC_SCOUT_GAIN : VOICE_GAIN);
         for (int c = 0; c < 2; c++) {
             float x = v + out[2 * i + c];
-            out[2 * i + c] = (int16_t)(x > 32767 ? 32767 : x < -32768 ? -32768 : x);
+            out[2 * i + c] = (int32_t)x;
         }
         S.clip_at += step;
     }
@@ -628,7 +628,7 @@ static int title_hook(int what)
     return 0;
 }
 
-void segacd_mix(int16_t *out, int frames, unsigned rate)
+void segacd_mix(int32_t *out, int frames, unsigned rate)
 {
     segacd_sfx_mix(out, frames, rate);
     if (S.clip && rate) mix_voice(out, frames, rate);
@@ -642,7 +642,7 @@ void segacd_mix(int16_t *out, int frames, unsigned rate)
             float v = (float)(S.ea_pcm[j] + (S.ea_pcm[j + 1] - S.ea_pcm[j]) * (S.ea_at - j)) * VOICE_GAIN;
             for (int c = 0; c < 2; c++) {
                 float x = v + out[2 * i + c];
-                out[2 * i + c] = (int16_t)(x > 32767 ? 32767 : x < -32768 ? -32768 : x);
+                out[2 * i + c] = (int32_t)x;
             }
         }
     }
@@ -700,7 +700,7 @@ void segacd_mix(int16_t *out, int frames, unsigned rate)
             float k = S.bed ? gain : gain * S.duck;
             for (int c = 0; c < 2; c++) {
                 float s = (float)(buf[2 * j + c] + (buf[2 * j + 2 + c] - buf[2 * j + c]) * frac) * k + out[2 * i + c];
-                out[2 * i + c] = (int16_t)(s > 32767 ? 32767 : s < -32768 ? -32768 : s);
+                out[2 * i + c] = (int32_t)s;
             }
             S.at += step;
         }
