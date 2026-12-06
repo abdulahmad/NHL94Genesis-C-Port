@@ -27,6 +27,10 @@
 static char path[1100];                                   /* the file; empty: not kept (headless without --setup-options) */
 static uint16_t last[9];                                  /* what the file holds (written again only when it changes) */
 static int have_last;
+/* the Fighting line's choice (FightOpt: mods/fight.c, 0 On, 1 Off), kept as fighting= when the line is there (fighting on, the Game
+ * page's); -1 none in the file (a file from before: On) */
+static int fight_last = -1;
+#include "rules.h"
 
 #define KEPT 4                                            /* (the first setting: period_length; those before are the game's at power on) */
 static int first = KEPT;                                  /* (the first option kept: KEPT, or 0 for a test's file: menuopts_use) */
@@ -50,6 +54,7 @@ static int menuopts_read(uint16_t v[9])
         char *eq = strchr(line, '=');
         if (line[0] == '#' || !eq) continue;
         *eq = 0;
+        if (!strcmp(line, "fighting")) { fight_last = atoi(eq + 1) & 1; continue; }
         for (int i = first; i < 9; i++)
             if (!strcmp(line, keys[i])) {
                 char *end;
@@ -71,6 +76,7 @@ static void menuopts_write(const uint16_t v[9])
     }
     fprintf(f, "# NHL '94: the setup screen's options, put back at the next start (the cartridge's at every power on otherwise)\n");
     for (int i = first; i < 9; i++) fprintf(f, "%s=%u\n", keys[i], v[i]);
+    if (fight_last >= 0) fprintf(f, "fighting=%d\n", fight_last);   /* (the Fighting line: 0 On, 1 Off) */
     fclose(f);
 }
 
@@ -95,7 +101,9 @@ static int playoffs_saved(void)
 static void power_on(void)
 {
     uint16_t v[9];
+    fight_last = -1;
     if (!menuopts_read(v)) return;
+    if (fight_last >= 0 && rules[RULE_FIGHT]) fight_opt_set((uint16_t)fight_last);   /* (the Fighting line's, with fighting on) */
     const uint8_t *lim = rom_ptr(g.FourWayPlay ? SYM_OptionLimits4Way : SYM_OptionLimits);
     if (v[0] == 5 && !setup_extra_mode) v[0] = 0;          /* (a test's file: New Tournament with its option off, the regular season) */
     for (int i = first; i < 9; i++) {                     /* each in its range (the menu keeps them there from then on) */
@@ -121,7 +129,9 @@ static void menu(void)
     uint16_t v[9];
     if (native_net_on()) return;                          /* (a session's are the host's: never kept) */
     menuopts_now(v);
-    if (have_last && !memcmp(v + first, last + first, sizeof last - (size_t)first * sizeof last[0])) return;   /* (the window's: a change of mode or teams writes nothing) */
+    int fl = setup_fight_line ? (int)fight_opt() : fight_last;   /* (the line's choice while it is there; kept as it was when it is not) */
+    if (have_last && fl == fight_last && !memcmp(v + first, last + first, sizeof last - (size_t)first * sizeof last[0])) return;
+    fight_last = fl;   /* (the window's: a change of mode or teams writes nothing) */
     memcpy(last, v, sizeof last);
     have_last = 1;
     menuopts_write(v);

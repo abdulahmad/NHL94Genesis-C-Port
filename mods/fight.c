@@ -221,7 +221,7 @@ static void chkhit(struct SortObj *a3, struct SortObj *a0)
 void assfight(struct Team *tm, struct SortObj *o)
 {
     (void)tm;
-    if (!rules[RULE_FIGHT]) return;
+    if (!fight_mode()) return;
     if (PFLAG(o, pfalock)) return;
     if ((int16_t)g.PenCntDwn < 0) { donothing(o); return; }
     int first = PFLAG(o, pfna);
@@ -272,7 +272,7 @@ void assfight(struct Team *tm, struct SortObj *o)
 void assfwatch(struct Team *tm, struct SortObj *o)
 {
     (void)tm;
-    if (!rules[RULE_FIGHT]) return;
+    if (!fight_mode()) return;
     if (PFLAG(o, pfalock)) return;
     if (PFLAG(o, pfjoycon)) return;
     int first = PFLAG(o, pfna);
@@ -381,10 +381,12 @@ static void inst92(struct SortObj *a3)
 
 int (*fight_cheat_hook)(void);
 
+int fight_mode(void) { return rules[RULE_FIGHT] && !fight_opt() ? rules[RULE_FIGHT] : 0; }
+
 void checkfight(struct SortObj *a2, struct SortObj *a3)
 {
-    if (!rules[RULE_FIGHT]) return;
-    int mode = rules[RULE_FIGHT];                          /* 1 NHL 93's, 2 NHL 92's, 3 the two together */
+    int mode = fight_mode();                               /* (the setup menu's Fighting line Off: none this game) */
+    if (!mode) return;                          /* 1 NHL 93's, 2 NHL 92's, 3 the two together */
     if (PFLAG(a3, pfalock) || PFLAG(a2, pfalock)) return;
     if ((a3->pflags2 & (1 << pf2pen)) || (a2->pflags2 & (1 << pf2pen))) return;
     if (a3->position == 0 || a2->position == 0) return;
@@ -451,7 +453,7 @@ int (*fight_rating_hook)(const char *name, int cart);
 
 uint8_t fight_rating(uint16_t team, uint16_t slot, uint8_t cart)
 {
-    if (!rules[RULE_FIGHT] || !rules[RULE_FIGHT_RATINGS] || !fight_rating_hook || team >= ROSTERS_MAX) return cart;
+    if (!fight_mode() || !rules[RULE_FIGHT_RATINGS] || !fight_rating_hook || team >= ROSTERS_MAX) return cart;
     const struct RosterTeam *T = rosters_team(team);
     if (slot < T->goalies || slot >= T->players || slot >= RS_ROSTER) return cart;
     const uint8_t *s = T->player[slot].name.s;

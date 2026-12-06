@@ -567,6 +567,16 @@ void assfight(struct Team *tm, struct SortObj *o);
 void fightinput(uint16_t d0, uint16_t d1, struct SortObj *o);   /* fight.c: a human fighter (d0 = direction, d1 = new buttons) */
 void checkfight(struct SortObj *a2, struct SortObj *a3);        /* fight.c: two players collided: do they fight? */
 uint16_t fight_frame_shown(uint16_t fr, int facedir);           /* fight.c: the cartridge frame a fight frame is drawn with (the 94 cartridge has no fight art) */
+/* fight.c: fighting this game (RULE_FIGHT's value, 0 when the setup menu's or the season's Fighting line says Off); the words
+ * FightAvail (the menus show a Fighting line) and FightOpt (its choice: 0 On, 1 Off), shared with the NHL94Genesis fight mod */
+int fight_mode(void);
+#define FIGHT_AVAIL 0x680                                 /* (from PALflag: the 68000 stack's far end, which the cartridge's code never reaches) */
+#define FIGHT_OPT 0x682
+static inline int fight_avail(void) { return r16(RAM(PALflag), FIGHT_AVAIL) != 0; }
+static inline void fight_avail_set(int on) { w16(RAM(PALflag), FIGHT_AVAIL, (uint16_t)(on != 0)); }
+static inline uint16_t fight_opt(void) { return r16(RAM(PALflag), FIGHT_OPT) & 1; }
+static inline void fight_opt_set(uint16_t v) { w16(RAM(PALflag), FIGHT_OPT, (uint16_t)(v & 1)); }
+extern uint8_t setup_fight_line;                          /* (optsetup.c: the setup menu has its Fighting line, $12) */
 uint8_t fight_rating(uint16_t team, uint16_t slot, uint8_t cart);  /* fight.c: a skater's fighting (even) from his cartridge value (RULE_FIGHT_RATINGS) */
 /* (a host) RULE_FIGHT_RATINGS: a skater's fighting on NHL 93's scale from his name and the cartridge's value (native/fightrate.c); NULL: none */
 extern int (*fight_rating_hook)(const char *name, int cart);
