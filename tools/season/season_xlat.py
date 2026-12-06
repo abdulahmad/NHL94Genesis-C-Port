@@ -39,7 +39,9 @@ EXT_AT = [('PickSeasonStartDay', 0), ('ReadDayGames', 1), ('SeasonGameStart', 0)
           ('SeasonStatsList', 0), ('DrawSeasonStatsList', 0), ('SeasonStatsListScroll', 0)]
 # data of the season's an extension reads (its address in the port: SD_<name>)
 SUBST = ['Teamblocksmap', 'CalOpponentMap', 'CalMonthMap']   # (0 1 2: season_subst's)
-SUBST_ALIAS = {'SeasonTeamblocks': 'Teamblocksmap'}   # (the season mod's own names for the same art: equ Teamblocksmap)
+SUBST_ALIAS = {'SeasonTeamblocks': 'Teamblocksmap'}
+NATIVE = {'SeasonSetupMenu': 'GameSetUpMenu'}   # (season labels the port runs natively: a call goes to R_<the port's name>)
+NATIVE_RANGE = ('SeasonSetupMenu', 'SeasonTicker')   # (not translated: setupmenu94.asm, the menu with each Play Mode's lines; src/optsetup.c hides them)   # (the season mod's own names for the same art: equ Teamblocksmap)
 EXT_DATA = ['SeasonSchedule', 'SeasonScheduleEndAt', 'StandingsGroup0', 'StandingsGroup1', 'StandingsGroup2', 'StandingsGroup3',
             'SeasonDayBase', 'CalendarFirstXTbl', 'CalendarFirstDayTbl', 'CalMonthFrames', 'CalMonthMap', 'CalOpponentMap']   # (SeasonScheduleEndAt: LEAGUE=32 only)
 
@@ -61,6 +63,9 @@ def main(season_lst, season_bin, retail_lst, out_c, out_h, variant=''):
     lab, equ = lst.symbols(L)
     rlab, requ = lst.symbols(lst.parse(retail_lst))
     C = scan.code_lines(L, LO, hi)
+    if all(n in lab for n in NATIVE_RANGE):                  # (the season mod's own setup menu: the port has its own, run natively)
+        s0, e0 = (lab[n] for n in NATIVE_RANGE)
+        C = [c for c in C if not s0 <= c[0] < e0]
     INS = {a: m68k.decode(rom, a) for a, _, _ in C}
     TEXT = {a: t for a, t, _ in C}
     CODE = sorted(INS)
@@ -142,7 +147,7 @@ def main(season_lst, season_bin, retail_lst, out_c, out_h, variant=''):
         if i.op not in ('rts', 'rte', 'bra', 'jmp'):
             nc = nextcode(a)
             if nc is not None: par[find(a)] = find(nc)
-        if i.op not in ('jsr', 'bsr') and t is not None and LO <= t < hi:
+        if i.op not in ('jsr', 'bsr') and t is not None and LO <= t < hi and t in par:
             par[find(a)] = find(t)
     groups = {}
     for a in CODE:
@@ -266,6 +271,7 @@ def main(season_lst, season_bin, retail_lst, out_c, out_h, variant=''):
 
     def retail_name(t):
         n = name_at(t)
+        n = NATIVE.get(n, n)
         if n is None: raise ValueError('no retail name at %X' % t)
         return n
 
@@ -430,6 +436,8 @@ def main(season_lst, season_bin, retail_lst, out_c, out_h, variant=''):
                 st, ad = ea_addr(d, 1, ot, 1, a); pre += st
                 if not ad.startswith('ea'): pre.append('ea1 = %s;' % ad)
                 pre.append('s_w8(ea1, %s);' % v)
+        elif op == 'movetoccr':
+            pre.append('s = %s; S.x = (s >> 4) & 1; S.n = (s >> 3) & 1; S.z = (s >> 2) & 1; S.v = (s >> 1) & 1; S.c = s & 1;' % rd(i.ops[0], 2, ot, 0, a, pre))
         elif op == 'movetosr':
             pre.append('season_set_sr(%s);' % rd(i.ops[0], 2, ot, 0, a, pre))
         elif op == 'movefromsr':
@@ -457,7 +465,7 @@ def main(season_lst, season_bin, retail_lst, out_c, out_h, variant=''):
                 st, ad = ea_addr(e, 4, ot, 0, a); pre += st
                 if op == 'jsr': pre.append('season_call(%s, 0x%Xu);' % (ad, (nxt + DELTA) & 0xFFFFFFFF))
                 else: pre.append('season_jump(%s); return;' % ad)
-            elif LO <= t < hi:
+            elif LO <= t < hi and name_at(t) not in NATIVE:
                 if op == 'jmp': pre.append('%s(%d); return;' % (gname[gid[t]], entry_no[t]))
                 else: pre.append(call_season(t, nxt))
             else:
