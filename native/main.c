@@ -1392,6 +1392,9 @@ int main(int argc, char **argv)
         rules_next_get(nx);
         if (netopt.on || nx[RULE_FIGHT_RATINGS]) fightrate_start();
     }
+    const char *net_save = netopt.on && sram ? sram : NULL;   /* (netplay: the save file not read or written, but its name kept for
+                                                            * an extension's own files beside it: native_save_path) */
+    if (net_save) keep_path(season_sram(net_save));
     if (netopt.on) {                                      /* (from power on: the session's pads replace the scripts'; its save RAM a new cartridge's) */
         size_t n;
         const void *set = native_net_settings(&n);
@@ -1402,6 +1405,7 @@ int main(int argc, char **argv)
     }
     if (lockstep_path || golden || netopt.on) sram = NULL;   /* lockstep, golden: save RAM blank, as the oracle's at power on (netplay: a new cartridge's, not written) */
     sram_read(m, sram);                                   /* save RAM: as the window's platform keeps it */
+    if (net_save) keep_path(season_sram(net_save));
     native_game(m, NULL);
     while (restarting) {                                  /* --restart-at: the game again on a new console */
         restarting = 0;

@@ -38,6 +38,7 @@
 #include "game.h"
 #include "native.h"
 #include "fightrate.h"
+#include "ext.h"
 #include "rules.h"
 #include "build_id.h"
 #include "overbar/net.h"
@@ -59,6 +60,11 @@ static size_t room_set_size;
 #define TYPE_WIDE 1
 static uint8_t wide_said[OB_NET_MAX_MACHINES];          /* (the host) 0 not yet, 1 4:3, 2 16:9 */
 static int wide_sent;
+/* The extension's part from each guest (a message of TYPE_EXT: native/ext.h ext_net_guest_part, the host's ext_net_host_take): the
+ * host waits for it, then makes the match's settings again (ext_net_package may hold what the guests sent: a league's games) */
+#define TYPE_EXT 2
+static uint8_t ext_said[OB_NET_MAX_MACHINES];
+static int ext_sent;
 static uint8_t *match_set;                               /* the match's settings when they are not the room's */
 static native_input_fn local_fn;
 static long stop_at = -1;
@@ -94,43 +100,57 @@ const char *native_net_identity(const char *setup)
 }
 
 /* ---- the session's settings: the host's, the next game's for all ----------------------------------
- * "N94S", a version byte (3), then little-endian: the rules (a count byte, each rule's value), the
- * roster set (a u32 size, 0 for the cartridge's, a package's bytes), then the fight ratings' sources (a u32 size, the bytes:
- * native/fightrate.c, RULE_FIGHT_RATINGS plays by the host's) */
+ * "N94S", a version byte (4), then little-endian: the rules (a count byte, each rule's value), the
+ * roster set (a u32 size, 0 for the cartridge's, a package's bytes), the fight ratings' sources (a u32 size, the bytes:
+ * native/fightrate.c, RULE_FIGHT_RATINGS plays by the host's), then the extension's (a u32 size, the bytes: native/ext.h
+ * ext_net_package on the host, ext_net_use on every machine once save RAM is a new cartridge's) */
 static uint8_t *settings;
 static uint8_t session_rules[RULE_COUNT];               /* the settings the game plays by (the window's pages show them) */
 static int session_rosters, session_host;
 static atomic_int session_known;
 
+static uint8_t *settings_build(size_t *size);
 const void *native_net_settings(size_t *size)
+{
+    free(settings);
+    settings = settings_build(size);
+    return settings;
+}
+/* the settings as they are now (malloc'd) */
+static uint8_t *settings_build(size_t *size)
 {
     uint8_t v[RULE_COUNT], *pkg;
     long n = rosters_next_package(&pkg);
     if (n < 0) { fprintf(stderr, "netplay: the roster set: %s: the session plays the cartridge's teams\n", rosters_error()); n = 0; }
     rules_next_send(v);
-    size_t fn = 0;
-    uint8_t *fr = fightrate_pack(&fn);
-    size_t total = 5 + 1 + RULE_COUNT + 4 + (size_t)n + 4 + fn;
-    free(settings);
-    if (!(settings = malloc(total))) { free(pkg); free(fr); *size = 0; return NULL; }
-    uint8_t *o = settings;
-    memcpy(o, "N94S", 4); o[4] = 3; o += 5;
+    size_t fn = 0, en = 0;
+    uint8_t *fr = fightrate_pack(&fn), *ex = ext_net_package(&en);
+    if (!ex) en = 0;
+    size_t total = 5 + 1 + RULE_COUNT + 4 + (size_t)n + 4 + fn + 4 + en;
+    uint8_t *out = malloc(total);
+    if (!out) { free(pkg); free(fr); free(ex); *size = 0; return NULL; }
+    uint8_t *o = out;
+    memcpy(o, "N94S", 4); o[4] = 4; o += 5;
     *o++ = RULE_COUNT; memcpy(o, v, RULE_COUNT); o += RULE_COUNT;
     for (int k = 0; k < 4; k++) *o++ = (uint8_t)((size_t)n >> 8 * k);
     if (n) memcpy(o, pkg, (size_t)n);
     o += n;
     for (int k = 0; k < 4; k++) *o++ = (uint8_t)(fn >> 8 * k);
     if (fn) memcpy(o, fr, fn);
+    o += fn;
+    for (int k = 0; k < 4; k++) *o++ = (uint8_t)(en >> 8 * k);
+    if (en) memcpy(o, ex, en);
     free(pkg);
     free(fr);
+    free(ex);
     *size = total;
-    return settings;
+    return out;
 }
 
 /* the settings b (size bytes) the next game's: NULL, or what is wrong */
 static const char *settings_use(mdrt *m, const uint8_t *b, size_t size)
 {
-    if (!b || size < 6 || memcmp(b, "N94S", 4) || b[4] != 3) return "none from this build";
+    if (!b || size < 6 || memcmp(b, "N94S", 4) || b[4] != 4) return "none from this build";
     size_t at = 5, k = b[at++];
     if (size < at + k + 4) return "cut short";
     const uint8_t *v = b + at;
@@ -142,13 +162,20 @@ static const char *settings_use(mdrt *m, const uint8_t *b, size_t size)
     at += n;
     size_t fn = (size_t)b[at] | (size_t)b[at + 1] << 8 | (size_t)b[at + 2] << 16 | (size_t)b[at + 3] << 24;
     at += 4;
-    if (fn > size - at || size - at != fn) return "its fight ratings cut short";
-    const char *fwhy = fightrate_session_use(b + at, fn);
+    if (fn > size - at || size - at < fn + 4) return "its fight ratings cut short";
+    const uint8_t *fr = b + at;
+    at += fn;
+    size_t en = (size_t)b[at] | (size_t)b[at + 1] << 8 | (size_t)b[at + 2] << 16 | (size_t)b[at + 3] << 24;
+    at += 4;
+    if (en > size - at || size - at != en) return "the extension's part cut short";
+    const uint8_t *ex = b + at;
+    const char *fwhy = fightrate_session_use(fr, fn);
     if (fwhy) return fwhy;
     if (rules_next_set(v, (int)k) < 0) return "a rule out of range";
     if (rosters_next_bytes(pkg, n) < 0) return rosters_error();
     mdrt_sram *r = mdrt_get_sram(m);                      /* (a new cartridge's on every machine) */
     memset(r->bytes, 0xFF, r->size);
+    ext_net_use(ex, en);                                  /* (the extension's part, e.g. the host's league season, the same on every machine) */
     rules_next_get(session_rules);
     session_rosters = n != 0;
     session_host = ob_net_is_host(net);
@@ -227,6 +254,9 @@ int native_net_open(const mdrt_net_options *o, const char *setup, const void *se
     players_total = on.all;
     memset(wide_said, 0, sizeof wide_said);
     wide_sent = 0;
+    memset(ext_said, 0, sizeof ext_said);
+    ext_sent = 0;
+    ext_net_room(1);
     room_set = set;
     room_set_size = set ? set_size : 0;
     ob_net_game gm = { .identity = native_net_identity(setup), .pads = MDRT_PADS, .settings = set, .settings_size = set ? set_size : 0,
@@ -266,7 +296,22 @@ static void messages(void)
         }
         if (type == OB_NET_TYPE_CONSOLE) ob_console_message(&con, net, from, d, size);
         else if (type == TYPE_WIDE && size == 1 && from > 0 && from < OB_NET_MAX_MACHINES) wide_said[from] = ((const uint8_t *)d)[0] ? 2 : 1;
+        else if (type == TYPE_EXT && size >= 1 && from > 0 && from < OB_NET_MAX_MACHINES && ob_net_is_host(net) && !ext_said[from]) {
+            ext_net_host_take(from, (const uint8_t *)d + 1, size - 1);
+            ext_said[from] = 1;
+        }
         free(big);
+    }
+    if (net && !ext_sent && !ob_net_is_host(net)) {      /* (a guest: its extension's part, once) */
+        size_t n = 0;
+        uint8_t *p = ext_net_guest_part(&n), *b = malloc(n + 1);
+        if (b) {
+            b[0] = 1;
+            if (n) memcpy(b + 1, p, n);
+            if (ob_net_send(net, 0, TYPE_EXT, b, n + 1) == 0) ext_sent = 1;
+            free(b);
+        }
+        free(p);
     }
     if (net && !wide_sent && !ob_net_is_host(net)) {     /* (a guest: once it is in the room) */
         uint8_t b = (uint8_t)(rules_widescreen_on() || square_on());   /* (square pixels draws the wide rink in 4:3 too: square.h) */
@@ -285,7 +330,7 @@ static int begin_match(char *err, size_t errsize)
     int wide = 0;
     for (int k = 1; k < OB_NET_MAX_MACHINES; k++) {
         if (!(members >> k & 1)) continue;
-        if (!wide_said[k]) return 0;                       /* (its Widescreen setting not here yet) */
+        if (!wide_said[k] || !ext_said[k]) return 0;      /* (its Widescreen setting, or its extension's part, not here yet) */
         wide |= wide_said[k] == 2;
     }
     ob_net_match m;
@@ -296,13 +341,22 @@ static int begin_match(char *err, size_t errsize)
     m.delay = -1;
     m.settings = room_set;
     m.settings_size = room_set_size;
-    if (wide && room_set && room_set_size > 6 + RULE_VIEW && ((const uint8_t *)room_set)[5] > RULE_VIEW) {
+    if (ext_net_room(0) && room_set) {                    /* (the extension's part changed by the guests': the settings made again) */
+        size_t n = 0;
         free(match_set);
-        if (!(match_set = malloc(room_set_size))) { snprintf(err, errsize, "out of memory"); return -1; }
-        memcpy(match_set, room_set, room_set_size);
+        if (!(match_set = settings_build(&n))) { snprintf(err, errsize, "out of memory"); return -1; }
+        m.settings = match_set;
+        m.settings_size = n;
+    }
+    if (wide && m.settings && m.settings_size > 6 + RULE_VIEW && ((const uint8_t *)m.settings)[5] > RULE_VIEW) {
+        if (m.settings != match_set) {
+            free(match_set);
+            if (!(match_set = malloc(m.settings_size))) { snprintf(err, errsize, "out of memory"); return -1; }
+            memcpy(match_set, m.settings, m.settings_size);
+            m.settings = match_set;
+        }
         if (!match_set[6 + RULE_VIEW]) match_set[6 + RULE_VIEW] = 1;   /* (after "N94S", its version and the rules' count: the wide picture,
                                                                     * which changes nothing of the play) */
-        m.settings = match_set;
     }
     if (ob_net_match_begin(net, &m, err, (int)errsize)) return -1;
     return 1;
