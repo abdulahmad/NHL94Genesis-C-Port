@@ -330,7 +330,14 @@ void R_ReadJoy3(void) { joy(ReadJoy3); }
 void R_ReadJoy4(void) { joy(ReadJoy4); }
 void R_orjoy(void)                                        /* (d1 the presses of all; d0, d2, d3 the last pad's) */
 {
-    uint16_t acc;
+    static uint16_t last_vcount;
+    static int have;
+    uint16_t acc, vc = s_r16(0xFFFFB03Eu);                /* (vcount: a read in the same frame as the last one is a loop that spins on
+                                                           * the pads, as Play Until's window does (MenuPlayUntil .input): on the
+                                                           * cartridge the vblank comes under it; here it must be waited for, or the
+                                                           * pads never change) */
+    if (have && vc == last_vcount) { season_poll_wait(); vc = s_r16(0xFFFFB03Eu); }
+    last_vcount = vc; have = 1;
     R_ReadJoy1(); acc = W(1);
     R_ReadJoy2(); acc |= W(1);
     if (g.FourWayPlay) { R_ReadJoy3(); acc |= W(1); R_ReadJoy4(); acc |= W(1); }
