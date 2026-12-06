@@ -648,6 +648,15 @@ static void holdtest_frame(void)
         if (sscanf(getenv("HOLDALLY"), "%ld,%d", &f0, &yy) == 2 && c >= f0 && c < f0 + 40)
             for (int i = 0; i < 12; i++) { struct SortObj *q = sortobj(i); q->Ypos = q->OldYpos = (int16_t)(yy + i * 4); q->Xvel = q->Yvel = 0; }
     }
+    static int hl_done;
+    if (strstr(getenv("HOLDTEST"), "hl") && !hl_done && (int16_t)g.gsp == 1 && g.gameclock < 10) {   /* (",hl": near the end of the second
+                                                         * period every other game of the round is made a tied one in its third, so at
+                                                         * the second intermission SetScore gives each a highlight (a close game going on),
+                                                         * and the intermission shows them) */
+        int16_t n = (int16_t)GetShifter(NULL);
+        for (; n >= 0; n--)
+            if ((uint16_t)n != g.gamenum && !(g.matchups[n].gsflags & MU_SERIES_OVER)) { g.matchups[n].gsper = 3; g.matchups[n].gss1 = g.matchups[n].gss2 = 2; hl_done = 1; }
+    }
     if (!g.demoflag) return;
     long console = (long)mdrt_frame_count(native_m);
     if (console < holdtest_fired) holdtest_fired = -1; /* (a rollback went back before it: its frames again force it the same) */

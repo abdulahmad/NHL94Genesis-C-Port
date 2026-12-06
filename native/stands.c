@@ -128,7 +128,9 @@ int stands_frame(const mdrt_vdp *v, int M, int h, uint32_t *out, int opitch)
             int xl = x - M, xr = w + x;                                             /* screen columns */
             uint32_t L, R;
             if (past) L = R = 0;                                                     /* (square pixels: black bars, square.h) */
-            else if (M > 32 && yy >= Y1 && yy < BOARDS) { L = a[POST_L + (((xl - POST_L) % PANEL) + PANEL) % PANEL]; R = a[POST_R + (((xr - POST_R) % PANEL) + PANEL) % PANEL]; }
+            else if (M > 32 && yy >= Y1 && yy < BOARDS) { L = bg[y][POST_L + (((xl - POST_L) % PANEL) + PANEL) % PANEL]; R = bg[y][POST_R + (((xr - POST_R) % PANEL) + PANEL) % PANEL]; }   /* (plane B's
+                                                                             * glass alone: plane A's boxes over it (the intermission's "Highlight from
+                                                                             * game" and ticker boxes) were repeated into the sides, Abdul's "H"s 2026-12-06) */
             else if (yy >= BEAM && yy < TOP) { L = a[((xl % 8) + 8) % 8]; R = a[248 + (((xr - 248) % 8) + 8) % 8]; }
             else if (yy < TOP || (yy >= Y1 && yy < ICE)) { L = a[0]; R = a[w - 1]; }
             else if (yy >= ICE) { L = bg[y][176 + (((xl - 176) % 16) + 16) % 16]; R = bg[y][176 + (((xr - 176) % 16) + 16) % 16]; }
