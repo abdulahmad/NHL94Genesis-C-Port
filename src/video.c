@@ -376,7 +376,8 @@ void showcrowd(struct Vid *v)
             if (rep) spr_hook(SPR_MARK, at, (int16_t)((int)v->link - 1 - at), 0, (const struct SpriteHead *)(const void *)(v->sat - 8 * ((int)v->link - 1 - at)));
         }
     }
-    if (arena_anims_ext()) return;                       /* (an extension's rink: it draws the crowd's frames where its crowd is) */
+    if (arena_anims_ext() && !(g.sflags & HI(sfhor))) return;   /* (an extension's rink: it draws the crowd's frames where its crowd is;
+                                                                  * the side-on rink is the cartridge's own on every rink) */
     crowd_frame((int8_t)(g.Crowdframe >> 8), a1, d4, d5, v);
     crowd_frame((int8_t)g.Crowdframe, a1, d4, d5, v);
 }

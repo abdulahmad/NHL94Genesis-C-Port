@@ -776,6 +776,10 @@ static void script_source(void *user, uint16_t b[MDRT_PADS])
             if (*e == ':') w8(ram_at(0xFF0000u | (ad & 0xFFFF)), 0, (uint8_t)strtoul(e + 1, NULL, 16));
         }
     }
+    {   /* (test aid: NHL94_TEST_CROWD=LEVEL[:FRAME] keeps the crowd that loud (from that frame): 300 and up, its camera flashes) */
+        const char *d = getenv("NHL94_TEST_CROWD");
+        if (d && (!strchr(d, ':') || frame >= atol(strchr(d, ':') + 1))) g.Crowdlevel = (uint16_t)atoi(d);
+    }
     {   /* (test aid: NHL94_TEST_RAMDUMP=FRAME:FILE[,FRAME:FILE..] writes work RAM, $FF0000-$FFFFFF as the 68000 reads it) */
         const char *d = getenv("NHL94_TEST_RAMDUMP");
         for (; d && *d; d = strchr(d, ',') ? strchr(d, ',') + 1 : NULL) {
@@ -1070,7 +1074,7 @@ void native_frame_done(long frame, int wait)
                 fprintf(st, "scroll %d %d %d %d ", (int16_t)(sv->s.vram[hs & 0xFFFF] << 8 | sv->s.vram[(hs + 1) & 0xFFFF]) & 0x3FF, sv->s.vsram[0] & 0x3FF,
                         (int16_t)(sv->s.vram[(hs + 2) & 0xFFFF] << 8 | sv->s.vram[(hs + 3) & 0xFFFF]) & 0x3FF, sv->s.vsram[1] & 0x3FF);
                 fprintf(st, "arrows %d %d %d %d ", g.sso[0].Xpos - 128, (int16_t)g.sso[0].Xfrac - 128, g.sso[1].Xpos - 128, (int16_t)g.sso[1].Xfrac - 128);   /* (the off-screen arrows: pinned to the screen) */
-                fprintf(st, "pz %d hor %d pb %02x demo %d gmode %x clock %d gsp %d fight %d skate %d replay %d rev %d fade %d%s\n", !!(g.sflags & HI(sfpz)), !!(g.sflags & HI(sfhor)), (unsigned)(uint8_t)(g.PBnum >> 8), !!g.demoflag, g.gmode, g.gameclock, (int16_t)g.gsp, !!(sortobj(puckscnum)->pflags2 & (1 << pf2fight)), hold_skating(), frame_replay(), frame_reverse(), shot_fade(sv), ext_shot_state()); fclose(st); }
+                fprintf(st, "pz %d hor %d pb %02x demo %d gmode %x clock %d gsp %d fight %d skate %d replay %d rev %d fade %d crowd %04x%s\n", !!(g.sflags & HI(sfpz)), !!(g.sflags & HI(sfhor)), (unsigned)(uint8_t)(g.PBnum >> 8), !!g.demoflag, g.gmode, g.gameclock, (int16_t)g.gsp, !!(sortobj(puckscnum)->pflags2 & (1 << pf2fight)), hold_skating(), frame_replay(), frame_reverse(), shot_fade(sv), (unsigned)g.Crowdframe, ext_shot_state()); fclose(st); }
         }
     }
     if (restart_frame >= 0 && frame >= restart_frame) {   /* --restart-at: back to main, which starts it again */
@@ -1391,7 +1395,7 @@ int main(int argc, char **argv)
     mdrt *m = mdrt_new(&c);
     if (!m) { fprintf(stderr, "no FM core %s in this build of pulseman\n", fm_core ? fm_core : "(default)"); return 1; }
     if (lockstep_path && !lockstep_load(lockstep_path, m)) return 1;
-    if (golden) mdrt_set_hv_source(m, golden_hv, m);
+    if (golden) { mdrt_set_hv_source(m, golden_hv, m); native_hv_given = 1; }
     if (inputs) mdrt_set_pad_source(m, script_source, m);
     if (four_way) mdrt_pads_set_adaptor(mdrt_get_pads(m), MDRT_ADAPTOR_EA4WAY);
     if (netopt.on) segacd_set_session(1);                 /* (the disc's pages, photos and scouting report: not in a session, as the window's) */
@@ -1420,7 +1424,7 @@ int main(int argc, char **argv)
         mdrt_free(m);
         if (!(m = mdrt_new(&c))) return 1;
         sram_read(m, sram);
-        if (golden) mdrt_set_hv_source(m, golden_hv, m);
+        if (golden) { mdrt_set_hv_source(m, golden_hv, m); native_hv_given = 1; }
         if (inputs) mdrt_set_pad_source(m, script_source, m);
         if (four_way) mdrt_pads_set_adaptor(mdrt_get_pads(m), MDRT_ADAPTOR_EA4WAY);
         native_game(m, NULL);
