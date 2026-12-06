@@ -46,4 +46,5 @@ const uint8_t *mod_spa_table(uint16_t spa) { return rom_ptr(SYM_SPAlist + spa); 
 void padx_input(int16_t d4, struct SortObj *o) { (void)d4; (void)o; }
 /* mods/season_hooks.c: season mode's places for an extension (native/main.c sets the hook). The cartridge has no season mode. */
 void (*season_ext_hook)(uint32_t routine, int at_return);
-int season_game(void) { return 0; }                            /* (a season game: never) */
+int season_game(void) { return 0; }
+int season_running(void) { return 0; }                            /* (a season game: never) */

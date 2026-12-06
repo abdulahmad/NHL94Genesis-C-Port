@@ -243,6 +243,7 @@ uint32_t season_framer_map(void);                       /* print94.asm Framer: a
 uint16_t season_attrib_adjust(uint16_t d0, uint16_t player, uint16_t team);   /* scout94 / cards94: SeasonAttribAdjust */
 int season_attrib_rating(uint16_t player, struct Team *tm);   /* stats94.asm SeasonAttribRatingHook: 0 out (no AttribAdjust) */
 int season_saved_rosters(void);                         /* the saved rosters are in play (sflags11 bit 6 clear) */
+int season_running(void);                               /* the season's code is running (its screens are up) */
 int season_game(void);                                   /* a season game is on (GameFlags bit 3) */
 int season_keep_hotcold(void);                          /* scout94.asm: a season game keeps its hot / cold tables */
 const uint8_t *season_starters(struct Team *tm);         /* crowd94.asm SeasonStarterListPtr (NULL: the team data's) */
