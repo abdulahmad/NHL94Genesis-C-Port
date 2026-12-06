@@ -5090,7 +5090,7 @@ L_109DE8:     ea0 = (S.a[0] + (uint32_t)2 + (uint32_t)(int16_t)S.d[0]); s = s_r1
     ea0 = (S.a[3] + (uint32_t)0 + (uint32_t)(int16_t)S.d[0]); s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 109E0A move.w (a3,d0.w),d0 */
     s = 0x1u; ea1 = (S.a[0] + (uint32_t)0 + (uint32_t)(int16_t)S.d[0]); d = s_r8(ea1); r = f_sub(1, s, d); s_w8(ea1, r);   /* 109E0E subq.b #1,(a0,d0.w) */
     { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0x909E18u); sg_WriteTeamRoster(0); if (S.a[7] != sp0) season_stack_fault(0x109E18u); }   /* 109E12 jsr (WriteTeamRoster).l */
-    s = 0x19u; d = (S.d[7] & 0xFFFFu); f_cmp(2, s, d);   /* 109E18 cmp.w #$19,d7 */
+    s = 0x19u; d = (S.d[7] & 0xFFFFu); f_cmp(2, s, d);   /* 109E18 cmp.w #LeaguePlayoffTeams-1,d7 */
     if ((!S.z && S.n == S.v)) goto L_109E70;   /* 109E1C bgt.w .injury */
     { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0x909E26u); sg_ReadTeamPlayerStats(0); if (S.a[7] != sp0) season_stack_fault(0x109E26u); }   /* 109E20 jsr (ReadTeamPlayerStats).l */
     S.a[3] = 0xFFFFCF36u;   /* 109E26 movea.l #ThreeStars,a3 */
@@ -5208,7 +5208,7 @@ L_109F96:     ea0 = S.a[2]; S.a[2] += 2; s = s_r16(ea0); ea1 = (S.a[0] + (uint32
     ea0 = (S.a[3] + (uint32_t)0 + (uint32_t)(int16_t)S.d[0]); s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 109FAC move.w (a3,d0.w),d0 */
     s = 0x1u; ea1 = (S.a[0] + (uint32_t)0 + (uint32_t)(int16_t)S.d[0]); d = s_r8(ea1); r = f_add(1, s, d); s_w8(ea1, r);   /* 109FB0 addq.b #1,(a0,d0.w) */
     { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0x909FBAu); sg_WriteTeamRoster(0); if (S.a[7] != sp0) season_stack_fault(0x109FBAu); }   /* 109FB4 jsr (WriteTeamRoster).l */
-    s = 0x19u; d = (S.d[7] & 0xFFFFu); f_cmp(2, s, d);   /* 109FBA cmp.w #$19,d7 */
+    s = 0x19u; d = (S.d[7] & 0xFFFFu); f_cmp(2, s, d);   /* 109FBA cmp.w #LeaguePlayoffTeams-1,d7 */
     if ((!S.z && S.n == S.v)) goto L_10A080;   /* 109FBE bgt.w .injury */
     { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0x909FC8u); sg_ReadTeamPlayerStats(0); if (S.a[7] != sp0) season_stack_fault(0x109FC8u); }   /* 109FC2 jsr (ReadTeamPlayerStats).l */
     S.a[3] = 0xFFFFCF36u;   /* 109FC8 movea.l #ThreeStars,a3 */
