@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Generate mods/season_equ_gen.h: the numbers the season files (NHL94Genesis src/season, the SEASON=1 build)
+"""Generate mods/season_equ_gen.h: the numbers the season files (NHL94Genesis modsrc/ after `npm run build -- --mods season`: mods/season laid over src/)
 name: their RAM addresses, save RAM offsets and constants, as the asm rebuild works them out (IF SEASON=1 taken).
 RAM symbols the game's struct already has (src/ram.h RAM_OFF_) are left to it.
   python3 tools/gen_season_equates.py ASM_SRC -o mods/season_equ_gen.h"""
 import re, sys, pathlib
 src = pathlib.Path(sys.argv[1]); out = pathlib.Path(sys.argv[sys.argv.index('-o') + 1])
-DEF = {'SEASON': 1, 'EXPANDED_SCHEDULE': 0, 'SEGACD': 0, 'NumofTeams': 28}   # (the cartridge's 28 teams: TeamList's count)
+DEF = {'SEASON': 1, 'EXPANDED_SCHEDULE': 0, 'SEGACD': 0, 'NumofTeams': 28, 'LEAGUE': 26, 'EXPANSION': 0}   # (LEAGUE, EXPANSION: build defines since the season became a mod)   # (the cartridge's 28 teams: TeamList's count)
 raw = {}
 def scan(path):
     stack = []                                   # each: (taking this branch, a branch was taken)
@@ -37,6 +37,8 @@ def ev(expr, depth=0):
         return str(val(t, depth + 1))
     py = re.sub(r"\$[0-9A-Fa-f]+|%[01]+|[A-Za-z_]\w*|\d+", tok, expr)
     py = py.replace('<>', '!=')
+    py = re.sub(r'(?<![<>=!])=(?!=)', '==', py)          # (the assembler's = is a comparison: IF LEAGUE=32)
+    py = py.replace('&', ' and ').replace('|', ' or ') if re.search(r'[<>=]', py) else py   # ((LEAGUE=32)&(EXPANSION=0))
     return int(eval(py, {'__builtins__': {}}))
 def val(name, depth=0):
     if name in cache: return cache[name]

@@ -39,6 +39,7 @@ EXT_AT = [('PickSeasonStartDay', 0), ('ReadDayGames', 1), ('SeasonGameStart', 0)
           ('SeasonStatsList', 0), ('DrawSeasonStatsList', 0), ('SeasonStatsListScroll', 0)]
 # data of the season's an extension reads (its address in the port: SD_<name>)
 SUBST = ['Teamblocksmap', 'CalOpponentMap', 'CalMonthMap']   # (0 1 2: season_subst's)
+SUBST_ALIAS = {'SeasonTeamblocks': 'Teamblocksmap'}   # (the season mod's own names for the same art: equ Teamblocksmap)
 EXT_DATA = ['SeasonSchedule', 'SeasonScheduleEndAt', 'StandingsGroup0', 'StandingsGroup1', 'StandingsGroup2', 'StandingsGroup3',
             'SeasonDayBase', 'CalendarFirstXTbl', 'CalendarFirstDayTbl', 'CalMonthFrames', 'CalMonthMap', 'CalOpponentMap']   # (SeasonScheduleEndAt: LEAGUE=32 only)
 
@@ -104,6 +105,7 @@ def main(season_lst, season_bin, retail_lst, out_c, out_h, variant=''):
     lowref = []
     def reloc(val, optext, where):
         """the port's number for an absolute operand: labels named in its text moved"""
+        for a, b in SUBST_ALIAS.items(): optext = re.sub(r'\b%s\b' % a, b, optext or '')   # (an equ of a label: the label's)
         ids = re.findall(r'(?<![\w.$%])([A-Za-z_][\w]*)', optext or '')
         labs = [i for i in ids if i in lab and i not in equ]
         if not labs:
@@ -225,9 +227,10 @@ def main(season_lst, season_bin, retail_lst, out_c, out_h, variant=''):
         if e.mode == 'imm':
             v = reloc(e.val, ops_text[k] if k < len(ops_text) else '', pc) if sz == 4 else e.val
             m = re.match(r'#\s*(\w+)(?:\+(\$[0-9A-Fa-f]+|\d+))?\s*$', ops_text[k] if k < len(ops_text) else '')
-            if sz == 4 and m and m.group(1) in SUBST:   # (art the port makes for a roster set: mods/season_teams.c season_subst)
+            name = SUBST_ALIAS.get(m.group(1), m.group(1)) if m else None
+            if sz == 4 and name in SUBST:   # (art the port makes for a roster set: mods/season_teams.c season_subst)
                 off = int(m.group(2)[1:], 16) if m.group(2) and m.group(2)[0] == '$' else int(m.group(2) or 0)
-                return 'season_subst(%d, 0x%Xu, %du)' % (SUBST.index(m.group(1)), (v - off) & 0xFFFFFFFF, off)
+                return 'season_subst(%d, 0x%Xu, %du)' % (SUBST.index(name), (v - off) & 0xFFFFFFFF, off)
             return '0x%Xu' % (v & int(MASK[sz][:-1], 16))
         st, ad = ea_addr(e, sz, ops_text, k, pc)
         pre += st
