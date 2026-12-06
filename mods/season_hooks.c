@@ -147,7 +147,11 @@ void season_opening2(void)
 void season_set_cont_teams(void)
 {
     extern uint8_t setup_no_players;
-    if (!setup_no_players) { run(SX_SetContTeams); return; }
+    if (!setup_no_players && !getenv("NHL94_TEST_NOPLAYERS")) { run(SX_SetContTeams); return; }   /* (test aid: as with select sides at the start) */
+    run(SX_ControllerSetupScreen);                      /* (its VRAM, fonts and planes, never shown: the screen stays black and the
+                                                         * scouting report counts on that VRAM; without it it drew over Games
+                                                         * Today's planes, Abdul 2026-12-06) */
+    g.disflags &= (uint16_t)~HI(2);                     /* (SetContTeams' bclr #2,disflags: the display on, the palette still black) */
     g.cont1team = (int16_t)g.demoflag < 0 ? 1 : 0;
     g.cont2team = g.cont3team = g.cont4team = 0;
 }
