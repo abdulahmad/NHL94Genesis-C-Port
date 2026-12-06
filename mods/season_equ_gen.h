@@ -252,6 +252,7 @@
 #define SQ_TeamBitmapsEntries 0x1C
 #define SQ_TeamLeaderValues 0xFFFFDAD4
 #define SQ_TeamRecBase 0xD20
+#define SQ_TeamStatsBuf 0xFFFF9C60
 #define SQ_TeamblocksEntries 0x1C
 #define SQ_Teamname 0x4
 #define SQ_TradeBuf 0xFFFF1388
