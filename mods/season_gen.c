@@ -7624,7 +7624,7 @@ void sg_SeasonSetup(int entry)
     default: season_bad_entry(177, entry); return;
     }
     /* SeasonSetup */
-L_10E7CE:     ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[6]); ea0 -= 4; s_w32(ea0, S.a[5]); ea0 -= 4; s_w32(ea0, S.a[4]); ea0 -= 4; s_w32(ea0, S.a[3]); ea0 -= 4; s_w32(ea0, S.a[2]); ea0 -= 4; s_w32(ea0, S.a[1]); ea0 -= 4; s_w32(ea0, S.a[0]); ea0 -= 4; s_w32(ea0, S.d[7]); ea0 -= 4; s_w32(ea0, S.d[6]); ea0 -= 4; s_w32(ea0, S.d[5]); ea0 -= 4; s_w32(ea0, S.d[4]); ea0 -= 4; s_w32(ea0, S.d[3]); ea0 -= 4; s_w32(ea0, S.d[2]); ea0 -= 4; s_w32(ea0, S.d[1]); ea0 -= 4; s_w32(ea0, S.d[0]); S.a[7] = ea0;   /* 10E7CE movem.l d0-d7/a0-a6,-(sp) */
+L_10E7CE:     season_ext_at(0x90E7CEu, 0); ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[6]); ea0 -= 4; s_w32(ea0, S.a[5]); ea0 -= 4; s_w32(ea0, S.a[4]); ea0 -= 4; s_w32(ea0, S.a[3]); ea0 -= 4; s_w32(ea0, S.a[2]); ea0 -= 4; s_w32(ea0, S.a[1]); ea0 -= 4; s_w32(ea0, S.a[0]); ea0 -= 4; s_w32(ea0, S.d[7]); ea0 -= 4; s_w32(ea0, S.d[6]); ea0 -= 4; s_w32(ea0, S.d[5]); ea0 -= 4; s_w32(ea0, S.d[4]); ea0 -= 4; s_w32(ea0, S.d[3]); ea0 -= 4; s_w32(ea0, S.d[2]); ea0 -= 4; s_w32(ea0, S.d[1]); ea0 -= 4; s_w32(ea0, S.d[0]); S.a[7] = ea0;   /* 10E7CE movem.l d0-d7/a0-a6,-(sp) */
     ea0 = 0xFFFF81CAu; s_w32(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 10E7D2 clr.l (setupvalues).w */
     ea0 = 0xFFFF81CEu; s_w32(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 10E7D6 clr.l (setupvalues+4).w */
     ea0 = 0xFFFF81D2u; s_w32(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 10E7DA clr.l (setupvalues+8).w */
@@ -7869,7 +7869,7 @@ void sg_DrawSeasonSetup(int entry)
     default: season_bad_entry(184, entry); return;
     }
     /* DrawSeasonSetup */
-L_10EAF0:     ea0 = 0xFFFFD5ACu; s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 10EAF0 move.w (DispAttribCtr).w,d0 */
+L_10EAF0:     season_ext_at(0x90EAF0u, 0); ea0 = 0xFFFFD5ACu; s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 10EAF0 move.w (DispAttribCtr).w,d0 */
     s = 0x9u; ea1 = 0xFFFFB02Au; s_w16(ea1, s); f_logic(2, s);   /* 10EAF4 move.w #9,(printy).w */
 L_10EAFA:     s = 0x3u; ea1 = 0xFFFFB028u; s_w16(ea1, s); f_logic(2, s);   /* 10EAFA move.w #3,(printx).w */
     { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0x90EB04u); sg_PrintSetupName(0); if (S.a[7] != sp0) season_stack_fault(0x10EB04u); }   /* 10EB00 bsr.w PrintSetupName */

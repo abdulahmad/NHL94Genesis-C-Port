@@ -24,7 +24,7 @@ LO = 0x100000
 EXT_AT = [('PickSeasonStartDay', 0), ('ReadDayGames', 1), ('SeasonGameStart', 0),
           # the season's screens as each is set up and drawn, and each wait for a pad (an extension that draws them its own way
           # follows them: which screen is up and what it shows, the registers as the cartridge's code has them there)
-          ('SeasonOptions', 0), ('SeasonOptionsGfx', 0), ('DrawSeasonMenu', 0), ('ReadSeasonMenuPad', 0),
+          ('SeasonSetup', 0), ('DrawSeasonSetup', 0), ('SeasonOptions', 0), ('SeasonOptionsGfx', 0), ('DrawSeasonMenu', 0), ('ReadSeasonMenuPad', 0),
           ('MenuPlayUntil', 0), ('PrintAutoplayDay', 0), ('AutoplayCancel', 0), ('AutoplayMessage', 0),
           ('StandingsScreen', 0), ('DrawStandings', 0), ('ReadStandingsPad', 0),
           ('CalendarScreen', 0), ('DrawCalendar', 0), ('ReadCalendarPad', 0),
