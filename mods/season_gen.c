@@ -11911,7 +11911,7 @@ void sg_SeasonStatsListScroll(int entry)
     default: season_bad_entry(280, entry); return;
     }
     /* SeasonStatsListScroll */
-L_117C18:     ea0 = 0xFFFFD5B0u; s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 117C18 move.w (PlayerScrollCtr).w,d0 */
+L_117C18:     season_ext_at(0x917C18u, 0); ea0 = 0xFFFFD5B0u; s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 117C18 move.w (PlayerScrollCtr).w,d0 */
     if (S.z) goto L_117C92;   /* 117C1C beq.w rtsSeasonStats */
     ea0 = 0xFFFFD5AEu; s = s_r16(ea0); d = (S.d[0] & 0xFFFFu); r = f_add(2, s, d); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 117C20 add.w (VertLineScrolling).w,d0 */
     if (S.n) goto L_117C92;   /* 117C24 bmi.w rtsSeasonStats */
