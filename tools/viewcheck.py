@@ -142,7 +142,7 @@ def run(tag, wide, flags):
         f.write('# viewcheck\n%s\n' % ','.join(ev))
     with open(os.path.join(d, 's.ini'), 'w') as f:
         f.write(INI)
-    env = dict(os.environ, NHL94_TEST_REPLAYCAM=cams(), NHL94_SHOTS_FROM='2400', NHL94_SHOTS_STATE='1', NHL94_TEST_OLDSPR='1', HOLDTEST='pen:%d' % PEN, HOLDPEN='30')
+    env = dict(os.environ, NHL94_TEST_REPLAYCAM=cams(), NHL94_SHOTS_FROM='2400', NHL94_SHOTS_STATE='1', NHL94_TEST_OLDSPR='1', NHL94_TEST_LAYERS='1', HOLDTEST='pen:%d' % PEN, HOLDPEN='30')
     r = subprocess.run([NHL94, '--rom', ROM, '--headless', '--frames', str(last), '--input', os.path.join(d, 'in.txt'),
                         '--shots', d, '--every', '1', '--setup-options', os.path.join(d, 's.ini'),
                         '--sram', os.path.join(d, 's.srm')] + (['--rosters', ROSTERS] if ROSTERS else []) + flags + (['--widescreen'] if wide else []),
@@ -432,6 +432,31 @@ def doubled(d, frames):
     return worst
 
 
+def layer_faults(d):
+    """Each layer kept to its depth (port/native/layerorder.h, NHL94_TEST_LAYERS): no layer of ours draws over a nearer layer of
+    ours (the ice effects over the anthem's flag, Abdul 2026-12-06) or over something the cartridge shows nearer than it (the rink
+    through the score box). -> {view: (frames, frames with a fault, {fault: (pixels at most, frame)})}"""
+    out = {}
+    try:
+        err = open(os.path.join(d, 'err.txt')).read()
+    except OSError:
+        return out
+    for m in re.finditer(r'TEST layers \S*f(\d+)\.ppm: (.*)', err):
+        f = int(m.group(1))
+        w = view_of(state(d, f))
+        if w is None:
+            continue
+        n, bad, kinds = out.get(w, (0, 0, {}))
+        if m.group(2) != 'ok':
+            bad += 1
+            for part in m.group(2).split(';'):
+                what, px = part.strip().rsplit(' ', 1)
+                if int(px) > kinds.get(what, (0, 0))[0]:
+                    kinds[what] = (int(px), f)
+        out[w] = (n + 1, bad, kinds)
+    return out
+
+
 def page_rows(extra=()):
     """the Game page's own rows (not the game rules' rows) from native/frontend.c: their keys. extra: an extension's rows,
     each (file, pattern): the keys the pattern finds in the file"""
@@ -484,6 +509,7 @@ def main():
     ap.add_argument('--keep', action='store_true')
     ap.add_argument('--rows', action='store_true', help="only the Game page's rows against FEATURES (no ROM needed)")
     ap.add_argument('--jobs', type=int, default=os.cpu_count() or 2)
+    ap.add_argument('--layers', action='store_true', help='only the layer order, with every option on (no option off runs)')
     a = ap.parse_args()
     features, not_picture, extra, base = list(FEATURES), dict(NOT_PICTURE), [], []
     if a.features:
@@ -500,6 +526,8 @@ def main():
     if np is None:
         sys.exit('viewcheck: needs numpy and Pillow (pip install numpy pillow)')
     todo = [f for f in features if not a.only or any(o in f['name'] for o in a.only.split(','))]
+    if a.layers:
+        todo = []
     os.makedirs(OUT, exist_ok=True)
     allon = base + flags_of(features)
     with ThreadPoolExecutor(a.jobs) as ex:
@@ -569,6 +597,27 @@ def main():
                         pass
                 else:
                     lines.append('  %-5s %-16s %-5s %s' % (asp, w, 'OK', '%d frames' % n))
+    lines.append('')
+    lines.append('each layer kept to its depth (port/native/layerorder.h; every option on)')
+    for asp, wide in (('4:3', 0), ('16:9', 1)):
+        got = layer_faults(base[wide][0])
+        for w in VIEWS:
+            n, hit, kinds = got.get(w, (0, 0, {}))
+            if not n:
+                lines.append('  %-5s %-16s %-5s %s' % (asp, w, 'FAIL', 'no frame of this view was checked'))
+                bad += 1
+            elif hit:
+                lines.append('  %-5s %-16s %-5s %s' % (asp, w, 'FAIL', '%d of %d frames: %s' % (hit, n, '; '.join(
+                    '%s (%d px, frame %d)' % (k, px, f) for k, (px, f) in sorted(kinds.items(), key=lambda t: -t[1][0])))))
+                bad += 1
+                for k, (px, f) in kinds.items():
+                    try:
+                        im = Image.open('%s/f%06d.ppm' % (base[wide][0], f))
+                        im.resize((im.width * 2, im.height * 2), Image.NEAREST).save(os.path.join(OUT, 'layers-%s-%s-%s.png' % (asp.replace(':', 'x'), w, re.sub(r'[^a-z0-9]+', '-', k.lower()))))
+                    except OSError:
+                        pass
+            else:
+                lines.append('  %-5s %-16s %-5s %s' % (asp, w, 'OK', '%d frames' % n))
     lines.append('')
     lines.append('viewcheck: %s' % ('%d FAIL' % bad if bad else 'every option drawn in every view'))
     text = '\n'.join(lines)
