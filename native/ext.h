@@ -188,6 +188,9 @@ void ext_season_at(uint32_t routine, int at_return);
  * With Trades .. 11 Release Players): the extension may show its own screens first (a list of seasons) and put another season in save RAM
  * (then mods/season.h season_save_reread). The mode to go on with (the menu's own: mode), or -1 back to the setup menu. The game's thread */
 int ext_season_open(int mode);
+/* a human season game's result about to go into save RAM (phase 0: work RAM holds the finished game; SeasonGameOver next) and
+ * written (phase 1), on the game's thread */
+void ext_season_over(int phase);
 
 /* the select-sides screen's jerseys. ext_jerseys: the choices team has on that side (away 1: the visitors, setplayercolors'
  * away), their names in names[] (up to max; names[0] its usual one); 0 or 1: no choice offered. ext_jersey: choice k's 16

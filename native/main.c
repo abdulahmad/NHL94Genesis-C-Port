@@ -1141,7 +1141,8 @@ int main(int argc, char **argv)
 {
     ext_init();                                           /* (an extension's hooks into the game: native/ext.h) */
     { extern void (*season_ext_hook)(uint32_t, int); season_ext_hook = ext_season_at; }
-    { extern int (*season_open_hook)(int); season_open_hook = ext_season_open; }                           /* (a season mode chosen: its own screens first) */                      /* (its places in season mode's code: tools/season/season_xlat.py EXT_AT) */
+    { extern int (*season_open_hook)(int); season_open_hook = ext_season_open; }
+    { extern void (*season_over_hook)(int); season_over_hook = ext_season_over; }       /* (a season game's result: an extension's league keeps it) */                           /* (a season mode chosen: its own screens first) */                      /* (its places in season mode's code: tools/season/season_xlat.py EXT_AT) */
     mdrt_sdl_home("ninety-four");                         /* (macOS: the app from the Finder keeps its files in Application Support) */
     { char *base = SDL_GetBasePath(); rosters_set_base(base); SDL_free(base); }   /* (rosters/ beside the program when the working folder has none) */
     const char *rom = "NHL 94 (UE) [!].gen", *rom_given = NULL, *sram = "out/nhl94.srm", *rosters_arg = NULL;

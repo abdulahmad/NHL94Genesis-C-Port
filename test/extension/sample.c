@@ -42,6 +42,7 @@ void ext_rosters_used(void) {}
 void ext_setup_options(const char *file) { (void)file; }
 void ext_season_at(uint32_t routine, int at_return) { (void)routine; (void)at_return; }
 int ext_season_open(int mode) { return mode; }
+void ext_season_over(int phase) { (void)phase; }
 int ext_jerseys(int team, int away, const char **names, int max) { (void)team; (void)away; (void)names; (void)max; return 0; }
 int ext_jersey(int team, int away, int k, uint16_t c[16]) { (void)team; (void)k; (void)c; return away; }
 void ext_jerseys_picked(int side, int team, int k) { (void)side; (void)team; (void)k; }
