@@ -428,3 +428,4 @@ void R_SetSframe(void)                                    /* (video94.asm, on th
         if (W(6) == 0x40) break;
     }
 }
+void R_getFgtbyte(void) { SETW(0, (uint16_t)(s_r8(S.a[2] + 0x74) >> 2)); }   /* (ui94.asm: d0 = fighting(a2) / 4; SeasonFgtbyte's jmp) */

@@ -210,7 +210,7 @@ static void chkhit(struct SortObj *a3, struct SortObj *a0)
     victim->pflags2 |= 1 << pf2inj;
     SetSPA(victim, SPAfinjury_);
     clear_message_line();
-    setInjuryType(victim, victim);
+    setInjuryType(victim, victim, 1);                    /* (no FallDown random here: 1, not a fighting byte of 3) */
     struct Team *tm = team_struct((victim->pflags & (1 << pfteam)) != 0);
     tm->tmpdst[victim->pnum] = 0x112C;                    /* (over setInjuryType's result) */
     g.InjCntDown = 3;

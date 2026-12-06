@@ -165,6 +165,13 @@ int season_game_over(void)
 /* collide94.asm setInjuryType: bclr #1,sflags12 first; out for the game: SeasonMultiGameInjury (a0 the team, d1 its
  * tmpdst offset) */
 void season_injury_begin(void) { bclr(SQ_sflags12, 1); }
+/* collide94.asm setInjuryType: jsr (SeasonFgtbyte).l: after a multi-game injury this game (sflags13 bit 1) NHL 95 skips the
+ * checker's fighting byte and goes on with d0 still FallDown's random number (0 standing as 1) */
+uint16_t season_fgtbyte(struct SortObj *checker, struct SortObj *hurt, uint16_t d0)
+{
+    if (!bit(SQ_sflags13, 1)) return getFgtbyte(checker, hurt);
+    return d0 ? d0 : 1;
+}
 void season_multi_injury(struct Team *tm, uint16_t slot)
 {
     season_cpu in = S;
