@@ -21,7 +21,20 @@ DELTA = 0x800000
 LO = 0x100000
 # the places an extension built on the game may act (native/ext.h ext_season_at): (routine, 0) its first instruction,
 # (routine, 1) its first rts, the routine's own registers as it returns
-EXT_AT = [('PickSeasonStartDay', 0), ('ReadDayGames', 1), ('SeasonGameStart', 0)]
+EXT_AT = [('PickSeasonStartDay', 0), ('ReadDayGames', 1), ('SeasonGameStart', 0),
+          # the season's screens as each is set up and drawn, and each wait for a pad (an extension that draws them its own way
+          # follows them: which screen is up and what it shows, the registers as the cartridge's code has them there)
+          ('SeasonOptions', 0), ('SeasonOptionsGfx', 0), ('DrawSeasonMenu', 0), ('ReadSeasonMenuPad', 0),
+          ('MenuPlayUntil', 0), ('PrintAutoplayDay', 0), ('AutoplayCancel', 0), ('AutoplayMessage', 0),
+          ('StandingsScreen', 0), ('DrawStandings', 0), ('ReadStandingsPad', 0),
+          ('CalendarScreen', 0), ('DrawCalendar', 0), ('ReadCalendarPad', 0),
+          ('GamesToday', 0), ('DrawGamesToday', 0), ('ReadGamesTodayPad', 0),
+          ('HighlightsScreen', 0), ('DrawHighlightPage', 0), ('ReadHighlightsPad', 0),
+          ('LeagueLeadersScreen', 0), ('DrawLeaderRows', 0), ('ReadLeadersPad', 0),
+          ('SeasonTeamStatsRun', 0), ('PrintSeasonTeamStats', 0),
+          ('SeasonStatsList', 0), ('DrawSeasonStatsList', 0)]
+# data of the season's an extension reads (its address in the port: SD_<name>)
+EXT_DATA = ['SeasonSchedule']
 
 def main(season_lst, season_bin, retail_lst, out_c, out_h):
     L = lst.parse(season_lst)
@@ -484,6 +497,11 @@ def main(season_lst, season_bin, retail_lst, out_c, out_h):
             if n.startswith('.'): n = 'X%X' % a
             names.append((n, k, entry_no[a], a))
             H.append('#define SX_%s 0x%Xu' % (n, (a + DELTA) & 0xFFFFFFFF))
+    H.append('/* the places an extension may act (native/ext.h ext_season_at: the routine it names) and data it may read */')
+    for n, ret in EXT_AT:
+        H.append('#define SA_%s 0x%Xu' % (n, (lab[n] + DELTA) & 0xFFFFFFFF))
+    for n in EXT_DATA:
+        H.append('#define SD_%s 0x%Xu' % (n, (lab[n] + DELTA) & 0xFFFFFFFF))
     H.append('#define SEASON_DELTA 0x%Xu' % DELTA)
     H.append('#define SEASON_LO 0x%Xu' % (LO + DELTA))
     H.append('#define SEASON_HI 0x%Xu' % (hi + DELTA))
