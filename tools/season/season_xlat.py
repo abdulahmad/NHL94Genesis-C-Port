@@ -519,6 +519,11 @@ def main(season_lst, season_bin, retail_lst, out_c, out_h, variant=''):
             H.append('#define SA_%s 0x%Xu' % (n, (lab[n] + DELTA) & 0xFFFFFFFF))
     for n in EXT_DATA:
         H.append('#define SD%s_%s 0x%Xu' % (V, n, (lab[n] + DELTA) & 0xFFFFFFFF))
+    if V:                                     # (its save RAM map and sizes: SQ32_ beside mods/season_equ_gen.h's SQ_)
+        for n in sorted(equ):
+            if re.match(r'(SR[A-Z]\w*|Save\w+|Season\w*Bytes|SeasonSaveEnd|SeasonHeaderSaveClear|League\w+|FreeAgent\w*Team)$', n) \
+                    and isinstance(equ[n], int) and 0 <= equ[n] < 0x100000:
+                H.append('#define SQ%s_%s 0x%Xu' % (V, n, equ[n]))
     H.append('#define SEASON%s_DELTA 0x%Xu' % (V, DELTA))
     H.append('#define SEASON%s_LO 0x%Xu' % (V, LO + DELTA))
     H.append('#define SEASON%s_HI 0x%Xu' % (V, hi + DELTA))

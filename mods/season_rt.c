@@ -13,10 +13,12 @@
 #include "game.h"
 #include "hal.h"
 #include "rom.h"
+#include "rosters.h"
 #include "rules.h"
 #include "symbols_gen.h"
 #include "season_gen.h"
 #include "season32_gen.h"
+#include "season_equ_gen.h"
 #include "season.h"
 
 season_cpu S;
@@ -31,6 +33,9 @@ const uint8_t *(*season_rom95_hook)(uint32_t *size);      /* (the host's: native
  * mods/season32_gen.c, at its own addresses). Hooks name the season's routines by the first's SX_ addresses: with 32
  * teams season_enter takes them to the second's (season32_sx). */
 int season_league = 26;
+uint32_t season_save_bytes(void) { return SQL(SaveMirrorBytes); }
+uint32_t season_linedata(void) { return SQL(SRLineData); }
+void season_league_power_on(void) { season_league = RULE(RULE_SEASON) && rosters.playoff_teams == 32 ? 32 : 26; }
 static int in26(uint32_t a) { return a >= SEASON_LO && a < SEASON_HI; }
 static int in32(uint32_t a) { return a >= SEASON32_LO && a < SEASON32_HI; }
 int season_addr(uint32_t a) { a &= 0xFFFFFF; return in26(a) || in32(a); }
