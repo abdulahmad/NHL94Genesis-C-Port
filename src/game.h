@@ -331,6 +331,12 @@ enum { CD_SCOUT_ON, CD_SCOUT_FRAMES = 0x10000 };
 extern int (*cd_scout_hook)(int what);
 extern uint16_t scout_voice_left;                         /* (setup.c) frames of the paragraphs' voice still to play (not Vcount: waitx sets it each frame) */
 extern uint8_t scout_b_back;                  /* (the window) B turns the scouting report's matchups back, as A does */
+/* (a host) each frame of the scouting report (1), and once as it ends (0): a host that draws it its own way reads it there,
+ * on the game's thread */
+extern void (*scout_frame_hook)(int up);
+/* (a host, from scout_frame_hook) matchup m's (0 the teams' overall, 1-6 the positions) rating of the home (team 0) or visiting
+ * (1) team's player, as the report prints it; *player his roster index (m 0: none). Nothing of the game's changes */
+uint16_t scout_matchup(uint16_t m, int team, uint16_t *player);
 extern const uint8_t *(*cd_scout_text)(int n);
 extern int scout_disc;                                    /* (scout.c / setup.c) this scouting report is the disc's */
 extern int scout_last;                                    /* (the disc's) its last paragraph is up */
