@@ -980,6 +980,8 @@ void sg_SeasonReadJoy3(int entry);
 #define SA_PickSeasonStartDay 0x90E5A6u
 #define SA_ReadDayGames 0x90EDDCu
 #define SA_SeasonGameStart 0x90F140u
+#define SA_SeasonSetup 0x90E7CEu
+#define SA_DrawSeasonSetup 0x90EAF0u
 #define SA_SeasonOptions 0x9103ACu
 #define SA_SeasonOptionsGfx 0x910D2Cu
 #define SA_DrawSeasonMenu 0x910A3Cu
