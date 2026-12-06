@@ -355,7 +355,8 @@ void SetSframe(uint32_t list, int16_t x, int16_t y, uint16_t frame, uint16_t sta
 }
 
 /* video94.asm:showcrowd. The crowd sprites: up to 3 frames per penalty box nibble, then the
- * two Crowdframe frames. None in a reverse angle replay. */
+ * two Crowdframe frames. None in a reverse angle replay. An extension's rink (arena_anims_ext) draws the Crowdframe frames
+ * itself and may put the boxes' men elsewhere (crowd_box_dx). */
 void showcrowd(struct Vid *v)
 {
     if (g.sflags4 & HI(4)) return;
@@ -363,6 +364,7 @@ void showcrowd(struct Vid *v)
     int16_t d4 = view_cam(), d5 = (int16_t)g.Vpos;   /* (the picture's camera: view.h) */
     if (g.sflags & HI(sfhor)) { d4 = -0x40; d5 = 0x100; }
     uint8_t pb = (uint8_t)(g.PBnum >> 8);
+    int16_t bdx = (g.sflags & HI(sfhor)) ? 0 : (int16_t)crowd_box_dx();   /* (an extension's rink with its boxes elsewhere: their men there) */
     for (int pass = 0; pass < 2; pass++) {
         int16_t count = pass ? (pb >> 4) : (pb & 0xF);
         int16_t first = pass ? 0x1D : 0x1A;
@@ -370,10 +372,11 @@ void showcrowd(struct Vid *v)
         for (int i = count - 1; i >= 0; i--) {
             int rep = spr_hook && spr_hook(SPR_BOX, first + i, 0, 0, NULL);   /* (the host draws this man in the box over: the PC's) */
             int at = (int)v->link - 1;
-            crowd_frame((int16_t)(first + i), a1, d4, d5, v);
+            crowd_frame((int16_t)(first + i), a1, (int16_t)(d4 - bdx), d5, v);
             if (rep) spr_hook(SPR_MARK, at, (int16_t)((int)v->link - 1 - at), 0, (const struct SpriteHead *)(const void *)(v->sat - 8 * ((int)v->link - 1 - at)));
         }
     }
+    if (arena_anims_ext()) return;                       /* (an extension's rink: it draws the crowd's frames where its crowd is) */
     crowd_frame((int8_t)(g.Crowdframe >> 8), a1, d4, d5, v);
     crowd_frame((int8_t)g.Crowdframe, a1, d4, d5, v);
 }
