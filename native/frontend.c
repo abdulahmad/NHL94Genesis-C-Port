@@ -38,6 +38,7 @@
 #include "rom.h"
 #include "cardcolor.h"
 #include "wide.h"
+#include "square.h"
 #include "compose.h"
 #include "ext.h"
 #include "overbar/sides.h"
@@ -91,7 +92,7 @@ static struct {
     SDL_atomic_t done, stop, quit, fresh;
     SDL_mutex *lock;
     uint32_t picture[WIDE_MAX_W * 240], shown[WIDE_MAX_W * 240];   /* (rows WIDE_MAX_W apart) */
-    int width, height, wide;                          /* wide: the picture is a widescreen one (wide.h) */
+    int width, height, wide, square;                  /* wide: the picture is a widescreen one (wide.h); square: a square pixels one (square.h) */
     SDL_atomic_t buttons[MDRT_PADS];
     SDL_AudioDeviceID dev;
     unsigned rate, queued, waits;
@@ -378,14 +379,21 @@ static void present(void *user, const uint16_t *px, int w, int h, int pitch)
     if (w > 320) w = 320;
     if (h > 240) h = 240;
     const mdrt_vdp *vdp = mdrt_get_vdp(F.m);
-    if (host.widescreen) vdp = compose_windows(vdp, &px, &pitch, w, h);   /* (16:9: the overlay windows keep their 4:3 gaps, wide.c) */
-    compose_layers(vdp, px, pitch, pic, w, h);           /* (every layer of ours, as the tests' pictures have them: compose.c) */
-    int cd = w <= 320 && h <= 224 && segacd_present(pic, w, h);   /* (the Sega CD's opening screens, when they are on) */
-    if (cd) { w = 320; h = 224; }
+    int square = square_frame(vdp);                       /* (square pixels: the rink's screens 240 tall, as wide as a 4:3 or 16:9 screen of
+                                                          * square pixels: square.h) */
+    int cd = 0;
+    if (!square) {
+        if (host.widescreen) vdp = compose_windows(vdp, &px, &pitch, w, h);   /* (16:9: the overlay windows keep their 4:3 gaps, wide.c) */
+        compose_layers(vdp, px, pitch, pic, w, h);           /* (every layer of ours, as the tests' pictures have them: compose.c) */
+        cd = w <= 320 && h <= 224 && segacd_present(pic, w, h);   /* (the Sega CD's opening screens, when they are on) */
+        if (cd) { w = 320; h = 224; }
+    }
     SDL_LockMutex(F.lock);
     F.wide = host.widescreen;
+    F.square = square;
     rules_widescreen(host.widescreen);           /* (the wide rink from the next power on: rules.c) */
-    if (F.wide) w = wide_frame(vdp, pic, w, h, 320, F.picture, WIDE_MAX_W, cd);   /* (the sides: wide.c) */
+    if (square) { w = square_compose(vdp, F.wide, pic, F.picture, WIDE_MAX_W, &vdp); h = 240; }
+    else if (F.wide) w = wide_frame(vdp, pic, w, h, 320, F.picture, WIDE_MAX_W, cd);   /* (the sides: wide.c) */
     else if (!cd && native_net_on() && (wide_rink_frame(w) || wide_hor_frame(w))) w = wide_crop(mdrt_get_vdp(F.m), pic, h, 320, F.picture, WIDE_MAX_W);   /* (a 16:9 player's wide rink, here 4:3) */
     else for (int y = 0; y < h; y++) memcpy(F.picture + y * WIDE_MAX_W, pic + y * 320, (size_t)w * 4);
     w = ext_present(vdp, F.picture, WIDE_MAX_W, w, h, F.wide);   /* (an extension's screens over the whole picture: native/ext.h) */
@@ -399,7 +407,7 @@ static void present(void *user, const uint16_t *px, int w, int h, int pitch)
         if (SDL_AtomicCAS(&after_movie, 1, 0)) last_w = 0, out = in = dark = 0;   /* (the movie's end is the old picture now: without this
                                                           * the screen before the movie came back and faded out through black, then the next
                                                           * faded in: Abdul 2026-12-05 "i still see the ea sports sega cd graphic after ... a black screen") */
-        if (last_w && (w != last_w) && !out && !dark && !native_net_on()) {
+        if (last_w && (w != last_w || h != last_h) && !out && !dark && !native_net_on()) {   /* (or height: square pixels' 240 lines) */
             long sum = 0;
             for (int y = 0; y < last_h; y += 4)
                 for (int x = 0; x < last_w; x += 4) { uint32_t c = last[y * WIDE_MAX_W + x]; sum += (c >> 16 & 255) + (c >> 8 & 255) + (c & 255); }
@@ -564,7 +572,11 @@ static const uint32_t *hook_frame(int *w, int *h)
 }
 
 /* a widescreen picture is 5 / 4 as wide as the 4:3 one, whatever its width (wide.h) */
-static void hook_wide(int *num, int *den) { if (F.wide) { *num = 5; *den = 4; } }
+static void hook_wide(int *num, int *den)
+{
+    if (F.square) { *num = F.width > 0 ? F.width : 320; *den = 320; }   /* (square pixels: 320 x 240 is 4:3, 426 x 240 16:9) */
+    else if (F.wide) { *num = 5; *den = 4; }
+}
 static int hook_captures(void) { return ob_pads_setup_active() || ob_pads_sides_active(); }
 static void hook_raw_key(int sc) { ob_pads_setup_key(sc); }
 static void hook_raw_button(int slot, int b) { ob_pads_setup_button(slot, b); }
