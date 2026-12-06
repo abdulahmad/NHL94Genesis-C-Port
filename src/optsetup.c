@@ -408,7 +408,7 @@ void PrintOptionValue(uint16_t line)
         print_p(setup_continue_text());
         return;
     }
-    if (line == 0 && SEASONMODE()) {                     /* (SEASON=1: PlayModeValues' modes 5-11) */
+    if (line == 0 && (SEASONMODE() || (RULE(RULE_SEASON) && g.OptPlayMode == 0))) {   /* (SEASON=1: PlayModeValues' modes 5-11, and Regular Game) */
         print_p(season_mode_text(g.OptPlayMode));
         return;
     }

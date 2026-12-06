@@ -120,15 +120,15 @@ int season_mode_set(uint16_t line, int16_t d2)
     return 1;
 }
 
-/* optsetup94.asm PlayModeValues (SEASON=1): the names of modes 5-11, as print's String */
+/* optsetup94.asm PlayModeValues (SEASON=1): the names of mode 0 (Regular Game) and modes 5-11, as print's String */
 struct Text season_mode_text(uint16_t mode)
 {
     static const char *const names[7] = { "Game With Trades    ", "New Season          ", "Continue Season     ", "Trade Players       ",
                                           "Create Player       ", "Sign Free Agents    ", "Release Players     " };
-    static uint8_t s[7][22];
-    unsigned k = (unsigned)(mode - 5) % 7;
+    static uint8_t s[8][22];
+    unsigned k = mode == 0 ? 7 : (unsigned)(mode - 5) % 7;   /* (mode 0: the season ROM calls one game "Regular Game") */
     s[k][0] = 0; s[k][1] = 22;
-    memcpy(s[k] + 2, names[k], 20);
+    memcpy(s[k] + 2, k == 7 ? "Regular Game        " : names[k], 20);
     return (struct Text){ s[k], 0 };
 }
 
@@ -165,6 +165,9 @@ void season_multi_injury(struct Team *tm, uint16_t slot)
 
 /* the saved rosters are in play: a season game or Game With Trades (sflags11 bit 6 clear) */
 int season_saved_rosters(void) { return RULE(RULE_SEASON) && !bit(SQ_sflags11, 6); }
+
+/* a season game is on (GameFlags bit 3): its Setup cleared OptNOP, the pads' teams came from SetContTeams */
+int season_game(void) { return RULE(RULE_SEASON) && bit(SQ_GameFlags, 3); }
 
 /* scout94.asm ScoutingReport: a season game keeps its hot / cold tables (built by the season), only the lists again */
 int season_keep_hotcold(void) { return RULE(RULE_SEASON) && bit(SQ_GameFlags, 3) && !bit(SQ_sflags11, 6); }

@@ -221,6 +221,7 @@ void season_poll_wait(void) { hal_wait_vblank(); }
 /* entering the season code from the port's C (a hook, the vblank): its registers kept for whatever season code is
  * running underneath, the stack below it */
 static int depth;
+int season_running(void) { return depth > 0; }                  /* (season code is on: its screens, not the setup menu, are up; read from the window's thread too) */
 void season_reset(void) { depth = 0; S.a[7] = 0xFFFFFF00u; }
 void season_jsr(uint32_t addr)                            /* (a jsr from season code's context: S as it is) */
 {

@@ -1141,6 +1141,16 @@ static void pc_no_files(void)
     if (!cardcolor_found()) cd_opts[CD_PCPHOTOS].label = "Colour player photos (no NHL 95 or 94 PC files found)";
 }
 
+/* the Season mode row says so when the power on found no NHL 95 Genesis image (native/rules.c: the rule stays off) */
+extern volatile int rules_season_no_rom;
+static void season_no_rom(void)
+{
+    static int done;
+    if (done || !rules_season_no_rom) return;
+    done = 1;
+    cd_opts[CD_SEASON].label = "Season mode (needs an NHL 95 Genesis ROM beside the program)";
+}
+
 static void game_page_init(void)
 {
     static const char *const labels[CD_ROWS] = { "Sega CD skating", "Sega CD corner bounce", "Sega CD penalty shot box",
@@ -1406,7 +1416,7 @@ static void game_page_init(void)
     ob_box_set_show(ob_game_get(&host, CD_BOX));          /* (the row's value at start, an ini's or its default: before ob_box_init) */
 }
 
-static void shell_controllers(void) { ob_pads_setup_open(-1); }
+static void shell_controllers(void) { controls_window(); }   /* (the window menu's Input > Controllers: the Controls window, as the overlay's; Overbar's pad setup only where it can't open) */
 static void shell_sides(void) { ob_pads_sides_open(); }
 
 /* ---- the select-sides screen in the cartridge's own art: its EA SPORTS pattern (ScoutMap) for the field, the title in the big font
@@ -1878,6 +1888,7 @@ int mdrt_sdl_run(mdrt_config *cfg, const mdrt_sdl_options *o, mdrt_game_fn game,
         segacd_career_tick(F.dev, F.rate, SDL_AtomicGet(&cd_dedither));
         cd_no_disc();
         pc_no_files();
+        season_no_rom();
         for (int k = 0; k < ext_n; k++) cd_opts[CD_OPTS + k].label = ext_r[k].label;   /* (an extension's labels: one may say a file was not found) */
         for (int k = 0; k < more_n; k++) if (more_idx[k] >= 0 && more_r[k].label) cd_opts[more_idx[k]].label = more_r[k].label;   /* (and its label on a row of the game's it gives more choices) */
         hold_other = ob_pads_setup_active() || (ob_pads_sides_active() && !SDL_AtomicGet(&sides_state)) || host.overlay_open;   /* (the sides screen a new game asked for: the game waits on it itself, its song playing on) */
