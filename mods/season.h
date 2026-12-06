@@ -15,6 +15,8 @@ int season_addr(uint32_t a);                          /* (an address of either t
 uint32_t season_sx(uint32_t sx);
 /* a save RAM place or size of the league's (with season_equ_gen.h and season32_gen.h): SQL(SRLines) */
 #define SQL(n) (season_league == 32 ? SQ32_##n : SQ_##n)                      /* (a first-translation SX_ / SD_ address in the league's translation) */
+const uint8_t *season_teams_far(uint32_t a);          /* (mods/season_teams.c: TeamList and its records from the roster set) */
+void season_teams_power_on(void);
 void season_jsr(uint32_t addr);                     /* (from season context: a jsr with S as it is) */
 int season_vblank(uint32_t addr);                    /* VBint at a season address: run it, 1; else 0 */
 void season_reset(void);                             /* (Opening2: the 68000's stack starts again) */

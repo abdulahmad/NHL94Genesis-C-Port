@@ -1259,7 +1259,7 @@ void sg32_ClearCreatedPlayers(int entry)
     }
     /* ClearCreatedPlayers */
 L_101928:     ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[6]); ea0 -= 4; s_w32(ea0, S.a[5]); ea0 -= 4; s_w32(ea0, S.a[4]); ea0 -= 4; s_w32(ea0, S.a[3]); ea0 -= 4; s_w32(ea0, S.a[2]); ea0 -= 4; s_w32(ea0, S.a[1]); ea0 -= 4; s_w32(ea0, S.a[0]); ea0 -= 4; s_w32(ea0, S.d[7]); ea0 -= 4; s_w32(ea0, S.d[6]); ea0 -= 4; s_w32(ea0, S.d[5]); ea0 -= 4; s_w32(ea0, S.d[4]); ea0 -= 4; s_w32(ea0, S.d[3]); ea0 -= 4; s_w32(ea0, S.d[2]); ea0 -= 4; s_w32(ea0, S.d[1]); ea0 -= 4; s_w32(ea0, S.d[0]); S.a[7] = ea0;   /* 101928 movem.l d0-d7/a0-a6,-(sp) */
-    S.a[0] = 0xFFFF5D22u;   /* 10192C movea.l #CreatedList,a0 */
+    S.a[0] = 0xFFFF6E50u;   /* 10192C movea.l #CreatedList,a0 */
     s = 0x19u; S.d[6] = (S.d[6] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 101932 move.w #$19,d6 */
 L_101936:     s = 0x8000u; ea1 = S.a[0]; S.a[0] += 2; s_w16(ea1, s); f_logic(2, s);   /* 101936 move.w #$8000,(a0)+ */
     if (!0) { S.d[6] = (S.d[6] & 0xFFFF0000u) | ((S.d[6] - 1) & 0xFFFFu); if ((S.d[6] & 0xFFFFu) != 0xFFFFu) goto L_101936; }   /* 10193A dbf d6,.loop */
@@ -4532,8 +4532,8 @@ void sg32_DefaultRosters(int entry)
     /* DefaultRosters */
 L_109842:     ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[6]); ea0 -= 4; s_w32(ea0, S.a[5]); ea0 -= 4; s_w32(ea0, S.a[4]); ea0 -= 4; s_w32(ea0, S.a[3]); ea0 -= 4; s_w32(ea0, S.a[2]); ea0 -= 4; s_w32(ea0, S.a[1]); ea0 -= 4; s_w32(ea0, S.a[0]); ea0 -= 4; s_w32(ea0, S.d[7]); ea0 -= 4; s_w32(ea0, S.d[6]); ea0 -= 4; s_w32(ea0, S.d[5]); ea0 -= 4; s_w32(ea0, S.d[4]); ea0 -= 4; s_w32(ea0, S.d[3]); ea0 -= 4; s_w32(ea0, S.d[2]); ea0 -= 4; s_w32(ea0, S.d[1]); ea0 -= 4; s_w32(ea0, S.d[0]); S.a[7] = ea0;   /* 109842 movem.l d0-d7/a0-a6,-(sp) */
     s = 0x0u; S.d[1] = (S.d[1] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 109846 move.w #0,d1 */
-    S.a[6] = 0xFFFF1B4Cu;   /* 10984A movea.l #RosterTable,a6 */
-    S.a[4] = 0xFFFF5700u;   /* 109850 movea.l #RosterRatings,a4 */
+    S.a[6] = 0xFFFF1E52u;   /* 10984A movea.l #RosterTable,a6 */
+    S.a[4] = 0xFFFF676Eu;   /* 109850 movea.l #RosterRatings,a4 */
 L_109856:     S.d[2] = (S.d[2] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 109856 clr.w d2 */
     S.a[0] = (S.a[6] & 0xFFFFFFFFu);   /* 109858 movea.l a6,a0 */
     s = 0x19u; S.d[5] = (S.d[5] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 10985A move.w #$19,d5 */
