@@ -38,7 +38,7 @@ EXT_AT = [('PickSeasonStartDay', 0), ('ReadDayGames', 1), ('SeasonGameStart', 0)
           ('SeasonTeamStatsRun', 0), ('PrintSeasonTeamStats', 0),
           ('SeasonStatsList', 0), ('DrawSeasonStatsList', 0), ('SeasonStatsListScroll', 0)]
 # data of the season's an extension reads (its address in the port: SD_<name>)
-EXT_DATA = ['SeasonSchedule']
+EXT_DATA = ['SeasonSchedule', 'SeasonScheduleEndAt']   # (SeasonScheduleEndAt: LEAGUE=32 only)
 
 V = ''                                      # ('' the season; '32' the LEAGUE=32 build, beside it)
 
@@ -518,7 +518,7 @@ def main(season_lst, season_bin, retail_lst, out_c, out_h, variant=''):
         for n, ret in EXT_AT:
             H.append('#define SA_%s 0x%Xu' % (n, (lab[n] + DELTA) & 0xFFFFFFFF))
     for n in EXT_DATA:
-        H.append('#define SD%s_%s 0x%Xu' % (V, n, (lab[n] + DELTA) & 0xFFFFFFFF))
+        if n in lab: H.append('#define SD%s_%s 0x%Xu' % (V, n, (lab[n] + DELTA) & 0xFFFFFFFF))
     if V:                                     # (its save RAM map and sizes: SQ32_ beside mods/season_equ_gen.h's SQ_)
         for n in sorted(equ):
             if re.match(r'(SR[A-Z]\w*|Save\w+|Season\w*Bytes|SeasonSaveEnd|SeasonHeaderSaveClear|League\w+|FreeAgent\w*Team)$', n) \

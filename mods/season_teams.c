@@ -10,6 +10,7 @@
 #include "rosters.h"
 #include "symbols_gen.h"
 #include "season.h"
+#include "season32_gen.h"
 #include "rules.h"
 
 #define SEASON_TEAMS_AT 0xB80000u                         /* (a team's record: SEASON_TEAMS_AT + team * REC) */
@@ -20,6 +21,7 @@ static uint8_t recs[TEAMS][REC];
 static uint8_t list[TEAMS * 4];                          /* (TeamList: each team's record's address) */
 static int made;
 
+static void make_schedule(void);
 static void w16(uint8_t *p, unsigned v) { p[0] = (uint8_t)(v >> 8); p[1] = (uint8_t)v; }
 static unsigned text(uint8_t *p, const struct RosterText *t)   /* (a String: its length word, its bytes; the size) */
 {
@@ -62,10 +64,74 @@ static void make(void)
         w16(r + o, T->starts); o += 2;
     }
     made = 1;
+    make_schedule();
     if (getenv("NHL94_TEST_SEASONTEAMS"))           /* (test aid: what the season is given) */
         for (unsigned t = 0; t < TEAMS && t < rosters.teams; t++)
             fprintf(stderr, "season team %u: %.*s %u players, starts %04X, lines %02X\n", t, (int)roster_team[t].abbr.s[1] - 2, roster_team[t].abbr.s + 2,
                     roster_team[t].players, roster_team[t].starts, roster_team[t].lines[0][0]);
+}
+
+/* The roster set's schedule (its folder's schedule.csv: date,away,home, every regular-season game in date order) as
+ * the season keeps it (src/season/schedule94.asm): a day count, then each calendar day from the first game's to the
+ * last's: its game count and each game's home and away team. The LEAGUE=32 season has room for it at SeasonSchedule
+ * and wraps its scans at SeasonScheduleEndAt. */
+extern const char *rosters_dir(void) __attribute__((weak));   /* (native/rosters.c, where the host has roster sets) */
+static uint8_t sched[0x1000], sched_end[4];
+static int sched_ok;
+static int team_of(const char *ab)
+{
+    for (unsigned t = 0; t < rosters.teams && t < ROSTERS_MAX; t++) {
+        const struct RosterText *a = &roster_team[t].abbr;
+        unsigned n = ((unsigned)a->s[0] << 8 | a->s[1]) - 2;
+        if (strlen(ab) == n && !memcmp(ab, a->s + 2, n)) return (int)t;
+        if (n && a->s[2 + n - 1] == 0 && strlen(ab) == n - 1 && !memcmp(ab, a->s + 2, n - 1)) return (int)t;   /* (made even with a 0) */
+    }
+    return -1;
+}
+static long day_no(int y, int m, int d)                  /* (days since a fixed day: a calendar day's number) */
+{
+    if (m < 3) { y--; m += 12; }
+    return 365L * y + y / 4 - y / 100 + y / 400 + (153 * (m - 3) + 2) / 5 + d;
+}
+static void make_schedule(void)
+{
+    sched_ok = 0;
+    if (!rosters_dir || !rosters_dir() || !rosters_dir()[0]) return;
+    char path[1200];
+    snprintf(path, sizeof path, "%s/schedule.csv", rosters_dir());
+    FILE *f = fopen(path, "r");
+    if (!f) return;
+    static struct { long day; uint8_t h, a; } gm[2048];
+    int n = 0;
+    char line[200];
+    while (fgets(line, sizeof line, f) && n < 2048) {
+        int y, mo, d;
+        char a[16], h[16];
+        if (sscanf(line, "%d-%d-%d,%15[^,],%15[^,\r\n]", &y, &mo, &d, a, h) != 5) continue;
+        int ta = team_of(a), th = team_of(h);
+        if (ta < 0 || th < 0) { fprintf(stderr, "%s: no team %s or %s in the roster set\n", path, a, h); fclose(f); return; }
+        gm[n].day = day_no(y, mo, d); gm[n].h = (uint8_t)th; gm[n].a = (uint8_t)ta; n++;
+    }
+    fclose(f);
+    if (!n) return;
+    long first = gm[0].day, last = gm[n - 1].day;
+    if (last - first + 1 > 255) { fprintf(stderr, "%s: more than 255 days\n", path); return; }
+    memset(sched, 0, sizeof sched);
+    unsigned o = 0;
+    sched[o++] = (uint8_t)(last - first + 1);
+    int k = 0;
+    for (long day = first; day <= last; day++) {
+        unsigned at = o++;
+        uint8_t c = 0;
+        for (; k < n && gm[k].day == day; k++, c++) {
+            if (o + 2 > sizeof sched) { fprintf(stderr, "%s: too many games\n", path); return; }
+            sched[o++] = gm[k].h; sched[o++] = gm[k].a;
+        }
+        sched[at] = c;
+    }
+    uint32_t end = SD32_SeasonSchedule + o;
+    sched_end[0] = (uint8_t)(end >> 24); sched_end[1] = (uint8_t)(end >> 16); sched_end[2] = (uint8_t)(end >> 8); sched_end[3] = (uint8_t)end;
+    sched_ok = 1;
 }
 
 /* with a roster set in use: the season's TeamList and its records (NULL: the cartridge's own) */
@@ -75,6 +141,12 @@ const uint8_t *season_teams_far(uint32_t a)
     if (a >= SYM_TeamList && a < SYM_TeamList + sizeof list) {
         if (!made) make();
         return list + (a - SYM_TeamList);
+    }
+    if (season_league == 32 && a >= SD32_SeasonSchedule && a < SD32_SeasonSchedule + sizeof sched + 4) {
+        if (!made) make();
+        if (!sched_ok) return NULL;
+        if (a >= SD32_SeasonScheduleEndAt && a < SD32_SeasonScheduleEndAt + 4) return sched_end + (a - SD32_SeasonScheduleEndAt);
+        if (a < SD32_SeasonSchedule + sizeof sched) return sched + (a - SD32_SeasonSchedule);
     }
     if (a >= SEASON_TEAMS_AT && a < SEASON_TEAMS_AT + REC * TEAMS) {
         if (!made) make();

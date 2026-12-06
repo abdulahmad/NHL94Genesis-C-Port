@@ -63,6 +63,8 @@ uint32_t season_sx(uint32_t sx)                             /* (a first-translat
 }
 const uint8_t *season_far(uint32_t addr)
 {
+    const uint8_t *t = season_teams_far(addr);          /* (a roster set's teams and schedule: mods/season_teams.c) */
+    if (t) return t;
     if (in26(addr) || in32(addr)) {
         const struct season_data *dt = in26(addr) ? season_data : season32_data;
         unsigned n = in26(addr) ? season_ndata : season32_ndata;
