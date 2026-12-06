@@ -8,6 +8,7 @@
 #include "rules.h"
 #include "season_gen.h"
 #include "season_equ_gen.h"
+#include "season32_gen.h"
 #include "season.h"
 
 static uint8_t rb(uint32_t a) { return r8(ram_at(a), 0); }
@@ -114,7 +115,7 @@ int season_mode_set(uint16_t line, int16_t d2)
     if (g.OptPlayMode == 9 && (uint16_t)s_r16(SQ_createdcount) >= 0x14) g.OptPlayMode = 10;
     if (g.OptPlayMode != 7) return 0;
     if (rb(SQ_SeasonLength) != 0) return 0;
-    if (rb(RAM_BASE + SQ_SRSeasonHeader + 1) != 0) return 0;
+    if (rb(RAM_BASE + SQL(SRSeasonHeader) + 1) != 0) return 0;
     if (d2 < 0) g.OptPlayMode--;
     else g.OptPlayMode++;
     return 1;

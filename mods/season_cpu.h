@@ -22,7 +22,8 @@ void season_jump(uint32_t addr);
 __attribute__((noreturn)) void season_stack_fault(uint32_t pc);
 __attribute__((noreturn)) void season_bad_entry(int group, int entry);
 __attribute__((noreturn)) void season_fell_off(uint32_t pc);
-void season_ext_at(uint32_t routine, int at_return);   /* (an extension's place: native/ext.h ext_season_at) */
+void season_ext_at(uint32_t routine, int at_return);
+uint32_t season_subst(int k, uint32_t base, uint32_t off);   /* (art made for a roster set in place of the season's: 0 Teamblocksmap, 1 CalOpponentMap, 2 CalMonthMap: mods/season_teams.c) */   /* (an extension's place: native/ext.h ext_season_at) */
 void season_poll_wait(void);                      /* (a busy loop on what a vblank changes: wait for it) */
 void season_set_sr(uint32_t v);
 uint16_t season_get_sr(void);

@@ -311,7 +311,7 @@ static int season_on(void)                                /* (the rules the next
     rules_next_get(nx);
     return nx[RULE_SEASON] != 0;
 }
-static size_t sram_bytes(void) { return season_on() ? 0x8000 : 0x2000; }
+static size_t sram_bytes(void) { return season_on() ? 0x10000 : 0x2000; }   /* (64 KB: a roster set of 32 teams' season, LEAGUE=32's SaveMirrorBytes; 26 teams use the first 32 KB) */
 static const char *season_sram(const char *path)
 {
     static char spath[1220];
@@ -459,6 +459,7 @@ void native_game(mdrt *m, void *user)
     native_net_power_on(m);
     rules_power_on();                                     /* (this game's rules and roster set; a state loaded brings its own) */
     rosters_power_on();
+    season_league_power_on();
     menuopts_power_on();                                  /* (the setup screen's options from the last run: the window's, never a session's) */
     if (setjmp(out)) { lockstep_report(); clock_report(); record(m, -1); return; }
     if (!load_state_path) record(m, MDRT_TRACE_SOUND);    /* (from the first frame: the chips' every write) */
@@ -812,6 +813,7 @@ void native_power_on_again(void)
 {
     rules_power_on();
     rosters_power_on();
+    season_league_power_on();
     native_power_on();
     native_hal_start(native_m, 0);
     Start();

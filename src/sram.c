@@ -4,6 +4,7 @@
 #include "hal.h"
 #include "symbols_gen.h"
 #include "rules.h"
+#define MIRROR_BYTES() (SAVE_BYTES() > SEASON_MIRROR ? SEASON_MIRROR : SAVE_BYTES())   /* (work RAM's copy of save RAM) */
 
 /* sram94.asm:InitSaveRAM. Copy save RAM to work RAM $0000-$1FFF and check it (ValidateSRAM); a
  * bad one is cleared and read again. With the vblank counting Vcount only (VBcount). Two
@@ -35,7 +36,7 @@ void InitSaveRAM(void)
         if (v == 0x12345678) { colour = 0xE0; step = 0x20; }
         goto flash;
     }
-    ReadSRAM(0, SAVE_BYTES(), RAM_BASE);
+    ReadSRAM(0, MIRROR_BYTES(), RAM_BASE);
     ValidateSRAM();
     if ((int16_t)g.ValidSRAM >= 0) return;
     if (RULE(RULE_SEASON)) {                              /* (season: a cartridge's save keeps its records, KeepRetailSave) */
@@ -43,7 +44,7 @@ void InitSaveRAM(void)
         if ((int16_t)g.ValidSRAM >= 0) return;
     }
     ClearSRAM();
-    ReadSRAM(0, SAVE_BYTES(), RAM_BASE);
+    ReadSRAM(0, MIRROR_BYTES(), RAM_BASE);
     ValidateSRAM();
     return;
 flash:
@@ -76,9 +77,16 @@ static int sum_bad(uint32_t n)                         /* (the check of the n by
     for (uint32_t i = 0; i < n - 2; i++) sum = (uint8_t)(sum + r8(ram, (int32_t)i));
     return (r8(ram, (int32_t)n - 1) != sum) + (r8(ram, (int32_t)n - 2) != (uint8_t)~sum) + ((uint8_t)~r8(ram, (int32_t)n - 2) != r8(ram, (int32_t)n - 1));
 }
+static int sram_sum_bad(uint32_t n)                    /* (the same, summed in save RAM itself: a 64 KB season save, past work RAM's copy) */
+{
+    uint8_t sum = 0;
+    for (uint32_t o = 0; o < n - 2; o++) sum = (uint8_t)(sum + sram_read8(o * 2 + 1));
+    uint8_t a = sram_read8((n - 1) * 2 + 1), b = sram_read8((n - 2) * 2 + 1);
+    return (a != sum) + (b != (uint8_t)~sum) + ((uint8_t)~b != a);
+}
 void ValidateSRAM(void)
 {
-    int bad = sum_bad(SAVE_BYTES());                      /* (season: SaveMirrorBytes $8000, the sum at $7FFF) */
+    int bad = SAVE_BYTES() > SEASON_MIRROR ? sram_sum_bad(SAVE_BYTES()) : sum_bad(SAVE_BYTES());                      /* (season: SaveMirrorBytes $8000, the sum at $7FFF) */
     if (!bad) g.ValidSRAM = 0;
     else ST_W(g.ValidSRAM);
 }
@@ -89,9 +97,10 @@ void ClearSRAM(void)
 {
     rp ram = ram_at(RAM_BASE);
     if (RULE(RULE_SEASON)) {                              /* (season: all $8000 zero, the default rosters, lines and no created players) */
-        ram_fill(ram, 0, SEASON_SAVE);
+        for (uint32_t o = SEASON_MIRROR; o < SEASON_SAVE; o++) sram_write16(o * 2, 0);   /* (a 64 KB save: past the copy, zero) */
+        ram_fill(ram, 0, SEASON_MIRROR);
         season_clear_save();
-        WriteSRAM(0, SEASON_SAVE, RAM_BASE);
+        WriteSRAM(0, SEASON_MIRROR, RAM_BASE);
         MakeSRAMChecksum();
         return;
     }
@@ -125,6 +134,11 @@ void MakeSRAMChecksum(void)
         if (season_batch_sum()) return;
         uint8_t sum = 0;
         for (uint32_t o = 0; o < SEASON_SAVE - 2; o++) sum = (uint8_t)(sum + sram_read8(o * 2 + 1));
+        if (SEASON_SAVE > SEASON_MIRROR) {                /* (a 64 KB save: its last bytes are past work RAM's copy) */
+            sram_write16((SEASON_SAVE - 1) * 2, sum);
+            sram_write16((SEASON_SAVE - 2) * 2, (uint8_t)~sum);
+            return;
+        }
         rp ram = ram_at(RAM_BASE);
         w8(ram, SEASON_SAVE - 1, sum);
         w8(ram, SEASON_SAVE - 2, (uint8_t)~sum);
@@ -160,6 +174,16 @@ void KeepRetailSave(void)
 {
     if (sum_bad(0x2000)) { ST_W(g.ValidSRAM); return; }
     rp ram = ram_at(RAM_BASE);
+    if (SEASON_SAVE > SEASON_MIRROR) {                    /* (a 64 KB save: the line data past work RAM's copy, written to save RAM itself) */
+        uint32_t ld = SEASON_LINEDATA;
+        for (int i = 0; i < 0x100; i++) sram_write16((ld + (uint32_t)i) * 2, r8(ram, 0x1EF6 + i));
+        ram_fill(rp_add(ram, 0xE22), 0, SEASON_MIRROR - 0xE22);
+        WriteSRAM(0, SEASON_MIRROR, RAM_BASE);
+        for (uint32_t o = SEASON_MIRROR; o < ld; o++) sram_write16(o * 2, 0);
+        MakeSRAMChecksum();
+        g.ValidSRAM = 0;
+        return;
+    }
     for (int i = 0; i < 0x100; i++) w8(ram, SEASON_LINEDATA + i, r8(ram, 0x1EF6 + i));
     ram_fill(rp_add(ram, 0xE22), 0, SEASON_LINEDATA - 0xE22);   /* (SRSeasonHeader .. SRLineData) */
     WriteSRAM(0, SEASON_SAVE, RAM_BASE);

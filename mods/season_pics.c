@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "season_gen.h"
+#include "season32_gen.h"
 #include "season.h"
 
 /* each picture's bytes in the NHL 95 ROM (US, the season ROM's NHL95_ROM): extractSeasonAssets.js's spans */
@@ -145,8 +146,11 @@ const uint8_t *season_pic_bytes(uint32_t addr)
 {
     static uint8_t *gm;
     static uint32_t gm_size;
-    for (unsigned k = 0; k < season_npics; k++) {
-        const struct season_pic *p = &season_pics[k];
+    int l32 = addr >= SEASON32_LO && addr < SEASON32_HI;   /* (the LEAGUE=32 translation's pictures: the same files) */
+    const struct season_pic *P = l32 ? season32_pics : season_pics;
+    unsigned np = l32 ? season32_npics : season_npics;
+    for (unsigned k = 0; k < np; k++) {
+        const struct season_pic *p = &P[k];
         if (addr < p->addr || addr >= p->addr + p->size) continue;
         uint32_t size;
         const uint8_t *b;
