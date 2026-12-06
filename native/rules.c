@@ -138,9 +138,18 @@ static volatile int widescreen;
 void rules_widescreen(int on) { widescreen = on; }
 int rules_widescreen_on(void) { return widescreen; }
 
+/* season mode's art and pictures are NHL 95's, read from the player's NHL 95 Genesis image (rom95g.c): without one the season
+ * screens would read past the ROM, so the rule stays off and the Game page's row says why (rules_season_no_rom) */
+extern int rom95g_have(void) __attribute__((weak));
+volatile int rules_season_no_rom;
 void rules_power_on(void)
 {
     memcpy(rules, next, sizeof rules);
+    if (rules[RULE_SEASON] && !(rom95g_have && rom95g_have())) {
+        rules[RULE_SEASON] = 0;
+        rules_season_no_rom = 1;
+        fprintf(stderr, "season mode: no NHL 95 Genesis ROM beside the program (or NHL95G_ROM), so it is off\n");
+    }
     if (widescreen && !native_net_on() && !rules[RULE_VIEW]) rules[RULE_VIEW] = 1;   /* (in a session the host's settings say it) */
 }
 

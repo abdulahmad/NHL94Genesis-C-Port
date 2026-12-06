@@ -456,7 +456,8 @@ void native_seats_later(const int team[4], int n)
 }
 int native_apply_seats(const int team[4], int n)
 {
-    if (g.OptNOP == 0 || n <= 0) return 0;
+    if (n <= 0) return 0;
+    if (g.OptNOP == 0 && !(RULE(RULE_SEASON) && season_game())) return 0;   /* (Demo; a season game clears OptNOP too, and is played: the screen's seating) */
     g.cont1team = (uint16_t)(n > 0 ? team[0] : 0);
     g.cont2team = (uint16_t)(n > 1 ? team[1] : 0);
     g.cont3team = (uint16_t)(g.FourWayPlay && n > 2 ? team[2] : 0);
