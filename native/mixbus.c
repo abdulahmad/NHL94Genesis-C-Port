@@ -1,6 +1,6 @@
 /* The wide mix into 16 bits: a look-ahead peak limiter (mixbus.h).
  *
- * Each frame's gain is the most it can be with both channels inside 16 bits (CEIL / its peak, or 1). Within the block the gain
+ * Each frame past 16 bits gets the gain that brings its peak to CEIL, just under full scale (the rest: 1). Within the block the gain
  * comes down ahead of a peak, in a straight line over ATTACK_MS (look-ahead with no delay added: the block is all here), so the
  * turn down is a smooth fade, not a click; it never goes above what any frame needs, so nothing is ever cut. After the peak it
  * comes back up to 1 over about RELEASE_MS. Both channels share one gain, so the stereo picture holds. At a gain of 1 the
@@ -8,7 +8,7 @@
 #include "mixbus.h"
 #include <math.h>
 
-#define CEIL        32767.0f
+#define CEIL        32000.0f                                     /* (where a limited frame goes: 0.2 dB under full scale, so no two samples sit flat on it) */
 #define ATTACK_MS   2.0f
 #define RELEASE_MS  120.0f
 #define FULL        0.99995f                                     /* (from here up: 1, the sound as it was, bit for bit) */

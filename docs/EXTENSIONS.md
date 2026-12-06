@@ -30,7 +30,7 @@ game's headers directly.
 | `ext_rows`, `ext_row_changed` | the Game page's extra rows: key, label, choices, default, online behaviour, a value for each preset (Recommended, Cartridge, Sega CD), the group and the row it follows ("" the group's first), its help line, and the game rule it sets if any |
 | `ext_rules` | the extension's game rules, put in the rule numbers `src/rules.h` leaves free (their `rules.<key>` in settings.ini, `--rule key=value`); it may also give one of the game's rules more choices after the game's own (Fake shot and Drop pass: choice 2 on) |
 | `ext_start`, `ext_frame` | the window: its files looked for as the Game page is made; work at each shown frame (a row's label is read again each frame, so it can say a file was not found) |
-| `ext_mix` | its sound mixed into the game's (the window's and a headless `--wav` alike) |
+| `ext_mix` | its sound added into the game's, a 32-bit stereo mix (the window's and a headless `--wav` alike): add without clamping, `native/mixbus.c` limits the sum to 16 bits once, so loud sounds together never crackle |
 | `ext_pads` | the pads, before the game reads them |
 | `ext_arg`, `ext_setup` | its command line options (tests, headless runs), then its setup once they are read |
 | `ext_compose` | its pictures, at each stage of the game's own layers (`EXT_COMPOSE_BEGIN`, before anything is drawn, then `EXT_COMPOSE_FIRST` ... `EXT_COMPOSE_LAST`) |
