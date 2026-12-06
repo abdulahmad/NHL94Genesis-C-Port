@@ -254,12 +254,16 @@ static uint16_t count(uint32_t addr, uint16_t team)
     return (uint16_t)out.d[0];
 }
 
+/* FreeAgentTeam: the first team number past the league's saved rosters (LeagueTeams: 28 with the cartridge's
+ * teams, 34 in a 32-team league, its all-star teams included) */
+static uint16_t season_fa_team(void) { return season_league == 32 ? 34 : 0x1C; }
+
 /* cards94.asm DrawPlayerPicture (SEASON=1): SeasonPictureRef. With saved rosters, player *player of team *team is the
  * saved roster's player: both become his team and slot in the team data, whose roster (the one kept before a
  * season game's override) the picture lists are read from. NULL: a created player (no photo, NoPicSkater1). */
 const struct RosterTeam *season_picture_ref(uint16_t *player, uint16_t *team)
 {
-    if (bit(SQ_sflags11, 6) || *team >= 0x1C) return rosters_team(*team);
+    if (bit(SQ_sflags11, 6) || *team >= season_fa_team()) return rosters_team(*team);
     season_cpu in = S, out;
     in.d[0] = (in.d[0] & 0xFFFF0000u) | *player;
     in.d[1] = (in.d[1] & 0xFFFF0000u) | *team;
@@ -275,7 +279,7 @@ void season_roster_team(uint16_t team)
 {
     if (!RULE(RULE_SEASON)) return;
     if (!season_saved_rosters()) { season_rosters_put_back(); return; }
-    if (team >= ROSTERS_MAX || team >= 0x1C) return;
+    if (team >= ROSTERS_MAX || team >= season_fa_team()) return;
     if (!kept_has[team]) { kept[team] = roster_team[team]; kept_has[team] = 1; }
     struct RosterTeam *T = &roster_team[team];
     *T = kept[team];
