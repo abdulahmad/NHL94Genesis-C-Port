@@ -350,7 +350,7 @@ void segacd_sfx_play(int id)
 
 void segacd_sfx_stop(void) { for (int i = 0; i < VOICES_ALL; i++) X.v[i].id = 0; }
 
-void segacd_sfx_mix(int16_t *out, int frames, unsigned rate)
+void segacd_sfx_mix(int32_t *out, int frames, unsigned rate)
 {
     if (!rate) return;
     if (!SDL_AtomicGet(&X.want)) { segacd_sfx_stop(); return; }
@@ -365,7 +365,7 @@ void segacd_sfx_mix(int16_t *out, int frames, unsigned rate)
             float fr = (float)(X.v[k].at - j);
             for (int c = 0; c < 2; c++) {
                 float a = e->pcm[2 * j + c], b = e->pcm[2 * j + 2 + c], x = a + (b - a) * fr + out[2 * i + c];
-                out[2 * i + c] = (int16_t)(x > 32767 ? 32767 : x < -32768 ? -32768 : x);
+                out[2 * i + c] = (int32_t)x;
             }
             X.v[k].at += step;
         }

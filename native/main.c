@@ -97,6 +97,7 @@
 #include "fightrate.h"
 #include "segacd.h"
 #include "sfxall.h"
+#include "mixbus.h"
 #include "whiteice.h"
 #include "frame.h"
 #include "fight93.h"
@@ -1104,16 +1105,15 @@ static void wav_audio(void *user, const int16_t *s, int n)
                         (unsigned long long)golden_vdp, (unsigned long long)golden_z80, (unsigned long long)golden_pic,
                         (unsigned long long)fnv(FNV0, s, (size_t)n * 4), n);
     if (!wav) { if (sfxall_cli) sfxall_mix(NULL, n, wav_rate); return; }
+    static int32_t wide[2 * 4096];
     static int16_t mixed[2 * 4096];
-    if ((segacd_on || sfxall_cli) && n > 0 && n <= 4096) {   /* (the Sega CD disc's music and crowd: after the golden line, which is the game's) */
-        memcpy(mixed, s, (size_t)n * 4);
-        if (segacd_on) segacd_mix(mixed, n, wav_rate);
-        if (sfxall_cli) sfxall_mix(mixed, n, wav_rate);
-        s = mixed;
-    }
-    if (n > 0 && n <= 4096) {                             /* (an extension's sound, after the golden line: native/ext.h) */
-        if (s != mixed) memcpy(mixed, s, (size_t)n * 4);
-        ext_mix(mixed, n, wav_rate);
+    static mixbus_limiter limiter;
+    if (n > 0 && n <= 4096) {                             /* (the Sega CD disc's music and crowd, an extension's sound: after the golden line, which is the game's) */
+        for (int i = 0; i < 2 * n; i++) wide[i] = s[i];   /* (summed in 32 bits, limited once: native/mixbus.c) */
+        if (segacd_on) segacd_mix(wide, n, wav_rate);
+        if (sfxall_cli) sfxall_mix(wide, n, wav_rate);
+        ext_mix(wide, n, wav_rate);                       /* (native/ext.h) */
+        mixbus_limit(&limiter, wide, mixed, n, wav_rate);
         s = mixed;
     }
     fwrite(s, 4, (size_t)n, wav);                         /* (a little-endian host) */

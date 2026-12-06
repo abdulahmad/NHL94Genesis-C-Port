@@ -94,7 +94,7 @@ static struct {
     uint32_t mclk_acc;
     long active[CHIPS];                         /* the frame each was last playing */
     long frame;
-    int16_t fifo[2 * FIFO];
+    int32_t fifo[2 * FIFO];                             /* (wide: the chips summed, limited only at the end, native/mixbus.c) */
     int fifo_n;
     /* the game's events, waiting for their frame to be heard */
     struct { long tag; uint8_t kind; uint16_t n; } q[QMAX];
@@ -713,10 +713,7 @@ static void render(void)
         for (int i = 0; i < 2 * k && i < 2 * made; i++) sum[i] += out[i];
     }
     for (int i = 0; i < made && X.fifo_n < FIFO; i++, X.fifo_n++)
-        for (int ch = 0; ch < 2; ch++) {
-            int32_t v = sum[2 * i + ch];
-            X.fifo[2 * X.fifo_n + ch] = (int16_t)(v > 32767 ? 32767 : v < -32768 ? -32768 : v);
-        }
+        for (int ch = 0; ch < 2; ch++) X.fifo[2 * X.fifo_n + ch] = sum[2 * i + ch];
 }
 
 /* the events of the frames not heard yet, in the game's order */
@@ -749,7 +746,7 @@ static void run_events(void)
     if (checking) check_game();
 }
 
-void sfxall_mix(int16_t *out, int frames, unsigned rate)
+void sfxall_mix(int32_t *out, int frames, unsigned rate)
 {
     X.frame++;
     if (rate && (SDL_AtomicGet(&want) || SDL_AtomicGet(&check)) && (!X.fm[0] || X.rate != rate)) { chips_open(rate); X.synced = 0; }
@@ -759,11 +756,8 @@ void sfxall_mix(int16_t *out, int frames, unsigned rate)
     int take = frames < X.fifo_n ? frames : X.fifo_n;
     if (out && !SDL_AtomicGet(&check))
         for (int i = 0; i < take; i++)
-            for (int c = 0; c < 2; c++) {
-                int32_t v = out[2 * i + c] + X.fifo[2 * i + c];
-                out[2 * i + c] = (int16_t)(v > 32767 ? 32767 : v < -32768 ? -32768 : v);
-            }
-    memmove(X.fifo, X.fifo + 2 * take, (size_t)(X.fifo_n - take) * 4);
+            for (int c = 0; c < 2; c++) out[2 * i + c] += X.fifo[2 * i + c];   /* (the wide mix: native/mixbus.c limits it) */
+    memmove(X.fifo, X.fifo + 2 * take, (size_t)(X.fifo_n - take) * 2 * sizeof X.fifo[0]);
     X.fifo_n -= take;
     if (X.fifo_n > 2048) X.fifo_n = 0;                         /* (fallen behind: start again) */
 }

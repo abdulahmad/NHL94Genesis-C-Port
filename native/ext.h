@@ -121,7 +121,7 @@ void ext_start(void);
 void ext_frame(void);
 /* the sound: the extension's own mixed into the game's frames (interleaved stereo, n frames at rate), the window's and a
  * headless run's --wav alike */
-void ext_mix(int16_t *mixed, int n, int rate);
+void ext_mix(int32_t *mixed, int n, int rate);
 /* the pads, as the game is about to read them (n of them) */
 void ext_pads(uint16_t *b, int n);
 
