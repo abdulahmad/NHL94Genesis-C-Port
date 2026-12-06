@@ -66,11 +66,13 @@ static int assignment_prologue(struct SortObj *o)
     }
     return 1;
 }
+/* a decision timer's next wait: the cartridge's v (from aioff / aidef), or an extension's smarter computer's (src/rules.h cpu_ext) */
+static inline int8_t ai_wait(const struct SortObj *o, uint8_t v) { return (int8_t)(CPU_EXT ? cpu_ext->reload(o, v) : v); }
 /* the timer reload from aidef, one less while the crowd record is broken; 1 when it ran out */
 static int aidef_timer(struct SortObj *o)
 {
     if (TICK_HIB(o->temp1) >= 0) return 0;
-    SET_HIB(o->temp1, o->aidef);
+    SET_HIB(o->temp1, ai_wait(o, o->aidef));
     if ((g.sflags7 & 0x40) && HIB(o->temp1) != 0) SET_HIB(o->temp1, HIB(o->temp1) - 1);
     return 1;
 }
@@ -106,7 +108,7 @@ static void goalie_timer_reload(struct SortObj *o)
     uint8_t d0 = o->aidef;
     if (d0 != 0 && (g.sflags7 & 0x40))
         d0--;
-    SET_HIB(o->temp1, d0 >> 2);
+    SET_HIB(o->temp1, ai_wait(o, (uint8_t)(d0 >> 2)));
 }
 /* count the breakaway and excite the crowd (asspuckc, assnearest, breakaway) */
 static void breakaway_crowd(struct SortObj *o)
@@ -259,6 +261,7 @@ uint32_t assign_d2 = ASSIGN_D2_START;
 /* updateplayers. this routine calls all collision/animation/assignment code for all */
 void updateplayers(void)
 {
+    if (CPU_EXT) cpu_ext->frame();                        /* (an extension's smarter computer: its look at the play) */
     if (!(g.sflags & HI(sfhor))) {
         g.PadControlBits |= 0xF;
         if ((int16_t)g.puckz[0] > 5) {
@@ -1672,6 +1675,7 @@ void assfaceoffpl(struct Team *tm, struct SortObj *o)
     if (hold_skating()) return;                           /* (an extension's: he skates to the dot first; the stance once all are there) */
     if (PFLAG(o, pfjoycon)) return;
     if (o->pflags2 & (1 << pf2aip)) return;
+    if (CPU_EXT && cpu_ext->faceoff(o) >= 0) return;      /* (an extension's smarter computer: its timed swing) */
     o->pflags2 |= 1 << pf2aip;
     uint16_t d1 = SPAfaceoff;
     if ((uint16_t)sortobj(puckscnum)->temp1 > 0x10 && randomd0(8) != 0)
@@ -1748,7 +1752,7 @@ void assdefo(struct Team *tm, struct SortObj *o)
 {
     if (!assignment_prologue(o)) return;
     if (TICK_HIB(o->temp1) < 0) {
-        SET_HIB(o->temp1, o->aioff);
+        SET_HIB(o->temp1, ai_wait(o, o->aioff));
         if ((ReadGoaliePulled(o) & CCR_N) || ((g.sflags7 & 0x40) && HIB(o->temp1) != 0))
             SET_HIB(o->temp1, HIB(o->temp1) - 1);
         if (tm->tmflags & 0x10) { assreplace(adefd, o); return; }
@@ -1818,7 +1822,11 @@ void assdefd(struct Team *tm, struct SortObj *o)
         }
         if ((int16_t)(puckx() ^ o->temp3) < 0) o->temp3 = 0;   /* the puck is on the other side */
     }
-    skateto(o->temp3, o->temp4, EvadePC, o);
+    {
+        int16_t tx = o->temp3, ty = o->temp4;
+        if (CPU_EXT) cpu_ext->defend_to(o, &tx, &ty);     /* (an extension's smarter computer: where he defends) */
+        skateto(tx, ty, EvadePC, o);
+    }
     check4check(o);
 }
 
@@ -1853,8 +1861,9 @@ void asswingd(struct Team *tm, struct SortObj *o)
         } else
             d1 = pucky();
     }
-    if ((int16_t)(puckx() ^ d0) < 0) skateto(d0, d1, NULL, o);
-    else skateto(puckx(), d1, NULL, o);
+    if ((int16_t)(puckx() ^ d0) >= 0) d0 = puckx();
+    if (CPU_EXT) cpu_ext->defend_to(o, &d0, &d1);         /* (an extension's smarter computer: where he defends) */
+    skateto(d0, d1, NULL, o);
 }
 
 /* logic94.asm:asswingo. Player a3 is a winger on offense: skate to a random spot in the zone
@@ -1927,6 +1936,7 @@ void asscenterd(struct Team *tm, struct SortObj *o)
     if (d2 >= -0x58)                                      /* puck not in the defensive zone */
         d1 = (int16_t)((int16_t)(d1 + pucky()) >> 1);
     if (!PFLAG(o, pfgoal)) d1 = (int16_t)-d1;
+    if (CPU_EXT) cpu_ext->defend_to(o, &d0, &d1);         /* (an extension's smarter computer: where he defends) */
     skateto(d0, d1, NULL, o);
 }
 
@@ -2406,7 +2416,7 @@ void asspuckc(struct Team *tm, struct SortObj *o)
         o->temp3 = (int16_t)(vdp_hv16() & 3);
     }
     if (TICK_HIB(o->temp1) < 0) {
-        SET_HIB(o->temp1, o->aioff);
+        SET_HIB(o->temp1, ai_wait(o, o->aioff));
         if ((ReadGoaliePulled(o) & CCR_N) || ((g.sflags7 & 0x40) && HIB(o->temp1) != 0))
             SET_HIB(o->temp1, HIB(o->temp1) - 1);
         if ((g.BA_PS_flags & HI(2)) || (g.gmode2 & HI(0))) {
@@ -2420,6 +2430,11 @@ void asspuckc(struct Team *tm, struct SortObj *o)
             if (!ShootoutShootCheck(o)) goto nodec;
             CompShoot(o);
             return;
+        }
+        if (CPU_EXT) {                                    /* (an extension's smarter computer: its own look for a shot or a pass) */
+            int act = cpu_ext->carrier(o);
+            if (act > 0) return;
+            if (act == 0) goto nodec;
         }
         int shot = 1;
         if (!(o->pflags3 & (1 << pf3break))) {
@@ -2686,7 +2701,7 @@ void assnearest(struct Team *tm, struct SortObj *o)
     int16_t d0, d1;
     int32_t d2;
     if (TICK_HIB(o->temp1) < 0) {
-        SET_HIB(o->temp1, o->aioff);
+        SET_HIB(o->temp1, ai_wait(o, o->aioff));
         if ((ReadGoaliePulled(o) & CCR_N) || ((g.sflags7 & 0x40) && HIB(o->temp1) != 0))
             SET_HIB(o->temp1, HIB(o->temp1) - 1);
         if (g.sflags6 & HI(5)) {                          /* the carrier is in the slot: react twice as fast */
@@ -2814,6 +2829,7 @@ void check4check(struct SortObj *o)
 {
     if (o->position == 0) return;
     if (moves_block_cpu(o)) return;                       /* (an extension's: 95G's computer skater blocks the shot) */
+    if (CPU_EXT && cpu_ext->check(o) >= 0) return;        /* (an extension's smarter computer: its own look for a check) */
     uint16_t d0 = (uint16_t)((0x28 - o->checking) & 0xFF);
     if (g.OptPen != 0) d0 = (uint16_t)(d0 << 1);
     if (randomd0(d0) > 6) return;
@@ -2891,6 +2907,7 @@ void assshoot(struct Team *tm, struct SortObj *o)
         return;
     }
     if (!(g.sflags & HI(sfssdir))) { assexit(o); return; }
+    if (CPU_EXT && cpu_ext->shooting(o)) return;          /* (an extension's smarter computer: a fake shot) */
     uint16_t d2 = 0;
     o->temp2 = (int16_t)(o->temp2 - elapsed);
     if (o->temp2 < 0) d2 |= 0x20;                         /* cbut */
@@ -3302,6 +3319,13 @@ void ReturnGoalies(void)
  * behind, under a minute left, play (d1 = y) in the attack half. */
 void CPgoalie(int16_t y, struct Team *a1, struct Team *a2)
 {
+    if (CPU_EXT) {                                        /* (an extension's smarter computer: when it pulls him) */
+        int pull = cpu_ext->pull(y, a1, a2);
+        if (pull >= 0) {
+            if (pull) { ST_W(a2->tmgoalie); setpersonel(a2); }
+            return;
+        }
+    }
     if (g.gsp != 2) return;
     int16_t d0 = (int16_t)(a1->tmscore - a2->tmscore);
     if (d0 < 0) return;
@@ -3943,7 +3967,7 @@ void findpc(void)
 void skateto(int16_t x, int16_t y, skate_aux aux, struct SortObj *o)
 {
     if (TICK_HIB(o->temp2) < 0) {
-        SET_HIB(o->temp2, HIB(o->temp2) + 0xC);
+        SET_HIB(o->temp2, HIB(o->temp2) + (CPU_EXT ? cpu_ext->steer(o) : 0xC));
         avdgoal(&x, &y, o);
         int16_t d0 = (int16_t)(-(o->Xvel >> 8) + x - o->Xpos);
         int16_t d1 = (int16_t)(-(o->Yvel >> 8) + y - o->Ypos);

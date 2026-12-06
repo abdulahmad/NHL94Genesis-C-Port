@@ -248,7 +248,7 @@ void CCStart(struct SortObj *a2, struct SortObj *a3, int16_t impact)
     if (impact < 0x14)
         return;
     uint16_t d0 = 0x78;
-    if (a3->pflags & (1 << pfjoycon))
+    if (PAD_RULES(a3))
         d0 <<= 1;
     d0 = CheckWeightOdds(d0, a2, a3);
     d0 >>= 1;
@@ -286,7 +286,7 @@ uint16_t checkagr(struct SortObj *a2, struct SortObj *a3)
 {
     const struct SortObj *puck = sortobj(puckscnum);
     uint16_t range = (uint16_t)(((uint8_t)(0x28 - a3->aggress) >> 1) * 0xD);
-    if (a3->pflags & (1 << pfjoycon))
+    if (PAD_RULES(a3))
         range <<= 1;
     int16_t d = (int16_t)(a3->Xpos - puck->Xpos);
     if (d <= 0x28 && d >= -0x28) {
@@ -957,7 +957,7 @@ static void chkgoalie(struct SortObj *p, struct SortObj *puck)
     if ((g.sflags8 & (1 << 1)) || (g.sflags7 & (1 << 6)))
         d0 = (uint16_t)((d0 & 0xFF00) | (uint8_t)(d0 + 2));
     d0 >>= 1;
-    if (p->pflags & (1 << pfjoycon))
+    if (PAD_RULES(p))                                      /* (a pad's goalie: his widest reach; an extension's computer may play by it) */
         d0 = 0xF;
     d0 = (uint16_t)(d0 + d0);
     if ((g.gmode2 & HI(0)) && d0 != 0)

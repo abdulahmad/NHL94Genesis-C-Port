@@ -67,6 +67,13 @@ enum {
                                  * New / Continue Season, Trade, Create, Sign and Release Players; a 32 KB season save of its own */
     RULE_SPARE_39,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_SPARE_40,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
+    RULE_SPARE_41,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
+    RULE_SPARE_42,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
+    RULE_SPARE_43,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
+    RULE_SPARE_44,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
+    RULE_SPARE_45,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
+    RULE_SPARE_46,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
+    RULE_SPARE_47,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_COUNT
 };
 /* the original's values */
@@ -392,6 +399,30 @@ struct lines_ext {
     void (*distinct)(struct Team *tm);
 };
 extern const struct lines_ext *const lines_ext;
+/* a computer opponent that decides better (an extension's): its decisions only, through the cartridge's own routines (skating,
+ * checks, shots, passes, saves and the rules stay the game's). cpu_ext NULL: the cartridge's computer; a hook's -1 (or v, or 0):
+ * the cartridge's for that player then. Coordinates are the rink's */
+struct cpu_ext {
+    void (*frame)(void);                                            /* updateplayers' start */
+    int (*reload)(const struct SortObj *o, int v);                  /* a decision timer's next wait (v: the cartridge's, from aioff / aidef) */
+    int (*steer)(const struct SortObj *o);                          /* frames between skateto's new directions (the cartridge's $C) */
+    int (*carrier)(struct SortObj *o);                              /* asspuckc's look for a shot or a pass: -1 the cartridge's, 0 neither,
+                                                                     * 1 he shot or passed (his assignment is over) */
+    int (*shooting)(struct SortObj *o);                             /* assshoot each pass: 1 it was a fake (no shot) */
+    int (*check)(struct SortObj *o);                                /* check4check: -1 the cartridge's, else done */
+    int (*defend_to)(const struct SortObj *o, int16_t *x, int16_t *y);  /* assdefd, asswingd, asscenterd's spot: 1 changed */
+    int (*faceoff)(struct SortObj *o);                              /* assfaceoffpl, the computer centre: -1 the cartridge's, else done */
+    int (*pull)(int16_t y, struct Team *a1, struct Team *a2);       /* CPgoalie: -1 the cartridge's, 0 not now, 1 pull him */
+    int (*padlike)(const struct SortObj *o);                        /* 1: the rules treat o as a pad player (pfjoycon's values) */
+};
+extern const struct cpu_ext *const cpu_ext;
+#ifdef NHL94_VANILLA
+#define CPU_EXT 0
+#else
+#define CPU_EXT (cpu_ext != 0)
+#endif
+/* the rules' pad player: pfjoycon, or a computer player an extension plays by a pad's values */
+#define PAD_RULES(o) (((o)->pflags & (1 << pfjoycon)) || (CPU_EXT && cpu_ext->padlike(o)))
 /* the rink's size across (an extension's wider rink, a rule of play: both ends of an online game the same): side the side boards'
  * x ($88), dot the face off dots' x ($46), cam the camera's reach either side of the middle ($3C); NULL: the cartridge's rink.
  * Only what is measured from the side boards or the dots moves with it: the nets, the creases and the lines up and down stay */
