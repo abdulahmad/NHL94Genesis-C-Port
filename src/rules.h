@@ -259,6 +259,7 @@ void season_opening2(void);                             /* setup94.asm Opening2:
 void season_set_cont_teams(void);                       /* (after GameSetUp: SetContTeams) */
 int season_game_over(void);                             /* GameOver: a season game's end, 1 done (does not return) */
 void season_injury_begin(void);                         /* collide94.asm setInjuryType: bclr #1,sflags12 */
+uint16_t season_fgtbyte(struct SortObj *checker, struct SortObj *hurt, uint16_t d0);   /* setInjuryType: SeasonFgtbyte */
 void season_multi_injury(struct Team *tm, uint16_t slot);   /* out for the game: SeasonMultiGameInjury */
 #define MOVES_STATE_SIZE 6
 size_t moves_state_save(uint8_t *out);

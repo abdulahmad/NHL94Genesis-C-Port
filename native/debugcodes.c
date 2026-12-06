@@ -98,7 +98,7 @@ static void debug_frame(void)
     if ((SDL_AtomicGet(&armed) & 1 << DC_INJURY) && skater(t, 1, &a) && skater(1 - t, 1, &b) && take(DC_INJURY)) {
         if ((int16_t)puck_carrier() == (int16_t)a->SCnum) puck_loose();
         SetSPA(a, SPAinjuryfall);                         /* (collide.c's carrier fall, with no penalty) */
-        setInjuryType(a, b);
+        setInjuryType(a, b, 1);
         if (!(g.sflags7 & (1 << 5))) SetSPA(a, SPAinjury1);
         g.InjCntDown = 4;
         AddPenalty2(0x14, b);

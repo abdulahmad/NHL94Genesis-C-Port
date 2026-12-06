@@ -624,7 +624,7 @@ uint16_t checkagr(struct SortObj *a2, struct SortObj *a3);        /* -> d0 */
 void holdcheck(struct SortObj *a2, struct SortObj *a3);
 void Bcheck(struct SortObj *a2, struct SortObj *a3);
 void FallDown(struct SortObj *a2, struct SortObj *a3);            /* a2 falls, a3 hit him */
-void setInjuryType(struct SortObj *a2, struct SortObj *a3);
+void setInjuryType(struct SortObj *a2, struct SortObj *a3, uint16_t d0);
 void checkwallcoll(int16_t x, int16_t y, struct SortObj *o);      /* d2, d3, a3 */
 void checkgoal(struct SortObj *goal, struct SortObj *o, int16_t x, int16_t y);   /* a2, a3, d2, d3 */
 uint16_t GetPeriodTimeRemaining(void);    /* -> d0 */

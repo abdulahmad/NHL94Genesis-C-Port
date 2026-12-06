@@ -46,7 +46,7 @@ static void run_checkagr(const Record *r) { expect_reg16(r, R_D0, checkagr(OBJ(R
 static void run_holdcheck(const Record *r) { holdcheck(OBJ(R_A2), OBJ(R_A3)); }
 static void run_Bcheck(const Record *r) { Bcheck(OBJ(R_A2), OBJ(R_A3)); }
 static void run_FallDown(const Record *r) { FallDown(OBJ(R_A2), OBJ(R_A3)); }
-static void run_setInjuryType(const Record *r) { setInjuryType(OBJ(R_A2), OBJ(R_A3)); }
+static void run_setInjuryType(const Record *r) { setInjuryType(OBJ(R_A2), OBJ(R_A3), (uint16_t)r->regs_in[R_D0]); }
 
 #define TEAM(reg) team_at(ram_at(r->regs_in[reg]))
 #define PLACE(reg) ram_at(r->regs_in[reg])                  /* (a place a register holds) */

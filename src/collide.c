@@ -482,7 +482,7 @@ hitter:
         uint16_t r = randomd0(0xA0);
         if ((int16_t)r <= a2->impact && !(g.gmode & (1 << gmclock))) {
             SetSPA(a2, SPAinjuryfall);
-            setInjuryType(a2, a3);
+            setInjuryType(a2, a3, r);
             if (!(g.sflags7 & (1 << 5)))
                 SetSPA(a2, SPAinjury1);
             g.InjCntDown = 4;
@@ -501,8 +501,9 @@ hitter:
 
 /* collide94.asm:setInjuryType. a2 = player injured, a3 = player checking. Marks a2 unavailable,
  * pumps up the crowd, plays sfx $D, locks the scroll on a2. a2's tmpdst becomes $FFFD (out for
- * the period) or, from a3's fighting byte, $FFFC (out for the game, sflags7 bit 5). */
-void setInjuryType(struct SortObj *a2, struct SortObj *a3)
+ * the period) or, from a3's fighting byte, $FFFC (out for the game, sflags7 bit 5). d0 FallDown's random number (the
+ * season's SeasonFgtbyte reads it). */
+void setInjuryType(struct SortObj *a2, struct SortObj *a3, uint16_t d0)
 {
     if (RULE(RULE_SEASON)) season_injury_begin();         /* (SEASON=1: bclr #1,sflags12) */
     a2->pflags2 |= 1 << 2;
@@ -522,7 +523,7 @@ void setInjuryType(struct SortObj *a2, struct SortObj *a3)
     d1 = (uint16_t)((d1 & 0xFF00) | a2->pnum);
     g.TempPlOffset = d1;
     int16_t slot = (int8_t)(uint8_t)d1;
-    uint16_t f = getFgtbyte(a3, a2);
+    uint16_t f = RULE(RULE_SEASON) ? season_fgtbyte(a3, a2, d0) : getFgtbyte(a3, a2);   /* (SEASON=1: jsr SeasonFgtbyte) */
     if (f == 0) {
         g.sflags7 &= (uint8_t)~(1 << 5);
         tm->tmpdst[slot] = 0xFFFD;
