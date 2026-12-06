@@ -300,6 +300,14 @@ static int plan(const mdrt_vdp *v, int W)
         O.dx[k] = dir * (W - (box ? 320 : 256)) / 2;
         any |= O.dx[k] != 0;
     }
+    /* one the extension takes out (and draws its own for) stays where it is, in the picture its layers are given (ext_square_hidden) */
+    for (int r = 0; r < ROWS && any; r++)
+        for (int c = 0; c < COLS; c++) {
+            int l = O.lab[r][c];
+            if (l >= 0 && O.dx[l] && ext_square_hidden(src, O.win[r][c], O.pa[r][c])) O.dx[l] = 0;
+        }
+    any = 0;
+    for (int k = 0; k < O.n; k++) any |= O.dx[k] != 0;
     if (!any) return 0;
     /* SH: the copy less the overlays that move, and the sprites inside them */
     SH = S;
