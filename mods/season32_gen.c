@@ -2584,7 +2584,7 @@ L_103478:     d = S.d[1]; s = 1u << 6; S.z = !(d & s);   /* 103478 btst #6,d1 */
     if (S.z) goto L_103496;   /* 10347C beq.w .7 */
     s = 0x1u; ea1 = 0xFFFF271Cu; d = s_r16(ea1); r = f_sub(2, s, d); s_w16(ea1, r);   /* 103480 subq.w #1,(TradeData+$C).l */
     if (!S.n) goto L_1033A6;   /* 103486 bpl.w FreeAgentLoop */
-    s = 0x19u; ea1 = 0xFFFF271Cu; s_w16(ea1, s); f_logic(2, s);   /* 10348A move.w #$19,(TradeData+$C).l */
+    s = 0x1Fu; ea1 = 0xFFFF271Cu; s_w16(ea1, s); f_logic(2, s);   /* 10348A move.w #LeaguePlayoffTeams-1,(TradeData+$C).l */
     goto L_1033A6;   /* 103492 bra.w FreeAgentLoop */
 L_103496:     d = S.d[1]; s = 1u << 7; S.z = !(d & s);   /* 103496 btst #7,d1 */
     if (!S.z) goto L_1038EA;   /* 10349A bne.w FreeAgentExit */
@@ -3059,7 +3059,7 @@ L_103B8E:     d = S.d[1]; s = 1u << 6; S.z = !(d & s);   /* 103B8E btst #6,d1 */
     s = 0x5u; ea1 = 0xFFFF2716u; s_w16(ea1, s); f_logic(2, s);   /* 103BA2 move.w #5,(TradeData+$6).l */
     s = 0x1u; ea1 = 0xFFFF271Cu; d = s_r16(ea1); r = f_sub(2, s, d); s_w16(ea1, r);   /* 103BAA subq.w #1,(TradeData+$C).l */
     if (!S.n) goto L_103A4A;   /* 103BB0 bpl.w ReleaseRedraw */
-    s = 0x19u; ea1 = 0xFFFF271Cu; s_w16(ea1, s); f_logic(2, s);   /* 103BB4 move.w #$19,(TradeData+$C).l */
+    s = 0x1Fu; ea1 = 0xFFFF271Cu; s_w16(ea1, s); f_logic(2, s);   /* 103BB4 move.w #LeaguePlayoffTeams-1,(TradeData+$C).l */
     goto L_103A4A;   /* 103BBC bra.w ReleaseRedraw */
 L_103BC0:     d = S.d[1]; s = 1u << 7; S.z = !(d & s);   /* 103BC0 btst #7,d1 */
     if (!S.z) goto L_10404A;   /* 103BC4 bne.w ReleaseExit */
@@ -7293,7 +7293,7 @@ void sg32_DrawGMCutout(int entry)
     }
     /* DrawGMCutout */
 L_10C254:     R_printz(0xB0C25Au); goto L_10C260;   /* 10C254 jsr (printz).l */
-L_10C260:     S.a[0] = 0xB30718u;   /* 10C260 movea.l #GMCutoutMap,a0 */
+L_10C260:     S.a[0] = 0xB307D2u;   /* 10C260 movea.l #GMCutoutMap,a0 */
     S.a[1] = (S.a[0] & 0xFFFFFFFFu);   /* 10C266 movea.l a0,a1 */
     S.a[2] = (S.a[0] & 0xFFFFFFFFu);   /* 10C268 movea.l a0,a2 */
     ea0 = S.a[2]; S.a[2] += 4; s = s_r32(ea0); S.a[0] += s;   /* 10C26A adda.l (a2)+,a0 */
@@ -14085,2121 +14085,2197 @@ void sg32_InitPlayoffs(int entry)
     }
     /* InitPlayoffs */
 L_11E624:     ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[6]); ea0 -= 4; s_w32(ea0, S.a[5]); ea0 -= 4; s_w32(ea0, S.a[4]); ea0 -= 4; s_w32(ea0, S.a[3]); ea0 -= 4; s_w32(ea0, S.a[2]); ea0 -= 4; s_w32(ea0, S.a[1]); ea0 -= 4; s_w32(ea0, S.a[0]); ea0 -= 4; s_w32(ea0, S.d[7]); ea0 -= 4; s_w32(ea0, S.d[6]); ea0 -= 4; s_w32(ea0, S.d[5]); ea0 -= 4; s_w32(ea0, S.d[4]); ea0 -= 4; s_w32(ea0, S.d[3]); ea0 -= 4; s_w32(ea0, S.d[2]); ea0 -= 4; s_w32(ea0, S.d[1]); ea0 -= 4; s_w32(ea0, S.d[0]); S.a[7] = ea0;   /* 11E624 movem.l d0-d7/a0-a6,-(sp) */
-    s = 0xBu; S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11E628 move.w #$B,d0 */
-    S.a[0] = 0xFFFF0000u;   /* 11E62C movea.l #AwardIds,a0 */
-    S.a[1] = 0xB1E79Eu;   /* 11E632 movea.l #ConferenceTeams1,a1 */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1E63Cu); sg32_CopyBytes(0); if (S.a[7] != sp0) season_stack_fault(0x11E63Cu); }   /* 11E638 bsr.w CopyBytes */
-    s = 0xDu; S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11E63C move.w #$D,d0 */
-    S.a[0] = 0xFFFF0014u;   /* 11E640 movea.l #AwardIds+$14,a0 */
-    S.a[1] = 0xB1E7AAu;   /* 11E646 movea.l #ConferenceTeams2,a1 */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1E650u); sg32_CopyBytes(0); if (S.a[7] != sp0) season_stack_fault(0x11E650u); }   /* 11E64C bsr.w CopyBytes */
-    S.a[0] = 0xFFFFDCBEu;   /* 11E650 movea.l #StandingsBuf,a0 */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1E65Cu); sg32_ReadStandings(0); if (S.a[7] != sp0) season_stack_fault(0x11E65Cu); }   /* 11E656 jsr (ReadStandings).l */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1E660u); sg32_CalcSeedPoints(0); if (S.a[7] != sp0) season_stack_fault(0x11E660u); }   /* 11E65C bsr.w CalcSeedPoints */
-    s = 0xCu; ea1 = 0xFFFF8000u; s_w16(ea1, s); f_logic(2, s);   /* 11E660 move.w #$C,(SeedCount).w */
-    S.a[0] = 0xFFFF0000u;   /* 11E666 movea.l #AwardIds,a0 */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1E670u); sg32_SortSeeds(0); if (S.a[7] != sp0) season_stack_fault(0x11E670u); }   /* 11E66C bsr.w SortSeeds */
-    s = 0xEu; ea1 = 0xFFFF8000u; s_w16(ea1, s); f_logic(2, s);   /* 11E670 move.w #$E,(SeedCount).w */
-    S.a[0] = 0xFFFF0014u;   /* 11E676 movea.l #AwardIds+$14,a0 */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1E680u); sg32_SortSeeds(0); if (S.a[7] != sp0) season_stack_fault(0x11E680u); }   /* 11E67C bsr.w SortSeeds */
-    S.a[0] = 0x20E33Cu;   /* 11E680 movea.l #SaveRAM+2*SRPOPairings,a0 */
-    S.a[1] = 0xFFFF0000u;   /* 11E686 movea.l #AwardIds,a1 */
-    S.a[2] = 0xFFFF0014u;   /* 11E68C movea.l #AwardIds+$14,a2 */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1E696u); sg32_SeedPairings(0); if (S.a[7] != sp0) season_stack_fault(0x11E696u); }   /* 11E692 bsr.w SeedPairings */
-    s = S.a[1]; S.a[1] = S.a[2]; S.a[2] = s;   /* 11E696 exg a1,a2 */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1E69Cu); sg32_SeedPairings(0); if (S.a[7] != sp0) season_stack_fault(0x11E69Cu); }   /* 11E698 bsr.w SeedPairings */
-    R_MakeSRAMChecksum();   /* 11E69C jsr (MakeSRAMChecksum).l */
-    ea0 = S.a[7]; S.d[0] = s_r32(ea0); ea0 += 4; S.d[1] = s_r32(ea0); ea0 += 4; S.d[2] = s_r32(ea0); ea0 += 4; S.d[3] = s_r32(ea0); ea0 += 4; S.d[4] = s_r32(ea0); ea0 += 4; S.d[5] = s_r32(ea0); ea0 += 4; S.d[6] = s_r32(ea0); ea0 += 4; S.d[7] = s_r32(ea0); ea0 += 4; S.a[0] = s_r32(ea0); ea0 += 4; S.a[1] = s_r32(ea0); ea0 += 4; S.a[2] = s_r32(ea0); ea0 += 4; S.a[3] = s_r32(ea0); ea0 += 4; S.a[4] = s_r32(ea0); ea0 += 4; S.a[5] = s_r32(ea0); ea0 += 4; S.a[6] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 11E6A2 movem.l (sp)+,d0-d7/a0-a6 */
-    S.a[7] += 4; return;   /* 11E6A6 rts */
-    season_fell_off(0x11E6A6u);
+    S.a[0] = 0xFFFFDCBEu;   /* 11E628 movea.l #StandingsBuf,a0 */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1E634u); sg32_ReadStandings(0); if (S.a[7] != sp0) season_stack_fault(0x11E634u); }   /* 11E62E jsr (ReadStandings).l */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1E638u); sg32_CalcSeedPoints(0); if (S.a[7] != sp0) season_stack_fault(0x11E638u); }   /* 11E634 bsr.w CalcSeedPoints */
+    S.a[3] = 0x20E33Cu;   /* 11E638 movea.l #SaveRAM+2*SRPOPairings,a3 */
+    S.a[5] = 0xB1290Cu;   /* 11E63E movea.l #StandingsGroupTbl,a5 */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1E648u); sg32_SeedConference(0); if (S.a[7] != sp0) season_stack_fault(0x11E648u); }   /* 11E644 bsr.w SeedConference */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1E64Cu); sg32_SeedConference(0); if (S.a[7] != sp0) season_stack_fault(0x11E64Cu); }   /* 11E648 bsr.w SeedConference */
+    R_MakeSRAMChecksum();   /* 11E64C jsr (MakeSRAMChecksum).l */
+    ea0 = S.a[7]; S.d[0] = s_r32(ea0); ea0 += 4; S.d[1] = s_r32(ea0); ea0 += 4; S.d[2] = s_r32(ea0); ea0 += 4; S.d[3] = s_r32(ea0); ea0 += 4; S.d[4] = s_r32(ea0); ea0 += 4; S.d[5] = s_r32(ea0); ea0 += 4; S.d[6] = s_r32(ea0); ea0 += 4; S.d[7] = s_r32(ea0); ea0 += 4; S.a[0] = s_r32(ea0); ea0 += 4; S.a[1] = s_r32(ea0); ea0 += 4; S.a[2] = s_r32(ea0); ea0 += 4; S.a[3] = s_r32(ea0); ea0 += 4; S.a[4] = s_r32(ea0); ea0 += 4; S.a[5] = s_r32(ea0); ea0 += 4; S.a[6] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 11E652 movem.l (sp)+,d0-d7/a0-a6 */
+    S.a[7] += 4; return;   /* 11E656 rts */
+    season_fell_off(0x11E656u);
+}
+
+void sg32_SeedConference(int entry)
+{
+    uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
+    switch (entry) {
+    case 0: goto L_11E658;
+    case 1: goto L_11E74C;
+    default: season_bad_entry(324, entry); return;
+    }
+    /* SeedConference */
+L_11E658:     ea0 = S.a[5]; S.a[5] += 4; S.a[0] = s_r32(ea0);   /* 11E658 movea.l (a5)+,a0 */
+    S.a[1] = 0xFFFF0000u;   /* 11E65A movea.l #AwardIds,a1 */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1E664u); sg32_SeedDivision(0); if (S.a[7] != sp0) season_stack_fault(0x11E664u); }   /* 11E660 bsr.w SeedDivision */
+    s = (S.d[0] & 0xFFu); ea1 = 0xFFFF0022u; s_w8(ea1, s); f_logic(1, s);   /* 11E664 move.b d0,(AwardIds+$22).l */
+    ea0 = S.a[5]; S.a[5] += 4; S.a[0] = s_r32(ea0);   /* 11E66A movea.l (a5)+,a0 */
+    S.a[1] = 0xFFFF0008u;   /* 11E66C movea.l #AwardIds+8,a1 */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1E676u); sg32_SeedDivision(0); if (S.a[7] != sp0) season_stack_fault(0x11E676u); }   /* 11E672 bsr.w SeedDivision */
+    s = (S.d[0] & 0xFFu); ea1 = 0xFFFF0023u; s_w8(ea1, s); f_logic(1, s);   /* 11E676 move.b d0,(AwardIds+$23).l */
+    S.a[0] = 0xFFFF0010u;   /* 11E67C movea.l #AwardIds+$10,a0 */
+    S.a[1] = 0xFFFF0003u;   /* 11E682 movea.l #AwardIds+3,a1 */
+    S.d[0] = (S.d[0] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11E688 clr.w d0 */
+    ea0 = 0xFFFF0022u; s = s_r8(ea0); S.d[0] = (S.d[0] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11E68A move.b (AwardIds+$22).l,d0 */
+    s = 0x4u; d = (S.d[0] & 0xFFFFu); r = f_sub(2, s, d); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11E690 subq.w #4,d0 */
+    if (S.n) goto L_11E69A;   /* 11E692 bmi.w .1 */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1E69Au); sg32_CopyBytes(0); if (S.a[7] != sp0) season_stack_fault(0x11E69Au); }   /* 11E696 bsr.w CopyBytes */
+L_11E69A:     S.a[1] = 0xFFFF000Bu;   /* 11E69A movea.l #AwardIds+$B,a1 */
+    S.d[0] = (S.d[0] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11E6A0 clr.w d0 */
+    ea0 = 0xFFFF0023u; s = s_r8(ea0); S.d[0] = (S.d[0] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11E6A2 move.b (AwardIds+$23).l,d0 */
+    s = 0x4u; d = (S.d[0] & 0xFFFFu); r = f_sub(2, s, d); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11E6A8 subq.w #4,d0 */
+    if (S.n) goto L_11E6B2;   /* 11E6AA bmi.w .2 */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1E6B2u); sg32_CopyBytes(0); if (S.a[7] != sp0) season_stack_fault(0x11E6B2u); }   /* 11E6AE bsr.w CopyBytes */
+L_11E6B2:     S.d[0] = (S.d[0] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11E6B2 clr.w d0 */
+    ea0 = 0xFFFF0022u; s = s_r8(ea0); S.d[0] = (S.d[0] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11E6B4 move.b (AwardIds+$22).l,d0 */
+    ea0 = 0xFFFF0023u; s = s_r8(ea0); d = (S.d[0] & 0xFFu); r = f_add(1, s, d); S.d[0] = (S.d[0] & ~0xFFu) | ((r) & 0xFFu);   /* 11E6BA add.b (AwardIds+$23).l,d0 */
+    s = 0x6u; d = (S.d[0] & 0xFFFFu); r = f_sub(2, s, d); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11E6C0 subq.w #6,d0 */
+    s = (S.d[0] & 0xFFFFu); ea1 = 0xFFFF8000u; s_w16(ea1, s); f_logic(2, s);   /* 11E6C2 move.w d0,(SeedCount).w */
+    S.a[0] = 0xFFFF0010u;   /* 11E6C6 movea.l #AwardIds+$10,a0 */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1E6D0u); sg32_SortSeeds(0); if (S.a[7] != sp0) season_stack_fault(0x11E6D0u); }   /* 11E6CC bsr.w SortSeeds */
+    ea0 = 0xFFFF0000u; s = s_r8(ea0); ea1 = 0xFFFF0020u; s_w8(ea1, s); f_logic(1, s);   /* 11E6D0 move.b (AwardIds).l,(AwardIds+$20).l */
+    ea0 = 0xFFFF0008u; s = s_r8(ea0); ea1 = 0xFFFF0021u; s_w8(ea1, s); f_logic(1, s);   /* 11E6DA move.b (AwardIds+8).l,(AwardIds+$21).l */
+    s = 0x2u; ea1 = 0xFFFF8000u; s_w16(ea1, s); f_logic(2, s);   /* 11E6E4 move.w #2,(SeedCount).w */
+    S.a[0] = 0xFFFF0020u;   /* 11E6EA movea.l #AwardIds+$20,a0 */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1E6F4u); sg32_SortSeeds(0); if (S.a[7] != sp0) season_stack_fault(0x11E6F4u); }   /* 11E6F0 bsr.w SortSeeds */
+    S.d[2] = (S.d[2] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11E6F4 clr.w d2 */
+    S.d[3] = (S.d[3] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11E6F6 clr.w d3 */
+    ea0 = 0xFFFF0011u; s = s_r8(ea0); S.d[2] = (S.d[2] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11E6F8 move.b (AwardIds+$11).l,d2 */
+    ea0 = 0xFFFF0010u; s = s_r8(ea0); S.d[3] = (S.d[3] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11E6FE move.b (AwardIds+$10).l,d3 */
+    ea0 = 0xFFFF0020u; s = s_r8(ea0); S.d[0] = (S.d[0] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11E704 move.b (AwardIds+$20).l,d0 */
+    ea0 = 0xFFFF0000u; s = s_r8(ea0); d = (S.d[0] & 0xFFu); f_cmp(1, s, d);   /* 11E70A cmp.b (AwardIds).l,d0 */
+    if (S.z) goto L_11E716;   /* 11E710 beq.w .3 */
+    s = S.d[2]; S.d[2] = S.d[3]; S.d[3] = s;   /* 11E714 exg d2,d3 */
+L_11E716:     S.a[1] = 0xFFFF0000u;   /* 11E716 movea.l #AwardIds,a1 */
+    s = (S.d[2] & 0xFFFFu); S.d[4] = (S.d[4] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11E71C move.w d2,d4 */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1E722u); sg32_SeedConference(1); if (S.a[7] != sp0) season_stack_fault(0x11E722u); }   /* 11E71E bsr.w DivisionPairs */
+    S.a[1] = 0xFFFF0008u;   /* 11E722 movea.l #AwardIds+8,a1 */
+    s = (S.d[3] & 0xFFFFu); S.d[4] = (S.d[4] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11E728 move.w d3,d4 */
+    goto L_11E74C;   /* 11E72A bra.w DivisionPairs */
+    /* DivisionPairs */
+L_11E74C:     S.d[0] = (S.d[0] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11E74C clr.w d0 */
+    ea0 = S.a[1]; s = s_r8(ea0); S.d[0] = (S.d[0] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11E74E move.b (a1),d0 */
+    s = (S.d[0] & 0xFFFFu); ea1 = S.a[3]; S.a[3] += 2; s_w16(ea1, s); f_logic(2, s);   /* 11E750 move.w d0,(a3)+ */
+    s = (S.d[4] & 0xFFFFu); ea1 = S.a[3]; S.a[3] += 2; s_w16(ea1, s); f_logic(2, s);   /* 11E752 move.w d4,(a3)+ */
+    ea0 = (S.a[1] + (uint32_t)1); s = s_r8(ea0); S.d[0] = (S.d[0] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11E754 move.b 1(a1),d0 */
+    s = (S.d[0] & 0xFFFFu); ea1 = S.a[3]; S.a[3] += 2; s_w16(ea1, s); f_logic(2, s);   /* 11E758 move.w d0,(a3)+ */
+    ea0 = (S.a[1] + (uint32_t)2); s = s_r8(ea0); S.d[0] = (S.d[0] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11E75A move.b 2(a1),d0 */
+    s = (S.d[0] & 0xFFFFu); ea1 = S.a[3]; S.a[3] += 2; s_w16(ea1, s); f_logic(2, s);   /* 11E75E move.w d0,(a3)+ */
+    S.a[7] += 4; return;   /* 11E760 rts */
+    season_fell_off(0x11E760u);
+}
+
+void sg32_SeedDivision(int entry)
+{
+    uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
+    switch (entry) {
+    case 0: goto L_11E72E;
+    default: season_bad_entry(325, entry); return;
+    }
+    /* SeedDivision */
+L_11E72E:     S.d[0] = (S.d[0] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11E72E clr.w d0 */
+    ea0 = S.a[0]; S.a[0] += 1; s = s_r8(ea0); S.d[0] = (S.d[0] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11E730 move.b (a0)+,d0 */
+    s = (S.d[0] & 0xFFFFu); S.a[7] -= 2; ea1 = S.a[7]; s_w16(ea1, s); f_logic(2, s);   /* 11E732 move.w d0,-(sp) */
+    s = S.a[0]; S.a[0] = S.a[1]; S.a[1] = s;   /* 11E734 exg a0,a1 */
+    s = 0x1u; d = (S.d[0] & 0xFFFFu); r = f_sub(2, s, d); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11E736 subq.w #1,d0 */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1E73Cu); sg32_CopyBytes(0); if (S.a[7] != sp0) season_stack_fault(0x11E73Cu); }   /* 11E738 bsr.w CopyBytes */
+    ea0 = S.a[7]; s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11E73C move.w (sp),d0 */
+    s = (S.d[0] & 0xFFFFu); ea1 = 0xFFFF8000u; s_w16(ea1, s); f_logic(2, s);   /* 11E73E move.w d0,(SeedCount).w */
+    s = (S.d[0] & 0xFFFFu); S.a[0] -= (uint32_t)(int16_t)s;   /* 11E742 suba.w d0,a0 */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1E748u); sg32_SortSeeds(0); if (S.a[7] != sp0) season_stack_fault(0x11E748u); }   /* 11E744 bsr.w SortSeeds */
+    ea0 = S.a[7]; S.a[7] += 2; s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11E748 move.w (sp)+,d0 */
+    S.a[7] += 4; return;   /* 11E74A rts */
+    season_fell_off(0x11E74Au);
 }
 
 void sg32_SeedPairings(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
-    case 0: goto L_11E6A8;
-    default: season_bad_entry(324, entry); return;
+    case 0: goto L_11E762;
+    default: season_bad_entry(326, entry); return;
     }
     /* SeedPairings */
-L_11E6A8:     S.d[0] = (S.d[0] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11E6A8 clr.w d0 */
-    ea0 = S.a[1]; s = s_r8(ea0); S.d[0] = (S.d[0] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11E6AA move.b (a1),d0 */
-    s = (S.d[0] & 0xFFFFu); ea1 = S.a[0]; S.a[0] += 2; s_w16(ea1, s); f_logic(2, s);   /* 11E6AC move.w d0,(a0)+ */
-    ea0 = (S.a[1] + (uint32_t)7); s = s_r8(ea0); S.d[0] = (S.d[0] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11E6AE move.b 7(a1),d0 */
-    s = (S.d[0] & 0xFFFFu); ea1 = S.a[0]; S.a[0] += 2; s_w16(ea1, s); f_logic(2, s);   /* 11E6B2 move.w d0,(a0)+ */
-    ea0 = (S.a[1] + (uint32_t)1); s = s_r8(ea0); S.d[0] = (S.d[0] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11E6B4 move.b 1(a1),d0 */
-    s = (S.d[0] & 0xFFFFu); ea1 = S.a[0]; S.a[0] += 2; s_w16(ea1, s); f_logic(2, s);   /* 11E6B8 move.w d0,(a0)+ */
-    ea0 = (S.a[1] + (uint32_t)6); s = s_r8(ea0); S.d[0] = (S.d[0] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11E6BA move.b 6(a1),d0 */
-    s = (S.d[0] & 0xFFFFu); ea1 = S.a[0]; S.a[0] += 2; s_w16(ea1, s); f_logic(2, s);   /* 11E6BE move.w d0,(a0)+ */
-    ea0 = (S.a[1] + (uint32_t)2); s = s_r8(ea0); S.d[0] = (S.d[0] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11E6C0 move.b 2(a1),d0 */
-    s = (S.d[0] & 0xFFFFu); ea1 = S.a[0]; S.a[0] += 2; s_w16(ea1, s); f_logic(2, s);   /* 11E6C4 move.w d0,(a0)+ */
-    ea0 = (S.a[1] + (uint32_t)5); s = s_r8(ea0); S.d[0] = (S.d[0] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11E6C6 move.b 5(a1),d0 */
-    s = (S.d[0] & 0xFFFFu); ea1 = S.a[0]; S.a[0] += 2; s_w16(ea1, s); f_logic(2, s);   /* 11E6CA move.w d0,(a0)+ */
-    ea0 = (S.a[1] + (uint32_t)3); s = s_r8(ea0); S.d[0] = (S.d[0] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11E6CC move.b 3(a1),d0 */
-    s = (S.d[0] & 0xFFFFu); ea1 = S.a[0]; S.a[0] += 2; s_w16(ea1, s); f_logic(2, s);   /* 11E6D0 move.w d0,(a0)+ */
-    ea0 = (S.a[1] + (uint32_t)4); s = s_r8(ea0); S.d[0] = (S.d[0] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11E6D2 move.b 4(a1),d0 */
-    s = (S.d[0] & 0xFFFFu); ea1 = S.a[0]; S.a[0] += 2; s_w16(ea1, s); f_logic(2, s);   /* 11E6D6 move.w d0,(a0)+ */
-    S.a[7] += 4; return;   /* 11E6D8 rts */
-    season_fell_off(0x11E6D8u);
+L_11E762:     S.d[0] = (S.d[0] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11E762 clr.w d0 */
+    ea0 = S.a[1]; s = s_r8(ea0); S.d[0] = (S.d[0] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11E764 move.b (a1),d0 */
+    s = (S.d[0] & 0xFFFFu); ea1 = S.a[0]; S.a[0] += 2; s_w16(ea1, s); f_logic(2, s);   /* 11E766 move.w d0,(a0)+ */
+    ea0 = (S.a[1] + (uint32_t)7); s = s_r8(ea0); S.d[0] = (S.d[0] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11E768 move.b 7(a1),d0 */
+    s = (S.d[0] & 0xFFFFu); ea1 = S.a[0]; S.a[0] += 2; s_w16(ea1, s); f_logic(2, s);   /* 11E76C move.w d0,(a0)+ */
+    ea0 = (S.a[1] + (uint32_t)1); s = s_r8(ea0); S.d[0] = (S.d[0] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11E76E move.b 1(a1),d0 */
+    s = (S.d[0] & 0xFFFFu); ea1 = S.a[0]; S.a[0] += 2; s_w16(ea1, s); f_logic(2, s);   /* 11E772 move.w d0,(a0)+ */
+    ea0 = (S.a[1] + (uint32_t)6); s = s_r8(ea0); S.d[0] = (S.d[0] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11E774 move.b 6(a1),d0 */
+    s = (S.d[0] & 0xFFFFu); ea1 = S.a[0]; S.a[0] += 2; s_w16(ea1, s); f_logic(2, s);   /* 11E778 move.w d0,(a0)+ */
+    ea0 = (S.a[1] + (uint32_t)2); s = s_r8(ea0); S.d[0] = (S.d[0] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11E77A move.b 2(a1),d0 */
+    s = (S.d[0] & 0xFFFFu); ea1 = S.a[0]; S.a[0] += 2; s_w16(ea1, s); f_logic(2, s);   /* 11E77E move.w d0,(a0)+ */
+    ea0 = (S.a[1] + (uint32_t)5); s = s_r8(ea0); S.d[0] = (S.d[0] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11E780 move.b 5(a1),d0 */
+    s = (S.d[0] & 0xFFFFu); ea1 = S.a[0]; S.a[0] += 2; s_w16(ea1, s); f_logic(2, s);   /* 11E784 move.w d0,(a0)+ */
+    ea0 = (S.a[1] + (uint32_t)3); s = s_r8(ea0); S.d[0] = (S.d[0] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11E786 move.b 3(a1),d0 */
+    s = (S.d[0] & 0xFFFFu); ea1 = S.a[0]; S.a[0] += 2; s_w16(ea1, s); f_logic(2, s);   /* 11E78A move.w d0,(a0)+ */
+    ea0 = (S.a[1] + (uint32_t)4); s = s_r8(ea0); S.d[0] = (S.d[0] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11E78C move.b 4(a1),d0 */
+    s = (S.d[0] & 0xFFFFu); ea1 = S.a[0]; S.a[0] += 2; s_w16(ea1, s); f_logic(2, s);   /* 11E790 move.w d0,(a0)+ */
+    S.a[7] += 4; return;   /* 11E792 rts */
+    season_fell_off(0x11E792u);
 }
 
 void sg32_SortSeeds(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
-    case 0: goto L_11E6DA;
-    default: season_bad_entry(325, entry); return;
+    case 0: goto L_11E794;
+    default: season_bad_entry(327, entry); return;
     }
     /* SortSeeds */
-L_11E6DA:     S.a[1] = 0xFFFF8002u;   /* 11E6DA movea.l #SeedPoints,a1 */
-    S.a[2] = 0xFFFF8036u;   /* 11E6E0 movea.l #SeedGames,a2 */
-L_11E6E6:     ea1 = 0xFFFFC2F8u; d = s_r8(ea1); s = 1u << 6; S.z = !(d & s); s_w8(ea1, d & ~s);   /* 11E6E6 bclr #6,(sflags6).w */
-    S.d[7] = (S.d[7] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11E6EC clr.w d7 */
-L_11E6EE:     S.d[6] = (S.d[6] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11E6EE clr.w d6 */
-    ea0 = (S.a[0] + (uint32_t)0 + (uint32_t)(int16_t)S.d[7]); s = s_r8(ea0); S.d[6] = (S.d[6] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11E6F0 move.b (a0,d7.w),d6 */
-    ea0 = (S.a[1] + (uint32_t)0 + (uint32_t)(int16_t)S.d[6]); s = s_r8(ea0); S.d[0] = (S.d[0] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11E6F4 move.b (a1,d6.w),d0 */
-    ea0 = (S.a[0] + (uint32_t)1 + (uint32_t)(int16_t)S.d[7]); s = s_r8(ea0); S.d[6] = (S.d[6] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11E6F8 move.b 1(a0,d7.w),d6 */
-    ea0 = (S.a[1] + (uint32_t)0 + (uint32_t)(int16_t)S.d[6]); s = s_r8(ea0); d = (S.d[0] & 0xFFu); f_cmp(1, s, d);   /* 11E6FC cmp.b (a1,d6.w),d0 */
-    if ((!S.c && !S.z)) goto L_11E732;   /* 11E700 bhi.w .next */
-    if (S.c) goto L_11E71C;   /* 11E704 blo.w .swap */
-    ea0 = (S.a[0] + (uint32_t)0 + (uint32_t)(int16_t)S.d[7]); s = s_r8(ea0); S.d[6] = (S.d[6] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11E708 move.b (a0,d7.w),d6 */
-    ea0 = (S.a[2] + (uint32_t)0 + (uint32_t)(int16_t)S.d[6]); s = s_r8(ea0); S.d[0] = (S.d[0] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11E70C move.b (a2,d6.w),d0 */
-    ea0 = (S.a[0] + (uint32_t)1 + (uint32_t)(int16_t)S.d[7]); s = s_r8(ea0); S.d[6] = (S.d[6] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11E710 move.b 1(a0,d7.w),d6 */
-    ea0 = (S.a[2] + (uint32_t)0 + (uint32_t)(int16_t)S.d[6]); s = s_r8(ea0); d = (S.d[0] & 0xFFu); f_cmp(1, s, d);   /* 11E714 cmp.b (a2,d6.w),d0 */
-    if ((S.c || S.z)) goto L_11E732;   /* 11E718 bls.w .next */
-L_11E71C:     ea1 = 0xFFFFC2F8u; d = s_r8(ea1); s = 1u << 6; S.z = !(d & s); s_w8(ea1, d | s);   /* 11E71C bset #6,(sflags6).w */
-    ea0 = (S.a[0] + (uint32_t)0 + (uint32_t)(int16_t)S.d[7]); s = s_r8(ea0); S.d[5] = (S.d[5] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11E722 move.b (a0,d7.w),d5 */
-    ea0 = (S.a[0] + (uint32_t)1 + (uint32_t)(int16_t)S.d[7]); s = s_r8(ea0); S.d[4] = (S.d[4] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11E726 move.b 1(a0,d7.w),d4 */
-    s = (S.d[5] & 0xFFu); ea1 = (S.a[0] + (uint32_t)1 + (uint32_t)(int16_t)S.d[7]); s_w8(ea1, s); f_logic(1, s);   /* 11E72A move.b d5,1(a0,d7.w) */
-    s = (S.d[4] & 0xFFu); ea1 = (S.a[0] + (uint32_t)0 + (uint32_t)(int16_t)S.d[7]); s_w8(ea1, s); f_logic(1, s);   /* 11E72E move.b d4,(a0,d7.w) */
-L_11E732:     s = 0x2u; d = (S.d[7] & 0xFFFFu); r = f_add(2, s, d); S.d[7] = (S.d[7] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11E732 addq.w #2,d7 */
-    ea0 = 0xFFFF8000u; s = s_r16(ea0); d = (S.d[7] & 0xFFFFu); f_cmp(2, s, d);   /* 11E734 cmp.w (SeedCount).w,d7 */
-    if ((S.n == S.v)) goto L_11E740;   /* 11E738 bge.w .chk */
-    s = 0x1u; d = (S.d[7] & 0xFFFFu); r = f_sub(2, s, d); S.d[7] = (S.d[7] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11E73C subq.w #1,d7 */
-    goto L_11E6EE;   /* 11E73E bra.s .cmp */
-L_11E740:     ea1 = 0xFFFFC2F8u; d = s_r8(ea1); s = 1u << 6; S.z = !(d & s);   /* 11E740 btst #6,(sflags6).w */
-    if (!S.z) goto L_11E6E6;   /* 11E746 bne.s .pass */
-    S.a[7] += 4; return;   /* 11E748 rts */
-    season_fell_off(0x11E748u);
+L_11E794:     S.a[1] = 0xFFFF8002u;   /* 11E794 movea.l #SeedPoints,a1 */
+    S.a[2] = 0xFFFF8036u;   /* 11E79A movea.l #SeedGames,a2 */
+L_11E7A0:     ea1 = 0xFFFFC2F8u; d = s_r8(ea1); s = 1u << 6; S.z = !(d & s); s_w8(ea1, d & ~s);   /* 11E7A0 bclr #6,(sflags6).w */
+    S.d[7] = (S.d[7] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11E7A6 clr.w d7 */
+L_11E7A8:     S.d[6] = (S.d[6] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11E7A8 clr.w d6 */
+    ea0 = (S.a[0] + (uint32_t)0 + (uint32_t)(int16_t)S.d[7]); s = s_r8(ea0); S.d[6] = (S.d[6] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11E7AA move.b (a0,d7.w),d6 */
+    ea0 = (S.a[1] + (uint32_t)0 + (uint32_t)(int16_t)S.d[6]); s = s_r8(ea0); S.d[0] = (S.d[0] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11E7AE move.b (a1,d6.w),d0 */
+    ea0 = (S.a[0] + (uint32_t)1 + (uint32_t)(int16_t)S.d[7]); s = s_r8(ea0); S.d[6] = (S.d[6] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11E7B2 move.b 1(a0,d7.w),d6 */
+    ea0 = (S.a[1] + (uint32_t)0 + (uint32_t)(int16_t)S.d[6]); s = s_r8(ea0); d = (S.d[0] & 0xFFu); f_cmp(1, s, d);   /* 11E7B6 cmp.b (a1,d6.w),d0 */
+    if ((!S.c && !S.z)) goto L_11E7EC;   /* 11E7BA bhi.w .next */
+    if (S.c) goto L_11E7D6;   /* 11E7BE blo.w .swap */
+    ea0 = (S.a[0] + (uint32_t)0 + (uint32_t)(int16_t)S.d[7]); s = s_r8(ea0); S.d[6] = (S.d[6] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11E7C2 move.b (a0,d7.w),d6 */
+    ea0 = (S.a[2] + (uint32_t)0 + (uint32_t)(int16_t)S.d[6]); s = s_r8(ea0); S.d[0] = (S.d[0] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11E7C6 move.b (a2,d6.w),d0 */
+    ea0 = (S.a[0] + (uint32_t)1 + (uint32_t)(int16_t)S.d[7]); s = s_r8(ea0); S.d[6] = (S.d[6] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11E7CA move.b 1(a0,d7.w),d6 */
+    ea0 = (S.a[2] + (uint32_t)0 + (uint32_t)(int16_t)S.d[6]); s = s_r8(ea0); d = (S.d[0] & 0xFFu); f_cmp(1, s, d);   /* 11E7CE cmp.b (a2,d6.w),d0 */
+    if ((S.c || S.z)) goto L_11E7EC;   /* 11E7D2 bls.w .next */
+L_11E7D6:     ea1 = 0xFFFFC2F8u; d = s_r8(ea1); s = 1u << 6; S.z = !(d & s); s_w8(ea1, d | s);   /* 11E7D6 bset #6,(sflags6).w */
+    ea0 = (S.a[0] + (uint32_t)0 + (uint32_t)(int16_t)S.d[7]); s = s_r8(ea0); S.d[5] = (S.d[5] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11E7DC move.b (a0,d7.w),d5 */
+    ea0 = (S.a[0] + (uint32_t)1 + (uint32_t)(int16_t)S.d[7]); s = s_r8(ea0); S.d[4] = (S.d[4] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11E7E0 move.b 1(a0,d7.w),d4 */
+    s = (S.d[5] & 0xFFu); ea1 = (S.a[0] + (uint32_t)1 + (uint32_t)(int16_t)S.d[7]); s_w8(ea1, s); f_logic(1, s);   /* 11E7E4 move.b d5,1(a0,d7.w) */
+    s = (S.d[4] & 0xFFu); ea1 = (S.a[0] + (uint32_t)0 + (uint32_t)(int16_t)S.d[7]); s_w8(ea1, s); f_logic(1, s);   /* 11E7E8 move.b d4,(a0,d7.w) */
+L_11E7EC:     s = 0x2u; d = (S.d[7] & 0xFFFFu); r = f_add(2, s, d); S.d[7] = (S.d[7] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11E7EC addq.w #2,d7 */
+    ea0 = 0xFFFF8000u; s = s_r16(ea0); d = (S.d[7] & 0xFFFFu); f_cmp(2, s, d);   /* 11E7EE cmp.w (SeedCount).w,d7 */
+    if ((S.n == S.v)) goto L_11E7FA;   /* 11E7F2 bge.w .chk */
+    s = 0x1u; d = (S.d[7] & 0xFFFFu); r = f_sub(2, s, d); S.d[7] = (S.d[7] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11E7F6 subq.w #1,d7 */
+    goto L_11E7A8;   /* 11E7F8 bra.s .cmp */
+L_11E7FA:     ea1 = 0xFFFFC2F8u; d = s_r8(ea1); s = 1u << 6; S.z = !(d & s);   /* 11E7FA btst #6,(sflags6).w */
+    if (!S.z) goto L_11E7A0;   /* 11E800 bne.s .pass */
+    S.a[7] += 4; return;   /* 11E802 rts */
+    season_fell_off(0x11E802u);
 }
 
 void sg32_CalcSeedPoints(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
-    case 0: goto L_11E74A;
-    default: season_bad_entry(326, entry); return;
+    case 0: goto L_11E804;
+    default: season_bad_entry(328, entry); return;
     }
     /* CalcSeedPoints */
-L_11E74A:     s = 0x20u; S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11E74A move.w #LeaguePlayoffTeams,d0 */
-    S.a[1] = 0xFFFFDCBEu;   /* 11E74E movea.l #StandingsBuf,a1 */
-    S.a[2] = 0xFFFF8002u;   /* 11E754 movea.l #SeedPoints,a2 */
-    S.a[3] = 0xFFFF8036u;   /* 11E75A movea.l #SeedGames,a3 */
-    S.d[2] = (S.d[2] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11E760 clr.w d2 */
-    goto L_11E790;   /* 11E762 bra.w .next */
-L_11E766:     s = (S.d[2] & 0xFFFFu); S.d[5] = (S.d[5] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11E766 move.w d2,d5 */
-    s = 0x3u; S.d[2] = (S.d[2] & 0xFFFFu) * s; f_logic(4, S.d[2]);   /* 11E768 mulu.w #3,d2 */
-    S.d[3] = (S.d[3] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11E76C clr.w d3 */
-    ea0 = (S.a[1] + (uint32_t)0 + (uint32_t)(int16_t)S.d[2]); s = s_r8(ea0); S.d[3] = (S.d[3] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11E76E move.b (a1,d2.w),d3 */
-    s = (S.d[3] & 0xFFu); d = (S.d[3] & 0xFFu); r = f_add(1, s, d); S.d[3] = (S.d[3] & ~0xFFu) | ((r) & 0xFFu);   /* 11E772 add.b d3,d3 */
-    ea0 = (S.a[1] + (uint32_t)1 + (uint32_t)(int16_t)S.d[2]); s = s_r8(ea0); d = (S.d[3] & 0xFFu); r = f_add(1, s, d); S.d[3] = (S.d[3] & ~0xFFu) | ((r) & 0xFFu);   /* 11E774 add.b 1(a1,d2.w),d3 */
-    s = (S.d[3] & 0xFFu); ea1 = (S.a[2] + (uint32_t)0 + (uint32_t)(int16_t)S.d[5]); s_w8(ea1, s); f_logic(1, s);   /* 11E778 move.b d3,(a2,d5.w) */
-    ea0 = (S.a[1] + (uint32_t)0 + (uint32_t)(int16_t)S.d[2]); s = s_r8(ea0); S.d[3] = (S.d[3] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11E77C move.b (a1,d2.w),d3 */
-    ea0 = (S.a[1] + (uint32_t)1 + (uint32_t)(int16_t)S.d[2]); s = s_r8(ea0); d = (S.d[3] & 0xFFu); r = f_add(1, s, d); S.d[3] = (S.d[3] & ~0xFFu) | ((r) & 0xFFu);   /* 11E780 add.b 1(a1,d2.w),d3 */
-    ea0 = (S.a[1] + (uint32_t)2 + (uint32_t)(int16_t)S.d[2]); s = s_r8(ea0); d = (S.d[3] & 0xFFu); r = f_add(1, s, d); S.d[3] = (S.d[3] & ~0xFFu) | ((r) & 0xFFu);   /* 11E784 add.b 2(a1,d2.w),d3 */
-    s = (S.d[3] & 0xFFu); ea1 = (S.a[3] + (uint32_t)0 + (uint32_t)(int16_t)S.d[5]); s_w8(ea1, s); f_logic(1, s);   /* 11E788 move.b d3,(a3,d5.w) */
-    s = (S.d[5] & 0xFFFFu); S.d[2] = (S.d[2] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11E78C move.w d5,d2 */
-    s = 0x1u; d = (S.d[2] & 0xFFFFu); r = f_add(2, s, d); S.d[2] = (S.d[2] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11E78E addq.w #1,d2 */
-L_11E790:     if (!0) { S.d[0] = (S.d[0] & 0xFFFF0000u) | ((S.d[0] - 1) & 0xFFFFu); if ((S.d[0] & 0xFFFFu) != 0xFFFFu) goto L_11E766; }   /* 11E790 dbf d0,.team */
-    S.a[7] += 4; return;   /* 11E794 rts */
-    season_fell_off(0x11E794u);
+L_11E804:     s = 0x20u; S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11E804 move.w #LeaguePlayoffTeams,d0 */
+    S.a[1] = 0xFFFFDCBEu;   /* 11E808 movea.l #StandingsBuf,a1 */
+    S.a[2] = 0xFFFF8002u;   /* 11E80E movea.l #SeedPoints,a2 */
+    S.a[3] = 0xFFFF8036u;   /* 11E814 movea.l #SeedGames,a3 */
+    S.d[2] = (S.d[2] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11E81A clr.w d2 */
+    goto L_11E84A;   /* 11E81C bra.w .next */
+L_11E820:     s = (S.d[2] & 0xFFFFu); S.d[5] = (S.d[5] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11E820 move.w d2,d5 */
+    s = 0x3u; S.d[2] = (S.d[2] & 0xFFFFu) * s; f_logic(4, S.d[2]);   /* 11E822 mulu.w #3,d2 */
+    S.d[3] = (S.d[3] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11E826 clr.w d3 */
+    ea0 = (S.a[1] + (uint32_t)0 + (uint32_t)(int16_t)S.d[2]); s = s_r8(ea0); S.d[3] = (S.d[3] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11E828 move.b (a1,d2.w),d3 */
+    s = (S.d[3] & 0xFFu); d = (S.d[3] & 0xFFu); r = f_add(1, s, d); S.d[3] = (S.d[3] & ~0xFFu) | ((r) & 0xFFu);   /* 11E82C add.b d3,d3 */
+    ea0 = (S.a[1] + (uint32_t)1 + (uint32_t)(int16_t)S.d[2]); s = s_r8(ea0); d = (S.d[3] & 0xFFu); r = f_add(1, s, d); S.d[3] = (S.d[3] & ~0xFFu) | ((r) & 0xFFu);   /* 11E82E add.b 1(a1,d2.w),d3 */
+    s = (S.d[3] & 0xFFu); ea1 = (S.a[2] + (uint32_t)0 + (uint32_t)(int16_t)S.d[5]); s_w8(ea1, s); f_logic(1, s);   /* 11E832 move.b d3,(a2,d5.w) */
+    ea0 = (S.a[1] + (uint32_t)0 + (uint32_t)(int16_t)S.d[2]); s = s_r8(ea0); S.d[3] = (S.d[3] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11E836 move.b (a1,d2.w),d3 */
+    ea0 = (S.a[1] + (uint32_t)1 + (uint32_t)(int16_t)S.d[2]); s = s_r8(ea0); d = (S.d[3] & 0xFFu); r = f_add(1, s, d); S.d[3] = (S.d[3] & ~0xFFu) | ((r) & 0xFFu);   /* 11E83A add.b 1(a1,d2.w),d3 */
+    ea0 = (S.a[1] + (uint32_t)2 + (uint32_t)(int16_t)S.d[2]); s = s_r8(ea0); d = (S.d[3] & 0xFFu); r = f_add(1, s, d); S.d[3] = (S.d[3] & ~0xFFu) | ((r) & 0xFFu);   /* 11E83E add.b 2(a1,d2.w),d3 */
+    s = (S.d[3] & 0xFFu); ea1 = (S.a[3] + (uint32_t)0 + (uint32_t)(int16_t)S.d[5]); s_w8(ea1, s); f_logic(1, s);   /* 11E842 move.b d3,(a3,d5.w) */
+    s = (S.d[5] & 0xFFFFu); S.d[2] = (S.d[2] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11E846 move.w d5,d2 */
+    s = 0x1u; d = (S.d[2] & 0xFFFFu); r = f_add(2, s, d); S.d[2] = (S.d[2] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11E848 addq.w #1,d2 */
+L_11E84A:     if (!0) { S.d[0] = (S.d[0] & 0xFFFF0000u) | ((S.d[0] - 1) & 0xFFFFu); if ((S.d[0] & 0xFFFFu) != 0xFFFFu) goto L_11E820; }   /* 11E84A dbf d0,.team */
+    S.a[7] += 4; return;   /* 11E84E rts */
+    season_fell_off(0x11E84Eu);
 }
 
 void sg32_CopyBytes(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
-    case 0: goto L_11E796;
-    default: season_bad_entry(327, entry); return;
+    case 0: goto L_11E850;
+    default: season_bad_entry(329, entry); return;
     }
     /* CopyBytes */
-L_11E796:     ea0 = S.a[1]; S.a[1] += 1; s = s_r8(ea0); ea1 = S.a[0]; S.a[0] += 1; s_w8(ea1, s); f_logic(1, s);   /* 11E796 move.b (a1)+,(a0)+ */
-    if (!0) { S.d[0] = (S.d[0] & 0xFFFF0000u) | ((S.d[0] - 1) & 0xFFFFu); if ((S.d[0] & 0xFFFFu) != 0xFFFFu) goto L_11E796; }   /* 11E798 dbf d0,CopyBytes */
-    S.a[7] += 4; return;   /* 11E79C rts */
-    season_fell_off(0x11E79Cu);
+L_11E850:     ea0 = S.a[1]; S.a[1] += 1; s = s_r8(ea0); ea1 = S.a[0]; S.a[0] += 1; s_w8(ea1, s); f_logic(1, s);   /* 11E850 move.b (a1)+,(a0)+ */
+    if (!0) { S.d[0] = (S.d[0] & 0xFFFF0000u) | ((S.d[0] - 1) & 0xFFFFu); if ((S.d[0] & 0xFFFFu) != 0xFFFFu) goto L_11E850; }   /* 11E852 dbf d0,CopyBytes */
+    S.a[7] += 4; return;   /* 11E856 rts */
+    season_fell_off(0x11E856u);
 }
 
 void sg32_SetupPlayoffs(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
-    case 0: goto L_11E7B8;
-    default: season_bad_entry(328, entry); return;
+    case 0: goto L_11E872;
+    default: season_bad_entry(330, entry); return;
     }
     /* SetupPlayoffs */
-L_11E7B8:     ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[6]); ea0 -= 4; s_w32(ea0, S.a[5]); ea0 -= 4; s_w32(ea0, S.a[4]); ea0 -= 4; s_w32(ea0, S.a[3]); ea0 -= 4; s_w32(ea0, S.a[2]); ea0 -= 4; s_w32(ea0, S.a[1]); ea0 -= 4; s_w32(ea0, S.a[0]); ea0 -= 4; s_w32(ea0, S.d[7]); ea0 -= 4; s_w32(ea0, S.d[6]); ea0 -= 4; s_w32(ea0, S.d[5]); ea0 -= 4; s_w32(ea0, S.d[4]); ea0 -= 4; s_w32(ea0, S.d[3]); ea0 -= 4; s_w32(ea0, S.d[2]); ea0 -= 4; s_w32(ea0, S.d[1]); ea0 -= 4; s_w32(ea0, S.d[0]); S.a[7] = ea0;   /* 11E7B8 movem.l d0-d7/a0-a6,-(sp) */
-    S.a[0] = 0x201C44u;   /* 11E7BC movea.l #SaveRAM+2*SRSeasonHeader,a0 */
-    S.a[1] = 0x20E328u;   /* 11E7C2 movea.l #SaveRAM+2*SRSeasonHeaderSave,a1 */
-    s = 0x8u; S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11E7C8 move.w #8,d0 */
-    s = 0x1u; d = (S.d[0] & 0xFFFFu); r = f_sub(2, s, d); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11E7CC subq.w #1,d0 */
-L_11E7CE:     ea0 = S.a[0]; S.a[0] += 2; s = s_r16(ea0); ea1 = S.a[1]; S.a[1] += 2; s_w16(ea1, s); f_logic(2, s);   /* 11E7CE move.w (a0)+,(a1)+ */
-    if (!0) { S.d[0] = (S.d[0] & 0xFFFF0000u) | ((S.d[0] - 1) & 0xFFFFu); if ((S.d[0] & 0xFFFFu) != 0xFFFFu) goto L_11E7CE; }   /* 11E7D0 dbf d0,.save */
-    S.a[0] = 0x201C44u;   /* 11E7D4 movea.l #SaveRAM+2*SRSeasonHeader,a0 */
-    ea0 = S.a[0]; s_w16(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11E7DA clr.w (a0) */
-    s = 0x1u; S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11E7DC move.w #1,d0 */
-    ea1 = 0xFFFFDF0Bu; d = s_r8(ea1); s = 1u << 1; S.z = !(d & s);   /* 11E7E0 btst #1,(SeasonDay+1).w */
-    if (S.z) goto L_11E7EE;   /* 11E7E6 beq.w .games */
-    s = 0x7u; S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11E7EA move.w #7,d0 */
-L_11E7EE:     s = (S.d[0] & 0xFFFFu); ea1 = (S.a[0] + (uint32_t)2); s_w16(ea1, s); f_logic(2, s);   /* 11E7EE move.w d0,2(a0) */
-    ea0 = (S.a[0] + (uint32_t)4); s_w16(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11E7F2 clr.w 4(a0) */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1E7FCu); sg32_ReadSeasonHeader(0); if (S.a[7] != sp0) season_stack_fault(0x11E7FCu); }   /* 11E7F6 jsr (ReadSeasonHeader).l */
-    ea1 = 0xFFFFDF0Bu; d = s_r8(ea1); s = 1u << 5; S.z = !(d & s); s_w8(ea1, d | s);   /* 11E7FC bset #5,(SeasonDay+1).w */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1E808u); sg32_WriteSeasonHeader(0); if (S.a[7] != sp0) season_stack_fault(0x11E808u); }   /* 11E802 jsr (WriteSeasonHeader).l */
-    S.a[0] = 0x201C54u;   /* 11E808 movea.l #SaveRAM+2*SRGameResults,a0 */
-    s = 0xFC0u; S.d[0] = s; f_logic(4, s);   /* 11E80E move.l #SRGameResultsBytes,d0 */
-    s = 0x1u; d = (S.d[0] & 0xFFFFFFFFu); r = f_sub(4, s, d); S.d[0] = r;   /* 11E814 subq.l #1,d0 */
-L_11E816:     ea0 = S.a[0]; S.a[0] += 2; s_w16(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11E816 clr.w (a0)+ */
-    if (!0) { S.d[0] = (S.d[0] & 0xFFFF0000u) | ((S.d[0] - 1) & 0xFFFFu); if ((S.d[0] & 0xFFFFu) != 0xFFFFu) goto L_11E816; }   /* 11E818 dbf d0,.clrres */
-    S.a[0] = 0x20E662u;   /* 11E81C movea.l #SaveRAM+2*SRPOStandings,a0 */
-    s = 0x60u; S.d[0] = s; f_logic(4, s);   /* 11E822 move.l #SRStandingsBytes,d0 */
-    s = 0x1u; d = (S.d[0] & 0xFFFFFFFFu); r = f_sub(4, s, d); S.d[0] = r;   /* 11E828 subq.l #1,d0 */
-L_11E82A:     ea0 = S.a[0]; S.a[0] += 2; s_w16(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11E82A clr.w (a0)+ */
-    if (!0) { S.d[0] = (S.d[0] & 0xFFFF0000u) | ((S.d[0] - 1) & 0xFFFFu); if ((S.d[0] & 0xFFFFu) != 0xFFFFu) goto L_11E82A; }   /* 11E82C dbf d0,.clrpost */
-    S.a[0] = 0x20E722u;   /* 11E830 movea.l #SaveRAM+2*SRPOGoals,a0 */
-    s = 0x21C0u; S.d[0] = s; f_logic(4, s);   /* 11E836 move.l #SeasonPlayerStatsClear,d0 */
-    s = 0x1u; d = (S.d[0] & 0xFFFFFFFFu); r = f_sub(4, s, d); S.d[0] = r;   /* 11E83C subq.l #1,d0 */
-L_11E83E:     ea0 = S.a[0]; S.a[0] += 2; s_w16(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11E83E clr.w (a0)+ */
-    if (!0) { S.d[0] = (S.d[0] & 0xFFFF0000u) | ((S.d[0] - 1) & 0xFFFFu); if ((S.d[0] & 0xFFFFu) != 0xFFFFu) goto L_11E83E; }   /* 11E840 dbf d0,.clrgoals */
-    S.a[0] = 0x212AA2u;   /* 11E844 movea.l #SaveRAM+2*SRPOTeamStats,a0 */
-    s = 0x140u; S.d[0] = s; f_logic(4, s);   /* 11E84A move.l #SRTeamStatsBytes,d0 */
-    s = 0x1u; d = (S.d[0] & 0xFFFFFFFFu); r = f_sub(4, s, d); S.d[0] = r;   /* 11E850 subq.l #1,d0 */
-L_11E852:     ea0 = S.a[0]; S.a[0] += 2; s_w16(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11E852 clr.w (a0)+ */
-    if (!0) { S.d[0] = (S.d[0] & 0xFFFF0000u) | ((S.d[0] - 1) & 0xFFFFu); if ((S.d[0] & 0xFFFFu) != 0xFFFFu) goto L_11E852; }   /* 11E854 dbf d0,.clrteam */
-    ea0 = 0x20E338u; s_w32(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11E858 clr.l (SaveRAM+2*(SRSeasonHeaderSave+8)).l */
-    s = 0x0u; ea1 = 0x20E37Cu; s_w32(ea1, s); f_logic(4, s);   /* 11E85E move.l #0,(SaveRAM+2*SRPORound).l */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1E86Cu); sg32_NextPlayoffRound(0); if (S.a[7] != sp0) season_stack_fault(0x11E86Cu); }   /* 11E868 bsr.w NextPlayoffRound */
-    R_MakeSRAMChecksum();   /* 11E86C jsr (MakeSRAMChecksum).l */
-    ea0 = S.a[7]; S.d[0] = s_r32(ea0); ea0 += 4; S.d[1] = s_r32(ea0); ea0 += 4; S.d[2] = s_r32(ea0); ea0 += 4; S.d[3] = s_r32(ea0); ea0 += 4; S.d[4] = s_r32(ea0); ea0 += 4; S.d[5] = s_r32(ea0); ea0 += 4; S.d[6] = s_r32(ea0); ea0 += 4; S.d[7] = s_r32(ea0); ea0 += 4; S.a[0] = s_r32(ea0); ea0 += 4; S.a[1] = s_r32(ea0); ea0 += 4; S.a[2] = s_r32(ea0); ea0 += 4; S.a[3] = s_r32(ea0); ea0 += 4; S.a[4] = s_r32(ea0); ea0 += 4; S.a[5] = s_r32(ea0); ea0 += 4; S.a[6] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 11E872 movem.l (sp)+,d0-d7/a0-a6 */
-    S.a[7] += 4; return;   /* 11E876 rts */
-    season_fell_off(0x11E876u);
+L_11E872:     ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[6]); ea0 -= 4; s_w32(ea0, S.a[5]); ea0 -= 4; s_w32(ea0, S.a[4]); ea0 -= 4; s_w32(ea0, S.a[3]); ea0 -= 4; s_w32(ea0, S.a[2]); ea0 -= 4; s_w32(ea0, S.a[1]); ea0 -= 4; s_w32(ea0, S.a[0]); ea0 -= 4; s_w32(ea0, S.d[7]); ea0 -= 4; s_w32(ea0, S.d[6]); ea0 -= 4; s_w32(ea0, S.d[5]); ea0 -= 4; s_w32(ea0, S.d[4]); ea0 -= 4; s_w32(ea0, S.d[3]); ea0 -= 4; s_w32(ea0, S.d[2]); ea0 -= 4; s_w32(ea0, S.d[1]); ea0 -= 4; s_w32(ea0, S.d[0]); S.a[7] = ea0;   /* 11E872 movem.l d0-d7/a0-a6,-(sp) */
+    S.a[0] = 0x201C44u;   /* 11E876 movea.l #SaveRAM+2*SRSeasonHeader,a0 */
+    S.a[1] = 0x20E328u;   /* 11E87C movea.l #SaveRAM+2*SRSeasonHeaderSave,a1 */
+    s = 0x8u; S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11E882 move.w #8,d0 */
+    s = 0x1u; d = (S.d[0] & 0xFFFFu); r = f_sub(2, s, d); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11E886 subq.w #1,d0 */
+L_11E888:     ea0 = S.a[0]; S.a[0] += 2; s = s_r16(ea0); ea1 = S.a[1]; S.a[1] += 2; s_w16(ea1, s); f_logic(2, s);   /* 11E888 move.w (a0)+,(a1)+ */
+    if (!0) { S.d[0] = (S.d[0] & 0xFFFF0000u) | ((S.d[0] - 1) & 0xFFFFu); if ((S.d[0] & 0xFFFFu) != 0xFFFFu) goto L_11E888; }   /* 11E88A dbf d0,.save */
+    S.a[0] = 0x201C44u;   /* 11E88E movea.l #SaveRAM+2*SRSeasonHeader,a0 */
+    ea0 = S.a[0]; s_w16(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11E894 clr.w (a0) */
+    s = 0x1u; S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11E896 move.w #1,d0 */
+    ea1 = 0xFFFFDF0Bu; d = s_r8(ea1); s = 1u << 1; S.z = !(d & s);   /* 11E89A btst #1,(SeasonDay+1).w */
+    if (S.z) goto L_11E8A8;   /* 11E8A0 beq.w .games */
+    s = 0x7u; S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11E8A4 move.w #7,d0 */
+L_11E8A8:     s = (S.d[0] & 0xFFFFu); ea1 = (S.a[0] + (uint32_t)2); s_w16(ea1, s); f_logic(2, s);   /* 11E8A8 move.w d0,2(a0) */
+    ea0 = (S.a[0] + (uint32_t)4); s_w16(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11E8AC clr.w 4(a0) */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1E8B6u); sg32_ReadSeasonHeader(0); if (S.a[7] != sp0) season_stack_fault(0x11E8B6u); }   /* 11E8B0 jsr (ReadSeasonHeader).l */
+    ea1 = 0xFFFFDF0Bu; d = s_r8(ea1); s = 1u << 5; S.z = !(d & s); s_w8(ea1, d | s);   /* 11E8B6 bset #5,(SeasonDay+1).w */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1E8C2u); sg32_WriteSeasonHeader(0); if (S.a[7] != sp0) season_stack_fault(0x11E8C2u); }   /* 11E8BC jsr (WriteSeasonHeader).l */
+    S.a[0] = 0x201C54u;   /* 11E8C2 movea.l #SaveRAM+2*SRGameResults,a0 */
+    s = 0xFC0u; S.d[0] = s; f_logic(4, s);   /* 11E8C8 move.l #SRGameResultsBytes,d0 */
+    s = 0x1u; d = (S.d[0] & 0xFFFFFFFFu); r = f_sub(4, s, d); S.d[0] = r;   /* 11E8CE subq.l #1,d0 */
+L_11E8D0:     ea0 = S.a[0]; S.a[0] += 2; s_w16(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11E8D0 clr.w (a0)+ */
+    if (!0) { S.d[0] = (S.d[0] & 0xFFFF0000u) | ((S.d[0] - 1) & 0xFFFFu); if ((S.d[0] & 0xFFFFu) != 0xFFFFu) goto L_11E8D0; }   /* 11E8D2 dbf d0,.clrres */
+    S.a[0] = 0x20E662u;   /* 11E8D6 movea.l #SaveRAM+2*SRPOStandings,a0 */
+    s = 0x60u; S.d[0] = s; f_logic(4, s);   /* 11E8DC move.l #SRStandingsBytes,d0 */
+    s = 0x1u; d = (S.d[0] & 0xFFFFFFFFu); r = f_sub(4, s, d); S.d[0] = r;   /* 11E8E2 subq.l #1,d0 */
+L_11E8E4:     ea0 = S.a[0]; S.a[0] += 2; s_w16(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11E8E4 clr.w (a0)+ */
+    if (!0) { S.d[0] = (S.d[0] & 0xFFFF0000u) | ((S.d[0] - 1) & 0xFFFFu); if ((S.d[0] & 0xFFFFu) != 0xFFFFu) goto L_11E8E4; }   /* 11E8E6 dbf d0,.clrpost */
+    S.a[0] = 0x20E722u;   /* 11E8EA movea.l #SaveRAM+2*SRPOGoals,a0 */
+    s = 0x21C0u; S.d[0] = s; f_logic(4, s);   /* 11E8F0 move.l #SeasonPlayerStatsClear,d0 */
+    s = 0x1u; d = (S.d[0] & 0xFFFFFFFFu); r = f_sub(4, s, d); S.d[0] = r;   /* 11E8F6 subq.l #1,d0 */
+L_11E8F8:     ea0 = S.a[0]; S.a[0] += 2; s_w16(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11E8F8 clr.w (a0)+ */
+    if (!0) { S.d[0] = (S.d[0] & 0xFFFF0000u) | ((S.d[0] - 1) & 0xFFFFu); if ((S.d[0] & 0xFFFFu) != 0xFFFFu) goto L_11E8F8; }   /* 11E8FA dbf d0,.clrgoals */
+    S.a[0] = 0x212AA2u;   /* 11E8FE movea.l #SaveRAM+2*SRPOTeamStats,a0 */
+    s = 0x140u; S.d[0] = s; f_logic(4, s);   /* 11E904 move.l #SRTeamStatsBytes,d0 */
+    s = 0x1u; d = (S.d[0] & 0xFFFFFFFFu); r = f_sub(4, s, d); S.d[0] = r;   /* 11E90A subq.l #1,d0 */
+L_11E90C:     ea0 = S.a[0]; S.a[0] += 2; s_w16(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11E90C clr.w (a0)+ */
+    if (!0) { S.d[0] = (S.d[0] & 0xFFFF0000u) | ((S.d[0] - 1) & 0xFFFFu); if ((S.d[0] & 0xFFFFu) != 0xFFFFu) goto L_11E90C; }   /* 11E90E dbf d0,.clrteam */
+    ea0 = 0x20E338u; s_w32(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11E912 clr.l (SaveRAM+2*(SRSeasonHeaderSave+8)).l */
+    s = 0x0u; ea1 = 0x20E37Cu; s_w32(ea1, s); f_logic(4, s);   /* 11E918 move.l #0,(SaveRAM+2*SRPORound).l */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1E926u); sg32_NextPlayoffRound(0); if (S.a[7] != sp0) season_stack_fault(0x11E926u); }   /* 11E922 bsr.w NextPlayoffRound */
+    R_MakeSRAMChecksum();   /* 11E926 jsr (MakeSRAMChecksum).l */
+    ea0 = S.a[7]; S.d[0] = s_r32(ea0); ea0 += 4; S.d[1] = s_r32(ea0); ea0 += 4; S.d[2] = s_r32(ea0); ea0 += 4; S.d[3] = s_r32(ea0); ea0 += 4; S.d[4] = s_r32(ea0); ea0 += 4; S.d[5] = s_r32(ea0); ea0 += 4; S.d[6] = s_r32(ea0); ea0 += 4; S.d[7] = s_r32(ea0); ea0 += 4; S.a[0] = s_r32(ea0); ea0 += 4; S.a[1] = s_r32(ea0); ea0 += 4; S.a[2] = s_r32(ea0); ea0 += 4; S.a[3] = s_r32(ea0); ea0 += 4; S.a[4] = s_r32(ea0); ea0 += 4; S.a[5] = s_r32(ea0); ea0 += 4; S.a[6] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 11E92C movem.l (sp)+,d0-d7/a0-a6 */
+    S.a[7] += 4; return;   /* 11E930 rts */
+    season_fell_off(0x11E930u);
 }
 
 void sg32_RestoreSeasonHeader(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
-    case 0: goto L_11E878;
-    default: season_bad_entry(329, entry); return;
+    case 0: goto L_11E932;
+    default: season_bad_entry(331, entry); return;
     }
     /* RestoreSeasonHeader */
-L_11E878:     ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[6]); ea0 -= 4; s_w32(ea0, S.a[5]); ea0 -= 4; s_w32(ea0, S.a[4]); ea0 -= 4; s_w32(ea0, S.a[3]); ea0 -= 4; s_w32(ea0, S.a[2]); ea0 -= 4; s_w32(ea0, S.a[1]); ea0 -= 4; s_w32(ea0, S.a[0]); ea0 -= 4; s_w32(ea0, S.d[7]); ea0 -= 4; s_w32(ea0, S.d[6]); ea0 -= 4; s_w32(ea0, S.d[5]); ea0 -= 4; s_w32(ea0, S.d[4]); ea0 -= 4; s_w32(ea0, S.d[3]); ea0 -= 4; s_w32(ea0, S.d[2]); ea0 -= 4; s_w32(ea0, S.d[1]); ea0 -= 4; s_w32(ea0, S.d[0]); S.a[7] = ea0;   /* 11E878 movem.l d0-d7/a0-a6,-(sp) */
-    S.a[0] = 0x201C44u;   /* 11E87C movea.l #SaveRAM+2*SRSeasonHeader,a0 */
-    S.a[1] = 0x20E328u;   /* 11E882 movea.l #SaveRAM+2*SRSeasonHeaderSave,a1 */
-    s = 0x8u; S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11E888 move.w #8,d0 */
-    s = 0x1u; d = (S.d[0] & 0xFFFFu); r = f_sub(2, s, d); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11E88C subq.w #1,d0 */
-L_11E88E:     ea0 = S.a[1]; S.a[1] += 2; s = s_r16(ea0); ea1 = S.a[0]; S.a[0] += 2; s_w16(ea1, s); f_logic(2, s);   /* 11E88E move.w (a1)+,(a0)+ */
-    if (!0) { S.d[0] = (S.d[0] & 0xFFFF0000u) | ((S.d[0] - 1) & 0xFFFFu); if ((S.d[0] & 0xFFFFu) != 0xFFFFu) goto L_11E88E; }   /* 11E890 dbf d0,.copy */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1E89Au); sg32_ReadSeasonHeader(0); if (S.a[7] != sp0) season_stack_fault(0x11E89Au); }   /* 11E894 jsr (ReadSeasonHeader).l */
-    R_MakeSRAMChecksum();   /* 11E89A jsr (MakeSRAMChecksum).l */
-    ea0 = S.a[7]; S.d[0] = s_r32(ea0); ea0 += 4; S.d[1] = s_r32(ea0); ea0 += 4; S.d[2] = s_r32(ea0); ea0 += 4; S.d[3] = s_r32(ea0); ea0 += 4; S.d[4] = s_r32(ea0); ea0 += 4; S.d[5] = s_r32(ea0); ea0 += 4; S.d[6] = s_r32(ea0); ea0 += 4; S.d[7] = s_r32(ea0); ea0 += 4; S.a[0] = s_r32(ea0); ea0 += 4; S.a[1] = s_r32(ea0); ea0 += 4; S.a[2] = s_r32(ea0); ea0 += 4; S.a[3] = s_r32(ea0); ea0 += 4; S.a[4] = s_r32(ea0); ea0 += 4; S.a[5] = s_r32(ea0); ea0 += 4; S.a[6] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 11E8A0 movem.l (sp)+,d0-d7/a0-a6 */
-    S.a[7] += 4; return;   /* 11E8A4 rts */
-    season_fell_off(0x11E8A4u);
+L_11E932:     ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[6]); ea0 -= 4; s_w32(ea0, S.a[5]); ea0 -= 4; s_w32(ea0, S.a[4]); ea0 -= 4; s_w32(ea0, S.a[3]); ea0 -= 4; s_w32(ea0, S.a[2]); ea0 -= 4; s_w32(ea0, S.a[1]); ea0 -= 4; s_w32(ea0, S.a[0]); ea0 -= 4; s_w32(ea0, S.d[7]); ea0 -= 4; s_w32(ea0, S.d[6]); ea0 -= 4; s_w32(ea0, S.d[5]); ea0 -= 4; s_w32(ea0, S.d[4]); ea0 -= 4; s_w32(ea0, S.d[3]); ea0 -= 4; s_w32(ea0, S.d[2]); ea0 -= 4; s_w32(ea0, S.d[1]); ea0 -= 4; s_w32(ea0, S.d[0]); S.a[7] = ea0;   /* 11E932 movem.l d0-d7/a0-a6,-(sp) */
+    S.a[0] = 0x201C44u;   /* 11E936 movea.l #SaveRAM+2*SRSeasonHeader,a0 */
+    S.a[1] = 0x20E328u;   /* 11E93C movea.l #SaveRAM+2*SRSeasonHeaderSave,a1 */
+    s = 0x8u; S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11E942 move.w #8,d0 */
+    s = 0x1u; d = (S.d[0] & 0xFFFFu); r = f_sub(2, s, d); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11E946 subq.w #1,d0 */
+L_11E948:     ea0 = S.a[1]; S.a[1] += 2; s = s_r16(ea0); ea1 = S.a[0]; S.a[0] += 2; s_w16(ea1, s); f_logic(2, s);   /* 11E948 move.w (a1)+,(a0)+ */
+    if (!0) { S.d[0] = (S.d[0] & 0xFFFF0000u) | ((S.d[0] - 1) & 0xFFFFu); if ((S.d[0] & 0xFFFFu) != 0xFFFFu) goto L_11E948; }   /* 11E94A dbf d0,.copy */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1E954u); sg32_ReadSeasonHeader(0); if (S.a[7] != sp0) season_stack_fault(0x11E954u); }   /* 11E94E jsr (ReadSeasonHeader).l */
+    R_MakeSRAMChecksum();   /* 11E954 jsr (MakeSRAMChecksum).l */
+    ea0 = S.a[7]; S.d[0] = s_r32(ea0); ea0 += 4; S.d[1] = s_r32(ea0); ea0 += 4; S.d[2] = s_r32(ea0); ea0 += 4; S.d[3] = s_r32(ea0); ea0 += 4; S.d[4] = s_r32(ea0); ea0 += 4; S.d[5] = s_r32(ea0); ea0 += 4; S.d[6] = s_r32(ea0); ea0 += 4; S.d[7] = s_r32(ea0); ea0 += 4; S.a[0] = s_r32(ea0); ea0 += 4; S.a[1] = s_r32(ea0); ea0 += 4; S.a[2] = s_r32(ea0); ea0 += 4; S.a[3] = s_r32(ea0); ea0 += 4; S.a[4] = s_r32(ea0); ea0 += 4; S.a[5] = s_r32(ea0); ea0 += 4; S.a[6] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 11E95A movem.l (sp)+,d0-d7/a0-a6 */
+    S.a[7] += 4; return;   /* 11E95E rts */
+    season_fell_off(0x11E95Eu);
 }
 
 void sg32_NextPlayoffRound(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
-    case 0: goto L_11E8A6;
-    default: season_bad_entry(330, entry); return;
+    case 0: goto L_11E960;
+    default: season_bad_entry(332, entry); return;
     }
     /* NextPlayoffRound */
-L_11E8A6:     ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[6]); ea0 -= 4; s_w32(ea0, S.a[5]); ea0 -= 4; s_w32(ea0, S.a[4]); ea0 -= 4; s_w32(ea0, S.a[3]); ea0 -= 4; s_w32(ea0, S.a[2]); ea0 -= 4; s_w32(ea0, S.a[1]); ea0 -= 4; s_w32(ea0, S.a[0]); ea0 -= 4; s_w32(ea0, S.d[7]); ea0 -= 4; s_w32(ea0, S.d[6]); ea0 -= 4; s_w32(ea0, S.d[5]); ea0 -= 4; s_w32(ea0, S.d[4]); ea0 -= 4; s_w32(ea0, S.d[3]); ea0 -= 4; s_w32(ea0, S.d[2]); ea0 -= 4; s_w32(ea0, S.d[1]); ea0 -= 4; s_w32(ea0, S.d[0]); S.a[7] = ea0;   /* 11E8A6 movem.l d0-d7/a0-a6,-(sp) */
-    ea0 = 0x20E380u; s_w32(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11E8AA clr.l (SaveRAM+2*SRPODay).l */
-    ea0 = 0x20E37Cu; s = s_r32(ea0); S.d[0] = s; f_logic(4, s);   /* 11E8B0 move.l (SaveRAM+2*SRPORound).l,d0 */
-    s = (S.d[0] & 0xFFu); f_logic(1, s);   /* 11E8B6 tst.b d0 */
-    if (S.z) goto L_11E8C0;   /* 11E8B8 beq.w .first */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1E8C0u); sg32_CollectSeriesWinners(0); if (S.a[7] != sp0) season_stack_fault(0x11E8C0u); }   /* 11E8BC bsr.w CollectSeriesWinners */
-L_11E8C0:     { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1E8C4u); sg32_InitPlayoffSeries(0); if (S.a[7] != sp0) season_stack_fault(0x11E8C4u); }   /* 11E8C0 bsr.w InitPlayoffSeries */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1E8C8u); sg32_BuildPlayoffDayGames(0); if (S.a[7] != sp0) season_stack_fault(0x11E8C8u); }   /* 11E8C4 bsr.w BuildPlayoffDayGames */
-    ea0 = S.a[7]; S.d[0] = s_r32(ea0); ea0 += 4; S.d[1] = s_r32(ea0); ea0 += 4; S.d[2] = s_r32(ea0); ea0 += 4; S.d[3] = s_r32(ea0); ea0 += 4; S.d[4] = s_r32(ea0); ea0 += 4; S.d[5] = s_r32(ea0); ea0 += 4; S.d[6] = s_r32(ea0); ea0 += 4; S.d[7] = s_r32(ea0); ea0 += 4; S.a[0] = s_r32(ea0); ea0 += 4; S.a[1] = s_r32(ea0); ea0 += 4; S.a[2] = s_r32(ea0); ea0 += 4; S.a[3] = s_r32(ea0); ea0 += 4; S.a[4] = s_r32(ea0); ea0 += 4; S.a[5] = s_r32(ea0); ea0 += 4; S.a[6] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 11E8C8 movem.l (sp)+,d0-d7/a0-a6 */
-    S.a[7] += 4; return;   /* 11E8CC rts */
-    season_fell_off(0x11E8CCu);
+L_11E960:     ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[6]); ea0 -= 4; s_w32(ea0, S.a[5]); ea0 -= 4; s_w32(ea0, S.a[4]); ea0 -= 4; s_w32(ea0, S.a[3]); ea0 -= 4; s_w32(ea0, S.a[2]); ea0 -= 4; s_w32(ea0, S.a[1]); ea0 -= 4; s_w32(ea0, S.a[0]); ea0 -= 4; s_w32(ea0, S.d[7]); ea0 -= 4; s_w32(ea0, S.d[6]); ea0 -= 4; s_w32(ea0, S.d[5]); ea0 -= 4; s_w32(ea0, S.d[4]); ea0 -= 4; s_w32(ea0, S.d[3]); ea0 -= 4; s_w32(ea0, S.d[2]); ea0 -= 4; s_w32(ea0, S.d[1]); ea0 -= 4; s_w32(ea0, S.d[0]); S.a[7] = ea0;   /* 11E960 movem.l d0-d7/a0-a6,-(sp) */
+    ea0 = 0x20E380u; s_w32(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11E964 clr.l (SaveRAM+2*SRPODay).l */
+    ea0 = 0x20E37Cu; s = s_r32(ea0); S.d[0] = s; f_logic(4, s);   /* 11E96A move.l (SaveRAM+2*SRPORound).l,d0 */
+    s = (S.d[0] & 0xFFu); f_logic(1, s);   /* 11E970 tst.b d0 */
+    if (S.z) goto L_11E97A;   /* 11E972 beq.w .first */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1E97Au); sg32_CollectSeriesWinners(0); if (S.a[7] != sp0) season_stack_fault(0x11E97Au); }   /* 11E976 bsr.w CollectSeriesWinners */
+L_11E97A:     { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1E97Eu); sg32_InitPlayoffSeries(0); if (S.a[7] != sp0) season_stack_fault(0x11E97Eu); }   /* 11E97A bsr.w InitPlayoffSeries */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1E982u); sg32_BuildPlayoffDayGames(0); if (S.a[7] != sp0) season_stack_fault(0x11E982u); }   /* 11E97E bsr.w BuildPlayoffDayGames */
+    ea0 = S.a[7]; S.d[0] = s_r32(ea0); ea0 += 4; S.d[1] = s_r32(ea0); ea0 += 4; S.d[2] = s_r32(ea0); ea0 += 4; S.d[3] = s_r32(ea0); ea0 += 4; S.d[4] = s_r32(ea0); ea0 += 4; S.d[5] = s_r32(ea0); ea0 += 4; S.d[6] = s_r32(ea0); ea0 += 4; S.d[7] = s_r32(ea0); ea0 += 4; S.a[0] = s_r32(ea0); ea0 += 4; S.a[1] = s_r32(ea0); ea0 += 4; S.a[2] = s_r32(ea0); ea0 += 4; S.a[3] = s_r32(ea0); ea0 += 4; S.a[4] = s_r32(ea0); ea0 += 4; S.a[5] = s_r32(ea0); ea0 += 4; S.a[6] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 11E982 movem.l (sp)+,d0-d7/a0-a6 */
+    S.a[7] += 4; return;   /* 11E986 rts */
+    season_fell_off(0x11E986u);
 }
 
 void sg32_InitPlayoffSeries(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
-    case 0: goto L_11E8CE;
-    default: season_bad_entry(331, entry); return;
+    case 0: goto L_11E988;
+    default: season_bad_entry(333, entry); return;
     }
     /* InitPlayoffSeries */
-L_11E8CE:     ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[6]); ea0 -= 4; s_w32(ea0, S.a[5]); ea0 -= 4; s_w32(ea0, S.a[4]); ea0 -= 4; s_w32(ea0, S.a[3]); ea0 -= 4; s_w32(ea0, S.a[2]); ea0 -= 4; s_w32(ea0, S.a[1]); ea0 -= 4; s_w32(ea0, S.a[0]); ea0 -= 4; s_w32(ea0, S.d[7]); ea0 -= 4; s_w32(ea0, S.d[6]); ea0 -= 4; s_w32(ea0, S.d[5]); ea0 -= 4; s_w32(ea0, S.d[4]); ea0 -= 4; s_w32(ea0, S.d[3]); ea0 -= 4; s_w32(ea0, S.d[2]); ea0 -= 4; s_w32(ea0, S.d[1]); ea0 -= 4; s_w32(ea0, S.d[0]); S.a[7] = ea0;   /* 11E8CE movem.l d0-d7/a0-a6,-(sp) */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1E8D6u); sg32_GetRoundPairings(0); if (S.a[7] != sp0) season_stack_fault(0x11E8D6u); }   /* 11E8D2 bsr.w GetRoundPairings */
-    S.a[0] = 0x20E384u;   /* 11E8D6 movea.l #SaveRAM+2*SRPOSeries,a0 */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1E8E0u); sg32_SeriesInRound(0); if (S.a[7] != sp0) season_stack_fault(0x11E8E0u); }   /* 11E8DC bsr.w SeriesInRound */
-    s = (S.d[0] & 0xFFFFu); S.d[5] = (S.d[5] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11E8E0 move.w d0,d5 */
-    s = 0x1u; d = (S.d[5] & 0xFFFFu); r = f_sub(2, s, d); S.d[5] = (S.d[5] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11E8E2 subq.w #1,d5 */
-L_11E8E4:     ea0 = S.a[1]; S.a[1] += 2; s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11E8E4 move.w (a1)+,d0 */
-    s = 0xFFu; d = (S.d[0] & 0xFFFFu); r = d & s; f_logic(2, r); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11E8E6 andi.w #$FF,d0 */
-    S.d[0] = (uint32_t)(int32_t)(int16_t)S.d[0]; f_logic(4, S.d[0]);   /* 11E8EA ext.l d0 */
-    s = (S.d[0] & 0xFFFFFFFFu); ea1 = S.a[0]; s_w32(ea1, s); f_logic(4, s);   /* 11E8EC move.l d0,(a0) */
-    ea0 = S.a[1]; S.a[1] += 2; s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11E8EE move.w (a1)+,d0 */
-    s = 0xFFu; d = (S.d[0] & 0xFFFFu); r = d & s; f_logic(2, r); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11E8F0 andi.w #$FF,d0 */
-    S.d[0] = (uint32_t)(int32_t)(int16_t)S.d[0]; f_logic(4, S.d[0]);   /* 11E8F4 ext.l d0 */
-    s = (S.d[0] & 0xFFFFFFFFu); ea1 = (S.a[0] + (uint32_t)4); s_w32(ea1, s); f_logic(4, s);   /* 11E8F6 move.l d0,4(a0) */
-    s = 0x10000u; ea1 = (S.a[0] + (uint32_t)28); s_w32(ea1, s); f_logic(4, s);   /* 11E8FA move.l #$10000,$1C(a0) */
-    ea0 = (S.a[0] + (uint32_t)8); s_w32(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11E902 clr.l 8(a0) */
-    ea0 = (S.a[0] + (uint32_t)12); s_w32(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11E906 clr.l $C(a0) */
-    s = 0x20u; S.a[0] += (uint32_t)(int16_t)s;   /* 11E90A adda.w #$20,a0 */
-    if (!0) { S.d[5] = (S.d[5] & 0xFFFF0000u) | ((S.d[5] - 1) & 0xFFFFu); if ((S.d[5] & 0xFFFFu) != 0xFFFFu) goto L_11E8E4; }   /* 11E90E dbf d5,.series */
-    R_MakeSRAMChecksum();   /* 11E912 jsr (MakeSRAMChecksum).l */
-    ea0 = S.a[7]; S.d[0] = s_r32(ea0); ea0 += 4; S.d[1] = s_r32(ea0); ea0 += 4; S.d[2] = s_r32(ea0); ea0 += 4; S.d[3] = s_r32(ea0); ea0 += 4; S.d[4] = s_r32(ea0); ea0 += 4; S.d[5] = s_r32(ea0); ea0 += 4; S.d[6] = s_r32(ea0); ea0 += 4; S.d[7] = s_r32(ea0); ea0 += 4; S.a[0] = s_r32(ea0); ea0 += 4; S.a[1] = s_r32(ea0); ea0 += 4; S.a[2] = s_r32(ea0); ea0 += 4; S.a[3] = s_r32(ea0); ea0 += 4; S.a[4] = s_r32(ea0); ea0 += 4; S.a[5] = s_r32(ea0); ea0 += 4; S.a[6] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 11E918 movem.l (sp)+,d0-d7/a0-a6 */
-    S.a[7] += 4; return;   /* 11E91C rts */
-    season_fell_off(0x11E91Cu);
+L_11E988:     ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[6]); ea0 -= 4; s_w32(ea0, S.a[5]); ea0 -= 4; s_w32(ea0, S.a[4]); ea0 -= 4; s_w32(ea0, S.a[3]); ea0 -= 4; s_w32(ea0, S.a[2]); ea0 -= 4; s_w32(ea0, S.a[1]); ea0 -= 4; s_w32(ea0, S.a[0]); ea0 -= 4; s_w32(ea0, S.d[7]); ea0 -= 4; s_w32(ea0, S.d[6]); ea0 -= 4; s_w32(ea0, S.d[5]); ea0 -= 4; s_w32(ea0, S.d[4]); ea0 -= 4; s_w32(ea0, S.d[3]); ea0 -= 4; s_w32(ea0, S.d[2]); ea0 -= 4; s_w32(ea0, S.d[1]); ea0 -= 4; s_w32(ea0, S.d[0]); S.a[7] = ea0;   /* 11E988 movem.l d0-d7/a0-a6,-(sp) */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1E990u); sg32_GetRoundPairings(0); if (S.a[7] != sp0) season_stack_fault(0x11E990u); }   /* 11E98C bsr.w GetRoundPairings */
+    S.a[0] = 0x20E384u;   /* 11E990 movea.l #SaveRAM+2*SRPOSeries,a0 */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1E99Au); sg32_SeriesInRound(0); if (S.a[7] != sp0) season_stack_fault(0x11E99Au); }   /* 11E996 bsr.w SeriesInRound */
+    s = (S.d[0] & 0xFFFFu); S.d[5] = (S.d[5] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11E99A move.w d0,d5 */
+    s = 0x1u; d = (S.d[5] & 0xFFFFu); r = f_sub(2, s, d); S.d[5] = (S.d[5] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11E99C subq.w #1,d5 */
+L_11E99E:     ea0 = S.a[1]; S.a[1] += 2; s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11E99E move.w (a1)+,d0 */
+    s = 0xFFu; d = (S.d[0] & 0xFFFFu); r = d & s; f_logic(2, r); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11E9A0 andi.w #$FF,d0 */
+    S.d[0] = (uint32_t)(int32_t)(int16_t)S.d[0]; f_logic(4, S.d[0]);   /* 11E9A4 ext.l d0 */
+    s = (S.d[0] & 0xFFFFFFFFu); ea1 = S.a[0]; s_w32(ea1, s); f_logic(4, s);   /* 11E9A6 move.l d0,(a0) */
+    ea0 = S.a[1]; S.a[1] += 2; s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11E9A8 move.w (a1)+,d0 */
+    s = 0xFFu; d = (S.d[0] & 0xFFFFu); r = d & s; f_logic(2, r); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11E9AA andi.w #$FF,d0 */
+    S.d[0] = (uint32_t)(int32_t)(int16_t)S.d[0]; f_logic(4, S.d[0]);   /* 11E9AE ext.l d0 */
+    s = (S.d[0] & 0xFFFFFFFFu); ea1 = (S.a[0] + (uint32_t)4); s_w32(ea1, s); f_logic(4, s);   /* 11E9B0 move.l d0,4(a0) */
+    s = 0x10000u; ea1 = (S.a[0] + (uint32_t)28); s_w32(ea1, s); f_logic(4, s);   /* 11E9B4 move.l #$10000,$1C(a0) */
+    ea0 = (S.a[0] + (uint32_t)8); s_w32(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11E9BC clr.l 8(a0) */
+    ea0 = (S.a[0] + (uint32_t)12); s_w32(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11E9C0 clr.l $C(a0) */
+    s = 0x20u; S.a[0] += (uint32_t)(int16_t)s;   /* 11E9C4 adda.w #$20,a0 */
+    if (!0) { S.d[5] = (S.d[5] & 0xFFFF0000u) | ((S.d[5] - 1) & 0xFFFFu); if ((S.d[5] & 0xFFFFu) != 0xFFFFu) goto L_11E99E; }   /* 11E9C8 dbf d5,.series */
+    R_MakeSRAMChecksum();   /* 11E9CC jsr (MakeSRAMChecksum).l */
+    ea0 = S.a[7]; S.d[0] = s_r32(ea0); ea0 += 4; S.d[1] = s_r32(ea0); ea0 += 4; S.d[2] = s_r32(ea0); ea0 += 4; S.d[3] = s_r32(ea0); ea0 += 4; S.d[4] = s_r32(ea0); ea0 += 4; S.d[5] = s_r32(ea0); ea0 += 4; S.d[6] = s_r32(ea0); ea0 += 4; S.d[7] = s_r32(ea0); ea0 += 4; S.a[0] = s_r32(ea0); ea0 += 4; S.a[1] = s_r32(ea0); ea0 += 4; S.a[2] = s_r32(ea0); ea0 += 4; S.a[3] = s_r32(ea0); ea0 += 4; S.a[4] = s_r32(ea0); ea0 += 4; S.a[5] = s_r32(ea0); ea0 += 4; S.a[6] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 11E9D2 movem.l (sp)+,d0-d7/a0-a6 */
+    S.a[7] += 4; return;   /* 11E9D6 rts */
+    season_fell_off(0x11E9D6u);
 }
 
 void sg32_BuildPlayoffDayGames(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
-    case 0: goto L_11E91E;
-    default: season_bad_entry(332, entry); return;
+    case 0: goto L_11E9D8;
+    default: season_bad_entry(334, entry); return;
     }
     /* BuildPlayoffDayGames */
-L_11E91E:     ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[6]); ea0 -= 4; s_w32(ea0, S.a[5]); ea0 -= 4; s_w32(ea0, S.a[4]); ea0 -= 4; s_w32(ea0, S.a[3]); ea0 -= 4; s_w32(ea0, S.a[2]); ea0 -= 4; s_w32(ea0, S.a[1]); ea0 -= 4; s_w32(ea0, S.a[0]); ea0 -= 4; s_w32(ea0, S.d[7]); ea0 -= 4; s_w32(ea0, S.d[6]); ea0 -= 4; s_w32(ea0, S.d[5]); ea0 -= 4; s_w32(ea0, S.d[4]); ea0 -= 4; s_w32(ea0, S.d[3]); ea0 -= 4; s_w32(ea0, S.d[2]); ea0 -= 4; s_w32(ea0, S.d[1]); ea0 -= 4; s_w32(ea0, S.d[0]); S.a[7] = ea0;   /* 11E91E movem.l d0-d7/a0-a6,-(sp) */
-    S.a[0] = 0x20E486u;   /* 11E922 movea.l #SaveRAM+2*(SRPOSchedule+1),a0 */
-    S.d[0] = (S.d[0] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11E928 clr.w d0 */
-    ea0 = 0xFFFFDF0Au; s = s_r8(ea0); S.d[0] = (S.d[0] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11E92A move.b (SeasonDay).w,d0 */
-    goto L_11E93C;   /* 11E92E bra.w .day */
-L_11E932:     ea0 = S.a[0]; S.a[0] += 2; s = s_r16(ea0); S.d[1] = (S.d[1] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11E932 move.w (a0)+,d1 */
-    s = 0xFFu; d = (S.d[1] & 0xFFFFu); r = d & s; f_logic(2, r); S.d[1] = (S.d[1] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11E934 andi.w #$FF,d1 */
-    r = s_asl(2, 2u, S.d[1] & 0xFFFFu); S.d[1] = (S.d[1] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11E938 asl.w #2,d1 */
-    s = (S.d[1] & 0xFFFFu); S.a[0] += (uint32_t)(int16_t)s;   /* 11E93A adda.w d1,a0 */
-L_11E93C:     if (!0) { S.d[0] = (S.d[0] & 0xFFFF0000u) | ((S.d[0] - 1) & 0xFFFFu); if ((S.d[0] & 0xFFFFu) != 0xFFFFu) goto L_11E932; }   /* 11E93C dbf d0,.skipday */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1E944u); sg32_GetRoundPairings(0); if (S.a[7] != sp0) season_stack_fault(0x11E944u); }   /* 11E940 bsr.w GetRoundPairings */
-    S.a[2] = (S.a[0] & 0xFFFFFFFFu);   /* 11E944 movea.l a0,a2 */
-    ea0 = S.a[0]; s_w16(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11E946 clr.w (a0) */
-    s = 0x2u; S.a[2] += s;   /* 11E948 addq.w #2,a2 */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1E94Eu); sg32_SeriesInRound(0); if (S.a[7] != sp0) season_stack_fault(0x11E94Eu); }   /* 11E94A bsr.w SeriesInRound */
-    s = 0x1u; d = (S.d[0] & 0xFFFFu); r = f_sub(2, s, d); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11E94E subq.w #1,d0 */
-    S.a[4] = 0x20E38Cu;   /* 11E950 movea.l #SaveRAM+2*(SRPOSeries+4),a4 */
-L_11E956:     ea0 = (S.a[4] + (uint32_t)2); s = s_r16(ea0); S.d[1] = (S.d[1] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11E956 move.w 2(a4),d1 */
-    s = 0x4u; S.d[6] = (S.d[6] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11E95A move.b #4,d6 */
-    ea1 = 0xFFFFDF0Bu; d = s_r8(ea1); s = 1u << 1; S.z = !(d & s);   /* 11E95E btst #1,(SeasonDay+1).w */
-    if (!S.z) goto L_11E96C;   /* 11E964 bne.w .3 */
-    s = 0x1u; S.d[6] = (S.d[6] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11E968 move.b #1,d6 */
-L_11E96C:     s = (S.d[6] & 0xFFu); d = (S.d[1] & 0xFFu); f_cmp(1, s, d);   /* 11E96C cmp.b d6,d1 */
-    if ((S.n == S.v)) goto L_11E996;   /* 11E96E bge.w .next */
-    ea0 = (S.a[4] + (uint32_t)6); s = s_r16(ea0); S.d[1] = (S.d[1] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11E972 move.w 6(a4),d1 */
-    s = 0x4u; S.d[6] = (S.d[6] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11E976 move.b #4,d6 */
-    ea1 = 0xFFFFDF0Bu; d = s_r8(ea1); s = 1u << 1; S.z = !(d & s);   /* 11E97A btst #1,(SeasonDay+1).w */
-    if (!S.z) goto L_11E988;   /* 11E980 bne.w .4 */
-    s = 0x1u; S.d[6] = (S.d[6] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11E984 move.b #1,d6 */
-L_11E988:     s = (S.d[6] & 0xFFu); d = (S.d[1] & 0xFFu); f_cmp(1, s, d);   /* 11E988 cmp.b d6,d1 */
-    if ((S.n == S.v)) goto L_11E996;   /* 11E98A bge.w .next */
-    ea0 = S.a[1]; s = s_r16(ea0); ea1 = S.a[2]; S.a[2] += 2; s_w16(ea1, s); f_logic(2, s);   /* 11E98E move.w (a1),(a2)+ */
-    ea0 = (S.a[1] + (uint32_t)2); s = s_r16(ea0); ea1 = S.a[2]; S.a[2] += 2; s_w16(ea1, s); f_logic(2, s);   /* 11E990 move.w 2(a1),(a2)+ */
-    s = 0x1u; ea1 = S.a[0]; d = s_r16(ea1); r = f_add(2, s, d); s_w16(ea1, r);   /* 11E994 addq.w #1,(a0) */
-L_11E996:     s = 0x4u; S.a[1] += s;   /* 11E996 addq.w #4,a1 */
-    s = 0x20u; S.a[4] += (uint32_t)(int16_t)s;   /* 11E998 adda.w #$20,a4 */
-    if (!0) { S.d[0] = (S.d[0] & 0xFFFF0000u) | ((S.d[0] - 1) & 0xFFFFu); if ((S.d[0] & 0xFFFFu) != 0xFFFFu) goto L_11E956; }   /* 11E99C dbf d0,.series */
-    s = (S.a[0] & 0xFFFFFFFFu); S.a[7] -= 4; ea1 = S.a[7]; s_w32(ea1, s); f_logic(4, s);   /* 11E9A0 move.l a0,-(sp) */
-    R_MakeSRAMChecksum();   /* 11E9A2 jsr (MakeSRAMChecksum).l */
-    ea0 = S.a[7]; S.a[7] += 4; S.a[0] = s_r32(ea0);   /* 11E9A8 movea.l (sp)+,a0 */
-    ea0 = S.a[0]; s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11E9AA move.w (a0),d0 */
-    s = (S.d[0] & 0xFFu); f_logic(1, s);   /* 11E9AC tst.b d0 */
-    ea0 = S.a[7]; S.d[0] = s_r32(ea0); ea0 += 4; S.d[1] = s_r32(ea0); ea0 += 4; S.d[2] = s_r32(ea0); ea0 += 4; S.d[3] = s_r32(ea0); ea0 += 4; S.d[4] = s_r32(ea0); ea0 += 4; S.d[5] = s_r32(ea0); ea0 += 4; S.d[6] = s_r32(ea0); ea0 += 4; S.d[7] = s_r32(ea0); ea0 += 4; S.a[0] = s_r32(ea0); ea0 += 4; S.a[1] = s_r32(ea0); ea0 += 4; S.a[2] = s_r32(ea0); ea0 += 4; S.a[3] = s_r32(ea0); ea0 += 4; S.a[4] = s_r32(ea0); ea0 += 4; S.a[5] = s_r32(ea0); ea0 += 4; S.a[6] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 11E9AE movem.l (sp)+,d0-d7/a0-a6 */
-    S.a[7] += 4; return;   /* 11E9B2 rts */
-    season_fell_off(0x11E9B2u);
+L_11E9D8:     ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[6]); ea0 -= 4; s_w32(ea0, S.a[5]); ea0 -= 4; s_w32(ea0, S.a[4]); ea0 -= 4; s_w32(ea0, S.a[3]); ea0 -= 4; s_w32(ea0, S.a[2]); ea0 -= 4; s_w32(ea0, S.a[1]); ea0 -= 4; s_w32(ea0, S.a[0]); ea0 -= 4; s_w32(ea0, S.d[7]); ea0 -= 4; s_w32(ea0, S.d[6]); ea0 -= 4; s_w32(ea0, S.d[5]); ea0 -= 4; s_w32(ea0, S.d[4]); ea0 -= 4; s_w32(ea0, S.d[3]); ea0 -= 4; s_w32(ea0, S.d[2]); ea0 -= 4; s_w32(ea0, S.d[1]); ea0 -= 4; s_w32(ea0, S.d[0]); S.a[7] = ea0;   /* 11E9D8 movem.l d0-d7/a0-a6,-(sp) */
+    S.a[0] = 0x20E486u;   /* 11E9DC movea.l #SaveRAM+2*(SRPOSchedule+1),a0 */
+    S.d[0] = (S.d[0] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11E9E2 clr.w d0 */
+    ea0 = 0xFFFFDF0Au; s = s_r8(ea0); S.d[0] = (S.d[0] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11E9E4 move.b (SeasonDay).w,d0 */
+    goto L_11E9F6;   /* 11E9E8 bra.w .day */
+L_11E9EC:     ea0 = S.a[0]; S.a[0] += 2; s = s_r16(ea0); S.d[1] = (S.d[1] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11E9EC move.w (a0)+,d1 */
+    s = 0xFFu; d = (S.d[1] & 0xFFFFu); r = d & s; f_logic(2, r); S.d[1] = (S.d[1] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11E9EE andi.w #$FF,d1 */
+    r = s_asl(2, 2u, S.d[1] & 0xFFFFu); S.d[1] = (S.d[1] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11E9F2 asl.w #2,d1 */
+    s = (S.d[1] & 0xFFFFu); S.a[0] += (uint32_t)(int16_t)s;   /* 11E9F4 adda.w d1,a0 */
+L_11E9F6:     if (!0) { S.d[0] = (S.d[0] & 0xFFFF0000u) | ((S.d[0] - 1) & 0xFFFFu); if ((S.d[0] & 0xFFFFu) != 0xFFFFu) goto L_11E9EC; }   /* 11E9F6 dbf d0,.skipday */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1E9FEu); sg32_GetRoundPairings(0); if (S.a[7] != sp0) season_stack_fault(0x11E9FEu); }   /* 11E9FA bsr.w GetRoundPairings */
+    S.a[2] = (S.a[0] & 0xFFFFFFFFu);   /* 11E9FE movea.l a0,a2 */
+    ea0 = S.a[0]; s_w16(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11EA00 clr.w (a0) */
+    s = 0x2u; S.a[2] += s;   /* 11EA02 addq.w #2,a2 */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1EA08u); sg32_SeriesInRound(0); if (S.a[7] != sp0) season_stack_fault(0x11EA08u); }   /* 11EA04 bsr.w SeriesInRound */
+    s = 0x1u; d = (S.d[0] & 0xFFFFu); r = f_sub(2, s, d); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11EA08 subq.w #1,d0 */
+    S.a[4] = 0x20E38Cu;   /* 11EA0A movea.l #SaveRAM+2*(SRPOSeries+4),a4 */
+L_11EA10:     ea0 = (S.a[4] + (uint32_t)2); s = s_r16(ea0); S.d[1] = (S.d[1] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11EA10 move.w 2(a4),d1 */
+    s = 0x4u; S.d[6] = (S.d[6] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11EA14 move.b #4,d6 */
+    ea1 = 0xFFFFDF0Bu; d = s_r8(ea1); s = 1u << 1; S.z = !(d & s);   /* 11EA18 btst #1,(SeasonDay+1).w */
+    if (!S.z) goto L_11EA26;   /* 11EA1E bne.w .3 */
+    s = 0x1u; S.d[6] = (S.d[6] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11EA22 move.b #1,d6 */
+L_11EA26:     s = (S.d[6] & 0xFFu); d = (S.d[1] & 0xFFu); f_cmp(1, s, d);   /* 11EA26 cmp.b d6,d1 */
+    if ((S.n == S.v)) goto L_11EA50;   /* 11EA28 bge.w .next */
+    ea0 = (S.a[4] + (uint32_t)6); s = s_r16(ea0); S.d[1] = (S.d[1] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11EA2C move.w 6(a4),d1 */
+    s = 0x4u; S.d[6] = (S.d[6] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11EA30 move.b #4,d6 */
+    ea1 = 0xFFFFDF0Bu; d = s_r8(ea1); s = 1u << 1; S.z = !(d & s);   /* 11EA34 btst #1,(SeasonDay+1).w */
+    if (!S.z) goto L_11EA42;   /* 11EA3A bne.w .4 */
+    s = 0x1u; S.d[6] = (S.d[6] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11EA3E move.b #1,d6 */
+L_11EA42:     s = (S.d[6] & 0xFFu); d = (S.d[1] & 0xFFu); f_cmp(1, s, d);   /* 11EA42 cmp.b d6,d1 */
+    if ((S.n == S.v)) goto L_11EA50;   /* 11EA44 bge.w .next */
+    ea0 = S.a[1]; s = s_r16(ea0); ea1 = S.a[2]; S.a[2] += 2; s_w16(ea1, s); f_logic(2, s);   /* 11EA48 move.w (a1),(a2)+ */
+    ea0 = (S.a[1] + (uint32_t)2); s = s_r16(ea0); ea1 = S.a[2]; S.a[2] += 2; s_w16(ea1, s); f_logic(2, s);   /* 11EA4A move.w 2(a1),(a2)+ */
+    s = 0x1u; ea1 = S.a[0]; d = s_r16(ea1); r = f_add(2, s, d); s_w16(ea1, r);   /* 11EA4E addq.w #1,(a0) */
+L_11EA50:     s = 0x4u; S.a[1] += s;   /* 11EA50 addq.w #4,a1 */
+    s = 0x20u; S.a[4] += (uint32_t)(int16_t)s;   /* 11EA52 adda.w #$20,a4 */
+    if (!0) { S.d[0] = (S.d[0] & 0xFFFF0000u) | ((S.d[0] - 1) & 0xFFFFu); if ((S.d[0] & 0xFFFFu) != 0xFFFFu) goto L_11EA10; }   /* 11EA56 dbf d0,.series */
+    s = (S.a[0] & 0xFFFFFFFFu); S.a[7] -= 4; ea1 = S.a[7]; s_w32(ea1, s); f_logic(4, s);   /* 11EA5A move.l a0,-(sp) */
+    R_MakeSRAMChecksum();   /* 11EA5C jsr (MakeSRAMChecksum).l */
+    ea0 = S.a[7]; S.a[7] += 4; S.a[0] = s_r32(ea0);   /* 11EA62 movea.l (sp)+,a0 */
+    ea0 = S.a[0]; s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11EA64 move.w (a0),d0 */
+    s = (S.d[0] & 0xFFu); f_logic(1, s);   /* 11EA66 tst.b d0 */
+    ea0 = S.a[7]; S.d[0] = s_r32(ea0); ea0 += 4; S.d[1] = s_r32(ea0); ea0 += 4; S.d[2] = s_r32(ea0); ea0 += 4; S.d[3] = s_r32(ea0); ea0 += 4; S.d[4] = s_r32(ea0); ea0 += 4; S.d[5] = s_r32(ea0); ea0 += 4; S.d[6] = s_r32(ea0); ea0 += 4; S.d[7] = s_r32(ea0); ea0 += 4; S.a[0] = s_r32(ea0); ea0 += 4; S.a[1] = s_r32(ea0); ea0 += 4; S.a[2] = s_r32(ea0); ea0 += 4; S.a[3] = s_r32(ea0); ea0 += 4; S.a[4] = s_r32(ea0); ea0 += 4; S.a[5] = s_r32(ea0); ea0 += 4; S.a[6] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 11EA68 movem.l (sp)+,d0-d7/a0-a6 */
+    S.a[7] += 4; return;   /* 11EA6C rts */
+    season_fell_off(0x11EA6Cu);
 }
 
 void sg32_SeriesInRound(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
-    case 0: goto L_11E9B4;
-    default: season_bad_entry(333, entry); return;
+    case 0: goto L_11EA6E;
+    default: season_bad_entry(335, entry); return;
     }
     /* SeriesInRound */
-L_11E9B4:     ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[3]); S.a[7] = ea0;   /* 11E9B4 movem.l a3,-(sp) */
-    S.a[3] = 0xB1E9D4u;   /* 11E9B8 movea.l #SeriesCountTbl,a3 */
-    ea0 = 0x20E37Eu; s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11E9BE move.w (SaveRAM+2*(SRPORound+1)).l,d0 */
-    s = 0xFFu; d = (S.d[0] & 0xFFFFu); r = d & s; f_logic(2, r); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11E9C4 andi.w #$FF,d0 */
-    s = (S.d[0] & 0xFFFFu); d = (S.d[0] & 0xFFFFu); r = f_add(2, s, d); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11E9C8 add.w d0,d0 */
-    ea0 = (S.a[3] + (uint32_t)0 + (uint32_t)(int16_t)S.d[0]); s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11E9CA move.w (a3,d0.w),d0 */
-    ea0 = S.a[7]; S.a[3] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 11E9CE movem.l (sp)+,a3 */
-    S.a[7] += 4; return;   /* 11E9D2 rts */
-    season_fell_off(0x11E9D2u);
+L_11EA6E:     ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[3]); S.a[7] = ea0;   /* 11EA6E movem.l a3,-(sp) */
+    S.a[3] = 0xB1EA8Eu;   /* 11EA72 movea.l #SeriesCountTbl,a3 */
+    ea0 = 0x20E37Eu; s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11EA78 move.w (SaveRAM+2*(SRPORound+1)).l,d0 */
+    s = 0xFFu; d = (S.d[0] & 0xFFFFu); r = d & s; f_logic(2, r); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11EA7E andi.w #$FF,d0 */
+    s = (S.d[0] & 0xFFFFu); d = (S.d[0] & 0xFFFFu); r = f_add(2, s, d); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11EA82 add.w d0,d0 */
+    ea0 = (S.a[3] + (uint32_t)0 + (uint32_t)(int16_t)S.d[0]); s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11EA84 move.w (a3,d0.w),d0 */
+    ea0 = S.a[7]; S.a[3] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 11EA88 movem.l (sp)+,a3 */
+    S.a[7] += 4; return;   /* 11EA8C rts */
+    season_fell_off(0x11EA8Cu);
 }
 
 void sg32_GetRoundPairings(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
-    case 0: goto L_11E9DC;
-    default: season_bad_entry(334, entry); return;
+    case 0: goto L_11EA96;
+    default: season_bad_entry(336, entry); return;
     }
     /* GetRoundPairings */
-L_11E9DC:     ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[0]); ea0 -= 4; s_w32(ea0, S.d[0]); S.a[7] = ea0;   /* 11E9DC movem.l d0/a0,-(sp) */
-    S.a[1] = 0x20E33Cu;   /* 11E9E0 movea.l #SaveRAM+2*SRPOPairings,a1 */
-    ea0 = 0x20E37Eu; s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11E9E6 move.w (SaveRAM+2*(SRPORound+1)).l,d0 */
-    s = 0xFFu; d = (S.d[0] & 0xFFFFu); r = d & s; f_logic(2, r); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11E9EC andi.w #$FF,d0 */
-    S.a[0] = 0xB1EA06u;   /* 11E9F0 movea.l #RoundPairOffsets,a0 */
-    ea0 = (S.a[0] + (uint32_t)0 + (uint32_t)(int16_t)S.d[0]); s = s_r8(ea0); S.d[0] = (S.d[0] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11E9F6 move.b (a0,d0.w),d0 */
-    s = 0xFFu; d = (S.d[0] & 0xFFFFu); r = d & s; f_logic(2, r); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11E9FA andi.w #$FF,d0 */
-    s = (S.d[0] & 0xFFFFu); S.a[1] += (uint32_t)(int16_t)s;   /* 11E9FE adda.w d0,a1 */
-    ea0 = S.a[7]; S.d[0] = s_r32(ea0); ea0 += 4; S.a[0] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 11EA00 movem.l (sp)+,d0/a0 */
-    S.a[7] += 4; return;   /* 11EA04 rts */
-    season_fell_off(0x11EA04u);
+L_11EA96:     ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[0]); ea0 -= 4; s_w32(ea0, S.d[0]); S.a[7] = ea0;   /* 11EA96 movem.l d0/a0,-(sp) */
+    S.a[1] = 0x20E33Cu;   /* 11EA9A movea.l #SaveRAM+2*SRPOPairings,a1 */
+    ea0 = 0x20E37Eu; s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11EAA0 move.w (SaveRAM+2*(SRPORound+1)).l,d0 */
+    s = 0xFFu; d = (S.d[0] & 0xFFFFu); r = d & s; f_logic(2, r); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11EAA6 andi.w #$FF,d0 */
+    S.a[0] = 0xB1EAC0u;   /* 11EAAA movea.l #RoundPairOffsets,a0 */
+    ea0 = (S.a[0] + (uint32_t)0 + (uint32_t)(int16_t)S.d[0]); s = s_r8(ea0); S.d[0] = (S.d[0] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11EAB0 move.b (a0,d0.w),d0 */
+    s = 0xFFu; d = (S.d[0] & 0xFFFFu); r = d & s; f_logic(2, r); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11EAB4 andi.w #$FF,d0 */
+    s = (S.d[0] & 0xFFFFu); S.a[1] += (uint32_t)(int16_t)s;   /* 11EAB8 adda.w d0,a1 */
+    ea0 = S.a[7]; S.d[0] = s_r32(ea0); ea0 += 4; S.a[0] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 11EABA movem.l (sp)+,d0/a0 */
+    S.a[7] += 4; return;   /* 11EABE rts */
+    season_fell_off(0x11EABEu);
 }
 
 void sg32_ReadPlayoffSchedule(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
-    case 0: goto L_11EA0C;
-    default: season_bad_entry(335, entry); return;
+    case 0: goto L_11EAC6;
+    default: season_bad_entry(337, entry); return;
     }
     /* ReadPlayoffSchedule */
-L_11EA0C:     ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[6]); ea0 -= 4; s_w32(ea0, S.a[5]); ea0 -= 4; s_w32(ea0, S.d[5]); ea0 -= 4; s_w32(ea0, S.d[4]); S.a[7] = ea0;   /* 11EA0C movem.l d4-d5/a5-a6,-(sp) */
-    S.a[5] = 0x20E484u;   /* 11EA10 movea.l #SaveRAM+2*SRPOSchedule,a5 */
-    s = 0xEFu; S.d[4] = (S.d[4] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11EA16 move.w #$EF,d4 */
-    s = 0x1u; d = (S.d[4] & 0xFFFFu); r = f_sub(2, s, d); S.d[4] = (S.d[4] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11EA1A subq.w #1,d4 */
-    S.a[6] = 0xFFFFDFBCu;   /* 11EA1C movea.l #PlayoffSchedule,a6 */
-L_11EA22:     ea0 = S.a[5]; S.a[5] += 2; s = s_r16(ea0); S.d[5] = (S.d[5] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11EA22 move.w (a5)+,d5 */
-    s = (S.d[5] & 0xFFu); ea1 = S.a[6]; S.a[6] += 1; s_w8(ea1, s); f_logic(1, s);   /* 11EA24 move.b d5,(a6)+ */
-    if (!0) { S.d[4] = (S.d[4] & 0xFFFF0000u) | ((S.d[4] - 1) & 0xFFFFu); if ((S.d[4] & 0xFFFFu) != 0xFFFFu) goto L_11EA22; }   /* 11EA26 dbf d4,.copy */
-    ea0 = S.a[7]; S.d[4] = s_r32(ea0); ea0 += 4; S.d[5] = s_r32(ea0); ea0 += 4; S.a[5] = s_r32(ea0); ea0 += 4; S.a[6] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 11EA2A movem.l (sp)+,d4-d5/a5-a6 */
-    S.a[7] += 4; return;   /* 11EA2E rts */
-    season_fell_off(0x11EA2Eu);
+L_11EAC6:     ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[6]); ea0 -= 4; s_w32(ea0, S.a[5]); ea0 -= 4; s_w32(ea0, S.d[5]); ea0 -= 4; s_w32(ea0, S.d[4]); S.a[7] = ea0;   /* 11EAC6 movem.l d4-d5/a5-a6,-(sp) */
+    S.a[5] = 0x20E484u;   /* 11EACA movea.l #SaveRAM+2*SRPOSchedule,a5 */
+    s = 0xEFu; S.d[4] = (S.d[4] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11EAD0 move.w #$EF,d4 */
+    s = 0x1u; d = (S.d[4] & 0xFFFFu); r = f_sub(2, s, d); S.d[4] = (S.d[4] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11EAD4 subq.w #1,d4 */
+    S.a[6] = 0xFFFFDFBCu;   /* 11EAD6 movea.l #PlayoffSchedule,a6 */
+L_11EADC:     ea0 = S.a[5]; S.a[5] += 2; s = s_r16(ea0); S.d[5] = (S.d[5] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11EADC move.w (a5)+,d5 */
+    s = (S.d[5] & 0xFFu); ea1 = S.a[6]; S.a[6] += 1; s_w8(ea1, s); f_logic(1, s);   /* 11EADE move.b d5,(a6)+ */
+    if (!0) { S.d[4] = (S.d[4] & 0xFFFF0000u) | ((S.d[4] - 1) & 0xFFFFu); if ((S.d[4] & 0xFFFFu) != 0xFFFFu) goto L_11EADC; }   /* 11EAE0 dbf d4,.copy */
+    ea0 = S.a[7]; S.d[4] = s_r32(ea0); ea0 += 4; S.d[5] = s_r32(ea0); ea0 += 4; S.a[5] = s_r32(ea0); ea0 += 4; S.a[6] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 11EAE4 movem.l (sp)+,d4-d5/a5-a6 */
+    S.a[7] += 4; return;   /* 11EAE8 rts */
+    season_fell_off(0x11EAE8u);
 }
 
 void sg32_RecordPlayoffGame(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
-    case 0: goto L_11EA30;
-    default: season_bad_entry(336, entry); return;
+    case 0: goto L_11EAEA;
+    default: season_bad_entry(338, entry); return;
     }
     /* RecordPlayoffGame */
-L_11EA30:     ea1 = 0xFFFFDF0Bu; d = s_r8(ea1); s = 1u << 5; S.z = !(d & s);   /* 11EA30 btst #5,(SeasonDay+1).w */
-    if (S.z) goto L_11EA9A;   /* 11EA36 beq.w .exit */
-    ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[6]); ea0 -= 4; s_w32(ea0, S.a[5]); ea0 -= 4; s_w32(ea0, S.a[4]); ea0 -= 4; s_w32(ea0, S.a[3]); ea0 -= 4; s_w32(ea0, S.a[2]); ea0 -= 4; s_w32(ea0, S.a[1]); ea0 -= 4; s_w32(ea0, S.a[0]); ea0 -= 4; s_w32(ea0, S.d[7]); ea0 -= 4; s_w32(ea0, S.d[6]); ea0 -= 4; s_w32(ea0, S.d[5]); ea0 -= 4; s_w32(ea0, S.d[4]); ea0 -= 4; s_w32(ea0, S.d[3]); ea0 -= 4; s_w32(ea0, S.d[2]); ea0 -= 4; s_w32(ea0, S.d[1]); ea0 -= 4; s_w32(ea0, S.d[0]); S.a[7] = ea0;   /* 11EA3A movem.l d0-d7/a0-a6,-(sp) */
-    S.d[0] = (S.d[0] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11EA3E clr.w d0 */
-    ea0 = S.a[0]; s = s_r8(ea0); S.d[0] = (S.d[0] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11EA40 move.b (a0),d0 */
-    S.a[1] = 0x20E384u;   /* 11EA42 movea.l #SaveRAM+2*SRPOSeries,a1 */
-L_11EA48:     ea0 = S.a[1]; s = s_r32(ea0); S.d[1] = s; f_logic(4, s);   /* 11EA48 move.l (a1),d1 */
-    s = (S.d[0] & 0xFFu); d = (S.d[1] & 0xFFu); f_cmp(1, s, d);   /* 11EA4A cmp.b d0,d1 */
-    if (S.z) goto L_11EA60;   /* 11EA4C beq.w .found */
-    ea0 = (S.a[1] + (uint32_t)4); s = s_r32(ea0); S.d[1] = s; f_logic(4, s);   /* 11EA50 move.l 4(a1),d1 */
-    s = (S.d[0] & 0xFFu); d = (S.d[1] & 0xFFu); f_cmp(1, s, d);   /* 11EA54 cmp.b d0,d1 */
-    if (S.z) goto L_11EA60;   /* 11EA56 beq.w .found */
-    s = 0x20u; S.a[1] += (uint32_t)(int16_t)s;   /* 11EA5A adda.w #$20,a1 */
-    goto L_11EA48;   /* 11EA5E bra.s .find */
-L_11EA60:     ea0 = (S.a[0] + (uint32_t)3); s = s_r8(ea0); S.d[1] = (S.d[1] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11EA60 move.b 3(a0),d1 */
-    ea0 = (S.a[0] + (uint32_t)2); s = s_r8(ea0); d = (S.d[1] & 0xFFu); f_cmp(1, s, d);   /* 11EA64 cmp.b 2(a0),d1 */
-    if ((S.n != S.v)) goto L_11EA70;   /* 11EA68 blt.w .winner */
-    ea0 = (S.a[0] + (uint32_t)1); s = s_r8(ea0); S.d[0] = (S.d[0] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11EA6C move.b 1(a0),d0 */
-L_11EA70:     ea0 = S.a[1]; s = s_r32(ea0); S.d[1] = s; f_logic(4, s);   /* 11EA70 move.l (a1),d1 */
-    s = (S.d[0] & 0xFFu); d = (S.d[1] & 0xFFu); f_cmp(1, s, d);   /* 11EA72 cmp.b d0,d1 */
-    if (S.z) goto L_11EA86;   /* 11EA74 beq.w .team1 */
-    ea0 = (S.a[1] + (uint32_t)12); s = s_r32(ea0); S.d[1] = s; f_logic(4, s);   /* 11EA78 move.l $C(a1),d1 */
-    s = 0x1u; d = (S.d[1] & 0xFFu); r = f_add(1, s, d); S.d[1] = (S.d[1] & ~0xFFu) | ((r) & 0xFFu);   /* 11EA7C addq.b #1,d1 */
-    s = (S.d[1] & 0xFFFFFFFFu); ea1 = (S.a[1] + (uint32_t)12); s_w32(ea1, s); f_logic(4, s);   /* 11EA7E move.l d1,$C(a1) */
-    goto L_11EA90;   /* 11EA82 bra.w .done */
-L_11EA86:     ea0 = (S.a[1] + (uint32_t)8); s = s_r32(ea0); S.d[1] = s; f_logic(4, s);   /* 11EA86 move.l 8(a1),d1 */
-    s = 0x1u; d = (S.d[1] & 0xFFu); r = f_add(1, s, d); S.d[1] = (S.d[1] & ~0xFFu) | ((r) & 0xFFu);   /* 11EA8A addq.b #1,d1 */
-    s = (S.d[1] & 0xFFFFFFFFu); ea1 = (S.a[1] + (uint32_t)8); s_w32(ea1, s); f_logic(4, s);   /* 11EA8C move.l d1,8(a1) */
-L_11EA90:     R_MakeSRAMChecksum();   /* 11EA90 jsr (MakeSRAMChecksum).l */
-    ea0 = S.a[7]; S.d[0] = s_r32(ea0); ea0 += 4; S.d[1] = s_r32(ea0); ea0 += 4; S.d[2] = s_r32(ea0); ea0 += 4; S.d[3] = s_r32(ea0); ea0 += 4; S.d[4] = s_r32(ea0); ea0 += 4; S.d[5] = s_r32(ea0); ea0 += 4; S.d[6] = s_r32(ea0); ea0 += 4; S.d[7] = s_r32(ea0); ea0 += 4; S.a[0] = s_r32(ea0); ea0 += 4; S.a[1] = s_r32(ea0); ea0 += 4; S.a[2] = s_r32(ea0); ea0 += 4; S.a[3] = s_r32(ea0); ea0 += 4; S.a[4] = s_r32(ea0); ea0 += 4; S.a[5] = s_r32(ea0); ea0 += 4; S.a[6] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 11EA96 movem.l (sp)+,d0-d7/a0-a6 */
-L_11EA9A:     S.a[7] += 4; return;   /* 11EA9A rts */
-    season_fell_off(0x11EA9Au);
+L_11EAEA:     ea1 = 0xFFFFDF0Bu; d = s_r8(ea1); s = 1u << 5; S.z = !(d & s);   /* 11EAEA btst #5,(SeasonDay+1).w */
+    if (S.z) goto L_11EB54;   /* 11EAF0 beq.w .exit */
+    ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[6]); ea0 -= 4; s_w32(ea0, S.a[5]); ea0 -= 4; s_w32(ea0, S.a[4]); ea0 -= 4; s_w32(ea0, S.a[3]); ea0 -= 4; s_w32(ea0, S.a[2]); ea0 -= 4; s_w32(ea0, S.a[1]); ea0 -= 4; s_w32(ea0, S.a[0]); ea0 -= 4; s_w32(ea0, S.d[7]); ea0 -= 4; s_w32(ea0, S.d[6]); ea0 -= 4; s_w32(ea0, S.d[5]); ea0 -= 4; s_w32(ea0, S.d[4]); ea0 -= 4; s_w32(ea0, S.d[3]); ea0 -= 4; s_w32(ea0, S.d[2]); ea0 -= 4; s_w32(ea0, S.d[1]); ea0 -= 4; s_w32(ea0, S.d[0]); S.a[7] = ea0;   /* 11EAF4 movem.l d0-d7/a0-a6,-(sp) */
+    S.d[0] = (S.d[0] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11EAF8 clr.w d0 */
+    ea0 = S.a[0]; s = s_r8(ea0); S.d[0] = (S.d[0] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11EAFA move.b (a0),d0 */
+    S.a[1] = 0x20E384u;   /* 11EAFC movea.l #SaveRAM+2*SRPOSeries,a1 */
+L_11EB02:     ea0 = S.a[1]; s = s_r32(ea0); S.d[1] = s; f_logic(4, s);   /* 11EB02 move.l (a1),d1 */
+    s = (S.d[0] & 0xFFu); d = (S.d[1] & 0xFFu); f_cmp(1, s, d);   /* 11EB04 cmp.b d0,d1 */
+    if (S.z) goto L_11EB1A;   /* 11EB06 beq.w .found */
+    ea0 = (S.a[1] + (uint32_t)4); s = s_r32(ea0); S.d[1] = s; f_logic(4, s);   /* 11EB0A move.l 4(a1),d1 */
+    s = (S.d[0] & 0xFFu); d = (S.d[1] & 0xFFu); f_cmp(1, s, d);   /* 11EB0E cmp.b d0,d1 */
+    if (S.z) goto L_11EB1A;   /* 11EB10 beq.w .found */
+    s = 0x20u; S.a[1] += (uint32_t)(int16_t)s;   /* 11EB14 adda.w #$20,a1 */
+    goto L_11EB02;   /* 11EB18 bra.s .find */
+L_11EB1A:     ea0 = (S.a[0] + (uint32_t)3); s = s_r8(ea0); S.d[1] = (S.d[1] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11EB1A move.b 3(a0),d1 */
+    ea0 = (S.a[0] + (uint32_t)2); s = s_r8(ea0); d = (S.d[1] & 0xFFu); f_cmp(1, s, d);   /* 11EB1E cmp.b 2(a0),d1 */
+    if ((S.n != S.v)) goto L_11EB2A;   /* 11EB22 blt.w .winner */
+    ea0 = (S.a[0] + (uint32_t)1); s = s_r8(ea0); S.d[0] = (S.d[0] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11EB26 move.b 1(a0),d0 */
+L_11EB2A:     ea0 = S.a[1]; s = s_r32(ea0); S.d[1] = s; f_logic(4, s);   /* 11EB2A move.l (a1),d1 */
+    s = (S.d[0] & 0xFFu); d = (S.d[1] & 0xFFu); f_cmp(1, s, d);   /* 11EB2C cmp.b d0,d1 */
+    if (S.z) goto L_11EB40;   /* 11EB2E beq.w .team1 */
+    ea0 = (S.a[1] + (uint32_t)12); s = s_r32(ea0); S.d[1] = s; f_logic(4, s);   /* 11EB32 move.l $C(a1),d1 */
+    s = 0x1u; d = (S.d[1] & 0xFFu); r = f_add(1, s, d); S.d[1] = (S.d[1] & ~0xFFu) | ((r) & 0xFFu);   /* 11EB36 addq.b #1,d1 */
+    s = (S.d[1] & 0xFFFFFFFFu); ea1 = (S.a[1] + (uint32_t)12); s_w32(ea1, s); f_logic(4, s);   /* 11EB38 move.l d1,$C(a1) */
+    goto L_11EB4A;   /* 11EB3C bra.w .done */
+L_11EB40:     ea0 = (S.a[1] + (uint32_t)8); s = s_r32(ea0); S.d[1] = s; f_logic(4, s);   /* 11EB40 move.l 8(a1),d1 */
+    s = 0x1u; d = (S.d[1] & 0xFFu); r = f_add(1, s, d); S.d[1] = (S.d[1] & ~0xFFu) | ((r) & 0xFFu);   /* 11EB44 addq.b #1,d1 */
+    s = (S.d[1] & 0xFFFFFFFFu); ea1 = (S.a[1] + (uint32_t)8); s_w32(ea1, s); f_logic(4, s);   /* 11EB46 move.l d1,8(a1) */
+L_11EB4A:     R_MakeSRAMChecksum();   /* 11EB4A jsr (MakeSRAMChecksum).l */
+    ea0 = S.a[7]; S.d[0] = s_r32(ea0); ea0 += 4; S.d[1] = s_r32(ea0); ea0 += 4; S.d[2] = s_r32(ea0); ea0 += 4; S.d[3] = s_r32(ea0); ea0 += 4; S.d[4] = s_r32(ea0); ea0 += 4; S.d[5] = s_r32(ea0); ea0 += 4; S.d[6] = s_r32(ea0); ea0 += 4; S.d[7] = s_r32(ea0); ea0 += 4; S.a[0] = s_r32(ea0); ea0 += 4; S.a[1] = s_r32(ea0); ea0 += 4; S.a[2] = s_r32(ea0); ea0 += 4; S.a[3] = s_r32(ea0); ea0 += 4; S.a[4] = s_r32(ea0); ea0 += 4; S.a[5] = s_r32(ea0); ea0 += 4; S.a[6] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 11EB50 movem.l (sp)+,d0-d7/a0-a6 */
+L_11EB54:     S.a[7] += 4; return;   /* 11EB54 rts */
+    season_fell_off(0x11EB54u);
 }
 
 void sg32_CollectSeriesWinners(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
-    case 0: goto L_11EA9C;
-    default: season_bad_entry(337, entry); return;
+    case 0: goto L_11EB56;
+    default: season_bad_entry(339, entry); return;
     }
     /* CollectSeriesWinners */
-L_11EA9C:     ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[6]); ea0 -= 4; s_w32(ea0, S.a[5]); ea0 -= 4; s_w32(ea0, S.a[4]); ea0 -= 4; s_w32(ea0, S.a[3]); ea0 -= 4; s_w32(ea0, S.a[2]); ea0 -= 4; s_w32(ea0, S.a[1]); ea0 -= 4; s_w32(ea0, S.a[0]); ea0 -= 4; s_w32(ea0, S.d[7]); ea0 -= 4; s_w32(ea0, S.d[6]); ea0 -= 4; s_w32(ea0, S.d[5]); ea0 -= 4; s_w32(ea0, S.d[4]); ea0 -= 4; s_w32(ea0, S.d[3]); ea0 -= 4; s_w32(ea0, S.d[2]); ea0 -= 4; s_w32(ea0, S.d[1]); ea0 -= 4; s_w32(ea0, S.d[0]); S.a[7] = ea0;   /* 11EA9C movem.l d0-d7/a0-a6,-(sp) */
-    S.a[0] = 0x20E33Cu;   /* 11EAA0 movea.l #SaveRAM+2*SRPOPairings,a0 */
-    ea0 = 0x20E37Cu; s = s_r32(ea0); S.d[0] = s; f_logic(4, s);   /* 11EAA6 move.l (SaveRAM+2*SRPORound).l,d0 */
-    s = 0xFFu; d = (S.d[0] & 0xFFFFu); r = d & s; f_logic(2, r); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11EAAC andi.w #$FF,d0 */
-    s = (S.d[0] & 0xFFFFu); S.a[7] -= 2; ea1 = S.a[7]; s_w16(ea1, s); f_logic(2, s);   /* 11EAB0 move.w d0,-(sp) */
-    s = (S.d[0] & 0xFFFFu); d = (S.d[0] & 0xFFFFu); r = f_add(2, s, d); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11EAB2 add.w d0,d0 */
-    S.a[1] = 0xB1EB1Eu;   /* 11EAB4 movea.l #RoundSeriesOffsets,a1 */
-    ea0 = (S.a[1] + (uint32_t)0 + (uint32_t)(int16_t)S.d[0]); s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11EABA move.w (a1,d0.w),d0 */
-    s = (S.d[0] & 0xFFFFu); S.a[0] += (uint32_t)(int16_t)s;   /* 11EABE adda.w d0,a0 */
-    S.a[1] = 0xB1EB26u;   /* 11EAC0 movea.l #RoundSeriesCounts,a1 */
-    ea0 = S.a[7]; S.a[7] += 2; s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11EAC6 move.w (sp)+,d0 */
-    ea0 = (S.a[1] + (uint32_t)0 + (uint32_t)(int16_t)S.d[0]); s = s_r8(ea0); S.d[0] = (S.d[0] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11EAC8 move.b (a1,d0.w),d0 */
-    s = (S.d[0] & 0xFFFFu); S.d[1] = (S.d[1] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11EACC move.w d0,d1 */
-    r = s_asr(2, 1u, S.d[1] & 0xFFFFu); S.d[1] = (S.d[1] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11EACE asr.w #1,d1 */
-    s = 0x1u; d = (S.d[1] & 0xFFFFu); r = f_sub(2, s, d); S.d[1] = (S.d[1] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11EAD0 subq.w #1,d1 */
-    S.a[1] = 0x20E384u;   /* 11EAD2 movea.l #SaveRAM+2*SRPOSeries,a1 */
-L_11EAD8:     ea0 = S.a[1]; s = s_r32(ea0); S.d[2] = s; f_logic(4, s);   /* 11EAD8 move.l (a1),d2 */
-    ea0 = (S.a[1] + (uint32_t)8); s = s_r32(ea0); S.d[3] = s; f_logic(4, s);   /* 11EADA move.l 8(a1),d3 */
-    ea0 = (S.a[1] + (uint32_t)12); s = s_r32(ea0); S.d[4] = s; f_logic(4, s);   /* 11EADE move.l $C(a1),d4 */
-    s = (S.d[4] & 0xFFu); d = (S.d[3] & 0xFFu); f_cmp(1, s, d);   /* 11EAE2 cmp.b d4,d3 */
-    if ((!S.z && S.n == S.v)) goto L_11EAEC;   /* 11EAE4 bgt.w .1 */
-    ea0 = (S.a[1] + (uint32_t)4); s = s_r32(ea0); S.d[2] = s; f_logic(4, s);   /* 11EAE8 move.l 4(a1),d2 */
-L_11EAEC:     s = (S.d[2] & 0xFFFFu); S.a[7] -= 2; ea1 = S.a[7]; s_w16(ea1, s); f_logic(2, s);   /* 11EAEC move.w d2,-(sp) */
-    s = 0x20u; S.a[1] += (uint32_t)(int16_t)s;   /* 11EAEE adda.w #$20,a1 */
-    ea0 = S.a[1]; s = s_r32(ea0); S.d[2] = s; f_logic(4, s);   /* 11EAF2 move.l (a1),d2 */
-    ea0 = (S.a[1] + (uint32_t)8); s = s_r32(ea0); S.d[3] = s; f_logic(4, s);   /* 11EAF4 move.l 8(a1),d3 */
-    ea0 = (S.a[1] + (uint32_t)12); s = s_r32(ea0); S.d[4] = s; f_logic(4, s);   /* 11EAF8 move.l $C(a1),d4 */
-    s = (S.d[4] & 0xFFu); d = (S.d[3] & 0xFFu); f_cmp(1, s, d);   /* 11EAFC cmp.b d4,d3 */
-    if ((!S.z && S.n == S.v)) goto L_11EB06;   /* 11EAFE bgt.w .2 */
-    ea0 = (S.a[1] + (uint32_t)4); s = s_r32(ea0); S.d[2] = s; f_logic(4, s);   /* 11EB02 move.l 4(a1),d2 */
-L_11EB06:     s = 0x20u; S.a[1] += (uint32_t)(int16_t)s;   /* 11EB06 adda.w #$20,a1 */
-    ea0 = S.a[7]; S.a[7] += 2; s = s_r16(ea0); ea1 = S.a[0]; S.a[0] += 2; s_w16(ea1, s); f_logic(2, s);   /* 11EB0A move.w (sp)+,(a0)+ */
-    s = (S.d[2] & 0xFFFFu); ea1 = S.a[0]; S.a[0] += 2; s_w16(ea1, s); f_logic(2, s);   /* 11EB0C move.w d2,(a0)+ */
-    if (!0) { S.d[1] = (S.d[1] & 0xFFFF0000u) | ((S.d[1] - 1) & 0xFFFFu); if ((S.d[1] & 0xFFFFu) != 0xFFFFu) goto L_11EAD8; }   /* 11EB0E dbf d1,.pair */
-    R_MakeSRAMChecksum();   /* 11EB12 jsr (MakeSRAMChecksum).l */
-    ea0 = S.a[7]; S.d[0] = s_r32(ea0); ea0 += 4; S.d[1] = s_r32(ea0); ea0 += 4; S.d[2] = s_r32(ea0); ea0 += 4; S.d[3] = s_r32(ea0); ea0 += 4; S.d[4] = s_r32(ea0); ea0 += 4; S.d[5] = s_r32(ea0); ea0 += 4; S.d[6] = s_r32(ea0); ea0 += 4; S.d[7] = s_r32(ea0); ea0 += 4; S.a[0] = s_r32(ea0); ea0 += 4; S.a[1] = s_r32(ea0); ea0 += 4; S.a[2] = s_r32(ea0); ea0 += 4; S.a[3] = s_r32(ea0); ea0 += 4; S.a[4] = s_r32(ea0); ea0 += 4; S.a[5] = s_r32(ea0); ea0 += 4; S.a[6] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 11EB18 movem.l (sp)+,d0-d7/a0-a6 */
-    S.a[7] += 4; return;   /* 11EB1C rts */
-    season_fell_off(0x11EB1Cu);
+L_11EB56:     ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[6]); ea0 -= 4; s_w32(ea0, S.a[5]); ea0 -= 4; s_w32(ea0, S.a[4]); ea0 -= 4; s_w32(ea0, S.a[3]); ea0 -= 4; s_w32(ea0, S.a[2]); ea0 -= 4; s_w32(ea0, S.a[1]); ea0 -= 4; s_w32(ea0, S.a[0]); ea0 -= 4; s_w32(ea0, S.d[7]); ea0 -= 4; s_w32(ea0, S.d[6]); ea0 -= 4; s_w32(ea0, S.d[5]); ea0 -= 4; s_w32(ea0, S.d[4]); ea0 -= 4; s_w32(ea0, S.d[3]); ea0 -= 4; s_w32(ea0, S.d[2]); ea0 -= 4; s_w32(ea0, S.d[1]); ea0 -= 4; s_w32(ea0, S.d[0]); S.a[7] = ea0;   /* 11EB56 movem.l d0-d7/a0-a6,-(sp) */
+    S.a[0] = 0x20E33Cu;   /* 11EB5A movea.l #SaveRAM+2*SRPOPairings,a0 */
+    ea0 = 0x20E37Cu; s = s_r32(ea0); S.d[0] = s; f_logic(4, s);   /* 11EB60 move.l (SaveRAM+2*SRPORound).l,d0 */
+    s = 0xFFu; d = (S.d[0] & 0xFFFFu); r = d & s; f_logic(2, r); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11EB66 andi.w #$FF,d0 */
+    s = (S.d[0] & 0xFFFFu); S.a[7] -= 2; ea1 = S.a[7]; s_w16(ea1, s); f_logic(2, s);   /* 11EB6A move.w d0,-(sp) */
+    s = (S.d[0] & 0xFFFFu); d = (S.d[0] & 0xFFFFu); r = f_add(2, s, d); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11EB6C add.w d0,d0 */
+    S.a[1] = 0xB1EBD8u;   /* 11EB6E movea.l #RoundSeriesOffsets,a1 */
+    ea0 = (S.a[1] + (uint32_t)0 + (uint32_t)(int16_t)S.d[0]); s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11EB74 move.w (a1,d0.w),d0 */
+    s = (S.d[0] & 0xFFFFu); S.a[0] += (uint32_t)(int16_t)s;   /* 11EB78 adda.w d0,a0 */
+    S.a[1] = 0xB1EBE0u;   /* 11EB7A movea.l #RoundSeriesCounts,a1 */
+    ea0 = S.a[7]; S.a[7] += 2; s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11EB80 move.w (sp)+,d0 */
+    ea0 = (S.a[1] + (uint32_t)0 + (uint32_t)(int16_t)S.d[0]); s = s_r8(ea0); S.d[0] = (S.d[0] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11EB82 move.b (a1,d0.w),d0 */
+    s = (S.d[0] & 0xFFFFu); S.d[1] = (S.d[1] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11EB86 move.w d0,d1 */
+    r = s_asr(2, 1u, S.d[1] & 0xFFFFu); S.d[1] = (S.d[1] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11EB88 asr.w #1,d1 */
+    s = 0x1u; d = (S.d[1] & 0xFFFFu); r = f_sub(2, s, d); S.d[1] = (S.d[1] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11EB8A subq.w #1,d1 */
+    S.a[1] = 0x20E384u;   /* 11EB8C movea.l #SaveRAM+2*SRPOSeries,a1 */
+L_11EB92:     ea0 = S.a[1]; s = s_r32(ea0); S.d[2] = s; f_logic(4, s);   /* 11EB92 move.l (a1),d2 */
+    ea0 = (S.a[1] + (uint32_t)8); s = s_r32(ea0); S.d[3] = s; f_logic(4, s);   /* 11EB94 move.l 8(a1),d3 */
+    ea0 = (S.a[1] + (uint32_t)12); s = s_r32(ea0); S.d[4] = s; f_logic(4, s);   /* 11EB98 move.l $C(a1),d4 */
+    s = (S.d[4] & 0xFFu); d = (S.d[3] & 0xFFu); f_cmp(1, s, d);   /* 11EB9C cmp.b d4,d3 */
+    if ((!S.z && S.n == S.v)) goto L_11EBA6;   /* 11EB9E bgt.w .1 */
+    ea0 = (S.a[1] + (uint32_t)4); s = s_r32(ea0); S.d[2] = s; f_logic(4, s);   /* 11EBA2 move.l 4(a1),d2 */
+L_11EBA6:     s = (S.d[2] & 0xFFFFu); S.a[7] -= 2; ea1 = S.a[7]; s_w16(ea1, s); f_logic(2, s);   /* 11EBA6 move.w d2,-(sp) */
+    s = 0x20u; S.a[1] += (uint32_t)(int16_t)s;   /* 11EBA8 adda.w #$20,a1 */
+    ea0 = S.a[1]; s = s_r32(ea0); S.d[2] = s; f_logic(4, s);   /* 11EBAC move.l (a1),d2 */
+    ea0 = (S.a[1] + (uint32_t)8); s = s_r32(ea0); S.d[3] = s; f_logic(4, s);   /* 11EBAE move.l 8(a1),d3 */
+    ea0 = (S.a[1] + (uint32_t)12); s = s_r32(ea0); S.d[4] = s; f_logic(4, s);   /* 11EBB2 move.l $C(a1),d4 */
+    s = (S.d[4] & 0xFFu); d = (S.d[3] & 0xFFu); f_cmp(1, s, d);   /* 11EBB6 cmp.b d4,d3 */
+    if ((!S.z && S.n == S.v)) goto L_11EBC0;   /* 11EBB8 bgt.w .2 */
+    ea0 = (S.a[1] + (uint32_t)4); s = s_r32(ea0); S.d[2] = s; f_logic(4, s);   /* 11EBBC move.l 4(a1),d2 */
+L_11EBC0:     s = 0x20u; S.a[1] += (uint32_t)(int16_t)s;   /* 11EBC0 adda.w #$20,a1 */
+    ea0 = S.a[7]; S.a[7] += 2; s = s_r16(ea0); ea1 = S.a[0]; S.a[0] += 2; s_w16(ea1, s); f_logic(2, s);   /* 11EBC4 move.w (sp)+,(a0)+ */
+    s = (S.d[2] & 0xFFFFu); ea1 = S.a[0]; S.a[0] += 2; s_w16(ea1, s); f_logic(2, s);   /* 11EBC6 move.w d2,(a0)+ */
+    if (!0) { S.d[1] = (S.d[1] & 0xFFFF0000u) | ((S.d[1] - 1) & 0xFFFFu); if ((S.d[1] & 0xFFFFu) != 0xFFFFu) goto L_11EB92; }   /* 11EBC8 dbf d1,.pair */
+    R_MakeSRAMChecksum();   /* 11EBCC jsr (MakeSRAMChecksum).l */
+    ea0 = S.a[7]; S.d[0] = s_r32(ea0); ea0 += 4; S.d[1] = s_r32(ea0); ea0 += 4; S.d[2] = s_r32(ea0); ea0 += 4; S.d[3] = s_r32(ea0); ea0 += 4; S.d[4] = s_r32(ea0); ea0 += 4; S.d[5] = s_r32(ea0); ea0 += 4; S.d[6] = s_r32(ea0); ea0 += 4; S.d[7] = s_r32(ea0); ea0 += 4; S.a[0] = s_r32(ea0); ea0 += 4; S.a[1] = s_r32(ea0); ea0 += 4; S.a[2] = s_r32(ea0); ea0 += 4; S.a[3] = s_r32(ea0); ea0 += 4; S.a[4] = s_r32(ea0); ea0 += 4; S.a[5] = s_r32(ea0); ea0 += 4; S.a[6] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 11EBD2 movem.l (sp)+,d0-d7/a0-a6 */
+    S.a[7] += 4; return;   /* 11EBD6 rts */
+    season_fell_off(0x11EBD6u);
 }
 
 void sg32_PlayoffTreeScreen(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
-    case 0: goto L_11EB2C;
-    default: season_bad_entry(338, entry); return;
+    case 0: goto L_11EBE6;
+    default: season_bad_entry(340, entry); return;
     }
     /* PlayoffTreeScreen */
-L_11EB2C:     ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[6]); ea0 -= 4; s_w32(ea0, S.a[5]); ea0 -= 4; s_w32(ea0, S.a[4]); ea0 -= 4; s_w32(ea0, S.a[3]); ea0 -= 4; s_w32(ea0, S.a[2]); ea0 -= 4; s_w32(ea0, S.a[1]); ea0 -= 4; s_w32(ea0, S.a[0]); ea0 -= 4; s_w32(ea0, S.d[7]); ea0 -= 4; s_w32(ea0, S.d[6]); ea0 -= 4; s_w32(ea0, S.d[5]); ea0 -= 4; s_w32(ea0, S.d[4]); ea0 -= 4; s_w32(ea0, S.d[3]); ea0 -= 4; s_w32(ea0, S.d[2]); ea0 -= 4; s_w32(ea0, S.d[1]); ea0 -= 4; s_w32(ea0, S.d[0]); S.a[7] = ea0;   /* 11EB2C movem.l d0-d7/a0-a6,-(sp) */
-    s = 0x7u; S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11EB30 move.w #7,d0 */
-    S.a[0] = 0xFFFFCE66u;   /* 11EB34 movea.l #gstruct,a0 */
-    S.a[1] = 0x20E384u;   /* 11EB3A movea.l #SaveRAM+2*SRPOSeries,a1 */
-    s = 0x40u; S.d[1] = (S.d[1] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11EB40 move.w #$40,d1 */
-L_11EB44:     ea0 = S.a[1]; S.a[1] += 4; s = s_r32(ea0); S.d[2] = s; f_logic(4, s);   /* 11EB44 move.l (a1)+,d2 */
-    s = 0xFFu; d = (S.d[2] & 0xFFFFu); r = d & s; f_logic(2, r); S.d[2] = (S.d[2] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11EB46 andi.w #$FF,d2 */
-    s = (S.d[2] & 0xFFFFu); ea1 = S.a[0]; S.a[0] += 2; s_w16(ea1, s); f_logic(2, s);   /* 11EB4A move.w d2,(a0)+ */
-    if (!0) { S.d[1] = (S.d[1] & 0xFFFF0000u) | ((S.d[1] - 1) & 0xFFFFu); if ((S.d[1] & 0xFFFFu) != 0xFFFFu) goto L_11EB44; }   /* 11EB4C dbf d1,.series */
-    ea0 = 0x20E380u; s = s_r32(ea0); S.d[0] = s; f_logic(4, s);   /* 11EB50 move.l (SaveRAM+2*SRPODay).l,d0 */
-    s = 0xFFu; d = (S.d[0] & 0xFFFFu); r = d & s; f_logic(2, r); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11EB56 andi.w #$FF,d0 */
-    s = (S.d[0] & 0xFFFFu); ea1 = 0xFFFFCEEAu; s_w16(ea1, s); f_logic(2, s);   /* 11EB5A move.w d0,(bosgames).w */
-    ea1 = 0xFFFFDF0Bu; d = s_r8(ea1); s = 1u << 1; S.z = !(d & s);   /* 11EB5E btst #1,(SeasonDay+1).w */
-    if (!S.z) goto L_11EB6E;   /* 11EB64 bne.w .1 */
-    s = 0x7u; ea1 = 0xFFFFCEEAu; s_w16(ea1, s); f_logic(2, s);   /* 11EB68 move.w #7,(bosgames).w */
-L_11EB6E:     ea0 = 0x20E37Cu; s = s_r32(ea0); S.d[0] = s; f_logic(4, s);   /* 11EB6E move.l (SaveRAM+2*SRPORound).l,d0 */
-    s = 0xFFu; d = (S.d[0] & 0xFFFFu); r = d & s; f_logic(2, r); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11EB74 andi.w #$FF,d0 */
-    s = (S.d[0] & 0xFFFFu); ea1 = 0xFFFFCEECu; s_w16(ea1, s); f_logic(2, s);   /* 11EB78 move.w d0,(gamelevel).w */
-    ea1 = 0xFFFFDEFAu; d = s_r8(ea1); s = 1u << 2; S.z = !(d & s); s_w8(ea1, d | s);   /* 11EB7C bset #2,(sflags11).w */
-    s = 0x20u; S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11EB82 move.w #$20,d0 */
-    s = 0x1u; d = (S.d[0] & 0xFFFFu); r = f_sub(2, s, d); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11EB86 subq.w #1,d0 */
-    S.a[0] = 0x20E33Cu;   /* 11EB88 movea.l #SaveRAM+2*SRPOPairings,a0 */
-    S.a[1] = 0xFFFFCEF4u;   /* 11EB8E movea.l #potree,a1 */
-L_11EB94:     ea0 = S.a[0]; S.a[0] += 2; s = s_r16(ea0); S.d[1] = (S.d[1] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11EB94 move.w (a0)+,d1 */
-    s = (S.d[1] & 0xFFu); ea1 = S.a[1]; S.a[1] += 1; s_w8(ea1, s); f_logic(1, s);   /* 11EB96 move.b d1,(a1)+ */
-    if (!0) { S.d[0] = (S.d[0] & 0xFFFF0000u) | ((S.d[0] - 1) & 0xFFFFu); if ((S.d[0] & 0xFFFFu) != 0xFFFFu) goto L_11EB94; }   /* 11EB98 dbf d0,.pairs */
-    R_PlayoffScreen();   /* 11EB9C jsr (PlayoffScreen).l */
-    ea1 = 0xFFFFDEFAu; d = s_r8(ea1); s = 1u << 2; S.z = !(d & s); s_w8(ea1, d & ~s);   /* 11EBA2 bclr #2,(sflags11).w */
-    ea0 = S.a[7]; S.d[0] = s_r32(ea0); ea0 += 4; S.d[1] = s_r32(ea0); ea0 += 4; S.d[2] = s_r32(ea0); ea0 += 4; S.d[3] = s_r32(ea0); ea0 += 4; S.d[4] = s_r32(ea0); ea0 += 4; S.d[5] = s_r32(ea0); ea0 += 4; S.d[6] = s_r32(ea0); ea0 += 4; S.d[7] = s_r32(ea0); ea0 += 4; S.a[0] = s_r32(ea0); ea0 += 4; S.a[1] = s_r32(ea0); ea0 += 4; S.a[2] = s_r32(ea0); ea0 += 4; S.a[3] = s_r32(ea0); ea0 += 4; S.a[4] = s_r32(ea0); ea0 += 4; S.a[5] = s_r32(ea0); ea0 += 4; S.a[6] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 11EBA8 movem.l (sp)+,d0-d7/a0-a6 */
-    S.a[7] += 4; return;   /* 11EBAC rts */
-    season_fell_off(0x11EBACu);
+L_11EBE6:     ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[6]); ea0 -= 4; s_w32(ea0, S.a[5]); ea0 -= 4; s_w32(ea0, S.a[4]); ea0 -= 4; s_w32(ea0, S.a[3]); ea0 -= 4; s_w32(ea0, S.a[2]); ea0 -= 4; s_w32(ea0, S.a[1]); ea0 -= 4; s_w32(ea0, S.a[0]); ea0 -= 4; s_w32(ea0, S.d[7]); ea0 -= 4; s_w32(ea0, S.d[6]); ea0 -= 4; s_w32(ea0, S.d[5]); ea0 -= 4; s_w32(ea0, S.d[4]); ea0 -= 4; s_w32(ea0, S.d[3]); ea0 -= 4; s_w32(ea0, S.d[2]); ea0 -= 4; s_w32(ea0, S.d[1]); ea0 -= 4; s_w32(ea0, S.d[0]); S.a[7] = ea0;   /* 11EBE6 movem.l d0-d7/a0-a6,-(sp) */
+    s = 0x7u; S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11EBEA move.w #7,d0 */
+    S.a[0] = 0xFFFFCE66u;   /* 11EBEE movea.l #gstruct,a0 */
+    S.a[1] = 0x20E384u;   /* 11EBF4 movea.l #SaveRAM+2*SRPOSeries,a1 */
+    s = 0x40u; S.d[1] = (S.d[1] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11EBFA move.w #$40,d1 */
+L_11EBFE:     ea0 = S.a[1]; S.a[1] += 4; s = s_r32(ea0); S.d[2] = s; f_logic(4, s);   /* 11EBFE move.l (a1)+,d2 */
+    s = 0xFFu; d = (S.d[2] & 0xFFFFu); r = d & s; f_logic(2, r); S.d[2] = (S.d[2] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11EC00 andi.w #$FF,d2 */
+    s = (S.d[2] & 0xFFFFu); ea1 = S.a[0]; S.a[0] += 2; s_w16(ea1, s); f_logic(2, s);   /* 11EC04 move.w d2,(a0)+ */
+    if (!0) { S.d[1] = (S.d[1] & 0xFFFF0000u) | ((S.d[1] - 1) & 0xFFFFu); if ((S.d[1] & 0xFFFFu) != 0xFFFFu) goto L_11EBFE; }   /* 11EC06 dbf d1,.series */
+    ea0 = 0x20E380u; s = s_r32(ea0); S.d[0] = s; f_logic(4, s);   /* 11EC0A move.l (SaveRAM+2*SRPODay).l,d0 */
+    s = 0xFFu; d = (S.d[0] & 0xFFFFu); r = d & s; f_logic(2, r); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11EC10 andi.w #$FF,d0 */
+    s = (S.d[0] & 0xFFFFu); ea1 = 0xFFFFCEEAu; s_w16(ea1, s); f_logic(2, s);   /* 11EC14 move.w d0,(bosgames).w */
+    ea1 = 0xFFFFDF0Bu; d = s_r8(ea1); s = 1u << 1; S.z = !(d & s);   /* 11EC18 btst #1,(SeasonDay+1).w */
+    if (!S.z) goto L_11EC28;   /* 11EC1E bne.w .1 */
+    s = 0x7u; ea1 = 0xFFFFCEEAu; s_w16(ea1, s); f_logic(2, s);   /* 11EC22 move.w #7,(bosgames).w */
+L_11EC28:     ea0 = 0x20E37Cu; s = s_r32(ea0); S.d[0] = s; f_logic(4, s);   /* 11EC28 move.l (SaveRAM+2*SRPORound).l,d0 */
+    s = 0xFFu; d = (S.d[0] & 0xFFFFu); r = d & s; f_logic(2, r); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11EC2E andi.w #$FF,d0 */
+    s = (S.d[0] & 0xFFFFu); ea1 = 0xFFFFCEECu; s_w16(ea1, s); f_logic(2, s);   /* 11EC32 move.w d0,(gamelevel).w */
+    ea1 = 0xFFFFDEFAu; d = s_r8(ea1); s = 1u << 2; S.z = !(d & s); s_w8(ea1, d | s);   /* 11EC36 bset #2,(sflags11).w */
+    s = 0x20u; S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11EC3C move.w #$20,d0 */
+    s = 0x1u; d = (S.d[0] & 0xFFFFu); r = f_sub(2, s, d); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11EC40 subq.w #1,d0 */
+    S.a[0] = 0x20E33Cu;   /* 11EC42 movea.l #SaveRAM+2*SRPOPairings,a0 */
+    S.a[1] = 0xFFFFCEF4u;   /* 11EC48 movea.l #potree,a1 */
+L_11EC4E:     ea0 = S.a[0]; S.a[0] += 2; s = s_r16(ea0); S.d[1] = (S.d[1] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11EC4E move.w (a0)+,d1 */
+    s = (S.d[1] & 0xFFu); ea1 = S.a[1]; S.a[1] += 1; s_w8(ea1, s); f_logic(1, s);   /* 11EC50 move.b d1,(a1)+ */
+    if (!0) { S.d[0] = (S.d[0] & 0xFFFF0000u) | ((S.d[0] - 1) & 0xFFFFu); if ((S.d[0] & 0xFFFFu) != 0xFFFFu) goto L_11EC4E; }   /* 11EC52 dbf d0,.pairs */
+    R_PlayoffScreen();   /* 11EC56 jsr (PlayoffScreen).l */
+    ea1 = 0xFFFFDEFAu; d = s_r8(ea1); s = 1u << 2; S.z = !(d & s); s_w8(ea1, d & ~s);   /* 11EC5C bclr #2,(sflags11).w */
+    ea0 = S.a[7]; S.d[0] = s_r32(ea0); ea0 += 4; S.d[1] = s_r32(ea0); ea0 += 4; S.d[2] = s_r32(ea0); ea0 += 4; S.d[3] = s_r32(ea0); ea0 += 4; S.d[4] = s_r32(ea0); ea0 += 4; S.d[5] = s_r32(ea0); ea0 += 4; S.d[6] = s_r32(ea0); ea0 += 4; S.d[7] = s_r32(ea0); ea0 += 4; S.a[0] = s_r32(ea0); ea0 += 4; S.a[1] = s_r32(ea0); ea0 += 4; S.a[2] = s_r32(ea0); ea0 += 4; S.a[3] = s_r32(ea0); ea0 += 4; S.a[4] = s_r32(ea0); ea0 += 4; S.a[5] = s_r32(ea0); ea0 += 4; S.a[6] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 11EC62 movem.l (sp)+,d0-d7/a0-a6 */
+    S.a[7] += 4; return;   /* 11EC66 rts */
+    season_fell_off(0x11EC66u);
 }
 
 void sg32_SeasonAwards(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
-    case 0: goto L_11EBAE;
-    default: season_bad_entry(339, entry); return;
+    case 0: goto L_11EC68;
+    default: season_bad_entry(341, entry); return;
     }
     /* SeasonAwards */
-L_11EBAE:     ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[6]); ea0 -= 4; s_w32(ea0, S.a[5]); ea0 -= 4; s_w32(ea0, S.a[4]); ea0 -= 4; s_w32(ea0, S.a[3]); ea0 -= 4; s_w32(ea0, S.a[2]); ea0 -= 4; s_w32(ea0, S.a[1]); ea0 -= 4; s_w32(ea0, S.a[0]); ea0 -= 4; s_w32(ea0, S.d[7]); ea0 -= 4; s_w32(ea0, S.d[6]); ea0 -= 4; s_w32(ea0, S.d[5]); ea0 -= 4; s_w32(ea0, S.d[4]); ea0 -= 4; s_w32(ea0, S.d[3]); ea0 -= 4; s_w32(ea0, S.d[2]); ea0 -= 4; s_w32(ea0, S.d[1]); ea0 -= 4; s_w32(ea0, S.d[0]); S.a[7] = ea0;   /* 11EBAE movem.l d0-d7/a0-a6,-(sp) */
-    R_forceblack();   /* 11EBB2 jsr (forceblack).l */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1EBBEu); sg32_AwardsScreenSetup(0); if (S.a[7] != sp0) season_stack_fault(0x11EBBEu); }   /* 11EBB8 jsr (AwardsScreenSetup).l */
-    ea0 = 0xFFFFDFAAu; s_w16(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11EBBE clr.w (AwardIndex).w */
-    ea0 = 0xFFFFDFB6u; s_w16(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11EBC2 clr.w (AwardHilite).w */
-    ea0 = 0xFFFFDFACu; s_w32(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11EBC6 clr.l (AwardTimer).w */
-    s = 0xFu; ea1 = 0xFFFFDFB8u; s_w16(ea1, s); f_logic(2, s);   /* 11EBCA move.w #$F,(AwardCycle).w */
-    s = 0x18u; ea1 = 0xFFFFBD26u; s_w16(ea1, s); f_logic(2, s);   /* 11EBD0 move.w #$18,(palcount).w */
-    ea1 = 0xFFFFBF78u; d = s_r8(ea1); s = 1u << 2; S.z = !(d & s); s_w8(ea1, d & ~s);   /* 11EBD6 bclr #2,(disflags).w */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1EBE0u); sg32_DrawFinalistsPanel(0); if (S.a[7] != sp0) season_stack_fault(0x11EBE0u); }   /* 11EBDC bsr.w DrawFinalistsPanel */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1EBE4u); sg32_FindAwardFinalists(0); if (S.a[7] != sp0) season_stack_fault(0x11EBE4u); }   /* 11EBE0 bsr.w FindAwardFinalists */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1EBE8u); sg32_PrintAwardTitle(0); if (S.a[7] != sp0) season_stack_fault(0x11EBE8u); }   /* 11EBE4 bsr.w PrintAwardTitle */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1EBECu); sg32_DrawAwardPicture(0); if (S.a[7] != sp0) season_stack_fault(0x11EBECu); }   /* 11EBE8 bsr.w DrawAwardPicture */
-L_11EBEC:     { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1EBF0u); sg32_AwardsLoop(0); if (S.a[7] != sp0) season_stack_fault(0x11EBF0u); }   /* 11EBEC bsr.w AwardsLoop */
-    s = (S.d[1] & 0xFFFFu); f_logic(2, s);   /* 11EBF0 tst.w d1 */
-    if (S.z) goto L_11EC00;   /* 11EBF2 beq.w .done */
-    d = S.d[1]; s = 1u << 7; S.z = !(d & s);   /* 11EBF6 btst #7,d1 */
-    if (!S.z) goto L_11EC00;   /* 11EBFA bne.w .done */
-    goto L_11EBEC;   /* 11EBFE bra.s .loop */
-L_11EC00:     ea0 = S.a[7]; S.d[0] = s_r32(ea0); ea0 += 4; S.d[1] = s_r32(ea0); ea0 += 4; S.d[2] = s_r32(ea0); ea0 += 4; S.d[3] = s_r32(ea0); ea0 += 4; S.d[4] = s_r32(ea0); ea0 += 4; S.d[5] = s_r32(ea0); ea0 += 4; S.d[6] = s_r32(ea0); ea0 += 4; S.d[7] = s_r32(ea0); ea0 += 4; S.a[0] = s_r32(ea0); ea0 += 4; S.a[1] = s_r32(ea0); ea0 += 4; S.a[2] = s_r32(ea0); ea0 += 4; S.a[3] = s_r32(ea0); ea0 += 4; S.a[4] = s_r32(ea0); ea0 += 4; S.a[5] = s_r32(ea0); ea0 += 4; S.a[6] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 11EC00 movem.l (sp)+,d0-d7/a0-a6 */
-    S.a[7] += 4; return;   /* 11EC04 rts */
-    season_fell_off(0x11EC04u);
+L_11EC68:     ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[6]); ea0 -= 4; s_w32(ea0, S.a[5]); ea0 -= 4; s_w32(ea0, S.a[4]); ea0 -= 4; s_w32(ea0, S.a[3]); ea0 -= 4; s_w32(ea0, S.a[2]); ea0 -= 4; s_w32(ea0, S.a[1]); ea0 -= 4; s_w32(ea0, S.a[0]); ea0 -= 4; s_w32(ea0, S.d[7]); ea0 -= 4; s_w32(ea0, S.d[6]); ea0 -= 4; s_w32(ea0, S.d[5]); ea0 -= 4; s_w32(ea0, S.d[4]); ea0 -= 4; s_w32(ea0, S.d[3]); ea0 -= 4; s_w32(ea0, S.d[2]); ea0 -= 4; s_w32(ea0, S.d[1]); ea0 -= 4; s_w32(ea0, S.d[0]); S.a[7] = ea0;   /* 11EC68 movem.l d0-d7/a0-a6,-(sp) */
+    R_forceblack();   /* 11EC6C jsr (forceblack).l */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1EC78u); sg32_AwardsScreenSetup(0); if (S.a[7] != sp0) season_stack_fault(0x11EC78u); }   /* 11EC72 jsr (AwardsScreenSetup).l */
+    ea0 = 0xFFFFDFAAu; s_w16(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11EC78 clr.w (AwardIndex).w */
+    ea0 = 0xFFFFDFB6u; s_w16(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11EC7C clr.w (AwardHilite).w */
+    ea0 = 0xFFFFDFACu; s_w32(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11EC80 clr.l (AwardTimer).w */
+    s = 0xFu; ea1 = 0xFFFFDFB8u; s_w16(ea1, s); f_logic(2, s);   /* 11EC84 move.w #$F,(AwardCycle).w */
+    s = 0x18u; ea1 = 0xFFFFBD26u; s_w16(ea1, s); f_logic(2, s);   /* 11EC8A move.w #$18,(palcount).w */
+    ea1 = 0xFFFFBF78u; d = s_r8(ea1); s = 1u << 2; S.z = !(d & s); s_w8(ea1, d & ~s);   /* 11EC90 bclr #2,(disflags).w */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1EC9Au); sg32_DrawFinalistsPanel(0); if (S.a[7] != sp0) season_stack_fault(0x11EC9Au); }   /* 11EC96 bsr.w DrawFinalistsPanel */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1EC9Eu); sg32_FindAwardFinalists(0); if (S.a[7] != sp0) season_stack_fault(0x11EC9Eu); }   /* 11EC9A bsr.w FindAwardFinalists */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1ECA2u); sg32_PrintAwardTitle(0); if (S.a[7] != sp0) season_stack_fault(0x11ECA2u); }   /* 11EC9E bsr.w PrintAwardTitle */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1ECA6u); sg32_DrawAwardPicture(0); if (S.a[7] != sp0) season_stack_fault(0x11ECA6u); }   /* 11ECA2 bsr.w DrawAwardPicture */
+L_11ECA6:     { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1ECAAu); sg32_AwardsLoop(0); if (S.a[7] != sp0) season_stack_fault(0x11ECAAu); }   /* 11ECA6 bsr.w AwardsLoop */
+    s = (S.d[1] & 0xFFFFu); f_logic(2, s);   /* 11ECAA tst.w d1 */
+    if (S.z) goto L_11ECBA;   /* 11ECAC beq.w .done */
+    d = S.d[1]; s = 1u << 7; S.z = !(d & s);   /* 11ECB0 btst #7,d1 */
+    if (!S.z) goto L_11ECBA;   /* 11ECB4 bne.w .done */
+    goto L_11ECA6;   /* 11ECB8 bra.s .loop */
+L_11ECBA:     ea0 = S.a[7]; S.d[0] = s_r32(ea0); ea0 += 4; S.d[1] = s_r32(ea0); ea0 += 4; S.d[2] = s_r32(ea0); ea0 += 4; S.d[3] = s_r32(ea0); ea0 += 4; S.d[4] = s_r32(ea0); ea0 += 4; S.d[5] = s_r32(ea0); ea0 += 4; S.d[6] = s_r32(ea0); ea0 += 4; S.d[7] = s_r32(ea0); ea0 += 4; S.a[0] = s_r32(ea0); ea0 += 4; S.a[1] = s_r32(ea0); ea0 += 4; S.a[2] = s_r32(ea0); ea0 += 4; S.a[3] = s_r32(ea0); ea0 += 4; S.a[4] = s_r32(ea0); ea0 += 4; S.a[5] = s_r32(ea0); ea0 += 4; S.a[6] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 11ECBA movem.l (sp)+,d0-d7/a0-a6 */
+    S.a[7] += 4; return;   /* 11ECBE rts */
+    season_fell_off(0x11ECBEu);
 }
 
 void sg32_PrintAwardTitle(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
-    case 0: goto L_11EC06;
-    default: season_bad_entry(340, entry); return;
+    case 0: goto L_11ECC0;
+    default: season_bad_entry(342, entry); return;
     }
     /* PrintAwardTitle */
-L_11EC06:     R_printsmallz(0xB1EC0Cu); goto L_11EC16;   /* 11EC06 jsr (printsmallz).l */
-L_11EC16:     ea0 = 0xFFFFDFAAu; s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11EC16 move.w (AwardIndex).w,d0 */
-    S.a[1] = 0xB1EC66u;   /* 11EC1A movea.l #AwardNames,a1 */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1EC24u); sg32_AwardPrintCentered(0); if (S.a[7] != sp0) season_stack_fault(0x11EC24u); }   /* 11EC20 bsr.w AwardPrintCentered */
-    s = 0x1u; ea1 = 0xFFFFB02Au; d = s_r16(ea1); r = f_add(2, s, d); s_w16(ea1, r);   /* 11EC24 addq.w #1,(printy).w */
-    ea0 = 0xFFFFDFAAu; s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11EC28 move.w (AwardIndex).w,d0 */
-    S.a[1] = 0xB1ED24u;   /* 11EC2C movea.l #AwardDescs,a1 */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1EC36u); sg32_AwardPrintCentered(0); if (S.a[7] != sp0) season_stack_fault(0x11EC36u); }   /* 11EC32 bsr.w AwardPrintCentered */
-    s = 0x1u; ea1 = 0xFFFFB02Au; d = s_r16(ea1); r = f_add(2, s, d); s_w16(ea1, r);   /* 11EC36 addq.w #1,(printy).w */
-    ea0 = 0xFFFFDFAAu; s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11EC3A move.w (AwardIndex).w,d0 */
-    S.a[1] = 0xB1EDDCu;   /* 11EC3E movea.l #AwardDescs2,a1 */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1EC48u); sg32_AwardPrintCentered(0); if (S.a[7] != sp0) season_stack_fault(0x11EC48u); }   /* 11EC44 bsr.w AwardPrintCentered */
-    S.a[7] += 4; return;   /* 11EC48 rts */
-    season_fell_off(0x11EC48u);
+L_11ECC0:     R_printsmallz(0xB1ECC6u); goto L_11ECD0;   /* 11ECC0 jsr (printsmallz).l */
+L_11ECD0:     ea0 = 0xFFFFDFAAu; s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11ECD0 move.w (AwardIndex).w,d0 */
+    S.a[1] = 0xB1ED20u;   /* 11ECD4 movea.l #AwardNames,a1 */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1ECDEu); sg32_AwardPrintCentered(0); if (S.a[7] != sp0) season_stack_fault(0x11ECDEu); }   /* 11ECDA bsr.w AwardPrintCentered */
+    s = 0x1u; ea1 = 0xFFFFB02Au; d = s_r16(ea1); r = f_add(2, s, d); s_w16(ea1, r);   /* 11ECDE addq.w #1,(printy).w */
+    ea0 = 0xFFFFDFAAu; s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11ECE2 move.w (AwardIndex).w,d0 */
+    S.a[1] = 0xB1EDDEu;   /* 11ECE6 movea.l #AwardDescs,a1 */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1ECF0u); sg32_AwardPrintCentered(0); if (S.a[7] != sp0) season_stack_fault(0x11ECF0u); }   /* 11ECEC bsr.w AwardPrintCentered */
+    s = 0x1u; ea1 = 0xFFFFB02Au; d = s_r16(ea1); r = f_add(2, s, d); s_w16(ea1, r);   /* 11ECF0 addq.w #1,(printy).w */
+    ea0 = 0xFFFFDFAAu; s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11ECF4 move.w (AwardIndex).w,d0 */
+    S.a[1] = 0xB1EE96u;   /* 11ECF8 movea.l #AwardDescs2,a1 */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1ED02u); sg32_AwardPrintCentered(0); if (S.a[7] != sp0) season_stack_fault(0x11ED02u); }   /* 11ECFE bsr.w AwardPrintCentered */
+    S.a[7] += 4; return;   /* 11ED02 rts */
+    season_fell_off(0x11ED02u);
 }
 
 void sg32_AwardPrintCentered(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
-    case 0: goto L_11EC4A;
-    default: season_bad_entry(341, entry); return;
+    case 0: goto L_11ED04;
+    default: season_bad_entry(343, entry); return;
     }
     /* AwardPrintCentered */
-L_11EC4A:     R_AdvanceStringPtr();   /* 11EC4A jsr (AdvanceStringPtr).l */
-    ea0 = S.a[1]; s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11EC50 move.w (a1),d0 */
-    s = 0x2u; d = (S.d[0] & 0xFFFFu); r = f_sub(2, s, d); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11EC52 subq.w #2,d0 */
-    r = s_lsr(2, 1u, S.d[0] & 0xFFFFu); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11EC54 lsr.w #1,d0 */
-    s = 0x14u; d = (S.d[0] & 0xFFFFu); r = f_sub(2, s, d); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11EC56 subi.w #$14,d0 */
-    d = (S.d[0] & 0xFFFFu); r = f_sub(2, d, 0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11EC5A neg.w d0 */
-    s = (S.d[0] & 0xFFFFu); ea1 = 0xFFFFB028u; s_w16(ea1, s); f_logic(2, s);   /* 11EC5C move.w d0,(printx).w */
-    R_printsmall(); S.a[7] += 4; return;   /* 11EC60 jmp (printsmall).l */
-    season_fell_off(0x11EC60u);
+L_11ED04:     R_AdvanceStringPtr();   /* 11ED04 jsr (AdvanceStringPtr).l */
+    ea0 = S.a[1]; s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11ED0A move.w (a1),d0 */
+    s = 0x2u; d = (S.d[0] & 0xFFFFu); r = f_sub(2, s, d); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11ED0C subq.w #2,d0 */
+    r = s_lsr(2, 1u, S.d[0] & 0xFFFFu); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11ED0E lsr.w #1,d0 */
+    s = 0x14u; d = (S.d[0] & 0xFFFFu); r = f_sub(2, s, d); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11ED10 subi.w #$14,d0 */
+    d = (S.d[0] & 0xFFFFu); r = f_sub(2, d, 0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11ED14 neg.w d0 */
+    s = (S.d[0] & 0xFFFFu); ea1 = 0xFFFFB028u; s_w16(ea1, s); f_logic(2, s);   /* 11ED16 move.w d0,(printx).w */
+    R_printsmall(); S.a[7] += 4; return;   /* 11ED1A jmp (printsmall).l */
+    season_fell_off(0x11ED1Au);
 }
 
 void sg32_DrawAwardPicture(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
-    case 0: goto L_11EE26;
-    default: season_bad_entry(342, entry); return;
+    case 0: goto L_11EEE0;
+    default: season_bad_entry(344, entry); return;
     }
     /* DrawAwardPicture */
-L_11EE26:     R_printz(0xB1EE2Cu); goto L_11EE32;   /* 11EE26 jsr (printz).l */
-L_11EE32:     ea0 = 0xFFFFDFAAu; s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11EE32 move.w (AwardIndex).w,d0 */
-    s = (S.d[0] & 0xFFFFu); d = (S.d[0] & 0xFFFFu); r = f_add(2, s, d); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11EE36 add.w d0,d0 */
-    S.a[0] = 0xB1EEC0u;   /* 11EE38 movea.l #AwardPictureX,a0 */
-    ea0 = (S.a[0] + (uint32_t)0 + (uint32_t)(int16_t)S.d[0]); s = s_r16(ea0); ea1 = 0xFFFFB028u; s_w16(ea1, s); f_logic(2, s);   /* 11EE3E move.w (a0,d0.w),(printx).w */
-    S.a[0] = 0xB1EED2u;   /* 11EE44 movea.l #AwardPictureY,a0 */
-    ea0 = (S.a[0] + (uint32_t)0 + (uint32_t)(int16_t)S.d[0]); s = s_r16(ea0); ea1 = 0xFFFFB02Au; s_w16(ea1, s); f_logic(2, s);   /* 11EE4A move.w (a0,d0.w),(printy).w */
-    ea0 = 0xFFFFDFAAu; s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11EE50 move.w (AwardIndex).w,d0 */
-    r = s_asl(2, 2u, S.d[0] & 0xFFFFu); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11EE54 asl.w #2,d0 */
-    S.a[0] = 0xB1EE9Cu;   /* 11EE56 movea.l #AwardPictures,a0 */
-    ea0 = (S.a[0] + (uint32_t)0 + (uint32_t)(int16_t)S.d[0]); S.a[0] = s_r32(ea0);   /* 11EE5C movea.l (a0,d0.w),a0 */
-    S.a[1] = (S.a[0] & 0xFFFFFFFFu);   /* 11EE60 movea.l a0,a1 */
-    S.a[2] = (S.a[0] & 0xFFFFFFFFu);   /* 11EE62 movea.l a0,a2 */
-    ea0 = S.a[2]; S.a[2] += 4; s = s_r32(ea0); S.a[0] += s;   /* 11EE64 adda.l (a2)+,a0 */
-    ea0 = S.a[2]; S.a[2] += 4; s = s_r32(ea0); S.a[1] += s;   /* 11EE66 adda.l (a2)+,a1 */
-    S.a[3] = (uint32_t)(int16_t)0xBD48u;   /* 11EE68 movea.w #(palfadenew+$20-M68K_RAM),a3 */
-    S.d[0] = 0xFu; f_logic(4, S.d[0]);   /* 11EE6C moveq #$F,d0 */
-L_11EE6E:     ea0 = S.a[0]; S.a[0] += 2; s = s_r16(ea0); ea1 = S.a[3]; S.a[3] += 2; s_w16(ea1, s); f_logic(2, s);   /* 11EE6E move.w (a0)+,(a3)+ */
-    if (!0) { S.d[0] = (S.d[0] & 0xFFFF0000u) | ((S.d[0] - 1) & 0xFFFFu); if ((S.d[0] & 0xFFFFu) != 0xFFFFu) goto L_11EE6E; }   /* 11EE70 dbf d0,.pal */
-    s = 0x2000u; ea1 = 0xFFFFB02Cu; s_w16(ea1, s); f_logic(2, s);   /* 11EE74 move.w #$2000,(printa).w */
-    S.d[5] = 0x0u; f_logic(4, S.d[5]);   /* 11EE7A moveq #0,d5 */
-    S.d[0] = (S.d[0] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11EE7C clr.w d0 */
-    S.d[1] = (S.d[1] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11EE7E clr.w d1 */
-    ea0 = S.a[1]; s = s_r16(ea0); S.d[2] = (S.d[2] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11EE80 move.w (a1),d2 */
-    ea0 = (S.a[1] + (uint32_t)2); s = s_r16(ea0); S.d[3] = (S.d[3] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11EE82 move.w 2(a1),d3 */
-    ea0 = 0xFFFFBADCu; s = s_r16(ea0); S.d[4] = (S.d[4] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11EE86 move.w (awardpicchars).w,d4 */
-    R_dobitmap();   /* 11EE8A jsr (dobitmap).l */
-    ea0 = 0xFFFFB02Cu; s_w16(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11EE90 clr.w (printa).w */
-    s = 0x64u; ea1 = 0xFFFFBD26u; s_w16(ea1, s); f_logic(2, s);   /* 11EE94 move.w #$64,(palcount).w */
-    S.a[7] += 4; return;   /* 11EE9A rts */
-    season_fell_off(0x11EE9Au);
+L_11EEE0:     R_printz(0xB1EEE6u); goto L_11EEEC;   /* 11EEE0 jsr (printz).l */
+L_11EEEC:     ea0 = 0xFFFFDFAAu; s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11EEEC move.w (AwardIndex).w,d0 */
+    s = (S.d[0] & 0xFFFFu); d = (S.d[0] & 0xFFFFu); r = f_add(2, s, d); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11EEF0 add.w d0,d0 */
+    S.a[0] = 0xB1EF7Au;   /* 11EEF2 movea.l #AwardPictureX,a0 */
+    ea0 = (S.a[0] + (uint32_t)0 + (uint32_t)(int16_t)S.d[0]); s = s_r16(ea0); ea1 = 0xFFFFB028u; s_w16(ea1, s); f_logic(2, s);   /* 11EEF8 move.w (a0,d0.w),(printx).w */
+    S.a[0] = 0xB1EF8Cu;   /* 11EEFE movea.l #AwardPictureY,a0 */
+    ea0 = (S.a[0] + (uint32_t)0 + (uint32_t)(int16_t)S.d[0]); s = s_r16(ea0); ea1 = 0xFFFFB02Au; s_w16(ea1, s); f_logic(2, s);   /* 11EF04 move.w (a0,d0.w),(printy).w */
+    ea0 = 0xFFFFDFAAu; s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11EF0A move.w (AwardIndex).w,d0 */
+    r = s_asl(2, 2u, S.d[0] & 0xFFFFu); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11EF0E asl.w #2,d0 */
+    S.a[0] = 0xB1EF56u;   /* 11EF10 movea.l #AwardPictures,a0 */
+    ea0 = (S.a[0] + (uint32_t)0 + (uint32_t)(int16_t)S.d[0]); S.a[0] = s_r32(ea0);   /* 11EF16 movea.l (a0,d0.w),a0 */
+    S.a[1] = (S.a[0] & 0xFFFFFFFFu);   /* 11EF1A movea.l a0,a1 */
+    S.a[2] = (S.a[0] & 0xFFFFFFFFu);   /* 11EF1C movea.l a0,a2 */
+    ea0 = S.a[2]; S.a[2] += 4; s = s_r32(ea0); S.a[0] += s;   /* 11EF1E adda.l (a2)+,a0 */
+    ea0 = S.a[2]; S.a[2] += 4; s = s_r32(ea0); S.a[1] += s;   /* 11EF20 adda.l (a2)+,a1 */
+    S.a[3] = (uint32_t)(int16_t)0xBD48u;   /* 11EF22 movea.w #(palfadenew+$20-M68K_RAM),a3 */
+    S.d[0] = 0xFu; f_logic(4, S.d[0]);   /* 11EF26 moveq #$F,d0 */
+L_11EF28:     ea0 = S.a[0]; S.a[0] += 2; s = s_r16(ea0); ea1 = S.a[3]; S.a[3] += 2; s_w16(ea1, s); f_logic(2, s);   /* 11EF28 move.w (a0)+,(a3)+ */
+    if (!0) { S.d[0] = (S.d[0] & 0xFFFF0000u) | ((S.d[0] - 1) & 0xFFFFu); if ((S.d[0] & 0xFFFFu) != 0xFFFFu) goto L_11EF28; }   /* 11EF2A dbf d0,.pal */
+    s = 0x2000u; ea1 = 0xFFFFB02Cu; s_w16(ea1, s); f_logic(2, s);   /* 11EF2E move.w #$2000,(printa).w */
+    S.d[5] = 0x0u; f_logic(4, S.d[5]);   /* 11EF34 moveq #0,d5 */
+    S.d[0] = (S.d[0] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11EF36 clr.w d0 */
+    S.d[1] = (S.d[1] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11EF38 clr.w d1 */
+    ea0 = S.a[1]; s = s_r16(ea0); S.d[2] = (S.d[2] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11EF3A move.w (a1),d2 */
+    ea0 = (S.a[1] + (uint32_t)2); s = s_r16(ea0); S.d[3] = (S.d[3] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11EF3C move.w 2(a1),d3 */
+    ea0 = 0xFFFFBADCu; s = s_r16(ea0); S.d[4] = (S.d[4] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11EF40 move.w (awardpicchars).w,d4 */
+    R_dobitmap();   /* 11EF44 jsr (dobitmap).l */
+    ea0 = 0xFFFFB02Cu; s_w16(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11EF4A clr.w (printa).w */
+    s = 0x64u; ea1 = 0xFFFFBD26u; s_w16(ea1, s); f_logic(2, s);   /* 11EF4E move.w #$64,(palcount).w */
+    S.a[7] += 4; return;   /* 11EF54 rts */
+    season_fell_off(0x11EF54u);
 }
 
 void sg32_DrawFinalistsPanel(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
-    case 0: goto L_11EEE4;
-    case 1: goto L_11EEFA;
-    case 2: goto L_11EF10;
-    default: season_bad_entry(343, entry); return;
+    case 0: goto L_11EF9E;
+    case 1: goto L_11EFB4;
+    case 2: goto L_11EFCA;
+    default: season_bad_entry(345, entry); return;
     }
     /* DrawFinalistsPanel */
-L_11EEE4:     R_printz(0xB1EEEAu); goto L_11EEF0;   /* 11EEE4 jsr (printz).l */
-L_11EEF0:     S.a[0] = 0xB240E0u;   /* 11EEF0 movea.l #FinalistsPanelMap,a0 */
-    goto L_11EF10;   /* 11EEF6 bra.w DrawAwardPanel */
+L_11EF9E:     R_printz(0xB1EFA4u); goto L_11EFAA;   /* 11EF9E jsr (printz).l */
+L_11EFAA:     S.a[0] = 0xB2419Au;   /* 11EFAA movea.l #FinalistsPanelMap,a0 */
+    goto L_11EFCA;   /* 11EFB0 bra.w DrawAwardPanel */
     /* DrawWinnerPanel */
-L_11EEFA:     R_printz(0xB1EF00u); goto L_11EF06;   /* 11EEFA jsr (printz).l */
-L_11EF06:     S.a[0] = 0xB2442Au;   /* 11EF06 movea.l #WinnerPanelMap,a0 */
-    goto L_11EF10;   /* 11EF0C bra.w DrawAwardPanel */
+L_11EFB4:     R_printz(0xB1EFBAu); goto L_11EFC0;   /* 11EFB4 jsr (printz).l */
+L_11EFC0:     S.a[0] = 0xB244E4u;   /* 11EFC0 movea.l #WinnerPanelMap,a0 */
+    goto L_11EFCA;   /* 11EFC6 bra.w DrawAwardPanel */
     /* DrawAwardPanel */
-L_11EF10:     S.a[1] = (S.a[0] & 0xFFFFFFFFu);   /* 11EF10 movea.l a0,a1 */
-    S.a[2] = (S.a[0] & 0xFFFFFFFFu);   /* 11EF12 movea.l a0,a2 */
-    ea0 = S.a[2]; S.a[2] += 4; s = s_r32(ea0); S.a[0] += s;   /* 11EF14 adda.l (a2)+,a0 */
-    ea0 = S.a[2]; S.a[2] += 4; s = s_r32(ea0); S.a[1] += s;   /* 11EF16 adda.l (a2)+,a1 */
-    s = 0x0u; S.d[5] = (S.d[5] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11EF18 move.w #0,d5 */
-    S.d[0] = (S.d[0] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11EF1C clr.w d0 */
-    S.d[1] = (S.d[1] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11EF1E clr.w d1 */
-    ea0 = S.a[1]; s = s_r16(ea0); S.d[2] = (S.d[2] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11EF20 move.w (a1),d2 */
-    ea0 = (S.a[1] + (uint32_t)2); s = s_r16(ea0); S.d[3] = (S.d[3] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11EF22 move.w 2(a1),d3 */
-    ea0 = 0xFFFFBADEu; s = s_r16(ea0); S.d[4] = (S.d[4] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11EF26 move.w (awardpanelchars).w,d4 */
-    R_dobitmap(); S.a[7] += 4; return;   /* 11EF2A jmp (dobitmap).l */
-    season_fell_off(0x11EF2Au);
+L_11EFCA:     S.a[1] = (S.a[0] & 0xFFFFFFFFu);   /* 11EFCA movea.l a0,a1 */
+    S.a[2] = (S.a[0] & 0xFFFFFFFFu);   /* 11EFCC movea.l a0,a2 */
+    ea0 = S.a[2]; S.a[2] += 4; s = s_r32(ea0); S.a[0] += s;   /* 11EFCE adda.l (a2)+,a0 */
+    ea0 = S.a[2]; S.a[2] += 4; s = s_r32(ea0); S.a[1] += s;   /* 11EFD0 adda.l (a2)+,a1 */
+    s = 0x0u; S.d[5] = (S.d[5] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11EFD2 move.w #0,d5 */
+    S.d[0] = (S.d[0] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11EFD6 clr.w d0 */
+    S.d[1] = (S.d[1] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11EFD8 clr.w d1 */
+    ea0 = S.a[1]; s = s_r16(ea0); S.d[2] = (S.d[2] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11EFDA move.w (a1),d2 */
+    ea0 = (S.a[1] + (uint32_t)2); s = s_r16(ea0); S.d[3] = (S.d[3] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11EFDC move.w 2(a1),d3 */
+    ea0 = 0xFFFFBADEu; s = s_r16(ea0); S.d[4] = (S.d[4] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11EFE0 move.w (awardpanelchars).w,d4 */
+    R_dobitmap(); S.a[7] += 4; return;   /* 11EFE4 jmp (dobitmap).l */
+    season_fell_off(0x11EFE4u);
 }
 
 void sg32_AwardWinnerNop(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
-    case 0: goto L_11EF30;
-    default: season_bad_entry(344, entry); return;
+    case 0: goto L_11EFEA;
+    default: season_bad_entry(346, entry); return;
     }
     /* AwardWinnerNop */
-L_11EF30:     S.a[7] += 4; return;   /* 11EF30 rts */
-    season_fell_off(0x11EF30u);
+L_11EFEA:     S.a[7] += 4; return;   /* 11EFEA rts */
+    season_fell_off(0x11EFEAu);
 }
 
 void sg32_PrintFinalists(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
-    case 0: goto L_11EF32;
-    default: season_bad_entry(345, entry); return;
+    case 0: goto L_11EFEC;
+    default: season_bad_entry(347, entry); return;
     }
     /* PrintFinalists */
-L_11EF32:     ea1 = 0xFFFFC2F2u; d = s_r8(ea1); s = 1u << 1; S.z = !(d & s);   /* 11EF32 btst #1,(BA_PS_flags).w */
-    if (!S.z) goto L_11EF9E;   /* 11EF38 bne.w .print */
-    R_printsmallz(0xB1EF42u); goto L_11EF58;   /* 11EF3C jsr (printsmallz).l */
-L_11EF58:     ea0 = 0xFFFFDFB0u; s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11EF58 move.w (AwardFlashTimer).w,d0 */
-    S.d[0] = (uint32_t)(int32_t)(int16_t)S.d[0]; f_logic(4, S.d[0]);   /* 11EF5C ext.l d0 */
-    ea0 = 0xFFFFDFB8u; s = s_r16(ea0); s_divu(0, s, 0x11EF5Eu);   /* 11EF5E divu.w (AwardCycle).w,d0 */
-    S.d[0] = S.d[0] << 16 | S.d[0] >> 16; f_logic(4, S.d[0]);   /* 11EF62 swap d0 */
-    s = (S.d[0] & 0xFFFFu); f_logic(2, s);   /* 11EF64 tst.w d0 */
-    if (!S.z) goto L_11EF9E;   /* 11EF66 bne.w .print */
-    s = 0xF0u; ea1 = 0xFFFFDFACu; d = s_r32(ea1); f_cmp(4, s, d);   /* 11EF6A cmpi.l #$F0,(AwardTimer).w */
-    if ((S.n != S.v)) goto L_11EF8C;   /* 11EF72 blt.w .step */
-    S.a[0] = 0xFFFF0000u;   /* 11EF76 movea.l #AwardIds,a0 */
-    ea0 = 0xFFFFDFB6u; s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11EF7C move.w (AwardHilite).w,d0 */
-    ea0 = (S.a[0] + (uint32_t)0 + (uint32_t)(int16_t)S.d[0]); s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11EF80 move.w (a0,d0.w),d0 */
-    ea0 = 0xFFFFDFB4u; s = s_r16(ea0); d = (S.d[0] & 0xFFFFu); f_cmp(2, s, d);   /* 11EF84 cmp.w (AwardWinner).w,d0 */
-    if (S.z) goto L_11EF9E;   /* 11EF88 beq.w .print */
-L_11EF8C:     s = 0x2u; ea1 = 0xFFFFDFB6u; d = s_r16(ea1); r = f_add(2, s, d); s_w16(ea1, r);   /* 11EF8C addq.w #2,(AwardHilite).w */
-    s = 0x4u; ea1 = 0xFFFFDFB6u; d = s_r16(ea1); f_cmp(2, s, d);   /* 11EF90 cmpi.w #4,(AwardHilite).w */
-    if ((S.z || S.n != S.v)) goto L_11EF9E;   /* 11EF96 ble.w .print */
-    ea0 = 0xFFFFDFB6u; s_w16(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11EF9A clr.w (AwardHilite).w */
-L_11EF9E:     R_printz(0xB1EFA4u); goto L_11EFAA;   /* 11EF9E jsr (printz).l */
-L_11EFAA:     S.d[1] = (S.d[1] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11EFAA clr.w d1 */
-    S.a[0] = 0xFFFF0000u;   /* 11EFAC movea.l #AwardIds,a0 */
-L_11EFB2:     ea0 = 0xFFFFB030u; s_w16(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11EFB2 clr.w (printfontset).w */
-    ea0 = 0xFFFFDFB6u; s = s_r16(ea0); d = (S.d[1] & 0xFFFFu); f_cmp(2, s, d);   /* 11EFB6 cmp.w (AwardHilite).w,d1 */
-    if (!S.z) goto L_11EFC4;   /* 11EFBA bne.w .font */
-    s = 0x2u; ea1 = 0xFFFFB030u; s_w16(ea1, s); f_logic(2, s);   /* 11EFBE move.w #2,(printfontset).w */
-L_11EFC4:     ea1 = 0xFFFFDEFAu; d = s_r8(ea1); s = 1u << 4; S.z = !(d & s);   /* 11EFC4 btst #4,(sflags11).w */
-    if (S.z) goto L_11F058;   /* 11EFCA beq.w .player */
-    ea0 = (S.a[0] + (uint32_t)0 + (uint32_t)(int16_t)S.d[1]); s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11EFCE move.w (a0,d1.w),d0 */
-    r = s_asl(2, 2u, S.d[0] & 0xFFFFu); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11EFD2 asl.w #2,d0 */
-    S.a[1] = 0x30Eu;   /* 11EFD4 movea.l #TeamList,a1 */
-    ea0 = (S.a[1] + (uint32_t)0 + (uint32_t)(int16_t)S.d[0]); S.a[1] = s_r32(ea0);   /* 11EFDA movea.l (a1,d0.w),a1 */
-    ea0 = (S.a[1] + (uint32_t)4); s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11EFDE move.w 4(a1),d0 */
-    S.d[0] = (uint32_t)(int32_t)(int16_t)S.d[0]; f_logic(4, S.d[0]);   /* 11EFE2 ext.l d0 */
-    s = (S.d[0] & 0xFFFFFFFFu); S.a[1] += s;   /* 11EFE4 adda.l d0,a1 */
-    s = (S.a[1] & 0xFFFFFFFFu); S.a[7] -= 4; ea1 = S.a[7]; s_w32(ea1, s); f_logic(4, s);   /* 11EFE6 move.l a1,-(sp) */
-    ea1 = 0xFFFFC2F2u; d = s_r8(ea1); s = 1u << 1; S.z = !(d & s);   /* 11EFE8 btst #1,(BA_PS_flags).w */
-    if (S.z) goto L_11F000;   /* 11EFEE beq.w .4 */
-    ea0 = 0xFFFFB030u; s = s_r16(ea0); f_logic(2, s);   /* 11EFF2 tst.w (printfontset).w */
-    if (!S.z) goto L_11F000;   /* 11EFF6 bne.w .4 */
-    S.a[1] = 0xB1F04Au;   /* 11EFFA movea.l #.blank,a1 */
-L_11F000:     R_printsmall();   /* 11F000 jsr (printsmall).l */
-    s = 0x11u; ea1 = 0xFFFFB028u; s_w16(ea1, s); f_logic(2, s);   /* 11F006 move.w #$11,(printx).w */
-    s = 0x1u; ea1 = 0xFFFFB02Au; d = s_r16(ea1); r = f_add(2, s, d); s_w16(ea1, r);   /* 11F00C addq.w #1,(printy).w */
-    ea0 = S.a[7]; S.a[7] += 4; S.a[1] = s_r32(ea0);   /* 11F010 movea.l (sp)+,a1 */
-    ea0 = S.a[1]; s = s_r16(ea0); S.a[1] += (uint32_t)(int16_t)s;   /* 11F012 adda.w (a1),a1 */
-    ea0 = S.a[1]; s = s_r16(ea0); S.a[1] += (uint32_t)(int16_t)s;   /* 11F014 adda.w (a1),a1 */
-    ea1 = 0xFFFFC2F2u; d = s_r8(ea1); s = 1u << 1; S.z = !(d & s);   /* 11F016 btst #1,(BA_PS_flags).w */
-    if (S.z) goto L_11F02E;   /* 11F01C beq.w .5 */
-    ea0 = 0xFFFFB030u; s = s_r16(ea0); f_logic(2, s);   /* 11F020 tst.w (printfontset).w */
-    if (!S.z) goto L_11F02E;   /* 11F024 bne.w .5 */
-    S.a[1] = 0xB1F04Au;   /* 11F028 movea.l #.blank,a1 */
-L_11F02E:     R_printsmall();   /* 11F02E jsr (printsmall).l */
-    s = 0x2u; ea1 = 0xFFFFB02Au; d = s_r16(ea1); r = f_add(2, s, d); s_w16(ea1, r);   /* 11F034 addq.w #2,(printy).w */
-    s = 0x11u; ea1 = 0xFFFFB028u; s_w16(ea1, s); f_logic(2, s);   /* 11F038 move.w #$11,(printx).w */
-    s = 0x2u; d = (S.d[1] & 0xFFFFu); r = f_add(2, s, d); S.d[1] = (S.d[1] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F03E addq.w #2,d1 */
-    s = 0x4u; d = (S.d[1] & 0xFFFFu); f_cmp(2, s, d);   /* 11F040 cmp.w #4,d1 */
-    if ((S.z || S.n != S.v)) goto L_11EFB2;   /* 11F044 ble.w .item */
-    S.a[7] += 4; return;   /* 11F048 rts */
-L_11F058:     ea0 = (S.a[0] + (uint32_t)0 + (uint32_t)(int16_t)S.d[1]); s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F058 move.w (a0,d1.w),d0 */
-    S.d[0] = (uint32_t)(int32_t)(int16_t)S.d[0]; f_logic(4, S.d[0]);   /* 11F05C ext.l d0 */
-    s = 0x1Au; s_divu(0, s, 0x11F05Eu);   /* 11F05E divu.w #RosterSlots,d0 */
-    s = (S.d[0] & 0xFFFFu); S.d[7] = (S.d[7] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F062 move.w d0,d7 */
-    S.d[0] = S.d[0] << 16 | S.d[0] >> 16; f_logic(4, S.d[0]);   /* 11F064 swap d0 */
-    ea0 = S.a[7]; ea0 -= 2; s_w16(ea0, S.d[7]); ea0 -= 2; s_w16(ea0, S.d[0]); S.a[7] = ea0;   /* 11F066 movem.w d0/d7,-(sp) */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F070u); sg32_FormatFirstNameD7(0); if (S.a[7] != sp0) season_stack_fault(0x11F070u); }   /* 11F06A jsr (FormatFirstNameD7).l */
-    ea1 = 0xFFFFC2F2u; d = s_r8(ea1); s = 1u << 1; S.z = !(d & s);   /* 11F070 btst #1,(BA_PS_flags).w */
-    if (S.z) goto L_11F088;   /* 11F076 beq.w .8 */
-    ea0 = 0xFFFFB030u; s = s_r16(ea0); f_logic(2, s);   /* 11F07A tst.w (printfontset).w */
-    if (!S.z) goto L_11F088;   /* 11F07E bne.w .8 */
-    S.a[1] = 0xB1F04Au;   /* 11F082 movea.l #.blank,a1 */
-L_11F088:     R_printsmall();   /* 11F088 jsr (printsmall).l */
-    s = 0x11u; ea1 = 0xFFFFB028u; s_w16(ea1, s); f_logic(2, s);   /* 11F08E move.w #$11,(printx).w */
-    s = 0x1u; ea1 = 0xFFFFB02Au; d = s_r16(ea1); r = f_add(2, s, d); s_w16(ea1, r);   /* 11F094 addq.w #1,(printy).w */
-    ea0 = S.a[7]; S.d[0] = (uint32_t)(int16_t)s_r16(ea0); ea0 += 2; S.d[7] = (uint32_t)(int16_t)s_r16(ea0); ea0 += 2; S.a[7] = ea0;   /* 11F098 movem.w (sp)+,d0/d7 */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F0A2u); sg32_FormatLastNameD7(0); if (S.a[7] != sp0) season_stack_fault(0x11F0A2u); }   /* 11F09C jsr (FormatLastNameD7).l */
+L_11EFEC:     ea1 = 0xFFFFC2F2u; d = s_r8(ea1); s = 1u << 1; S.z = !(d & s);   /* 11EFEC btst #1,(BA_PS_flags).w */
+    if (!S.z) goto L_11F058;   /* 11EFF2 bne.w .print */
+    R_printsmallz(0xB1EFFCu); goto L_11F012;   /* 11EFF6 jsr (printsmallz).l */
+L_11F012:     ea0 = 0xFFFFDFB0u; s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F012 move.w (AwardFlashTimer).w,d0 */
+    S.d[0] = (uint32_t)(int32_t)(int16_t)S.d[0]; f_logic(4, S.d[0]);   /* 11F016 ext.l d0 */
+    ea0 = 0xFFFFDFB8u; s = s_r16(ea0); s_divu(0, s, 0x11F018u);   /* 11F018 divu.w (AwardCycle).w,d0 */
+    S.d[0] = S.d[0] << 16 | S.d[0] >> 16; f_logic(4, S.d[0]);   /* 11F01C swap d0 */
+    s = (S.d[0] & 0xFFFFu); f_logic(2, s);   /* 11F01E tst.w d0 */
+    if (!S.z) goto L_11F058;   /* 11F020 bne.w .print */
+    s = 0xF0u; ea1 = 0xFFFFDFACu; d = s_r32(ea1); f_cmp(4, s, d);   /* 11F024 cmpi.l #$F0,(AwardTimer).w */
+    if ((S.n != S.v)) goto L_11F046;   /* 11F02C blt.w .step */
+    S.a[0] = 0xFFFF0000u;   /* 11F030 movea.l #AwardIds,a0 */
+    ea0 = 0xFFFFDFB6u; s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F036 move.w (AwardHilite).w,d0 */
+    ea0 = (S.a[0] + (uint32_t)0 + (uint32_t)(int16_t)S.d[0]); s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F03A move.w (a0,d0.w),d0 */
+    ea0 = 0xFFFFDFB4u; s = s_r16(ea0); d = (S.d[0] & 0xFFFFu); f_cmp(2, s, d);   /* 11F03E cmp.w (AwardWinner).w,d0 */
+    if (S.z) goto L_11F058;   /* 11F042 beq.w .print */
+L_11F046:     s = 0x2u; ea1 = 0xFFFFDFB6u; d = s_r16(ea1); r = f_add(2, s, d); s_w16(ea1, r);   /* 11F046 addq.w #2,(AwardHilite).w */
+    s = 0x4u; ea1 = 0xFFFFDFB6u; d = s_r16(ea1); f_cmp(2, s, d);   /* 11F04A cmpi.w #4,(AwardHilite).w */
+    if ((S.z || S.n != S.v)) goto L_11F058;   /* 11F050 ble.w .print */
+    ea0 = 0xFFFFDFB6u; s_w16(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11F054 clr.w (AwardHilite).w */
+L_11F058:     R_printz(0xB1F05Eu); goto L_11F064;   /* 11F058 jsr (printz).l */
+L_11F064:     S.d[1] = (S.d[1] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11F064 clr.w d1 */
+    S.a[0] = 0xFFFF0000u;   /* 11F066 movea.l #AwardIds,a0 */
+L_11F06C:     ea0 = 0xFFFFB030u; s_w16(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11F06C clr.w (printfontset).w */
+    ea0 = 0xFFFFDFB6u; s = s_r16(ea0); d = (S.d[1] & 0xFFFFu); f_cmp(2, s, d);   /* 11F070 cmp.w (AwardHilite).w,d1 */
+    if (!S.z) goto L_11F07E;   /* 11F074 bne.w .font */
+    s = 0x2u; ea1 = 0xFFFFB030u; s_w16(ea1, s); f_logic(2, s);   /* 11F078 move.w #2,(printfontset).w */
+L_11F07E:     ea1 = 0xFFFFDEFAu; d = s_r8(ea1); s = 1u << 4; S.z = !(d & s);   /* 11F07E btst #4,(sflags11).w */
+    if (S.z) goto L_11F112;   /* 11F084 beq.w .player */
+    ea0 = (S.a[0] + (uint32_t)0 + (uint32_t)(int16_t)S.d[1]); s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F088 move.w (a0,d1.w),d0 */
+    r = s_asl(2, 2u, S.d[0] & 0xFFFFu); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F08C asl.w #2,d0 */
+    S.a[1] = 0x30Eu;   /* 11F08E movea.l #TeamList,a1 */
+    ea0 = (S.a[1] + (uint32_t)0 + (uint32_t)(int16_t)S.d[0]); S.a[1] = s_r32(ea0);   /* 11F094 movea.l (a1,d0.w),a1 */
+    ea0 = (S.a[1] + (uint32_t)4); s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F098 move.w 4(a1),d0 */
+    S.d[0] = (uint32_t)(int32_t)(int16_t)S.d[0]; f_logic(4, S.d[0]);   /* 11F09C ext.l d0 */
+    s = (S.d[0] & 0xFFFFFFFFu); S.a[1] += s;   /* 11F09E adda.l d0,a1 */
+    s = (S.a[1] & 0xFFFFFFFFu); S.a[7] -= 4; ea1 = S.a[7]; s_w32(ea1, s); f_logic(4, s);   /* 11F0A0 move.l a1,-(sp) */
     ea1 = 0xFFFFC2F2u; d = s_r8(ea1); s = 1u << 1; S.z = !(d & s);   /* 11F0A2 btst #1,(BA_PS_flags).w */
-    if (S.z) goto L_11F0BA;   /* 11F0A8 beq.w .9 */
+    if (S.z) goto L_11F0BA;   /* 11F0A8 beq.w .4 */
     ea0 = 0xFFFFB030u; s = s_r16(ea0); f_logic(2, s);   /* 11F0AC tst.w (printfontset).w */
-    if (!S.z) goto L_11F0BA;   /* 11F0B0 bne.w .9 */
-    S.a[1] = 0xB1F04Au;   /* 11F0B4 movea.l #.blank,a1 */
+    if (!S.z) goto L_11F0BA;   /* 11F0B0 bne.w .4 */
+    S.a[1] = 0xB1F104u;   /* 11F0B4 movea.l #.blank,a1 */
 L_11F0BA:     R_printsmall();   /* 11F0BA jsr (printsmall).l */
-    s = 0x2u; ea1 = 0xFFFFB02Au; d = s_r16(ea1); r = f_add(2, s, d); s_w16(ea1, r);   /* 11F0C0 addq.w #2,(printy).w */
-    s = 0x11u; ea1 = 0xFFFFB028u; s_w16(ea1, s); f_logic(2, s);   /* 11F0C4 move.w #$11,(printx).w */
-    s = 0x2u; d = (S.d[1] & 0xFFFFu); r = f_add(2, s, d); S.d[1] = (S.d[1] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F0CA addq.w #2,d1 */
-    s = 0x4u; d = (S.d[1] & 0xFFFFu); f_cmp(2, s, d);   /* 11F0CC cmp.w #4,d1 */
-    if ((S.z || S.n != S.v)) goto L_11EFB2;   /* 11F0D0 ble.w .item */
-    S.a[7] += 4; return;   /* 11F0D4 rts */
-    season_fell_off(0x11F0D4u);
+    s = 0x11u; ea1 = 0xFFFFB028u; s_w16(ea1, s); f_logic(2, s);   /* 11F0C0 move.w #$11,(printx).w */
+    s = 0x1u; ea1 = 0xFFFFB02Au; d = s_r16(ea1); r = f_add(2, s, d); s_w16(ea1, r);   /* 11F0C6 addq.w #1,(printy).w */
+    ea0 = S.a[7]; S.a[7] += 4; S.a[1] = s_r32(ea0);   /* 11F0CA movea.l (sp)+,a1 */
+    ea0 = S.a[1]; s = s_r16(ea0); S.a[1] += (uint32_t)(int16_t)s;   /* 11F0CC adda.w (a1),a1 */
+    ea0 = S.a[1]; s = s_r16(ea0); S.a[1] += (uint32_t)(int16_t)s;   /* 11F0CE adda.w (a1),a1 */
+    ea1 = 0xFFFFC2F2u; d = s_r8(ea1); s = 1u << 1; S.z = !(d & s);   /* 11F0D0 btst #1,(BA_PS_flags).w */
+    if (S.z) goto L_11F0E8;   /* 11F0D6 beq.w .5 */
+    ea0 = 0xFFFFB030u; s = s_r16(ea0); f_logic(2, s);   /* 11F0DA tst.w (printfontset).w */
+    if (!S.z) goto L_11F0E8;   /* 11F0DE bne.w .5 */
+    S.a[1] = 0xB1F104u;   /* 11F0E2 movea.l #.blank,a1 */
+L_11F0E8:     R_printsmall();   /* 11F0E8 jsr (printsmall).l */
+    s = 0x2u; ea1 = 0xFFFFB02Au; d = s_r16(ea1); r = f_add(2, s, d); s_w16(ea1, r);   /* 11F0EE addq.w #2,(printy).w */
+    s = 0x11u; ea1 = 0xFFFFB028u; s_w16(ea1, s); f_logic(2, s);   /* 11F0F2 move.w #$11,(printx).w */
+    s = 0x2u; d = (S.d[1] & 0xFFFFu); r = f_add(2, s, d); S.d[1] = (S.d[1] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F0F8 addq.w #2,d1 */
+    s = 0x4u; d = (S.d[1] & 0xFFFFu); f_cmp(2, s, d);   /* 11F0FA cmp.w #4,d1 */
+    if ((S.z || S.n != S.v)) goto L_11F06C;   /* 11F0FE ble.w .item */
+    S.a[7] += 4; return;   /* 11F102 rts */
+L_11F112:     ea0 = (S.a[0] + (uint32_t)0 + (uint32_t)(int16_t)S.d[1]); s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F112 move.w (a0,d1.w),d0 */
+    S.d[0] = (uint32_t)(int32_t)(int16_t)S.d[0]; f_logic(4, S.d[0]);   /* 11F116 ext.l d0 */
+    s = 0x1Au; s_divu(0, s, 0x11F118u);   /* 11F118 divu.w #RosterSlots,d0 */
+    s = (S.d[0] & 0xFFFFu); S.d[7] = (S.d[7] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F11C move.w d0,d7 */
+    S.d[0] = S.d[0] << 16 | S.d[0] >> 16; f_logic(4, S.d[0]);   /* 11F11E swap d0 */
+    ea0 = S.a[7]; ea0 -= 2; s_w16(ea0, S.d[7]); ea0 -= 2; s_w16(ea0, S.d[0]); S.a[7] = ea0;   /* 11F120 movem.w d0/d7,-(sp) */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F12Au); sg32_FormatFirstNameD7(0); if (S.a[7] != sp0) season_stack_fault(0x11F12Au); }   /* 11F124 jsr (FormatFirstNameD7).l */
+    ea1 = 0xFFFFC2F2u; d = s_r8(ea1); s = 1u << 1; S.z = !(d & s);   /* 11F12A btst #1,(BA_PS_flags).w */
+    if (S.z) goto L_11F142;   /* 11F130 beq.w .8 */
+    ea0 = 0xFFFFB030u; s = s_r16(ea0); f_logic(2, s);   /* 11F134 tst.w (printfontset).w */
+    if (!S.z) goto L_11F142;   /* 11F138 bne.w .8 */
+    S.a[1] = 0xB1F104u;   /* 11F13C movea.l #.blank,a1 */
+L_11F142:     R_printsmall();   /* 11F142 jsr (printsmall).l */
+    s = 0x11u; ea1 = 0xFFFFB028u; s_w16(ea1, s); f_logic(2, s);   /* 11F148 move.w #$11,(printx).w */
+    s = 0x1u; ea1 = 0xFFFFB02Au; d = s_r16(ea1); r = f_add(2, s, d); s_w16(ea1, r);   /* 11F14E addq.w #1,(printy).w */
+    ea0 = S.a[7]; S.d[0] = (uint32_t)(int16_t)s_r16(ea0); ea0 += 2; S.d[7] = (uint32_t)(int16_t)s_r16(ea0); ea0 += 2; S.a[7] = ea0;   /* 11F152 movem.w (sp)+,d0/d7 */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F15Cu); sg32_FormatLastNameD7(0); if (S.a[7] != sp0) season_stack_fault(0x11F15Cu); }   /* 11F156 jsr (FormatLastNameD7).l */
+    ea1 = 0xFFFFC2F2u; d = s_r8(ea1); s = 1u << 1; S.z = !(d & s);   /* 11F15C btst #1,(BA_PS_flags).w */
+    if (S.z) goto L_11F174;   /* 11F162 beq.w .9 */
+    ea0 = 0xFFFFB030u; s = s_r16(ea0); f_logic(2, s);   /* 11F166 tst.w (printfontset).w */
+    if (!S.z) goto L_11F174;   /* 11F16A bne.w .9 */
+    S.a[1] = 0xB1F104u;   /* 11F16E movea.l #.blank,a1 */
+L_11F174:     R_printsmall();   /* 11F174 jsr (printsmall).l */
+    s = 0x2u; ea1 = 0xFFFFB02Au; d = s_r16(ea1); r = f_add(2, s, d); s_w16(ea1, r);   /* 11F17A addq.w #2,(printy).w */
+    s = 0x11u; ea1 = 0xFFFFB028u; s_w16(ea1, s); f_logic(2, s);   /* 11F17E move.w #$11,(printx).w */
+    s = 0x2u; d = (S.d[1] & 0xFFFFu); r = f_add(2, s, d); S.d[1] = (S.d[1] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F184 addq.w #2,d1 */
+    s = 0x4u; d = (S.d[1] & 0xFFFFu); f_cmp(2, s, d);   /* 11F186 cmp.w #4,d1 */
+    if ((S.z || S.n != S.v)) goto L_11F06C;   /* 11F18A ble.w .item */
+    S.a[7] += 4; return;   /* 11F18E rts */
+    season_fell_off(0x11F18Eu);
 }
 
 void sg32_FlashWinnerCaption(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
-    case 0: goto L_11F0D6;
-    default: season_bad_entry(346, entry); return;
+    case 0: goto L_11F190;
+    default: season_bad_entry(348, entry); return;
     }
     /* FlashWinnerCaption */
-L_11F0D6:     R_printsmallz(0xB1F0DCu); goto L_11F0F2;   /* 11F0D6 jsr (printsmallz).l */
-L_11F0F2:     s = 0x2u; ea1 = 0xFFFFB030u; s_w16(ea1, s); f_logic(2, s);   /* 11F0F2 move.w #2,(printfontset).w */
-    ea0 = 0xFFFFDFB0u; s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F0F8 move.w (AwardFlashTimer).w,d0 */
-    s = 0x1Eu; d = (S.d[0] & 0xFFFFu); f_cmp(2, s, d);   /* 11F0FC cmp.w #$1E,d0 */
-    if ((S.n != S.v)) goto L_11F116;   /* 11F100 blt.w .print */
-    s = 0x0u; ea1 = 0xFFFFB030u; s_w16(ea1, s); f_logic(2, s);   /* 11F104 move.w #0,(printfontset).w */
-    s = 0x3Cu; d = (S.d[0] & 0xFFFFu); f_cmp(2, s, d);   /* 11F10A cmp.w #$3C,d0 */
-    if ((S.n != S.v)) goto L_11F116;   /* 11F10E blt.w .print */
-    ea0 = 0xFFFFDFB0u; s_w16(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11F112 clr.w (AwardFlashTimer).w */
-L_11F116:     R_printsmallz(0xB1F11Cu); goto L_11F132;   /* 11F116 jsr (printsmallz).l */
-L_11F132:     S.a[7] += 4; return;   /* 11F132 rts */
-    season_fell_off(0x11F132u);
+L_11F190:     R_printsmallz(0xB1F196u); goto L_11F1AC;   /* 11F190 jsr (printsmallz).l */
+L_11F1AC:     s = 0x2u; ea1 = 0xFFFFB030u; s_w16(ea1, s); f_logic(2, s);   /* 11F1AC move.w #2,(printfontset).w */
+    ea0 = 0xFFFFDFB0u; s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F1B2 move.w (AwardFlashTimer).w,d0 */
+    s = 0x1Eu; d = (S.d[0] & 0xFFFFu); f_cmp(2, s, d);   /* 11F1B6 cmp.w #$1E,d0 */
+    if ((S.n != S.v)) goto L_11F1D0;   /* 11F1BA blt.w .print */
+    s = 0x0u; ea1 = 0xFFFFB030u; s_w16(ea1, s); f_logic(2, s);   /* 11F1BE move.w #0,(printfontset).w */
+    s = 0x3Cu; d = (S.d[0] & 0xFFFFu); f_cmp(2, s, d);   /* 11F1C4 cmp.w #$3C,d0 */
+    if ((S.n != S.v)) goto L_11F1D0;   /* 11F1C8 blt.w .print */
+    ea0 = 0xFFFFDFB0u; s_w16(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11F1CC clr.w (AwardFlashTimer).w */
+L_11F1D0:     R_printsmallz(0xB1F1D6u); goto L_11F1EC;   /* 11F1D0 jsr (printsmallz).l */
+L_11F1EC:     S.a[7] += 4; return;   /* 11F1EC rts */
+    season_fell_off(0x11F1ECu);
 }
 
 void sg32_AwardsLoop(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
-    case 0: goto L_11F134;
-    default: season_bad_entry(347, entry); return;
+    case 0: goto L_11F1EE;
+    default: season_bad_entry(349, entry); return;
     }
     /* AwardsLoop */
-L_11F134:     s = 0x5460u; ea1 = 0xFFFFDFBAu; s_w16(ea1, s); f_logic(2, s);   /* 11F134 move.w #$5460,(AwardWait).w */
-L_11F13A:     ea0 = 0xFFFFB03Eu; s = s_r16(ea0); S.d[1] = (S.d[1] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F13A move.w (vcount).w,d1 */
-    ea0 = 0xFFFFB040u; s = s_r16(ea0); d = (S.d[1] & 0xFFFFu); r = f_sub(2, s, d); S.d[1] = (S.d[1] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F13E sub.w (oldvcount).w,d1 */
-    if (S.z) { season_poll_wait(); goto L_11F13A; }   /* 11F142 beq.s .wait */
-    ea0 = 0xFFFFB03Eu; s = s_r16(ea0); ea1 = 0xFFFFB040u; s_w16(ea1, s); f_logic(2, s);   /* 11F144 move.w (vcount).w,(oldvcount).w */
-    ea0 = 0xFFFFDFACu; s = s_r32(ea0); f_logic(4, s);   /* 11F14A tst.l (AwardTimer).w */
-    if (!S.z) goto L_11F156;   /* 11F14E bne.w .1 */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F156u); sg32_DrawFinalistsPanel(0); if (S.a[7] != sp0) season_stack_fault(0x11F156u); }   /* 11F152 bsr.w DrawFinalistsPanel */
-L_11F156:     s = 0x1u; ea1 = 0xFFFFDFB0u; d = s_r16(ea1); r = f_add(2, s, d); s_w16(ea1, r);   /* 11F156 addq.w #1,(AwardFlashTimer).w */
-    s = 0x1u; ea1 = 0xFFFFDFACu; d = s_r32(ea1); r = f_add(4, s, d); s_w32(ea1, r);   /* 11F15A addq.l #1,(AwardTimer).w */
-    s = 0x12Cu; ea1 = 0xFFFFDFACu; d = s_r32(ea1); f_cmp(4, s, d);   /* 11F15E cmpi.l #$12C,(AwardTimer).w */
-    if ((S.n == S.v)) goto L_11F178;   /* 11F166 bge.w .winner */
-    ea1 = 0xFFFFC2F2u; d = s_r8(ea1); s = 1u << 1; S.z = !(d & s); s_w8(ea1, d & ~s);   /* 11F16A bclr #1,(BA_PS_flags).w */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F174u); sg32_PrintFinalists(0); if (S.a[7] != sp0) season_stack_fault(0x11F174u); }   /* 11F170 bsr.w PrintFinalists */
-    goto L_11F19A;   /* 11F174 bra.w .chkend */
-L_11F178:     s = 0x12Cu; ea1 = 0xFFFFDFACu; d = s_r32(ea1); f_cmp(4, s, d);   /* 11F178 cmpi.l #$12C,(AwardTimer).w */
-    if (!S.z) goto L_11F18C;   /* 11F180 bne.w .flash */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F188u); sg32_DrawFinalistsPanel(1); if (S.a[7] != sp0) season_stack_fault(0x11F188u); }   /* 11F184 bsr.w DrawWinnerPanel */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F18Cu); sg32_AwardWinnerNop(0); if (S.a[7] != sp0) season_stack_fault(0x11F18Cu); }   /* 11F188 bsr.w AwardWinnerNop */
-L_11F18C:     { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F190u); sg32_FlashWinnerCaption(0); if (S.a[7] != sp0) season_stack_fault(0x11F190u); }   /* 11F18C bsr.w FlashWinnerCaption */
-    ea1 = 0xFFFFC2F2u; d = s_r8(ea1); s = 1u << 1; S.z = !(d & s); s_w8(ea1, d | s);   /* 11F190 bset #1,(BA_PS_flags).w */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F19Au); sg32_PrintFinalists(0); if (S.a[7] != sp0) season_stack_fault(0x11F19Au); }   /* 11F196 bsr.w PrintFinalists */
-L_11F19A:     s = 0x258u; ea1 = 0xFFFFDFACu; d = s_r32(ea1); f_cmp(4, s, d);   /* 11F19A cmpi.l #$258,(AwardTimer).w */
-    if ((S.n != S.v)) goto L_11F1FA;   /* 11F1A2 blt.w .pads */
-    s = 0x1u; ea1 = 0xFFFFDFAAu; d = s_r16(ea1); r = f_add(2, s, d); s_w16(ea1, r);   /* 11F1A6 addq.w #1,(AwardIndex).w */
-    s = 0x9u; ea1 = 0xFFFFDFAAu; d = s_r16(ea1); f_cmp(2, s, d);   /* 11F1AA cmpi.w #9,(AwardIndex).w */
-    if ((S.n != S.v)) goto L_11F1B8;   /* 11F1B0 blt.w .nextaward */
-    S.d[1] = (S.d[1] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11F1B4 clr.w d1 */
-    S.a[7] += 4; return;   /* 11F1B6 rts */
-L_11F1B8:     R_printz(0xB1F1BEu); goto L_11F1C4;   /* 11F1B8 jsr (printz).l */
-L_11F1C4:     s = 0x7FFu; S.d[2] = (S.d[2] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F1C4 move.w #$7FF,d2 */
-    s = 0x28u; S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F1C8 move.w #$28,d0 */
-    s = 0x1Cu; S.d[1] = (S.d[1] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F1CC move.w #$1C,d1 */
-    R_eraser();   /* 11F1D0 jsr (eraser).l */
-    s = 0x18u; ea1 = 0xFFFFBD26u; s_w16(ea1, s); f_logic(2, s);   /* 11F1D6 move.w #$18,(palcount).w */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F1E0u); sg32_DrawFinalistsPanel(0); if (S.a[7] != sp0) season_stack_fault(0x11F1E0u); }   /* 11F1DC bsr.w DrawFinalistsPanel */
-    ea0 = 0xFFFFDFB6u; s_w16(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11F1E0 clr.w (AwardHilite).w */
-    ea0 = 0xFFFFDFACu; s_w32(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11F1E4 clr.l (AwardTimer).w */
-    s = 0xFu; ea1 = 0xFFFFDFB8u; s_w16(ea1, s); f_logic(2, s);   /* 11F1E8 move.w #$F,(AwardCycle).w */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F1F2u); sg32_FindAwardFinalists(0); if (S.a[7] != sp0) season_stack_fault(0x11F1F2u); }   /* 11F1EE bsr.w FindAwardFinalists */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F1F6u); sg32_PrintAwardTitle(0); if (S.a[7] != sp0) season_stack_fault(0x11F1F6u); }   /* 11F1F2 bsr.w PrintAwardTitle */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F1FAu); sg32_DrawAwardPicture(0); if (S.a[7] != sp0) season_stack_fault(0x11F1FAu); }   /* 11F1F6 bsr.w DrawAwardPicture */
-L_11F1FA:     R_ReadJoy1();   /* 11F1FA jsr (ReadJoy1).l */
-    R_ProcessInputWithRepeat();   /* 11F200 jsr (ProcessInputWithRepeat).l */
-    s = (S.d[1] & 0xFFFFu); f_logic(2, s);   /* 11F206 tst.w d1 */
-    if (S.z) goto L_11F210;   /* 11F208 beq.w .8 */
-    goto L_11F262;   /* 11F20C bra.w .exit */
-L_11F210:     R_ReadJoy2();   /* 11F210 jsr (ReadJoy2).l */
-    R_ProcessInputWithRepeat();   /* 11F216 jsr (ProcessInputWithRepeat).l */
-    s = (S.d[1] & 0xFFFFu); f_logic(2, s);   /* 11F21C tst.w d1 */
-    if (S.z) goto L_11F226;   /* 11F21E beq.w .9 */
-    goto L_11F262;   /* 11F222 bra.w .exit */
-L_11F226:     ea0 = 0xFFFFD046u; s = s_r16(ea0); f_logic(2, s);   /* 11F226 tst.w (FourWayPlay).w */
-    if (S.z) goto L_11F25A;   /* 11F22A beq.w .count */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F234u); sg32_SeasonReadJoy3(0); if (S.a[7] != sp0) season_stack_fault(0x11F234u); }   /* 11F22E jsr (SeasonReadJoy3).l */
-    R_ProcessInputWithRepeat();   /* 11F234 jsr (ProcessInputWithRepeat).l */
-    s = (S.d[1] & 0xFFFFu); f_logic(2, s);   /* 11F23A tst.w d1 */
-    if (S.z) goto L_11F244;   /* 11F23C beq.w .10 */
-    goto L_11F262;   /* 11F240 bra.w .exit */
-L_11F244:     { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F24Au); sg32_SeasonReadJoy3(1); if (S.a[7] != sp0) season_stack_fault(0x11F24Au); }   /* 11F244 jsr (SeasonReadJoy4).l */
-    R_ProcessInputWithRepeat();   /* 11F24A jsr (ProcessInputWithRepeat).l */
-    s = (S.d[1] & 0xFFFFu); f_logic(2, s);   /* 11F250 tst.w d1 */
-    if (S.z) goto L_11F25A;   /* 11F252 beq.w .count */
-    goto L_11F262;   /* 11F256 bra.w .exit */
-L_11F25A:     s = 0x1u; ea1 = 0xFFFFDFBAu; d = s_r16(ea1); r = f_sub(2, s, d); s_w16(ea1, r);   /* 11F25A subq.w #1,(AwardWait).w */
-    if (!S.n) goto L_11F13A;   /* 11F25E bpl.w .wait */
-L_11F262:     S.a[7] += 4; return;   /* 11F262 rts */
-    season_fell_off(0x11F262u);
+L_11F1EE:     s = 0x5460u; ea1 = 0xFFFFDFBAu; s_w16(ea1, s); f_logic(2, s);   /* 11F1EE move.w #$5460,(AwardWait).w */
+L_11F1F4:     ea0 = 0xFFFFB03Eu; s = s_r16(ea0); S.d[1] = (S.d[1] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F1F4 move.w (vcount).w,d1 */
+    ea0 = 0xFFFFB040u; s = s_r16(ea0); d = (S.d[1] & 0xFFFFu); r = f_sub(2, s, d); S.d[1] = (S.d[1] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F1F8 sub.w (oldvcount).w,d1 */
+    if (S.z) { season_poll_wait(); goto L_11F1F4; }   /* 11F1FC beq.s .wait */
+    ea0 = 0xFFFFB03Eu; s = s_r16(ea0); ea1 = 0xFFFFB040u; s_w16(ea1, s); f_logic(2, s);   /* 11F1FE move.w (vcount).w,(oldvcount).w */
+    ea0 = 0xFFFFDFACu; s = s_r32(ea0); f_logic(4, s);   /* 11F204 tst.l (AwardTimer).w */
+    if (!S.z) goto L_11F210;   /* 11F208 bne.w .1 */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F210u); sg32_DrawFinalistsPanel(0); if (S.a[7] != sp0) season_stack_fault(0x11F210u); }   /* 11F20C bsr.w DrawFinalistsPanel */
+L_11F210:     s = 0x1u; ea1 = 0xFFFFDFB0u; d = s_r16(ea1); r = f_add(2, s, d); s_w16(ea1, r);   /* 11F210 addq.w #1,(AwardFlashTimer).w */
+    s = 0x1u; ea1 = 0xFFFFDFACu; d = s_r32(ea1); r = f_add(4, s, d); s_w32(ea1, r);   /* 11F214 addq.l #1,(AwardTimer).w */
+    s = 0x12Cu; ea1 = 0xFFFFDFACu; d = s_r32(ea1); f_cmp(4, s, d);   /* 11F218 cmpi.l #$12C,(AwardTimer).w */
+    if ((S.n == S.v)) goto L_11F232;   /* 11F220 bge.w .winner */
+    ea1 = 0xFFFFC2F2u; d = s_r8(ea1); s = 1u << 1; S.z = !(d & s); s_w8(ea1, d & ~s);   /* 11F224 bclr #1,(BA_PS_flags).w */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F22Eu); sg32_PrintFinalists(0); if (S.a[7] != sp0) season_stack_fault(0x11F22Eu); }   /* 11F22A bsr.w PrintFinalists */
+    goto L_11F254;   /* 11F22E bra.w .chkend */
+L_11F232:     s = 0x12Cu; ea1 = 0xFFFFDFACu; d = s_r32(ea1); f_cmp(4, s, d);   /* 11F232 cmpi.l #$12C,(AwardTimer).w */
+    if (!S.z) goto L_11F246;   /* 11F23A bne.w .flash */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F242u); sg32_DrawFinalistsPanel(1); if (S.a[7] != sp0) season_stack_fault(0x11F242u); }   /* 11F23E bsr.w DrawWinnerPanel */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F246u); sg32_AwardWinnerNop(0); if (S.a[7] != sp0) season_stack_fault(0x11F246u); }   /* 11F242 bsr.w AwardWinnerNop */
+L_11F246:     { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F24Au); sg32_FlashWinnerCaption(0); if (S.a[7] != sp0) season_stack_fault(0x11F24Au); }   /* 11F246 bsr.w FlashWinnerCaption */
+    ea1 = 0xFFFFC2F2u; d = s_r8(ea1); s = 1u << 1; S.z = !(d & s); s_w8(ea1, d | s);   /* 11F24A bset #1,(BA_PS_flags).w */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F254u); sg32_PrintFinalists(0); if (S.a[7] != sp0) season_stack_fault(0x11F254u); }   /* 11F250 bsr.w PrintFinalists */
+L_11F254:     s = 0x258u; ea1 = 0xFFFFDFACu; d = s_r32(ea1); f_cmp(4, s, d);   /* 11F254 cmpi.l #$258,(AwardTimer).w */
+    if ((S.n != S.v)) goto L_11F2B4;   /* 11F25C blt.w .pads */
+    s = 0x1u; ea1 = 0xFFFFDFAAu; d = s_r16(ea1); r = f_add(2, s, d); s_w16(ea1, r);   /* 11F260 addq.w #1,(AwardIndex).w */
+    s = 0x9u; ea1 = 0xFFFFDFAAu; d = s_r16(ea1); f_cmp(2, s, d);   /* 11F264 cmpi.w #9,(AwardIndex).w */
+    if ((S.n != S.v)) goto L_11F272;   /* 11F26A blt.w .nextaward */
+    S.d[1] = (S.d[1] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11F26E clr.w d1 */
+    S.a[7] += 4; return;   /* 11F270 rts */
+L_11F272:     R_printz(0xB1F278u); goto L_11F27E;   /* 11F272 jsr (printz).l */
+L_11F27E:     s = 0x7FFu; S.d[2] = (S.d[2] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F27E move.w #$7FF,d2 */
+    s = 0x28u; S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F282 move.w #$28,d0 */
+    s = 0x1Cu; S.d[1] = (S.d[1] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F286 move.w #$1C,d1 */
+    R_eraser();   /* 11F28A jsr (eraser).l */
+    s = 0x18u; ea1 = 0xFFFFBD26u; s_w16(ea1, s); f_logic(2, s);   /* 11F290 move.w #$18,(palcount).w */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F29Au); sg32_DrawFinalistsPanel(0); if (S.a[7] != sp0) season_stack_fault(0x11F29Au); }   /* 11F296 bsr.w DrawFinalistsPanel */
+    ea0 = 0xFFFFDFB6u; s_w16(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11F29A clr.w (AwardHilite).w */
+    ea0 = 0xFFFFDFACu; s_w32(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11F29E clr.l (AwardTimer).w */
+    s = 0xFu; ea1 = 0xFFFFDFB8u; s_w16(ea1, s); f_logic(2, s);   /* 11F2A2 move.w #$F,(AwardCycle).w */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F2ACu); sg32_FindAwardFinalists(0); if (S.a[7] != sp0) season_stack_fault(0x11F2ACu); }   /* 11F2A8 bsr.w FindAwardFinalists */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F2B0u); sg32_PrintAwardTitle(0); if (S.a[7] != sp0) season_stack_fault(0x11F2B0u); }   /* 11F2AC bsr.w PrintAwardTitle */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F2B4u); sg32_DrawAwardPicture(0); if (S.a[7] != sp0) season_stack_fault(0x11F2B4u); }   /* 11F2B0 bsr.w DrawAwardPicture */
+L_11F2B4:     R_ReadJoy1();   /* 11F2B4 jsr (ReadJoy1).l */
+    R_ProcessInputWithRepeat();   /* 11F2BA jsr (ProcessInputWithRepeat).l */
+    s = (S.d[1] & 0xFFFFu); f_logic(2, s);   /* 11F2C0 tst.w d1 */
+    if (S.z) goto L_11F2CA;   /* 11F2C2 beq.w .8 */
+    goto L_11F31C;   /* 11F2C6 bra.w .exit */
+L_11F2CA:     R_ReadJoy2();   /* 11F2CA jsr (ReadJoy2).l */
+    R_ProcessInputWithRepeat();   /* 11F2D0 jsr (ProcessInputWithRepeat).l */
+    s = (S.d[1] & 0xFFFFu); f_logic(2, s);   /* 11F2D6 tst.w d1 */
+    if (S.z) goto L_11F2E0;   /* 11F2D8 beq.w .9 */
+    goto L_11F31C;   /* 11F2DC bra.w .exit */
+L_11F2E0:     ea0 = 0xFFFFD046u; s = s_r16(ea0); f_logic(2, s);   /* 11F2E0 tst.w (FourWayPlay).w */
+    if (S.z) goto L_11F314;   /* 11F2E4 beq.w .count */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F2EEu); sg32_SeasonReadJoy3(0); if (S.a[7] != sp0) season_stack_fault(0x11F2EEu); }   /* 11F2E8 jsr (SeasonReadJoy3).l */
+    R_ProcessInputWithRepeat();   /* 11F2EE jsr (ProcessInputWithRepeat).l */
+    s = (S.d[1] & 0xFFFFu); f_logic(2, s);   /* 11F2F4 tst.w d1 */
+    if (S.z) goto L_11F2FE;   /* 11F2F6 beq.w .10 */
+    goto L_11F31C;   /* 11F2FA bra.w .exit */
+L_11F2FE:     { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F304u); sg32_SeasonReadJoy3(1); if (S.a[7] != sp0) season_stack_fault(0x11F304u); }   /* 11F2FE jsr (SeasonReadJoy4).l */
+    R_ProcessInputWithRepeat();   /* 11F304 jsr (ProcessInputWithRepeat).l */
+    s = (S.d[1] & 0xFFFFu); f_logic(2, s);   /* 11F30A tst.w d1 */
+    if (S.z) goto L_11F314;   /* 11F30C beq.w .count */
+    goto L_11F31C;   /* 11F310 bra.w .exit */
+L_11F314:     s = 0x1u; ea1 = 0xFFFFDFBAu; d = s_r16(ea1); r = f_sub(2, s, d); s_w16(ea1, r);   /* 11F314 subq.w #1,(AwardWait).w */
+    if (!S.n) goto L_11F1F4;   /* 11F318 bpl.w .wait */
+L_11F31C:     S.a[7] += 4; return;   /* 11F31C rts */
+    season_fell_off(0x11F31Cu);
 }
 
 void sg32_AwardsScreenSetup(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
-    case 0: goto L_11F264;
-    default: season_bad_entry(348, entry); return;
+    case 0: goto L_11F31E;
+    default: season_bad_entry(350, entry); return;
     }
     /* AwardsScreenSetup */
-L_11F264:     s = 0x17C42u; ea1 = 0xFFFFB03Au; s_w32(ea1, s); f_logic(4, s);   /* 11F264 move.l #VBlank_SetOptions,(vbint).w */
-    season_set_sr(0x2500u);   /* 11F26C move #$2500,sr */
-    ea1 = 0xFFFFBF78u; d = s_r8(ea1); s = 1u << 0; S.z = !(d & s); s_w8(ea1, d & ~s);   /* 11F270 bclr #0,(disflags).w */
-    ea1 = 0xFFFFBF78u; d = s_r8(ea1); s = 1u << 2; S.z = !(d & s); s_w8(ea1, d | s);   /* 11F276 bset #2,(disflags).w */
-    ea1 = 0xFFFFBF78u; d = s_r8(ea1); s = 1u << 1; S.z = !(d & s); s_w8(ea1, d & ~s);   /* 11F27C bclr #1,(disflags).w */
-    s = 0x0u; ea1 = 0xFFFFB000u; s_w16(ea1, s); f_logic(2, s);   /* 11F282 move.w #0,(VSCRLPM).w */
-    s = 0xB400u; ea1 = 0xFFFFB002u; s_w16(ea1, s); f_logic(2, s);   /* 11F288 move.w #$B400,(VSPRITES).w */
-    s = 0xB800u; ea1 = 0xFFFFB00Cu; s_w16(ea1, s); f_logic(2, s);   /* 11F28E move.w #$B800,(VmMap3).w */
-    s = 0x5u; ea1 = 0xFFFFB00Eu; s_w16(ea1, s); f_logic(2, s);   /* 11F294 move.w #5,(Map3col1).w */
-    s = 0xC000u; ea1 = 0xFFFFB008u; s_w16(ea1, s); f_logic(2, s);   /* 11F29A move.w #$C000,(VmMap2).w */
-    s = 0x6u; ea1 = 0xFFFFB00Au; s_w16(ea1, s); f_logic(2, s);   /* 11F2A0 move.w #6,(Map2col1).w */
-    s = 0xE000u; ea1 = 0xFFFFB004u; s_w16(ea1, s); f_logic(2, s);   /* 11F2A6 move.w #$E000,(VmMap1).w */
-    s = 0x6u; ea1 = 0xFFFFB006u; s_w16(ea1, s); f_logic(2, s);   /* 11F2AC move.w #6,(Map1col1).w */
-    s = 0x0u; S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F2B2 move.w #0,d0 */
-    R_setVram();   /* 11F2B6 jsr (setVram).l */
-    R_orjoy();   /* 11F2BC jsr (orjoy).l */
-    s = 0x1u; S.d[4] = (S.d[4] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F2C2 move.w #1,d4 */
-    s = (S.d[4] & 0xFFFFu); ea1 = 0xFFFFB012u; s_w16(ea1, s); f_logic(2, s);   /* 11F2C6 move.w d4,(smallfontchars).w */
-    S.a[2] = 0xAAC5Au;   /* 11F2CA movea.l #SmallFontMap+8,a2 */
-    R_DecompressGraphicsWithRemap(0xB1F2D6u); goto L_11F2DE;   /* 11F2D0 jsr (DecompressGraphicsWithRemap).l */
-L_11F2DE:     s = (S.d[4] & 0xFFFFu); ea1 = 0xFFFFB014u; s_w16(ea1, s); f_logic(2, s);   /* 11F2DE move.w d4,(smallfont2chars).w */
-    S.a[2] = 0xAAC5Au;   /* 11F2E2 movea.l #SmallFontMap+8,a2 */
-    R_DecompressGraphicsWithRemap(0xB1F2EEu); goto L_11F2F6;   /* 11F2E8 jsr (DecompressGraphicsWithRemap).l */
-L_11F2F6:     s = 0xAAC52u; ea1 = 0xFFFF80BAu; s_w32(ea1, s); f_logic(4, s);   /* 11F2F6 move.l #SmallFontMap,(smallfontptr).l */
-    R_printz(0xB1F306u); goto L_11F30C;   /* 11F300 jsr (printz).l */
-L_11F30C:     S.a[0] = 0xB1F9B2u;   /* 11F30C movea.l #AwardsBgMap,a0 */
-    S.a[1] = (S.a[0] & 0xFFFFFFFFu);   /* 11F312 movea.l a0,a1 */
-    S.a[2] = (S.a[0] & 0xFFFFFFFFu);   /* 11F314 movea.l a0,a2 */
-    ea0 = S.a[2]; S.a[2] += 4; s = s_r32(ea0); S.a[0] += s;   /* 11F316 adda.l (a2)+,a0 */
-    ea0 = S.a[2]; S.a[2] += 4; s = s_r32(ea0); S.a[1] += s;   /* 11F318 adda.l (a2)+,a1 */
-    S.d[0] = (S.d[0] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11F31A clr.w d0 */
-    S.d[1] = (S.d[1] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11F31C clr.w d1 */
-    S.d[2] = 0x28u; f_logic(4, S.d[2]);   /* 11F31E moveq #$28,d2 */
-    S.d[3] = 0x1Cu; f_logic(4, S.d[3]);   /* 11F320 moveq #$1C,d3 */
-    S.d[5] = 0xCu; f_logic(4, S.d[5]);   /* 11F322 moveq #$C,d5 */
-    R_dobitmap();   /* 11F324 jsr (dobitmap).l */
-    S.a[0] = 0x54E24u;   /* 11F32A movea.l #EASportsBGMap,a0 */
-    ea0 = S.a[0]; s = s_r32(ea0); S.a[0] += s;   /* 11F330 adda.l (a0),a0 */
-    S.a[1] = 0xFFFFBD28u;   /* 11F332 movea.l #palfadenew,a1 */
-    S.d[0] = 0xFu; f_logic(4, S.d[0]);   /* 11F338 moveq #$F,d0 */
-L_11F33A:     ea0 = S.a[0]; S.a[0] += 2; s = s_r16(ea0); ea1 = S.a[1]; S.a[1] += 2; s_w16(ea1, s); f_logic(2, s);   /* 11F33A move.w (a0)+,(a1)+ */
-    if (!0) { S.d[0] = (S.d[0] & 0xFFFF0000u) | ((S.d[0] - 1) & 0xFFFFu); if ((S.d[0] & 0xFFFFu) != 0xFFFFu) goto L_11F33A; }   /* 11F33C dbf d0,.pal */
-    s = (S.d[4] & 0xFFFFu); ea1 = 0xFFFFBADCu; s_w16(ea1, s); f_logic(2, s);   /* 11F340 move.w d4,(awardpicchars).w */
-    s = 0x78u; d = (S.d[4] & 0xFFFFu); r = f_add(2, s, d); S.d[4] = (S.d[4] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F344 addi.w #$78,d4 */
-    s = (S.d[4] & 0xFFFFu); ea1 = 0xFFFFBADEu; s_w16(ea1, s); f_logic(2, s);   /* 11F348 move.w d4,(awardpanelchars).w */
-    S.a[7] += 4; return;   /* 11F34C rts */
-    season_fell_off(0x11F34Cu);
+L_11F31E:     s = 0x17C42u; ea1 = 0xFFFFB03Au; s_w32(ea1, s); f_logic(4, s);   /* 11F31E move.l #VBlank_SetOptions,(vbint).w */
+    season_set_sr(0x2500u);   /* 11F326 move #$2500,sr */
+    ea1 = 0xFFFFBF78u; d = s_r8(ea1); s = 1u << 0; S.z = !(d & s); s_w8(ea1, d & ~s);   /* 11F32A bclr #0,(disflags).w */
+    ea1 = 0xFFFFBF78u; d = s_r8(ea1); s = 1u << 2; S.z = !(d & s); s_w8(ea1, d | s);   /* 11F330 bset #2,(disflags).w */
+    ea1 = 0xFFFFBF78u; d = s_r8(ea1); s = 1u << 1; S.z = !(d & s); s_w8(ea1, d & ~s);   /* 11F336 bclr #1,(disflags).w */
+    s = 0x0u; ea1 = 0xFFFFB000u; s_w16(ea1, s); f_logic(2, s);   /* 11F33C move.w #0,(VSCRLPM).w */
+    s = 0xB400u; ea1 = 0xFFFFB002u; s_w16(ea1, s); f_logic(2, s);   /* 11F342 move.w #$B400,(VSPRITES).w */
+    s = 0xB800u; ea1 = 0xFFFFB00Cu; s_w16(ea1, s); f_logic(2, s);   /* 11F348 move.w #$B800,(VmMap3).w */
+    s = 0x5u; ea1 = 0xFFFFB00Eu; s_w16(ea1, s); f_logic(2, s);   /* 11F34E move.w #5,(Map3col1).w */
+    s = 0xC000u; ea1 = 0xFFFFB008u; s_w16(ea1, s); f_logic(2, s);   /* 11F354 move.w #$C000,(VmMap2).w */
+    s = 0x6u; ea1 = 0xFFFFB00Au; s_w16(ea1, s); f_logic(2, s);   /* 11F35A move.w #6,(Map2col1).w */
+    s = 0xE000u; ea1 = 0xFFFFB004u; s_w16(ea1, s); f_logic(2, s);   /* 11F360 move.w #$E000,(VmMap1).w */
+    s = 0x6u; ea1 = 0xFFFFB006u; s_w16(ea1, s); f_logic(2, s);   /* 11F366 move.w #6,(Map1col1).w */
+    s = 0x0u; S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F36C move.w #0,d0 */
+    R_setVram();   /* 11F370 jsr (setVram).l */
+    R_orjoy();   /* 11F376 jsr (orjoy).l */
+    s = 0x1u; S.d[4] = (S.d[4] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F37C move.w #1,d4 */
+    s = (S.d[4] & 0xFFFFu); ea1 = 0xFFFFB012u; s_w16(ea1, s); f_logic(2, s);   /* 11F380 move.w d4,(smallfontchars).w */
+    S.a[2] = 0xAAC5Au;   /* 11F384 movea.l #SmallFontMap+8,a2 */
+    R_DecompressGraphicsWithRemap(0xB1F390u); goto L_11F398;   /* 11F38A jsr (DecompressGraphicsWithRemap).l */
+L_11F398:     s = (S.d[4] & 0xFFFFu); ea1 = 0xFFFFB014u; s_w16(ea1, s); f_logic(2, s);   /* 11F398 move.w d4,(smallfont2chars).w */
+    S.a[2] = 0xAAC5Au;   /* 11F39C movea.l #SmallFontMap+8,a2 */
+    R_DecompressGraphicsWithRemap(0xB1F3A8u); goto L_11F3B0;   /* 11F3A2 jsr (DecompressGraphicsWithRemap).l */
+L_11F3B0:     s = 0xAAC52u; ea1 = 0xFFFF80BAu; s_w32(ea1, s); f_logic(4, s);   /* 11F3B0 move.l #SmallFontMap,(smallfontptr).l */
+    R_printz(0xB1F3C0u); goto L_11F3C6;   /* 11F3BA jsr (printz).l */
+L_11F3C6:     S.a[0] = 0xB1FA6Cu;   /* 11F3C6 movea.l #AwardsBgMap,a0 */
+    S.a[1] = (S.a[0] & 0xFFFFFFFFu);   /* 11F3CC movea.l a0,a1 */
+    S.a[2] = (S.a[0] & 0xFFFFFFFFu);   /* 11F3CE movea.l a0,a2 */
+    ea0 = S.a[2]; S.a[2] += 4; s = s_r32(ea0); S.a[0] += s;   /* 11F3D0 adda.l (a2)+,a0 */
+    ea0 = S.a[2]; S.a[2] += 4; s = s_r32(ea0); S.a[1] += s;   /* 11F3D2 adda.l (a2)+,a1 */
+    S.d[0] = (S.d[0] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11F3D4 clr.w d0 */
+    S.d[1] = (S.d[1] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11F3D6 clr.w d1 */
+    S.d[2] = 0x28u; f_logic(4, S.d[2]);   /* 11F3D8 moveq #$28,d2 */
+    S.d[3] = 0x1Cu; f_logic(4, S.d[3]);   /* 11F3DA moveq #$1C,d3 */
+    S.d[5] = 0xCu; f_logic(4, S.d[5]);   /* 11F3DC moveq #$C,d5 */
+    R_dobitmap();   /* 11F3DE jsr (dobitmap).l */
+    S.a[0] = 0x54E24u;   /* 11F3E4 movea.l #EASportsBGMap,a0 */
+    ea0 = S.a[0]; s = s_r32(ea0); S.a[0] += s;   /* 11F3EA adda.l (a0),a0 */
+    S.a[1] = 0xFFFFBD28u;   /* 11F3EC movea.l #palfadenew,a1 */
+    S.d[0] = 0xFu; f_logic(4, S.d[0]);   /* 11F3F2 moveq #$F,d0 */
+L_11F3F4:     ea0 = S.a[0]; S.a[0] += 2; s = s_r16(ea0); ea1 = S.a[1]; S.a[1] += 2; s_w16(ea1, s); f_logic(2, s);   /* 11F3F4 move.w (a0)+,(a1)+ */
+    if (!0) { S.d[0] = (S.d[0] & 0xFFFF0000u) | ((S.d[0] - 1) & 0xFFFFu); if ((S.d[0] & 0xFFFFu) != 0xFFFFu) goto L_11F3F4; }   /* 11F3F6 dbf d0,.pal */
+    s = (S.d[4] & 0xFFFFu); ea1 = 0xFFFFBADCu; s_w16(ea1, s); f_logic(2, s);   /* 11F3FA move.w d4,(awardpicchars).w */
+    s = 0x78u; d = (S.d[4] & 0xFFFFu); r = f_add(2, s, d); S.d[4] = (S.d[4] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F3FE addi.w #$78,d4 */
+    s = (S.d[4] & 0xFFFFu); ea1 = 0xFFFFBADEu; s_w16(ea1, s); f_logic(2, s);   /* 11F402 move.w d4,(awardpanelchars).w */
+    S.a[7] += 4; return;   /* 11F406 rts */
+    season_fell_off(0x11F406u);
 }
 
 void sg32_FindAwardFinalists(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
-    case 0: goto L_11F34E;
-    default: season_bad_entry(349, entry); return;
+    case 0: goto L_11F408;
+    default: season_bad_entry(351, entry); return;
     }
     /* FindAwardFinalists */
-L_11F34E:     ea0 = 0xFFFFDFAAu; s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F34E move.w (AwardIndex).w,d0 */
-    r = s_asl(2, 2u, S.d[0] & 0xFFFFu); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F352 asl.w #2,d0 */
-    S.a[0] = 0xB1F47Eu;   /* 11F354 movea.l #AwardScanTbl,a0 */
-    ea0 = (S.a[0] + (uint32_t)0 + (uint32_t)(int16_t)S.d[0]); S.a[0] = s_r32(ea0);   /* 11F35A movea.l (a0,d0.w),a0 */
-    ea1 = 0xFFFFDEFAu; d = s_r8(ea1); s = 1u << 4; S.z = !(d & s); s_w8(ea1, d & ~s);   /* 11F35E bclr #4,(sflags11).w */
-    s = 0xB1F4B0u; f_cmp(4, s, S.a[0]);   /* 11F364 cmpa.l #ScanPresidents,a0 */
-    if (!S.z) goto L_11F374;   /* 11F36A bne.w .0 */
-    ea1 = 0xFFFFDEFAu; d = s_r8(ea1); s = 1u << 4; S.z = !(d & s); s_w8(ea1, d | s);   /* 11F36E bset #4,(sflags11).w */
-L_11F374:     season_call(S.a[0], 0xB1F376u);   /* 11F374 jsr (a0) */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F37Au); sg32_SortAwardScores(0); if (S.a[7] != sp0) season_stack_fault(0x11F37Au); }   /* 11F376 bsr.w SortAwardScores */
-    ea1 = 0xFFFFDEFCu; d = s_r8(ea1); s = 1u << 6; S.z = !(d & s); s_w8(ea1, d & ~s);   /* 11F37A bclr #6,(sflags12).w */
-    S.a[0] = 0xFFFF0000u;   /* 11F380 movea.l #AwardIds,a0 */
-    ea0 = S.a[0]; s = s_r16(ea0); ea1 = 0xFFFFDFB4u; s_w16(ea1, s); f_logic(2, s);   /* 11F386 move.w (a0),(AwardWinner).w */
-    s = 0x2u; S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F38A move.w #2,d0 */
-    R_randomd0();   /* 11F38E jsr (randomd0).l */
-    s = (S.d[0] & 0xFFFFu); d = (S.d[0] & 0xFFFFu); r = f_add(2, s, d); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F394 add.w d0,d0 */
-    ea0 = (S.a[0] + (uint32_t)0 + (uint32_t)(int16_t)S.d[0]); s = s_r16(ea0); S.d[2] = (S.d[2] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F396 move.w (a0,d0.w),d2 */
-    s = 0x2u; d = (S.d[0] & 0xFFFFu); r = f_add(2, s, d); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F39A addq.w #2,d0 */
-    s = 0x4u; d = (S.d[0] & 0xFFFFu); f_cmp(2, s, d);   /* 11F39C cmp.w #4,d0 */
-    if ((S.z || S.n != S.v)) goto L_11F3A6;   /* 11F3A0 ble.w .1 */
-    S.d[0] = (S.d[0] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11F3A4 clr.w d0 */
-L_11F3A6:     ea0 = (S.a[0] + (uint32_t)0 + (uint32_t)(int16_t)S.d[0]); s = s_r16(ea0); S.d[3] = (S.d[3] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F3A6 move.w (a0,d0.w),d3 */
-    s = 0x2u; d = (S.d[0] & 0xFFFFu); r = f_add(2, s, d); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F3AA addq.w #2,d0 */
-    s = 0x4u; d = (S.d[0] & 0xFFFFu); f_cmp(2, s, d);   /* 11F3AC cmp.w #4,d0 */
-    if ((S.z || S.n != S.v)) goto L_11F3B6;   /* 11F3B0 ble.w .2 */
-    S.d[0] = (S.d[0] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11F3B4 clr.w d0 */
-L_11F3B6:     ea0 = (S.a[0] + (uint32_t)0 + (uint32_t)(int16_t)S.d[0]); s = s_r16(ea0); S.d[4] = (S.d[4] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F3B6 move.w (a0,d0.w),d4 */
-    s = (S.d[2] & 0xFFFFu); ea1 = S.a[0]; s_w16(ea1, s); f_logic(2, s);   /* 11F3BA move.w d2,(a0) */
-    s = (S.d[3] & 0xFFFFu); ea1 = (S.a[0] + (uint32_t)2); s_w16(ea1, s); f_logic(2, s);   /* 11F3BC move.w d3,2(a0) */
-    s = (S.d[4] & 0xFFFFu); ea1 = (S.a[0] + (uint32_t)4); s_w16(ea1, s); f_logic(2, s);   /* 11F3C0 move.w d4,4(a0) */
-    S.a[7] += 4; return;   /* 11F3C4 rts */
-    season_fell_off(0x11F3C4u);
+L_11F408:     ea0 = 0xFFFFDFAAu; s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F408 move.w (AwardIndex).w,d0 */
+    r = s_asl(2, 2u, S.d[0] & 0xFFFFu); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F40C asl.w #2,d0 */
+    S.a[0] = 0xB1F538u;   /* 11F40E movea.l #AwardScanTbl,a0 */
+    ea0 = (S.a[0] + (uint32_t)0 + (uint32_t)(int16_t)S.d[0]); S.a[0] = s_r32(ea0);   /* 11F414 movea.l (a0,d0.w),a0 */
+    ea1 = 0xFFFFDEFAu; d = s_r8(ea1); s = 1u << 4; S.z = !(d & s); s_w8(ea1, d & ~s);   /* 11F418 bclr #4,(sflags11).w */
+    s = 0xB1F56Au; f_cmp(4, s, S.a[0]);   /* 11F41E cmpa.l #ScanPresidents,a0 */
+    if (!S.z) goto L_11F42E;   /* 11F424 bne.w .0 */
+    ea1 = 0xFFFFDEFAu; d = s_r8(ea1); s = 1u << 4; S.z = !(d & s); s_w8(ea1, d | s);   /* 11F428 bset #4,(sflags11).w */
+L_11F42E:     season_call(S.a[0], 0xB1F430u);   /* 11F42E jsr (a0) */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F434u); sg32_SortAwardScores(0); if (S.a[7] != sp0) season_stack_fault(0x11F434u); }   /* 11F430 bsr.w SortAwardScores */
+    ea1 = 0xFFFFDEFCu; d = s_r8(ea1); s = 1u << 6; S.z = !(d & s); s_w8(ea1, d & ~s);   /* 11F434 bclr #6,(sflags12).w */
+    S.a[0] = 0xFFFF0000u;   /* 11F43A movea.l #AwardIds,a0 */
+    ea0 = S.a[0]; s = s_r16(ea0); ea1 = 0xFFFFDFB4u; s_w16(ea1, s); f_logic(2, s);   /* 11F440 move.w (a0),(AwardWinner).w */
+    s = 0x2u; S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F444 move.w #2,d0 */
+    R_randomd0();   /* 11F448 jsr (randomd0).l */
+    s = (S.d[0] & 0xFFFFu); d = (S.d[0] & 0xFFFFu); r = f_add(2, s, d); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F44E add.w d0,d0 */
+    ea0 = (S.a[0] + (uint32_t)0 + (uint32_t)(int16_t)S.d[0]); s = s_r16(ea0); S.d[2] = (S.d[2] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F450 move.w (a0,d0.w),d2 */
+    s = 0x2u; d = (S.d[0] & 0xFFFFu); r = f_add(2, s, d); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F454 addq.w #2,d0 */
+    s = 0x4u; d = (S.d[0] & 0xFFFFu); f_cmp(2, s, d);   /* 11F456 cmp.w #4,d0 */
+    if ((S.z || S.n != S.v)) goto L_11F460;   /* 11F45A ble.w .1 */
+    S.d[0] = (S.d[0] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11F45E clr.w d0 */
+L_11F460:     ea0 = (S.a[0] + (uint32_t)0 + (uint32_t)(int16_t)S.d[0]); s = s_r16(ea0); S.d[3] = (S.d[3] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F460 move.w (a0,d0.w),d3 */
+    s = 0x2u; d = (S.d[0] & 0xFFFFu); r = f_add(2, s, d); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F464 addq.w #2,d0 */
+    s = 0x4u; d = (S.d[0] & 0xFFFFu); f_cmp(2, s, d);   /* 11F466 cmp.w #4,d0 */
+    if ((S.z || S.n != S.v)) goto L_11F470;   /* 11F46A ble.w .2 */
+    S.d[0] = (S.d[0] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11F46E clr.w d0 */
+L_11F470:     ea0 = (S.a[0] + (uint32_t)0 + (uint32_t)(int16_t)S.d[0]); s = s_r16(ea0); S.d[4] = (S.d[4] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F470 move.w (a0,d0.w),d4 */
+    s = (S.d[2] & 0xFFFFu); ea1 = S.a[0]; s_w16(ea1, s); f_logic(2, s);   /* 11F474 move.w d2,(a0) */
+    s = (S.d[3] & 0xFFFFu); ea1 = (S.a[0] + (uint32_t)2); s_w16(ea1, s); f_logic(2, s);   /* 11F476 move.w d3,2(a0) */
+    s = (S.d[4] & 0xFFFFu); ea1 = (S.a[0] + (uint32_t)4); s_w16(ea1, s); f_logic(2, s);   /* 11F47A move.w d4,4(a0) */
+    S.a[7] += 4; return;   /* 11F47E rts */
+    season_fell_off(0x11F47Eu);
 }
 
 void sg32_SortAwardScores(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
-    case 0: goto L_11F3C6;
-    default: season_bad_entry(350, entry); return;
+    case 0: goto L_11F480;
+    default: season_bad_entry(352, entry); return;
     }
     /* SortAwardScores */
-L_11F3C6:     ea1 = 0xFFFFDEFCu; d = s_r8(ea1); s = 1u << 6; S.z = !(d & s);   /* 11F3C6 btst #6,(sflags12).w */
-    if (!S.z) goto L_11F426;   /* 11F3CC bne.w .low */
-    ea0 = 0xFFFFDFB2u; s = s_r16(ea0); S.d[1] = (S.d[1] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F3D0 move.w (AwardCount).w,d1 */
-    s = 0x2u; d = (S.d[1] & 0xFFFFu); r = f_sub(2, s, d); S.d[1] = (S.d[1] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F3D4 subq.w #2,d1 */
-    if (S.n) goto L_11F47C;   /* 11F3D6 bmi.w .exit */
-    S.a[1] = 0xFFFF0000u;   /* 11F3DA movea.l #AwardIds,a1 */
-    S.a[0] = 0xFFFF0548u;   /* 11F3E0 movea.l #AwardScores,a0 */
-    S.d[0] = (S.d[0] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11F3E6 clr.w d0 */
-    ea0 = 0xFFFFBF12u; s_w16(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11F3E8 clr.w (TempWord1).w */
-L_11F3EC:     ea0 = (S.a[0] + (uint32_t)0 + (uint32_t)(int16_t)S.d[0]); s = s_r16(ea0); S.d[2] = (S.d[2] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F3EC move.w (a0,d0.w),d2 */
-    ea0 = (S.a[0] + (uint32_t)2 + (uint32_t)(int16_t)S.d[0]); s = s_r16(ea0); S.d[3] = (S.d[3] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F3F0 move.w 2(a0,d0.w),d3 */
-    s = (S.d[2] & 0xFFFFu); d = (S.d[3] & 0xFFFFu); f_cmp(2, s, d);   /* 11F3F4 cmp.w d2,d3 */
-    if ((S.z || S.n != S.v)) goto L_11F416;   /* 11F3F6 ble.w .noswap */
-    ea1 = 0xFFFFBF12u; s_w8(ea1, (1 ? 0xFFu : 0u));   /* 11F3FA st (TempWord1).w */
-    s = (S.d[2] & 0xFFFFu); ea1 = (S.a[0] + (uint32_t)2 + (uint32_t)(int16_t)S.d[0]); s_w16(ea1, s); f_logic(2, s);   /* 11F3FE move.w d2,2(a0,d0.w) */
-    s = (S.d[3] & 0xFFFFu); ea1 = (S.a[0] + (uint32_t)0 + (uint32_t)(int16_t)S.d[0]); s_w16(ea1, s); f_logic(2, s);   /* 11F402 move.w d3,(a0,d0.w) */
-    ea0 = (S.a[1] + (uint32_t)0 + (uint32_t)(int16_t)S.d[0]); s = s_r16(ea0); S.d[2] = (S.d[2] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F406 move.w (a1,d0.w),d2 */
-    ea0 = (S.a[1] + (uint32_t)2 + (uint32_t)(int16_t)S.d[0]); s = s_r16(ea0); S.d[3] = (S.d[3] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F40A move.w 2(a1,d0.w),d3 */
-    s = (S.d[2] & 0xFFFFu); ea1 = (S.a[1] + (uint32_t)2 + (uint32_t)(int16_t)S.d[0]); s_w16(ea1, s); f_logic(2, s);   /* 11F40E move.w d2,2(a1,d0.w) */
-    s = (S.d[3] & 0xFFFFu); ea1 = (S.a[1] + (uint32_t)0 + (uint32_t)(int16_t)S.d[0]); s_w16(ea1, s); f_logic(2, s);   /* 11F412 move.w d3,(a1,d0.w) */
-L_11F416:     s = 0x2u; d = (S.d[0] & 0xFFFFu); r = f_add(2, s, d); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F416 addq.w #2,d0 */
-    if (!0) { S.d[1] = (S.d[1] & 0xFFFF0000u) | ((S.d[1] - 1) & 0xFFFFu); if ((S.d[1] & 0xFFFFu) != 0xFFFFu) goto L_11F3EC; }   /* 11F418 dbf d1,.cmp */
-    ea0 = 0xFFFFBF12u; s = s_r16(ea0); f_logic(2, s);   /* 11F41C tst.w (TempWord1).w */
-    if (S.z) goto L_11F47C;   /* 11F420 beq.w .exit */
-    goto L_11F3C6;   /* 11F424 bra.s SortAwardScores */
-L_11F426:     ea0 = 0xFFFFDFB2u; s = s_r16(ea0); S.d[1] = (S.d[1] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F426 move.w (AwardCount).w,d1 */
-    s = 0x2u; d = (S.d[1] & 0xFFFFu); r = f_sub(2, s, d); S.d[1] = (S.d[1] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F42A subq.w #2,d1 */
-    if (S.n) goto L_11F47C;   /* 11F42C bmi.w .exit */
-    S.a[1] = 0xFFFF0000u;   /* 11F430 movea.l #AwardIds,a1 */
-    S.a[0] = 0xFFFF0548u;   /* 11F436 movea.l #AwardScores,a0 */
-    S.d[0] = (S.d[0] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11F43C clr.w d0 */
-    ea0 = 0xFFFFBF12u; s_w16(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11F43E clr.w (TempWord1).w */
-L_11F442:     ea0 = (S.a[0] + (uint32_t)0 + (uint32_t)(int16_t)S.d[0]); s = s_r16(ea0); S.d[2] = (S.d[2] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F442 move.w (a0,d0.w),d2 */
-    ea0 = (S.a[0] + (uint32_t)2 + (uint32_t)(int16_t)S.d[0]); s = s_r16(ea0); S.d[3] = (S.d[3] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F446 move.w 2(a0,d0.w),d3 */
-    s = (S.d[2] & 0xFFFFu); d = (S.d[3] & 0xFFFFu); f_cmp(2, s, d);   /* 11F44A cmp.w d2,d3 */
-    if ((S.n == S.v)) goto L_11F46C;   /* 11F44C bge.w .lownoswap */
-    ea1 = 0xFFFFBF12u; s_w8(ea1, (1 ? 0xFFu : 0u));   /* 11F450 st (TempWord1).w */
-    s = (S.d[2] & 0xFFFFu); ea1 = (S.a[0] + (uint32_t)2 + (uint32_t)(int16_t)S.d[0]); s_w16(ea1, s); f_logic(2, s);   /* 11F454 move.w d2,2(a0,d0.w) */
-    s = (S.d[3] & 0xFFFFu); ea1 = (S.a[0] + (uint32_t)0 + (uint32_t)(int16_t)S.d[0]); s_w16(ea1, s); f_logic(2, s);   /* 11F458 move.w d3,(a0,d0.w) */
-    ea0 = (S.a[1] + (uint32_t)0 + (uint32_t)(int16_t)S.d[0]); s = s_r16(ea0); S.d[2] = (S.d[2] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F45C move.w (a1,d0.w),d2 */
-    ea0 = (S.a[1] + (uint32_t)2 + (uint32_t)(int16_t)S.d[0]); s = s_r16(ea0); S.d[3] = (S.d[3] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F460 move.w 2(a1,d0.w),d3 */
-    s = (S.d[2] & 0xFFFFu); ea1 = (S.a[1] + (uint32_t)2 + (uint32_t)(int16_t)S.d[0]); s_w16(ea1, s); f_logic(2, s);   /* 11F464 move.w d2,2(a1,d0.w) */
-    s = (S.d[3] & 0xFFFFu); ea1 = (S.a[1] + (uint32_t)0 + (uint32_t)(int16_t)S.d[0]); s_w16(ea1, s); f_logic(2, s);   /* 11F468 move.w d3,(a1,d0.w) */
-L_11F46C:     s = 0x2u; d = (S.d[0] & 0xFFFFu); r = f_add(2, s, d); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F46C addq.w #2,d0 */
-    if (!0) { S.d[1] = (S.d[1] & 0xFFFF0000u) | ((S.d[1] - 1) & 0xFFFFu); if ((S.d[1] & 0xFFFFu) != 0xFFFFu) goto L_11F442; }   /* 11F46E dbf d1,.lowcmp */
-    ea0 = 0xFFFFBF12u; s = s_r16(ea0); f_logic(2, s);   /* 11F472 tst.w (TempWord1).w */
-    if (S.z) goto L_11F47C;   /* 11F476 beq.w .exit */
-    goto L_11F426;   /* 11F47A bra.s .low */
-L_11F47C:     S.a[7] += 4; return;   /* 11F47C rts */
-    season_fell_off(0x11F47Cu);
+L_11F480:     ea1 = 0xFFFFDEFCu; d = s_r8(ea1); s = 1u << 6; S.z = !(d & s);   /* 11F480 btst #6,(sflags12).w */
+    if (!S.z) goto L_11F4E0;   /* 11F486 bne.w .low */
+    ea0 = 0xFFFFDFB2u; s = s_r16(ea0); S.d[1] = (S.d[1] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F48A move.w (AwardCount).w,d1 */
+    s = 0x2u; d = (S.d[1] & 0xFFFFu); r = f_sub(2, s, d); S.d[1] = (S.d[1] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F48E subq.w #2,d1 */
+    if (S.n) goto L_11F536;   /* 11F490 bmi.w .exit */
+    S.a[1] = 0xFFFF0000u;   /* 11F494 movea.l #AwardIds,a1 */
+    S.a[0] = 0xFFFF0548u;   /* 11F49A movea.l #AwardScores,a0 */
+    S.d[0] = (S.d[0] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11F4A0 clr.w d0 */
+    ea0 = 0xFFFFBF12u; s_w16(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11F4A2 clr.w (TempWord1).w */
+L_11F4A6:     ea0 = (S.a[0] + (uint32_t)0 + (uint32_t)(int16_t)S.d[0]); s = s_r16(ea0); S.d[2] = (S.d[2] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F4A6 move.w (a0,d0.w),d2 */
+    ea0 = (S.a[0] + (uint32_t)2 + (uint32_t)(int16_t)S.d[0]); s = s_r16(ea0); S.d[3] = (S.d[3] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F4AA move.w 2(a0,d0.w),d3 */
+    s = (S.d[2] & 0xFFFFu); d = (S.d[3] & 0xFFFFu); f_cmp(2, s, d);   /* 11F4AE cmp.w d2,d3 */
+    if ((S.z || S.n != S.v)) goto L_11F4D0;   /* 11F4B0 ble.w .noswap */
+    ea1 = 0xFFFFBF12u; s_w8(ea1, (1 ? 0xFFu : 0u));   /* 11F4B4 st (TempWord1).w */
+    s = (S.d[2] & 0xFFFFu); ea1 = (S.a[0] + (uint32_t)2 + (uint32_t)(int16_t)S.d[0]); s_w16(ea1, s); f_logic(2, s);   /* 11F4B8 move.w d2,2(a0,d0.w) */
+    s = (S.d[3] & 0xFFFFu); ea1 = (S.a[0] + (uint32_t)0 + (uint32_t)(int16_t)S.d[0]); s_w16(ea1, s); f_logic(2, s);   /* 11F4BC move.w d3,(a0,d0.w) */
+    ea0 = (S.a[1] + (uint32_t)0 + (uint32_t)(int16_t)S.d[0]); s = s_r16(ea0); S.d[2] = (S.d[2] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F4C0 move.w (a1,d0.w),d2 */
+    ea0 = (S.a[1] + (uint32_t)2 + (uint32_t)(int16_t)S.d[0]); s = s_r16(ea0); S.d[3] = (S.d[3] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F4C4 move.w 2(a1,d0.w),d3 */
+    s = (S.d[2] & 0xFFFFu); ea1 = (S.a[1] + (uint32_t)2 + (uint32_t)(int16_t)S.d[0]); s_w16(ea1, s); f_logic(2, s);   /* 11F4C8 move.w d2,2(a1,d0.w) */
+    s = (S.d[3] & 0xFFFFu); ea1 = (S.a[1] + (uint32_t)0 + (uint32_t)(int16_t)S.d[0]); s_w16(ea1, s); f_logic(2, s);   /* 11F4CC move.w d3,(a1,d0.w) */
+L_11F4D0:     s = 0x2u; d = (S.d[0] & 0xFFFFu); r = f_add(2, s, d); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F4D0 addq.w #2,d0 */
+    if (!0) { S.d[1] = (S.d[1] & 0xFFFF0000u) | ((S.d[1] - 1) & 0xFFFFu); if ((S.d[1] & 0xFFFFu) != 0xFFFFu) goto L_11F4A6; }   /* 11F4D2 dbf d1,.cmp */
+    ea0 = 0xFFFFBF12u; s = s_r16(ea0); f_logic(2, s);   /* 11F4D6 tst.w (TempWord1).w */
+    if (S.z) goto L_11F536;   /* 11F4DA beq.w .exit */
+    goto L_11F480;   /* 11F4DE bra.s SortAwardScores */
+L_11F4E0:     ea0 = 0xFFFFDFB2u; s = s_r16(ea0); S.d[1] = (S.d[1] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F4E0 move.w (AwardCount).w,d1 */
+    s = 0x2u; d = (S.d[1] & 0xFFFFu); r = f_sub(2, s, d); S.d[1] = (S.d[1] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F4E4 subq.w #2,d1 */
+    if (S.n) goto L_11F536;   /* 11F4E6 bmi.w .exit */
+    S.a[1] = 0xFFFF0000u;   /* 11F4EA movea.l #AwardIds,a1 */
+    S.a[0] = 0xFFFF0548u;   /* 11F4F0 movea.l #AwardScores,a0 */
+    S.d[0] = (S.d[0] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11F4F6 clr.w d0 */
+    ea0 = 0xFFFFBF12u; s_w16(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11F4F8 clr.w (TempWord1).w */
+L_11F4FC:     ea0 = (S.a[0] + (uint32_t)0 + (uint32_t)(int16_t)S.d[0]); s = s_r16(ea0); S.d[2] = (S.d[2] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F4FC move.w (a0,d0.w),d2 */
+    ea0 = (S.a[0] + (uint32_t)2 + (uint32_t)(int16_t)S.d[0]); s = s_r16(ea0); S.d[3] = (S.d[3] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F500 move.w 2(a0,d0.w),d3 */
+    s = (S.d[2] & 0xFFFFu); d = (S.d[3] & 0xFFFFu); f_cmp(2, s, d);   /* 11F504 cmp.w d2,d3 */
+    if ((S.n == S.v)) goto L_11F526;   /* 11F506 bge.w .lownoswap */
+    ea1 = 0xFFFFBF12u; s_w8(ea1, (1 ? 0xFFu : 0u));   /* 11F50A st (TempWord1).w */
+    s = (S.d[2] & 0xFFFFu); ea1 = (S.a[0] + (uint32_t)2 + (uint32_t)(int16_t)S.d[0]); s_w16(ea1, s); f_logic(2, s);   /* 11F50E move.w d2,2(a0,d0.w) */
+    s = (S.d[3] & 0xFFFFu); ea1 = (S.a[0] + (uint32_t)0 + (uint32_t)(int16_t)S.d[0]); s_w16(ea1, s); f_logic(2, s);   /* 11F512 move.w d3,(a0,d0.w) */
+    ea0 = (S.a[1] + (uint32_t)0 + (uint32_t)(int16_t)S.d[0]); s = s_r16(ea0); S.d[2] = (S.d[2] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F516 move.w (a1,d0.w),d2 */
+    ea0 = (S.a[1] + (uint32_t)2 + (uint32_t)(int16_t)S.d[0]); s = s_r16(ea0); S.d[3] = (S.d[3] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F51A move.w 2(a1,d0.w),d3 */
+    s = (S.d[2] & 0xFFFFu); ea1 = (S.a[1] + (uint32_t)2 + (uint32_t)(int16_t)S.d[0]); s_w16(ea1, s); f_logic(2, s);   /* 11F51E move.w d2,2(a1,d0.w) */
+    s = (S.d[3] & 0xFFFFu); ea1 = (S.a[1] + (uint32_t)0 + (uint32_t)(int16_t)S.d[0]); s_w16(ea1, s); f_logic(2, s);   /* 11F522 move.w d3,(a1,d0.w) */
+L_11F526:     s = 0x2u; d = (S.d[0] & 0xFFFFu); r = f_add(2, s, d); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F526 addq.w #2,d0 */
+    if (!0) { S.d[1] = (S.d[1] & 0xFFFF0000u) | ((S.d[1] - 1) & 0xFFFFu); if ((S.d[1] & 0xFFFFu) != 0xFFFFu) goto L_11F4FC; }   /* 11F528 dbf d1,.lowcmp */
+    ea0 = 0xFFFFBF12u; s = s_r16(ea0); f_logic(2, s);   /* 11F52C tst.w (TempWord1).w */
+    if (S.z) goto L_11F536;   /* 11F530 beq.w .exit */
+    goto L_11F4E0;   /* 11F534 bra.s .low */
+L_11F536:     S.a[7] += 4; return;   /* 11F536 rts */
+    season_fell_off(0x11F536u);
 }
 
 void sg32_ScanConnSmythe(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
-    case 0: goto L_11F4A2;
-    default: season_bad_entry(351, entry); return;
+    case 0: goto L_11F55C;
+    default: season_bad_entry(353, entry); return;
     }
     /* ScanConnSmythe */
-L_11F4A2:     S.a[6] = 0xB1F5C6u;   /* 11F4A2 movea.l #ConnSmytheScore,a6 */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F4ACu); sg32_ScanAllPlayers(0); if (S.a[7] != sp0) season_stack_fault(0x11F4ACu); }   /* 11F4A8 bsr.w ScanAllPlayers */
-    S.a[7] += 4; return;   /* 11F4AC rts */
-    season_fell_off(0x11F4ACu);
+L_11F55C:     S.a[6] = 0xB1F680u;   /* 11F55C movea.l #ConnSmytheScore,a6 */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F566u); sg32_ScanAllPlayers(0); if (S.a[7] != sp0) season_stack_fault(0x11F566u); }   /* 11F562 bsr.w ScanAllPlayers */
+    S.a[7] += 4; return;   /* 11F566 rts */
+    season_fell_off(0x11F566u);
 }
 
 void sg32_rtsAwardScan(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
-    case 0: goto L_11F4AE;
-    default: season_bad_entry(352, entry); return;
+    case 0: goto L_11F568;
+    default: season_bad_entry(354, entry); return;
     }
     /* rtsAwardScan */
-L_11F4AE:     S.a[7] += 4; return;   /* 11F4AE rts */
-    season_fell_off(0x11F4AEu);
+L_11F568:     S.a[7] += 4; return;   /* 11F568 rts */
+    season_fell_off(0x11F568u);
 }
 
 void sg32_ScanPresidents(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
-    case 0: goto L_11F4B0;
-    default: season_bad_entry(353, entry); return;
+    case 0: goto L_11F56A;
+    default: season_bad_entry(355, entry); return;
     }
     /* ScanPresidents */
-L_11F4B0:     S.a[6] = 0xB1F5F4u;   /* 11F4B0 movea.l #PresidentsScore,a6 */
-    s = (S.a[0] & 0xFFFFFFFFu); S.a[7] -= 4; ea1 = S.a[7]; s_w32(ea1, s); f_logic(4, s);   /* 11F4B6 move.l a0,-(sp) */
-    S.a[0] = 0xFFFFDCBEu;   /* 11F4B8 movea.l #StandingsBuf,a0 */
-    ea0 = 0xFFFFDF0Bu; s = s_r8(ea0); S.a[7] -= 2; ea1 = S.a[7]; s_w8(ea1, s); f_logic(1, s);   /* 11F4BE move.b (SeasonDay+1).w,-(sp) */
-    ea1 = 0xFFFFDF0Bu; d = s_r8(ea1); s = 1u << 5; S.z = !(d & s); s_w8(ea1, d & ~s);   /* 11F4C2 bclr #5,(SeasonDay+1).w */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F4CEu); sg32_ReadStandings(0); if (S.a[7] != sp0) season_stack_fault(0x11F4CEu); }   /* 11F4C8 jsr (ReadStandings).l */
-    ea0 = S.a[7]; S.a[7] += 2; s = s_r8(ea0); ea1 = 0xFFFFDF0Bu; s_w8(ea1, s); f_logic(1, s);   /* 11F4CE move.b (sp)+,(SeasonDay+1).w */
-    ea0 = S.a[7]; S.a[7] += 4; S.a[0] = s_r32(ea0);   /* 11F4D2 movea.l (sp)+,a0 */
-    s = 0x19u; S.d[7] = (S.d[7] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F4D4 move.w #$19,d7 */
-    S.a[1] = 0xFFFF0000u;   /* 11F4D8 movea.l #AwardIds,a1 */
-    S.a[2] = 0xFFFF0548u;   /* 11F4DE movea.l #AwardScores,a2 */
-    ea0 = 0xFFFFDFB2u; s_w16(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11F4E4 clr.w (AwardCount).w */
-L_11F4E8:     ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[2]); ea0 -= 4; s_w32(ea0, S.a[1]); ea0 -= 4; s_w32(ea0, S.d[3]); ea0 -= 4; s_w32(ea0, S.d[2]); ea0 -= 4; s_w32(ea0, S.d[1]); S.a[7] = ea0;   /* 11F4E8 movem.l d1-d3/a1-a2,-(sp) */
-    season_call(S.a[6], 0xB1F4EEu);   /* 11F4EC jsr (a6) */
-    ea0 = S.a[7]; S.d[1] = s_r32(ea0); ea0 += 4; S.d[2] = s_r32(ea0); ea0 += 4; S.d[3] = s_r32(ea0); ea0 += 4; S.a[1] = s_r32(ea0); ea0 += 4; S.a[2] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 11F4EE movem.l (sp)+,d1-d3/a1-a2 */
-    s = 0x1u; ea1 = 0xFFFFDFB2u; d = s_r16(ea1); r = f_add(2, s, d); s_w16(ea1, r);   /* 11F4F2 addq.w #1,(AwardCount).w */
-    s = (S.d[7] & 0xFFFFu); ea1 = S.a[1]; S.a[1] += 2; s_w16(ea1, s); f_logic(2, s);   /* 11F4F6 move.w d7,(a1)+ */
-    s = (S.d[5] & 0xFFFFu); ea1 = S.a[2]; S.a[2] += 2; s_w16(ea1, s); f_logic(2, s);   /* 11F4F8 move.w d5,(a2)+ */
-    if (!0) { S.d[7] = (S.d[7] & 0xFFFF0000u) | ((S.d[7] - 1) & 0xFFFFu); if ((S.d[7] & 0xFFFFu) != 0xFFFFu) goto L_11F4E8; }   /* 11F4FA dbf d7,.team */
-    S.a[7] += 4; return;   /* 11F4FE rts */
-    season_fell_off(0x11F4FEu);
+L_11F56A:     S.a[6] = 0xB1F6AEu;   /* 11F56A movea.l #PresidentsScore,a6 */
+    s = (S.a[0] & 0xFFFFFFFFu); S.a[7] -= 4; ea1 = S.a[7]; s_w32(ea1, s); f_logic(4, s);   /* 11F570 move.l a0,-(sp) */
+    S.a[0] = 0xFFFFDCBEu;   /* 11F572 movea.l #StandingsBuf,a0 */
+    ea0 = 0xFFFFDF0Bu; s = s_r8(ea0); S.a[7] -= 2; ea1 = S.a[7]; s_w8(ea1, s); f_logic(1, s);   /* 11F578 move.b (SeasonDay+1).w,-(sp) */
+    ea1 = 0xFFFFDF0Bu; d = s_r8(ea1); s = 1u << 5; S.z = !(d & s); s_w8(ea1, d & ~s);   /* 11F57C bclr #5,(SeasonDay+1).w */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F588u); sg32_ReadStandings(0); if (S.a[7] != sp0) season_stack_fault(0x11F588u); }   /* 11F582 jsr (ReadStandings).l */
+    ea0 = S.a[7]; S.a[7] += 2; s = s_r8(ea0); ea1 = 0xFFFFDF0Bu; s_w8(ea1, s); f_logic(1, s);   /* 11F588 move.b (sp)+,(SeasonDay+1).w */
+    ea0 = S.a[7]; S.a[7] += 4; S.a[0] = s_r32(ea0);   /* 11F58C movea.l (sp)+,a0 */
+    s = 0x1Fu; S.d[7] = (S.d[7] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F58E move.w #LeaguePlayoffTeams-1,d7 */
+    S.a[1] = 0xFFFF0000u;   /* 11F592 movea.l #AwardIds,a1 */
+    S.a[2] = 0xFFFF0548u;   /* 11F598 movea.l #AwardScores,a2 */
+    ea0 = 0xFFFFDFB2u; s_w16(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11F59E clr.w (AwardCount).w */
+L_11F5A2:     ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[2]); ea0 -= 4; s_w32(ea0, S.a[1]); ea0 -= 4; s_w32(ea0, S.d[3]); ea0 -= 4; s_w32(ea0, S.d[2]); ea0 -= 4; s_w32(ea0, S.d[1]); S.a[7] = ea0;   /* 11F5A2 movem.l d1-d3/a1-a2,-(sp) */
+    season_call(S.a[6], 0xB1F5A8u);   /* 11F5A6 jsr (a6) */
+    ea0 = S.a[7]; S.d[1] = s_r32(ea0); ea0 += 4; S.d[2] = s_r32(ea0); ea0 += 4; S.d[3] = s_r32(ea0); ea0 += 4; S.a[1] = s_r32(ea0); ea0 += 4; S.a[2] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 11F5A8 movem.l (sp)+,d1-d3/a1-a2 */
+    s = 0x1u; ea1 = 0xFFFFDFB2u; d = s_r16(ea1); r = f_add(2, s, d); s_w16(ea1, r);   /* 11F5AC addq.w #1,(AwardCount).w */
+    s = (S.d[7] & 0xFFFFu); ea1 = S.a[1]; S.a[1] += 2; s_w16(ea1, s); f_logic(2, s);   /* 11F5B0 move.w d7,(a1)+ */
+    s = (S.d[5] & 0xFFFFu); ea1 = S.a[2]; S.a[2] += 2; s_w16(ea1, s); f_logic(2, s);   /* 11F5B2 move.w d5,(a2)+ */
+    if (!0) { S.d[7] = (S.d[7] & 0xFFFF0000u) | ((S.d[7] - 1) & 0xFFFFu); if ((S.d[7] & 0xFFFFu) != 0xFFFFu) goto L_11F5A2; }   /* 11F5B4 dbf d7,.team */
+    S.a[7] += 4; return;   /* 11F5B8 rts */
+    season_fell_off(0x11F5B8u);
 }
 
 void sg32_ScanSelke(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
-    case 0: goto L_11F500;
-    default: season_bad_entry(354, entry); return;
+    case 0: goto L_11F5BA;
+    default: season_bad_entry(356, entry); return;
     }
     /* ScanSelke */
-L_11F500:     S.a[6] = 0xB1F61Cu;   /* 11F500 movea.l #SelkeScore,a6 */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F50Au); sg32_ScanAllPlayers(0); if (S.a[7] != sp0) season_stack_fault(0x11F50Au); }   /* 11F506 bsr.w ScanAllPlayers */
-    S.a[7] += 4; return;   /* 11F50A rts */
-    season_fell_off(0x11F50Au);
+L_11F5BA:     S.a[6] = 0xB1F6D6u;   /* 11F5BA movea.l #SelkeScore,a6 */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F5C4u); sg32_ScanAllPlayers(0); if (S.a[7] != sp0) season_stack_fault(0x11F5C4u); }   /* 11F5C0 bsr.w ScanAllPlayers */
+    S.a[7] += 4; return;   /* 11F5C4 rts */
+    season_fell_off(0x11F5C4u);
 }
 
 void sg32_ScanPearson(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
-    case 0: goto L_11F50C;
-    default: season_bad_entry(355, entry); return;
+    case 0: goto L_11F5C6;
+    default: season_bad_entry(357, entry); return;
     }
     /* ScanPearson */
-L_11F50C:     S.a[6] = 0xB1F6AAu;   /* 11F50C movea.l #PearsonScore,a6 */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F516u); sg32_ScanAllPlayers(0); if (S.a[7] != sp0) season_stack_fault(0x11F516u); }   /* 11F512 bsr.w ScanAllPlayers */
-    S.a[7] += 4; return;   /* 11F516 rts */
-    season_fell_off(0x11F516u);
+L_11F5C6:     S.a[6] = 0xB1F764u;   /* 11F5C6 movea.l #PearsonScore,a6 */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F5D0u); sg32_ScanAllPlayers(0); if (S.a[7] != sp0) season_stack_fault(0x11F5D0u); }   /* 11F5CC bsr.w ScanAllPlayers */
+    S.a[7] += 4; return;   /* 11F5D0 rts */
+    season_fell_off(0x11F5D0u);
 }
 
 void sg32_ScanJennings(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
-    case 0: goto L_11F518;
-    default: season_bad_entry(356, entry); return;
+    case 0: goto L_11F5D2;
+    default: season_bad_entry(358, entry); return;
     }
     /* ScanJennings */
-L_11F518:     S.a[6] = 0xB1F6CEu;   /* 11F518 movea.l #JenningsScore,a6 */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F522u); sg32_ScanAllPlayers(0); if (S.a[7] != sp0) season_stack_fault(0x11F522u); }   /* 11F51E bsr.w ScanAllPlayers */
-    ea1 = 0xFFFFDEFCu; d = s_r8(ea1); s = 1u << 6; S.z = !(d & s); s_w8(ea1, d | s);   /* 11F522 bset #6,(sflags12).w */
-    S.a[7] += 4; return;   /* 11F528 rts */
-    season_fell_off(0x11F528u);
+L_11F5D2:     S.a[6] = 0xB1F788u;   /* 11F5D2 movea.l #JenningsScore,a6 */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F5DCu); sg32_ScanAllPlayers(0); if (S.a[7] != sp0) season_stack_fault(0x11F5DCu); }   /* 11F5D8 bsr.w ScanAllPlayers */
+    ea1 = 0xFFFFDEFCu; d = s_r8(ea1); s = 1u << 6; S.z = !(d & s); s_w8(ea1, d | s);   /* 11F5DC bset #6,(sflags12).w */
+    S.a[7] += 4; return;   /* 11F5E2 rts */
+    season_fell_off(0x11F5E2u);
 }
 
 void sg32_ScanArtRoss(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
-    case 0: goto L_11F52A;
-    default: season_bad_entry(357, entry); return;
+    case 0: goto L_11F5E4;
+    default: season_bad_entry(359, entry); return;
     }
     /* ScanArtRoss */
-L_11F52A:     S.a[6] = 0xB1F730u;   /* 11F52A movea.l #ArtRossScore,a6 */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F534u); sg32_ScanAllPlayers(0); if (S.a[7] != sp0) season_stack_fault(0x11F534u); }   /* 11F530 bsr.w ScanAllPlayers */
-    S.a[7] += 4; return;   /* 11F534 rts */
-    season_fell_off(0x11F534u);
+L_11F5E4:     S.a[6] = 0xB1F7EAu;   /* 11F5E4 movea.l #ArtRossScore,a6 */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F5EEu); sg32_ScanAllPlayers(0); if (S.a[7] != sp0) season_stack_fault(0x11F5EEu); }   /* 11F5EA bsr.w ScanAllPlayers */
+    S.a[7] += 4; return;   /* 11F5EE rts */
+    season_fell_off(0x11F5EEu);
 }
 
 void sg32_ScanNorris(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
-    case 0: goto L_11F536;
-    default: season_bad_entry(358, entry); return;
+    case 0: goto L_11F5F0;
+    default: season_bad_entry(360, entry); return;
     }
     /* ScanNorris */
-L_11F536:     S.a[6] = 0xB1F7D2u;   /* 11F536 movea.l #NorrisScore,a6 */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F540u); sg32_ScanAllPlayers(0); if (S.a[7] != sp0) season_stack_fault(0x11F540u); }   /* 11F53C bsr.w ScanAllPlayers */
-    S.a[7] += 4; return;   /* 11F540 rts */
-    season_fell_off(0x11F540u);
+L_11F5F0:     S.a[6] = 0xB1F88Cu;   /* 11F5F0 movea.l #NorrisScore,a6 */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F5FAu); sg32_ScanAllPlayers(0); if (S.a[7] != sp0) season_stack_fault(0x11F5FAu); }   /* 11F5F6 bsr.w ScanAllPlayers */
+    S.a[7] += 4; return;   /* 11F5FA rts */
+    season_fell_off(0x11F5FAu);
 }
 
 void sg32_ScanHart(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
-    case 0: goto L_11F542;
-    default: season_bad_entry(359, entry); return;
+    case 0: goto L_11F5FC;
+    default: season_bad_entry(361, entry); return;
     }
     /* ScanHart */
-L_11F542:     S.a[6] = 0xB1F876u;   /* 11F542 movea.l #HartScore,a6 */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F54Cu); sg32_ScanAllPlayers(0); if (S.a[7] != sp0) season_stack_fault(0x11F54Cu); }   /* 11F548 bsr.w ScanAllPlayers */
-    S.a[7] += 4; return;   /* 11F54C rts */
-    season_fell_off(0x11F54Cu);
+L_11F5FC:     S.a[6] = 0xB1F930u;   /* 11F5FC movea.l #HartScore,a6 */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F606u); sg32_ScanAllPlayers(0); if (S.a[7] != sp0) season_stack_fault(0x11F606u); }   /* 11F602 bsr.w ScanAllPlayers */
+    S.a[7] += 4; return;   /* 11F606 rts */
+    season_fell_off(0x11F606u);
 }
 
 void sg32_ScanVezina(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
-    case 0: goto L_11F54E;
-    default: season_bad_entry(360, entry); return;
+    case 0: goto L_11F608;
+    default: season_bad_entry(362, entry); return;
     }
     /* ScanVezina */
-L_11F54E:     S.a[6] = 0xB1F75Au;   /* 11F54E movea.l #VezinaScore,a6 */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F558u); sg32_ScanAllPlayers(0); if (S.a[7] != sp0) season_stack_fault(0x11F558u); }   /* 11F554 bsr.w ScanAllPlayers */
-    S.a[7] += 4; return;   /* 11F558 rts */
-    season_fell_off(0x11F558u);
+L_11F608:     S.a[6] = 0xB1F814u;   /* 11F608 movea.l #VezinaScore,a6 */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F612u); sg32_ScanAllPlayers(0); if (S.a[7] != sp0) season_stack_fault(0x11F612u); }   /* 11F60E bsr.w ScanAllPlayers */
+    S.a[7] += 4; return;   /* 11F612 rts */
+    season_fell_off(0x11F612u);
 }
 
 void sg32_ScanAllPlayers(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
-    case 0: goto L_11F55A;
-    default: season_bad_entry(361, entry); return;
+    case 0: goto L_11F614;
+    default: season_bad_entry(363, entry); return;
     }
     /* ScanAllPlayers */
-L_11F55A:     S.d[1] = (S.d[1] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11F55A clr.w d1 */
-    S.d[7] = (S.d[7] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11F55C clr.w d7 */
-    S.a[1] = 0xFFFF0000u;   /* 11F55E movea.l #AwardIds,a1 */
-    S.a[2] = 0xFFFF0548u;   /* 11F564 movea.l #AwardScores,a2 */
-    ea0 = 0xFFFFDFB2u; s_w16(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11F56A clr.w (AwardCount).w */
-L_11F56E:     s = (S.d[1] & 0xFFFFu); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F56E move.w d1,d0 */
-    S.d[0] = (uint32_t)(int32_t)(int16_t)S.d[0]; f_logic(4, S.d[0]);   /* 11F570 ext.l d0 */
-    s = 0x1Au; s_divu(0, s, 0x11F572u);   /* 11F572 divu.w #RosterSlots,d0 */
-    S.d[0] = S.d[0] << 16 | S.d[0] >> 16; f_logic(4, S.d[0]);   /* 11F576 swap d0 */
-    s = (S.d[0] & 0xFFFFu); S.a[7] -= 2; ea1 = S.a[7]; s_w16(ea1, s); f_logic(2, s);   /* 11F578 move.w d0,-(sp) */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F580u); sg32_GetGoalieCountD7(0); if (S.a[7] != sp0) season_stack_fault(0x11F580u); }   /* 11F57A jsr (GetGoalieCountD7).l */
-    s = (S.d[0] & 0xFFFFu); S.d[2] = (S.d[2] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F580 move.w d0,d2 */
-    ea0 = S.a[7]; s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F582 move.w (sp),d0 */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F58Au); sg32_GetPlayerCountD7(0); if (S.a[7] != sp0) season_stack_fault(0x11F58Au); }   /* 11F584 jsr (GetPlayerCountD7).l */
-    s = (S.d[0] & 0xFFFFu); S.d[3] = (S.d[3] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F58A move.w d0,d3 */
-L_11F58C:     ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[2]); ea0 -= 4; s_w32(ea0, S.a[1]); ea0 -= 4; s_w32(ea0, S.d[3]); ea0 -= 4; s_w32(ea0, S.d[2]); ea0 -= 4; s_w32(ea0, S.d[1]); S.a[7] = ea0;   /* 11F58C movem.l d1-d3/a1-a2,-(sp) */
-    season_call(S.a[6], 0xB1F592u);   /* 11F590 jsr (a6) */
-    ea0 = S.a[7]; S.d[1] = s_r32(ea0); ea0 += 4; S.d[2] = s_r32(ea0); ea0 += 4; S.d[3] = s_r32(ea0); ea0 += 4; S.a[1] = s_r32(ea0); ea0 += 4; S.a[2] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 11F592 movem.l (sp)+,d1-d3/a1-a2 */
-    if (S.n) goto L_11F5A2;   /* 11F596 bmi.w .next */
-    s = 0x1u; ea1 = 0xFFFFDFB2u; d = s_r16(ea1); r = f_add(2, s, d); s_w16(ea1, r);   /* 11F59A addq.w #1,(AwardCount).w */
-    s = (S.d[1] & 0xFFFFu); ea1 = S.a[1]; S.a[1] += 2; s_w16(ea1, s); f_logic(2, s);   /* 11F59E move.w d1,(a1)+ */
-    s = (S.d[5] & 0xFFFFu); ea1 = S.a[2]; S.a[2] += 2; s_w16(ea1, s); f_logic(2, s);   /* 11F5A0 move.w d5,(a2)+ */
-L_11F5A2:     s = 0x1u; ea1 = S.a[7]; d = s_r16(ea1); r = f_add(2, s, d); s_w16(ea1, r);   /* 11F5A2 addq.w #1,(sp) */
-    ea0 = S.a[7]; s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F5A4 move.w (sp),d0 */
-    s = 0x1u; d = (S.d[1] & 0xFFFFu); r = f_add(2, s, d); S.d[1] = (S.d[1] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F5A6 addq.w #1,d1 */
-    s = (S.d[3] & 0xFFFFu); d = (S.d[0] & 0xFFFFu); f_cmp(2, s, d);   /* 11F5A8 cmp.w d3,d0 */
-    if ((S.n == S.v)) goto L_11F5B0;   /* 11F5AA bge.w .nextteam */
-    goto L_11F58C;   /* 11F5AE bra.s .player */
-L_11F5B0:     ea0 = S.a[7]; S.a[7] += 2; s = s_r16(ea0); f_logic(2, s);   /* 11F5B0 tst.w (sp)+ */
-    s = 0x1u; d = (S.d[7] & 0xFFFFu); r = f_add(2, s, d); S.d[7] = (S.d[7] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F5B2 addq.w #1,d7 */
-    s = 0x20u; d = (S.d[7] & 0xFFFFu); f_cmp(2, s, d);   /* 11F5B4 cmp.w #LeaguePlayoffTeams,d7 */
-    if ((S.n == S.v)) goto L_11F5C4;   /* 11F5B8 bge.w .exit */
-    s = (S.d[7] & 0xFFFFu); S.d[1] = (S.d[1] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F5BC move.w d7,d1 */
-    s = 0x1Au; S.d[1] = (S.d[1] & 0xFFFFu) * s; f_logic(4, S.d[1]);   /* 11F5BE mulu.w #RosterSlots,d1 */
-    goto L_11F56E;   /* 11F5C2 bra.s .team */
-L_11F5C4:     S.a[7] += 4; return;   /* 11F5C4 rts */
-    season_fell_off(0x11F5C4u);
+L_11F614:     S.d[1] = (S.d[1] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11F614 clr.w d1 */
+    S.d[7] = (S.d[7] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11F616 clr.w d7 */
+    S.a[1] = 0xFFFF0000u;   /* 11F618 movea.l #AwardIds,a1 */
+    S.a[2] = 0xFFFF0548u;   /* 11F61E movea.l #AwardScores,a2 */
+    ea0 = 0xFFFFDFB2u; s_w16(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11F624 clr.w (AwardCount).w */
+L_11F628:     s = (S.d[1] & 0xFFFFu); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F628 move.w d1,d0 */
+    S.d[0] = (uint32_t)(int32_t)(int16_t)S.d[0]; f_logic(4, S.d[0]);   /* 11F62A ext.l d0 */
+    s = 0x1Au; s_divu(0, s, 0x11F62Cu);   /* 11F62C divu.w #RosterSlots,d0 */
+    S.d[0] = S.d[0] << 16 | S.d[0] >> 16; f_logic(4, S.d[0]);   /* 11F630 swap d0 */
+    s = (S.d[0] & 0xFFFFu); S.a[7] -= 2; ea1 = S.a[7]; s_w16(ea1, s); f_logic(2, s);   /* 11F632 move.w d0,-(sp) */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F63Au); sg32_GetGoalieCountD7(0); if (S.a[7] != sp0) season_stack_fault(0x11F63Au); }   /* 11F634 jsr (GetGoalieCountD7).l */
+    s = (S.d[0] & 0xFFFFu); S.d[2] = (S.d[2] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F63A move.w d0,d2 */
+    ea0 = S.a[7]; s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F63C move.w (sp),d0 */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F644u); sg32_GetPlayerCountD7(0); if (S.a[7] != sp0) season_stack_fault(0x11F644u); }   /* 11F63E jsr (GetPlayerCountD7).l */
+    s = (S.d[0] & 0xFFFFu); S.d[3] = (S.d[3] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F644 move.w d0,d3 */
+L_11F646:     ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[2]); ea0 -= 4; s_w32(ea0, S.a[1]); ea0 -= 4; s_w32(ea0, S.d[3]); ea0 -= 4; s_w32(ea0, S.d[2]); ea0 -= 4; s_w32(ea0, S.d[1]); S.a[7] = ea0;   /* 11F646 movem.l d1-d3/a1-a2,-(sp) */
+    season_call(S.a[6], 0xB1F64Cu);   /* 11F64A jsr (a6) */
+    ea0 = S.a[7]; S.d[1] = s_r32(ea0); ea0 += 4; S.d[2] = s_r32(ea0); ea0 += 4; S.d[3] = s_r32(ea0); ea0 += 4; S.a[1] = s_r32(ea0); ea0 += 4; S.a[2] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 11F64C movem.l (sp)+,d1-d3/a1-a2 */
+    if (S.n) goto L_11F65C;   /* 11F650 bmi.w .next */
+    s = 0x1u; ea1 = 0xFFFFDFB2u; d = s_r16(ea1); r = f_add(2, s, d); s_w16(ea1, r);   /* 11F654 addq.w #1,(AwardCount).w */
+    s = (S.d[1] & 0xFFFFu); ea1 = S.a[1]; S.a[1] += 2; s_w16(ea1, s); f_logic(2, s);   /* 11F658 move.w d1,(a1)+ */
+    s = (S.d[5] & 0xFFFFu); ea1 = S.a[2]; S.a[2] += 2; s_w16(ea1, s); f_logic(2, s);   /* 11F65A move.w d5,(a2)+ */
+L_11F65C:     s = 0x1u; ea1 = S.a[7]; d = s_r16(ea1); r = f_add(2, s, d); s_w16(ea1, r);   /* 11F65C addq.w #1,(sp) */
+    ea0 = S.a[7]; s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F65E move.w (sp),d0 */
+    s = 0x1u; d = (S.d[1] & 0xFFFFu); r = f_add(2, s, d); S.d[1] = (S.d[1] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F660 addq.w #1,d1 */
+    s = (S.d[3] & 0xFFFFu); d = (S.d[0] & 0xFFFFu); f_cmp(2, s, d);   /* 11F662 cmp.w d3,d0 */
+    if ((S.n == S.v)) goto L_11F66A;   /* 11F664 bge.w .nextteam */
+    goto L_11F646;   /* 11F668 bra.s .player */
+L_11F66A:     ea0 = S.a[7]; S.a[7] += 2; s = s_r16(ea0); f_logic(2, s);   /* 11F66A tst.w (sp)+ */
+    s = 0x1u; d = (S.d[7] & 0xFFFFu); r = f_add(2, s, d); S.d[7] = (S.d[7] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F66C addq.w #1,d7 */
+    s = 0x20u; d = (S.d[7] & 0xFFFFu); f_cmp(2, s, d);   /* 11F66E cmp.w #LeaguePlayoffTeams,d7 */
+    if ((S.n == S.v)) goto L_11F67E;   /* 11F672 bge.w .exit */
+    s = (S.d[7] & 0xFFFFu); S.d[1] = (S.d[1] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F676 move.w d7,d1 */
+    s = 0x1Au; S.d[1] = (S.d[1] & 0xFFFFu) * s; f_logic(4, S.d[1]);   /* 11F678 mulu.w #RosterSlots,d1 */
+    goto L_11F628;   /* 11F67C bra.s .team */
+L_11F67E:     S.a[7] += 4; return;   /* 11F67E rts */
+    season_fell_off(0x11F67Eu);
 }
 
 void sg32_ConnSmytheScore(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
-    case 0: goto L_11F5C6;
-    case 1: goto L_11F5F4;
-    case 2: goto L_11F61C;
-    case 3: goto L_11F6AA;
-    case 4: goto L_11F6CE;
-    case 5: goto L_11F730;
-    case 6: goto L_11F75A;
-    case 7: goto L_11F7D2;
-    case 8: goto L_11F876;
-    case 9: goto L_11F8BE;
-    case 10: goto L_11F8C2;
-    default: season_bad_entry(362, entry); return;
-    }
-    /* ConnSmytheScore */
-L_11F5C6:     s = (S.d[1] & 0xFFFFu); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F5C6 move.w d1,d0 */
-    S.d[0] = (uint32_t)(int32_t)(int16_t)S.d[0]; f_logic(4, S.d[0]);   /* 11F5C8 ext.l d0 */
-    s = 0x1Au; s_divu(0, s, 0x11F5CAu);   /* 11F5CA divu.w #RosterSlots,d0 */
-    S.d[0] = S.d[0] << 16 | S.d[0] >> 16; f_logic(4, S.d[0]);   /* 11F5CE swap d0 */
-    s = (S.d[0] & 0xFFFFu); d = (S.d[2] & 0xFFFFu); f_cmp(2, s, d);   /* 11F5D0 cmp.w d0,d2 */
-    if ((!S.z && S.n == S.v)) goto L_11F8C2;   /* 11F5D2 bgt.w AwardNotQualified */
-    ea1 = 0xFFFFDEFAu; d = s_r8(ea1); s = 1u << 3; S.z = !(d & s); s_w8(ea1, d | s);   /* 11F5D6 bset #3,(sflags11).w */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F5E0u); sg32_GetAwardGoals(0); if (S.a[7] != sp0) season_stack_fault(0x11F5E0u); }   /* 11F5DC bsr.w GetAwardGoals */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F5E4u); sg32_GetAwardAssists(0); if (S.a[7] != sp0) season_stack_fault(0x11F5E4u); }   /* 11F5E0 bsr.w GetAwardAssists */
-    ea1 = 0xFFFFDEFAu; d = s_r8(ea1); s = 1u << 3; S.z = !(d & s); s_w8(ea1, d & ~s);   /* 11F5E4 bclr #3,(sflags11).w */
-    s = (S.d[6] & 0xFFFFu); d = (S.d[5] & 0xFFFFu); r = f_add(2, s, d); S.d[5] = (S.d[5] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F5EA add.w d6,d5 */
-    if (S.z) goto L_11F8C2;   /* 11F5EC beq.w AwardNotQualified */
-    goto L_11F8BE;   /* 11F5F0 bra.w AwardQualifies */
-    /* PresidentsScore */
-L_11F5F4:     ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[0]); ea0 -= 4; s_w32(ea0, S.d[0]); S.a[7] = ea0;   /* 11F5F4 movem.l d0/a0,-(sp) */
-    S.a[0] = 0xFFFFDCBEu;   /* 11F5F8 movea.l #StandingsBuf,a0 */
-    s = (S.d[7] & 0xFFFFu); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F5FE move.w d7,d0 */
-    s = 0x3u; S.d[0] = (S.d[0] & 0xFFFFu) * s; f_logic(4, S.d[0]);   /* 11F600 mulu.w #3,d0 */
-    s = (S.d[0] & 0xFFFFFFFFu); S.a[0] += s;   /* 11F604 adda.l d0,a0 */
-    S.d[3] = (S.d[3] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11F606 clr.w d3 */
-    S.d[5] = (S.d[5] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11F608 clr.w d5 */
-    ea0 = S.a[0]; s = s_r8(ea0); S.d[5] = (S.d[5] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11F60A move.b (a0),d5 */
-    s = (S.d[5] & 0xFFu); d = (S.d[5] & 0xFFu); r = f_add(1, s, d); S.d[5] = (S.d[5] & ~0xFFu) | ((r) & 0xFFu);   /* 11F60C add.b d5,d5 */
-    ea0 = (S.a[0] + (uint32_t)1); s = s_r8(ea0); d = (S.d[5] & 0xFFu); r = f_add(1, s, d); S.d[5] = (S.d[5] & ~0xFFu) | ((r) & 0xFFu);   /* 11F60E add.b 1(a0),d5 */
-    ea0 = S.a[7]; S.d[0] = s_r32(ea0); ea0 += 4; S.a[0] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 11F612 movem.l (sp)+,d0/a0 */
-    goto L_11F8BE;   /* 11F616 bra.w AwardQualifies */
-    /* SelkeScore */
-L_11F61C:     s = (S.d[1] & 0xFFFFu); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F61C move.w d1,d0 */
-    S.d[0] = (uint32_t)(int32_t)(int16_t)S.d[0]; f_logic(4, S.d[0]);   /* 11F61E ext.l d0 */
-    s = 0x1Au; s_divu(0, s, 0x11F620u);   /* 11F620 divu.w #RosterSlots,d0 */
-    S.d[0] = S.d[0] << 16 | S.d[0] >> 16; f_logic(4, S.d[0]);   /* 11F624 swap d0 */
-    s = (S.d[0] & 0xFFFFu); S.d[6] = (S.d[6] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F626 move.w d0,d6 */
-    s = (S.d[2] & 0xFFFFu); d = (S.d[6] & 0xFFFFu); f_cmp(2, s, d);   /* 11F628 cmp.w d2,d6 */
-    if ((S.n != S.v)) goto L_11F8C2;   /* 11F62A blt.w AwardNotQualified */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F634u); sg32_GetDefenseStartD7(0); if (S.a[7] != sp0) season_stack_fault(0x11F634u); }   /* 11F62E jsr (GetDefenseStartD7).l */
-    s = (S.d[0] & 0xFFFFu); d = (S.d[6] & 0xFFFFu); f_cmp(2, s, d);   /* 11F634 cmp.w d0,d6 */
-    if ((S.n == S.v)) goto L_11F8C2;   /* 11F636 bge.w AwardNotQualified */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F640u); sg32_GetAwardGoals(0); if (S.a[7] != sp0) season_stack_fault(0x11F640u); }   /* 11F63A jsr (GetAwardGoals).l */
-    ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.d[4]); S.a[7] = ea0;   /* 11F640 movem.l d4,-(sp) */
-    ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[0]); ea0 -= 4; s_w32(ea0, S.d[7]); S.a[7] = ea0;   /* 11F644 movem.l d7/a0,-(sp) */
-    S.a[0] = 0x203BD4u;   /* 11F648 movea.l #SaveRAM+2*SRStandings,a0 */
-    s = 0x6u; S.d[7] = (S.d[7] & 0xFFFFu) * s; f_logic(4, S.d[7]);   /* 11F64E mulu.w #6,d7 */
-    S.d[4] = (S.d[4] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11F652 clr.w d4 */
-    ea0 = (S.a[0] + (uint32_t)1 + (uint32_t)(int16_t)S.d[7]); s = s_r8(ea0); S.d[4] = (S.d[4] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11F654 move.b 1(a0,d7.w),d4 */
-    ea0 = (S.a[0] + (uint32_t)3 + (uint32_t)(int16_t)S.d[7]); s = s_r8(ea0); d = (S.d[4] & 0xFFu); r = f_add(1, s, d); S.d[4] = (S.d[4] & ~0xFFu) | ((r) & 0xFFu);   /* 11F658 add.b 3(a0,d7.w),d4 */
-    ea0 = (S.a[0] + (uint32_t)5 + (uint32_t)(int16_t)S.d[7]); s = s_r8(ea0); d = (S.d[4] & 0xFFu); r = f_add(1, s, d); S.d[4] = (S.d[4] & ~0xFFu) | ((r) & 0xFFu);   /* 11F65C add.b 5(a0,d7.w),d4 */
-    ea0 = S.a[7]; S.d[7] = s_r32(ea0); ea0 += 4; S.a[0] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 11F660 movem.l (sp)+,d7/a0 */
-    s = 0x64u; S.d[5] = (S.d[5] & 0xFFFFu) * s; f_logic(4, S.d[5]);   /* 11F664 mulu.w #$64,d5 */
-    s = (S.d[4] & 0xFFFFu); f_logic(2, s);   /* 11F668 tst.w d4 */
-    if (S.z) goto L_11F6A2;   /* 11F66A beq.w .0 */
-    s = (S.d[4] & 0xFFFFu); s_divu(5, s, 0x11F66Eu);   /* 11F66E divu.w d4,d5 */
-    ea0 = S.a[7]; S.d[4] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 11F670 movem.l (sp)+,d4 */
-    s = 0xAu; d = (S.d[5] & 0xFFFFu); f_cmp(2, s, d);   /* 11F674 cmp.w #$A,d5 */
-    if ((S.n != S.v)) goto L_11F8C2;   /* 11F678 blt.w AwardNotQualified */
-    s = (S.d[6] & 0xFFFFu); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F67C move.w d6,d0 */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F684u); sg32_GetCreatedName(1); if (S.a[7] != sp0) season_stack_fault(0x11F684u); }   /* 11F67E jsr (GetRosterName).l */
-    ea0 = S.a[1]; s = s_r16(ea0); S.a[1] += (uint32_t)(int16_t)s;   /* 11F684 adda.w (a1),a1 */
-    ea0 = (S.a[1] + (uint32_t)4); s = s_r8(ea0); S.d[0] = (S.d[0] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11F686 move.b 4(a1),d0 */
-    r = s_lsr(2, 4u, S.d[0] & 0xFFFFu); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F68A lsr.w #4,d0 */
-    s = 0xFu; d = (S.d[0] & 0xFFFFu); r = d & s; f_logic(2, r); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F68C andi.w #$F,d0 */
-    ea0 = (S.a[1] + (uint32_t)3); s = s_r8(ea0); S.d[0] = (S.d[0] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11F690 move.b 3(a1),d0 */
-    r = s_lsr(2, 4u, S.d[5] & 0xFFFFu); S.d[5] = (S.d[5] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F694 lsr.w #4,d5 */
-    s = 0xFu; d = (S.d[5] & 0xFFFFu); r = d & s; f_logic(2, r); S.d[5] = (S.d[5] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F696 andi.w #$F,d5 */
-    s = (S.d[0] & 0xFFFFu); d = (S.d[5] & 0xFFFFu); r = f_add(2, s, d); S.d[5] = (S.d[5] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F69A add.w d0,d5 */
-    goto L_11F8BE;   /* 11F69C bra.w AwardQualifies */
-L_11F6A2:     ea0 = S.a[7]; S.d[4] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 11F6A2 movem.l (sp)+,d4 */
-    goto L_11F8C2;   /* 11F6A6 bra.w AwardNotQualified */
-    /* PearsonScore */
-L_11F6AA:     s = (S.d[1] & 0xFFFFu); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F6AA move.w d1,d0 */
-    S.d[0] = (uint32_t)(int32_t)(int16_t)S.d[0]; f_logic(4, S.d[0]);   /* 11F6AC ext.l d0 */
-    s = 0x1Au; s_divu(0, s, 0x11F6AEu);   /* 11F6AE divu.w #RosterSlots,d0 */
-    S.d[0] = S.d[0] << 16 | S.d[0] >> 16; f_logic(4, S.d[0]);   /* 11F6B2 swap d0 */
-    s = (S.d[0] & 0xFFFFu); d = (S.d[2] & 0xFFFFu); f_cmp(2, s, d);   /* 11F6B4 cmp.w d0,d2 */
-    if ((!S.z && S.n == S.v)) goto L_11F8C2;   /* 11F6B6 bgt.w AwardNotQualified */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F6BEu); sg32_GetAwardGoals(0); if (S.a[7] != sp0) season_stack_fault(0x11F6BEu); }   /* 11F6BA bsr.w GetAwardGoals */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F6C2u); sg32_GetAwardAssists(0); if (S.a[7] != sp0) season_stack_fault(0x11F6C2u); }   /* 11F6BE bsr.w GetAwardAssists */
-    s = (S.d[6] & 0xFFFFu); d = (S.d[5] & 0xFFFFu); r = f_add(2, s, d); S.d[5] = (S.d[5] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F6C2 add.w d6,d5 */
-    if (S.z) goto L_11F8C2;   /* 11F6C4 beq.w AwardNotQualified */
-    goto L_11F8BE;   /* 11F6C8 bra.w AwardQualifies */
-    /* JenningsScore */
-L_11F6CE:     s = (S.d[1] & 0xFFFFu); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F6CE move.w d1,d0 */
-    S.d[0] = (uint32_t)(int32_t)(int16_t)S.d[0]; f_logic(4, S.d[0]);   /* 11F6D0 ext.l d0 */
-    s = 0x1Au; s_divu(0, s, 0x11F6D2u);   /* 11F6D2 divu.w #RosterSlots,d0 */
-    S.d[0] = S.d[0] << 16 | S.d[0] >> 16; f_logic(4, S.d[0]);   /* 11F6D6 swap d0 */
-    s = (S.d[0] & 0xFFFFu); S.d[6] = (S.d[6] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F6D8 move.w d0,d6 */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F6E0u); sg32_GetGoalieCountD7(0); if (S.a[7] != sp0) season_stack_fault(0x11F6E0u); }   /* 11F6DA jsr (GetGoalieCountD7).l */
-    s = (S.d[0] & 0xFFFFu); d = (S.d[6] & 0xFFFFu); f_cmp(2, s, d);   /* 11F6E0 cmp.w d0,d6 */
-    if ((S.n == S.v)) goto L_11F8C2;   /* 11F6E2 bge.w AwardNotQualified */
-    ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[0]); ea0 -= 4; s_w32(ea0, S.d[7]); S.a[7] = ea0;   /* 11F6E6 movem.l d7/a0,-(sp) */
-    S.a[0] = 0x203BD4u;   /* 11F6EA movea.l #SaveRAM+2*SRStandings,a0 */
-    s = 0x6u; S.d[7] = (S.d[7] & 0xFFFFu) * s; f_logic(4, S.d[7]);   /* 11F6F0 mulu.w #6,d7 */
-    S.d[4] = (S.d[4] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11F6F4 clr.w d4 */
-    ea0 = (S.a[0] + (uint32_t)1 + (uint32_t)(int16_t)S.d[7]); s = s_r8(ea0); S.d[4] = (S.d[4] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11F6F6 move.b 1(a0,d7.w),d4 */
-    ea0 = (S.a[0] + (uint32_t)3 + (uint32_t)(int16_t)S.d[7]); s = s_r8(ea0); d = (S.d[4] & 0xFFu); r = f_add(1, s, d); S.d[4] = (S.d[4] & ~0xFFu) | ((r) & 0xFFu);   /* 11F6FA add.b 3(a0,d7.w),d4 */
-    ea0 = (S.a[0] + (uint32_t)5 + (uint32_t)(int16_t)S.d[7]); s = s_r8(ea0); d = (S.d[4] & 0xFFu); r = f_add(1, s, d); S.d[4] = (S.d[4] & ~0xFFu) | ((r) & 0xFFu);   /* 11F6FE add.b 5(a0,d7.w),d4 */
-    ea0 = S.a[7]; S.d[7] = s_r32(ea0); ea0 += 4; S.a[0] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 11F702 movem.l (sp)+,d7/a0 */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F70Au); sg32_GetGoalieAwardStats(0); if (S.a[7] != sp0) season_stack_fault(0x11F70Au); }   /* 11F706 bsr.w GetGoalieAwardStats */
-    s = (S.d[4] & 0xFFFFu); f_logic(2, s);   /* 11F70A tst.w d4 */
-    if (S.z) goto L_11F8C2;   /* 11F70C beq.w AwardNotQualified */
-    ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.d[6]); ea0 -= 4; s_w32(ea0, S.d[5]); S.a[7] = ea0;   /* 11F710 movem.l d5-d6,-(sp) */
-    s = 0x64u; S.d[6] = (S.d[6] & 0xFFFFu) * s; f_logic(4, S.d[6]);   /* 11F714 mulu.w #$64,d6 */
-    s = (S.d[4] & 0xFFFFu); s_divu(6, s, 0x11F718u);   /* 11F718 divu.w d4,d6 */
-    s = 0x32u; d = (S.d[6] & 0xFFFFu); f_cmp(2, s, d);   /* 11F71A cmp.w #$32,d6 */
-    ea0 = S.a[7]; S.d[5] = s_r32(ea0); ea0 += 4; S.d[6] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 11F71E movem.l (sp)+,d5-d6 */
-    if ((S.n != S.v)) goto L_11F8C2;   /* 11F722 blt.w AwardNotQualified */
-    s = 0x64u; S.d[5] = (S.d[5] & 0xFFFFu) * s; f_logic(4, S.d[5]);   /* 11F726 mulu.w #$64,d5 */
-    s = (S.d[6] & 0xFFFFu); s_divu(5, s, 0x11F72Au);   /* 11F72A divu.w d6,d5 */
-    goto L_11F8BE;   /* 11F72C bra.w AwardQualifies */
-    /* ArtRossScore */
-L_11F730:     s = (S.d[1] & 0xFFFFu); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F730 move.w d1,d0 */
-    S.d[0] = (uint32_t)(int32_t)(int16_t)S.d[0]; f_logic(4, S.d[0]);   /* 11F732 ext.l d0 */
-    s = 0x1Au; s_divu(0, s, 0x11F734u);   /* 11F734 divu.w #RosterSlots,d0 */
-    S.d[0] = S.d[0] << 16 | S.d[0] >> 16; f_logic(4, S.d[0]);   /* 11F738 swap d0 */
-    s = (S.d[0] & 0xFFFFu); S.d[6] = (S.d[6] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F73A move.w d0,d6 */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F742u); sg32_GetGoalieCountD7(0); if (S.a[7] != sp0) season_stack_fault(0x11F742u); }   /* 11F73C jsr (GetGoalieCountD7).l */
-    s = (S.d[0] & 0xFFFFu); d = (S.d[6] & 0xFFFFu); f_cmp(2, s, d);   /* 11F742 cmp.w d0,d6 */
-    if ((S.n != S.v)) goto L_11F8C2;   /* 11F744 blt.w AwardNotQualified */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F74Cu); sg32_GetAwardGoals(0); if (S.a[7] != sp0) season_stack_fault(0x11F74Cu); }   /* 11F748 bsr.w GetAwardGoals */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F750u); sg32_GetAwardAssists(0); if (S.a[7] != sp0) season_stack_fault(0x11F750u); }   /* 11F74C bsr.w GetAwardAssists */
-    s = (S.d[6] & 0xFFFFu); d = (S.d[5] & 0xFFFFu); r = f_add(2, s, d); S.d[5] = (S.d[5] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F750 add.w d6,d5 */
-    if (S.z) goto L_11F8C2;   /* 11F752 beq.w AwardNotQualified */
-    goto L_11F8BE;   /* 11F756 bra.w AwardQualifies */
-    /* VezinaScore */
-L_11F75A:     s = (S.d[1] & 0xFFFFu); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F75A move.w d1,d0 */
-    S.d[0] = (uint32_t)(int32_t)(int16_t)S.d[0]; f_logic(4, S.d[0]);   /* 11F75C ext.l d0 */
-    s = 0x1Au; s_divu(0, s, 0x11F75Eu);   /* 11F75E divu.w #RosterSlots,d0 */
-    S.d[0] = S.d[0] << 16 | S.d[0] >> 16; f_logic(4, S.d[0]);   /* 11F762 swap d0 */
-    s = (S.d[0] & 0xFFFFu); S.d[6] = (S.d[6] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F764 move.w d0,d6 */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F76Cu); sg32_GetGoalieCountD7(0); if (S.a[7] != sp0) season_stack_fault(0x11F76Cu); }   /* 11F766 jsr (GetGoalieCountD7).l */
-    s = (S.d[0] & 0xFFFFu); d = (S.d[6] & 0xFFFFu); f_cmp(2, s, d);   /* 11F76C cmp.w d0,d6 */
-    if ((S.n == S.v)) goto L_11F8C2;   /* 11F76E bge.w AwardNotQualified */
-    ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[0]); ea0 -= 4; s_w32(ea0, S.d[7]); S.a[7] = ea0;   /* 11F772 movem.l d7/a0,-(sp) */
-    S.a[0] = 0x203BD4u;   /* 11F776 movea.l #SaveRAM+2*SRStandings,a0 */
-    s = 0x6u; S.d[7] = (S.d[7] & 0xFFFFu) * s; f_logic(4, S.d[7]);   /* 11F77C mulu.w #6,d7 */
-    S.d[4] = (S.d[4] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11F780 clr.w d4 */
-    ea0 = (S.a[0] + (uint32_t)1 + (uint32_t)(int16_t)S.d[7]); s = s_r8(ea0); S.d[4] = (S.d[4] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11F782 move.b 1(a0,d7.w),d4 */
-    ea0 = (S.a[0] + (uint32_t)3 + (uint32_t)(int16_t)S.d[7]); s = s_r8(ea0); d = (S.d[4] & 0xFFu); r = f_add(1, s, d); S.d[4] = (S.d[4] & ~0xFFu) | ((r) & 0xFFu);   /* 11F786 add.b 3(a0,d7.w),d4 */
-    ea0 = (S.a[0] + (uint32_t)5 + (uint32_t)(int16_t)S.d[7]); s = s_r8(ea0); d = (S.d[4] & 0xFFu); r = f_add(1, s, d); S.d[4] = (S.d[4] & ~0xFFu) | ((r) & 0xFFu);   /* 11F78A add.b 5(a0,d7.w),d4 */
-    ea0 = S.a[7]; S.d[7] = s_r32(ea0); ea0 += 4; S.a[0] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 11F78E movem.l (sp)+,d7/a0 */
-    s = (S.d[4] & 0xFFFFu); f_logic(2, s);   /* 11F792 tst.w d4 */
-    if (S.z) goto L_11F8C2;   /* 11F794 beq.w AwardNotQualified */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F79Cu); sg32_GetGoalieAwardStats(0); if (S.a[7] != sp0) season_stack_fault(0x11F79Cu); }   /* 11F798 bsr.w GetGoalieAwardStats */
-    ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.d[6]); ea0 -= 4; s_w32(ea0, S.d[5]); S.a[7] = ea0;   /* 11F79C movem.l d5-d6,-(sp) */
-    s = 0x64u; S.d[6] = (S.d[6] & 0xFFFFu) * s; f_logic(4, S.d[6]);   /* 11F7A0 mulu.w #$64,d6 */
-    s = (S.d[4] & 0xFFFFu); s_divu(6, s, 0x11F7A4u);   /* 11F7A4 divu.w d4,d6 */
-    s = 0x19u; d = (S.d[6] & 0xFFFFu); f_cmp(2, s, d);   /* 11F7A6 cmp.w #$19,d6 */
-    ea0 = S.a[7]; S.d[5] = s_r32(ea0); ea0 += 4; S.d[6] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 11F7AA movem.l (sp)+,d5-d6 */
-    if ((S.n != S.v)) goto L_11F8C2;   /* 11F7AE blt.w AwardNotQualified */
-    s = 0x64u; S.d[5] = (S.d[5] & 0xFFFFu) * s; f_logic(4, S.d[5]);   /* 11F7B2 mulu.w #$64,d5 */
-    s = (S.d[6] & 0xFFFFu); s_divu(5, s, 0x11F7B6u);   /* 11F7B6 divu.w d6,d5 */
-    s = 0x258u; d = (S.d[5] & 0xFFFFu); f_cmp(2, s, d);   /* 11F7B8 cmp.w #$258,d5 */
-    if ((S.z || S.n != S.v)) goto L_11F7C4;   /* 11F7BC ble.w .0 */
-    s = 0x258u; S.d[5] = (S.d[5] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F7C0 move.w #$258,d5 */
-L_11F7C4:     s = 0x258u; d = (S.d[5] & 0xFFFFu); r = f_sub(2, s, d); S.d[5] = (S.d[5] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F7C4 subi.w #$258,d5 */
-    d = (S.d[5] & 0xFFFFu); r = f_sub(2, d, 0); S.d[5] = (S.d[5] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F7C8 neg.w d5 */
-    s = 0xAu; s_divu(5, s, 0x11F7CAu);   /* 11F7CA divu.w #$A,d5 */
-    goto L_11F8BE;   /* 11F7CE bra.w AwardQualifies */
-    /* NorrisScore */
-L_11F7D2:     s = (S.d[1] & 0xFFFFu); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F7D2 move.w d1,d0 */
-    S.d[0] = (uint32_t)(int32_t)(int16_t)S.d[0]; f_logic(4, S.d[0]);   /* 11F7D4 ext.l d0 */
-    s = 0x1Au; s_divu(0, s, 0x11F7D6u);   /* 11F7D6 divu.w #RosterSlots,d0 */
-    S.d[0] = S.d[0] << 16 | S.d[0] >> 16; f_logic(4, S.d[0]);   /* 11F7DA swap d0 */
-    s = (S.d[0] & 0xFFFFu); S.d[6] = (S.d[6] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F7DC move.w d0,d6 */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F7E4u); sg32_GetDefenseStartD7(0); if (S.a[7] != sp0) season_stack_fault(0x11F7E4u); }   /* 11F7DE jsr (GetDefenseStartD7).l */
-    s = (S.d[0] & 0xFFFFu); d = (S.d[6] & 0xFFFFu); f_cmp(2, s, d);   /* 11F7E4 cmp.w d0,d6 */
-    if ((S.n != S.v)) goto L_11F8C2;   /* 11F7E6 blt.w AwardNotQualified */
-    s = (S.d[7] & 0xFFFFu); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F7EA move.w d7,d0 */
-    s = 0xAu; S.d[0] = (S.d[0] & 0xFFFFu) * s; f_logic(4, S.d[0]);   /* 11F7EC mulu.w #$A,d0 */
-    s = (S.d[0] & 0xFFFFu); d = (S.d[0] & 0xFFFFu); r = f_add(2, s, d); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F7F0 add.w d0,d0 */
-    S.a[0] = 0x212AA6u;   /* 11F7F2 movea.l #SaveRAM+2*(SRPOTeamStats+2),a0 */
-    s = (S.d[0] & 0xFFFFu); S.a[0] += (uint32_t)(int16_t)s;   /* 11F7F8 adda.w d0,a0 */
-    ea0 = (S.a[0] + (uint32_t)1); s = s_r8(ea0); S.d[5] = (S.d[5] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11F7FA move.b 1(a0),d5 */
-    r = s_lsl(2, 8u, S.d[5] & 0xFFFFu); S.d[5] = (S.d[5] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F7FE lsl.w #8,d5 */
-    ea0 = (S.a[0] + (uint32_t)3); s = s_r8(ea0); S.d[5] = (S.d[5] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11F800 move.b 3(a0),d5 */
-    ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[0]); ea0 -= 4; s_w32(ea0, S.d[7]); S.a[7] = ea0;   /* 11F804 movem.l d7/a0,-(sp) */
-    S.a[0] = 0x203BD4u;   /* 11F808 movea.l #SaveRAM+2*SRStandings,a0 */
-    s = 0x6u; S.d[7] = (S.d[7] & 0xFFFFu) * s; f_logic(4, S.d[7]);   /* 11F80E mulu.w #6,d7 */
-    S.d[6] = (S.d[6] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11F812 clr.w d6 */
-    ea0 = (S.a[0] + (uint32_t)1 + (uint32_t)(int16_t)S.d[7]); s = s_r8(ea0); S.d[6] = (S.d[6] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11F814 move.b 1(a0,d7.w),d6 */
-    ea0 = (S.a[0] + (uint32_t)3 + (uint32_t)(int16_t)S.d[7]); s = s_r8(ea0); d = (S.d[6] & 0xFFu); r = f_add(1, s, d); S.d[6] = (S.d[6] & ~0xFFu) | ((r) & 0xFFu);   /* 11F818 add.b 3(a0,d7.w),d6 */
-    ea0 = (S.a[0] + (uint32_t)5 + (uint32_t)(int16_t)S.d[7]); s = s_r8(ea0); d = (S.d[6] & 0xFFu); r = f_add(1, s, d); S.d[6] = (S.d[6] & ~0xFFu) | ((r) & 0xFFu);   /* 11F81C add.b 5(a0,d7.w),d6 */
-    ea0 = S.a[7]; S.d[7] = s_r32(ea0); ea0 += 4; S.a[0] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 11F820 movem.l (sp)+,d7/a0 */
-    S.d[5] = (uint32_t)(int32_t)(int16_t)S.d[5]; f_logic(4, S.d[5]);   /* 11F824 ext.l d5 */
-    s = (S.d[6] & 0xFFFFu); f_logic(2, s);   /* 11F826 tst.w d6 */
-    if (S.z) goto L_11F8C2;   /* 11F828 beq.w AwardNotQualified */
-    s = (S.d[6] & 0xFFFFu); s_divu(5, s, 0x11F82Cu);   /* 11F82C divu.w d6,d5 */
-    s = 0x6u; d = (S.d[5] & 0xFFFFu); f_cmp(2, s, d);   /* 11F82E cmp.w #6,d5 */
-    if ((S.z || S.n != S.v)) goto L_11F83A;   /* 11F832 ble.w .0 */
-    s = 0x6u; S.d[5] = (S.d[5] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F836 move.w #6,d5 */
-L_11F83A:     s = 0x6u; d = (S.d[5] & 0xFFFFu); r = f_sub(2, s, d); S.d[5] = (S.d[5] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F83A subq.w #6,d5 */
-    d = (S.d[5] & 0xFFFFu); r = f_sub(2, d, 0); S.d[5] = (S.d[5] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F83C neg.w d5 */
-    s = 0x64u; S.d[5] = (S.d[5] & 0xFFFFu) * s; f_logic(4, S.d[5]);   /* 11F83E mulu.w #$64,d5 */
-    S.a[0] = 0x204BF4u;   /* 11F842 movea.l #SaveRAM+2*SRGoals,a0 */
-    s = (S.d[1] & 0xFFFFu); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F848 move.w d1,d0 */
-    r = s_asl(2, 2u, S.d[0] & 0xFFFFu); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F84A asl.w #2,d0 */
-    ea0 = (S.a[0] + (uint32_t)1 + (uint32_t)(int16_t)S.d[0]); s = s_r8(ea0); S.d[6] = (S.d[6] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11F84C move.b 1(a0,d0.w),d6 */
-    r = s_lsl(2, 8u, S.d[6] & 0xFFFFu); S.d[6] = (S.d[6] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F850 lsl.w #8,d6 */
-    ea0 = (S.a[0] + (uint32_t)3 + (uint32_t)(int16_t)S.d[0]); s = s_r8(ea0); S.d[6] = (S.d[6] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11F852 move.b 3(a0,d0.w),d6 */
-    s = 0xAu; S.d[6] = (S.d[6] & 0xFFFFu) * s; f_logic(4, S.d[6]);   /* 11F856 mulu.w #$A,d6 */
-    s = (S.d[6] & 0xFFFFu); d = (S.d[5] & 0xFFFFu); r = f_add(2, s, d); S.d[5] = (S.d[5] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F85A add.w d6,d5 */
-    S.a[0] = 0x205974u;   /* 11F85C movea.l #SaveRAM+2*SRAssists,a0 */
-    s = (S.d[1] & 0xFFFFu); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F862 move.w d1,d0 */
-    r = s_asl(2, 2u, S.d[0] & 0xFFFFu); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F864 asl.w #2,d0 */
-    ea0 = (S.a[0] + (uint32_t)1 + (uint32_t)(int16_t)S.d[0]); s = s_r8(ea0); S.d[6] = (S.d[6] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11F866 move.b 1(a0,d0.w),d6 */
-    r = s_lsl(2, 8u, S.d[6] & 0xFFFFu); S.d[6] = (S.d[6] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F86A lsl.w #8,d6 */
-    ea0 = (S.a[0] + (uint32_t)3 + (uint32_t)(int16_t)S.d[0]); s = s_r8(ea0); S.d[6] = (S.d[6] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11F86C move.b 3(a0,d0.w),d6 */
-    s = (S.d[6] & 0xFFFFu); d = (S.d[5] & 0xFFFFu); r = f_add(2, s, d); S.d[5] = (S.d[5] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F870 add.w d6,d5 */
-    goto L_11F8BE;   /* 11F872 bra.w AwardQualifies */
-    /* HartScore */
-L_11F876:     s = (S.d[1] & 0xFFFFu); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F876 move.w d1,d0 */
-    S.d[0] = (uint32_t)(int32_t)(int16_t)S.d[0]; f_logic(4, S.d[0]);   /* 11F878 ext.l d0 */
-    s = 0x1Au; s_divu(0, s, 0x11F87Au);   /* 11F87A divu.w #RosterSlots,d0 */
-    S.d[0] = S.d[0] << 16 | S.d[0] >> 16; f_logic(4, S.d[0]);   /* 11F87E swap d0 */
-    s = (S.d[0] & 0xFFFFu); d = (S.d[2] & 0xFFFFu); f_cmp(2, s, d);   /* 11F880 cmp.w d0,d2 */
-    if ((S.z || S.n != S.v)) goto L_11F8AA;   /* 11F882 ble.w .1 */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F88Au); sg32_GetGoalieAwardStats(0); if (S.a[7] != sp0) season_stack_fault(0x11F88Au); }   /* 11F886 bsr.w GetGoalieAwardStats */
-    s = (S.d[6] & 0xFFFFu); f_logic(2, s);   /* 11F88A tst.w d6 */
-    if (S.z) goto L_11F8C2;   /* 11F88C beq.w AwardNotQualified */
-    s = (S.d[6] & 0xFFFFu); s_divu(5, s, 0x11F890u);   /* 11F890 divu.w d6,d5 */
-    s = 0x3u; d = (S.d[5] & 0xFFFFu); f_cmp(2, s, d);   /* 11F892 cmp.w #3,d5 */
-    if ((S.z || S.n != S.v)) goto L_11F89E;   /* 11F896 ble.w .0 */
-    s = 0x3u; S.d[5] = (S.d[5] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F89A move.w #3,d5 */
-L_11F89E:     s = 0x3u; d = (S.d[5] & 0xFFFFu); r = f_sub(2, s, d); S.d[5] = (S.d[5] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F89E subq.w #3,d5 */
-    d = (S.d[5] & 0xFFFFu); r = f_sub(2, d, 0); S.d[5] = (S.d[5] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F8A0 neg.w d5 */
-    s = 0xAu; S.d[5] = (S.d[5] & 0xFFFFu) * s; f_logic(4, S.d[5]);   /* 11F8A2 mulu.w #$A,d5 */
-    goto L_11F8BE;   /* 11F8A6 bra.w AwardQualifies */
-L_11F8AA:     { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F8AEu); sg32_GetAwardGoals(0); if (S.a[7] != sp0) season_stack_fault(0x11F8AEu); }   /* 11F8AA bsr.w GetAwardGoals */
-    s = (S.d[5] & 0xFFFFu); d = (S.d[5] & 0xFFFFu); r = f_add(2, s, d); S.d[5] = (S.d[5] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F8AE add.w d5,d5 */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F8B4u); sg32_GetAwardAssists(0); if (S.a[7] != sp0) season_stack_fault(0x11F8B4u); }   /* 11F8B0 bsr.w GetAwardAssists */
-    s = (S.d[6] & 0xFFFFu); d = (S.d[5] & 0xFFFFu); r = f_add(2, s, d); S.d[5] = (S.d[5] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F8B4 add.w d6,d5 */
-    if (S.z) goto L_11F8C2;   /* 11F8B6 beq.w AwardNotQualified */
-    goto L_11F8BE;   /* 11F8BA bra.w AwardQualifies */
-    /* AwardQualifies */
-L_11F8BE:     S.d[0] = (S.d[0] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11F8BE clr.w d0 */
-    S.a[7] += 4; return;   /* 11F8C0 rts */
-    /* AwardNotQualified */
-L_11F8C2:     s = 0xFFFFu; S.d[5] = (S.d[5] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F8C2 move.w #-1,d5 */
-    S.a[7] += 4; return;   /* 11F8C6 rts */
-    season_fell_off(0x11F8C6u);
-}
-
-void sg32_11F61A(int entry)
-{
-    uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
-    switch (entry) {
-    default: season_bad_entry(363, entry); return;
-    }
-    S.a[7] += 4; return;   /* 11F61A rts */
-    season_fell_off(0x11F61Au);
-}
-
-void sg32_11F6A0(int entry)
-{
-    uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
-    switch (entry) {
+    case 0: goto L_11F680;
+    case 1: goto L_11F6AE;
+    case 2: goto L_11F6D6;
+    case 3: goto L_11F764;
+    case 4: goto L_11F788;
+    case 5: goto L_11F7EA;
+    case 6: goto L_11F814;
+    case 7: goto L_11F88C;
+    case 8: goto L_11F930;
+    case 9: goto L_11F978;
+    case 10: goto L_11F97C;
     default: season_bad_entry(364, entry); return;
     }
-    S.a[7] += 4; return;   /* 11F6A0 rts */
-    season_fell_off(0x11F6A0u);
+    /* ConnSmytheScore */
+L_11F680:     s = (S.d[1] & 0xFFFFu); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F680 move.w d1,d0 */
+    S.d[0] = (uint32_t)(int32_t)(int16_t)S.d[0]; f_logic(4, S.d[0]);   /* 11F682 ext.l d0 */
+    s = 0x1Au; s_divu(0, s, 0x11F684u);   /* 11F684 divu.w #RosterSlots,d0 */
+    S.d[0] = S.d[0] << 16 | S.d[0] >> 16; f_logic(4, S.d[0]);   /* 11F688 swap d0 */
+    s = (S.d[0] & 0xFFFFu); d = (S.d[2] & 0xFFFFu); f_cmp(2, s, d);   /* 11F68A cmp.w d0,d2 */
+    if ((!S.z && S.n == S.v)) goto L_11F97C;   /* 11F68C bgt.w AwardNotQualified */
+    ea1 = 0xFFFFDEFAu; d = s_r8(ea1); s = 1u << 3; S.z = !(d & s); s_w8(ea1, d | s);   /* 11F690 bset #3,(sflags11).w */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F69Au); sg32_GetAwardGoals(0); if (S.a[7] != sp0) season_stack_fault(0x11F69Au); }   /* 11F696 bsr.w GetAwardGoals */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F69Eu); sg32_GetAwardAssists(0); if (S.a[7] != sp0) season_stack_fault(0x11F69Eu); }   /* 11F69A bsr.w GetAwardAssists */
+    ea1 = 0xFFFFDEFAu; d = s_r8(ea1); s = 1u << 3; S.z = !(d & s); s_w8(ea1, d & ~s);   /* 11F69E bclr #3,(sflags11).w */
+    s = (S.d[6] & 0xFFFFu); d = (S.d[5] & 0xFFFFu); r = f_add(2, s, d); S.d[5] = (S.d[5] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F6A4 add.w d6,d5 */
+    if (S.z) goto L_11F97C;   /* 11F6A6 beq.w AwardNotQualified */
+    goto L_11F978;   /* 11F6AA bra.w AwardQualifies */
+    /* PresidentsScore */
+L_11F6AE:     ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[0]); ea0 -= 4; s_w32(ea0, S.d[0]); S.a[7] = ea0;   /* 11F6AE movem.l d0/a0,-(sp) */
+    S.a[0] = 0xFFFFDCBEu;   /* 11F6B2 movea.l #StandingsBuf,a0 */
+    s = (S.d[7] & 0xFFFFu); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F6B8 move.w d7,d0 */
+    s = 0x3u; S.d[0] = (S.d[0] & 0xFFFFu) * s; f_logic(4, S.d[0]);   /* 11F6BA mulu.w #3,d0 */
+    s = (S.d[0] & 0xFFFFFFFFu); S.a[0] += s;   /* 11F6BE adda.l d0,a0 */
+    S.d[3] = (S.d[3] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11F6C0 clr.w d3 */
+    S.d[5] = (S.d[5] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11F6C2 clr.w d5 */
+    ea0 = S.a[0]; s = s_r8(ea0); S.d[5] = (S.d[5] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11F6C4 move.b (a0),d5 */
+    s = (S.d[5] & 0xFFu); d = (S.d[5] & 0xFFu); r = f_add(1, s, d); S.d[5] = (S.d[5] & ~0xFFu) | ((r) & 0xFFu);   /* 11F6C6 add.b d5,d5 */
+    ea0 = (S.a[0] + (uint32_t)1); s = s_r8(ea0); d = (S.d[5] & 0xFFu); r = f_add(1, s, d); S.d[5] = (S.d[5] & ~0xFFu) | ((r) & 0xFFu);   /* 11F6C8 add.b 1(a0),d5 */
+    ea0 = S.a[7]; S.d[0] = s_r32(ea0); ea0 += 4; S.a[0] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 11F6CC movem.l (sp)+,d0/a0 */
+    goto L_11F978;   /* 11F6D0 bra.w AwardQualifies */
+    /* SelkeScore */
+L_11F6D6:     s = (S.d[1] & 0xFFFFu); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F6D6 move.w d1,d0 */
+    S.d[0] = (uint32_t)(int32_t)(int16_t)S.d[0]; f_logic(4, S.d[0]);   /* 11F6D8 ext.l d0 */
+    s = 0x1Au; s_divu(0, s, 0x11F6DAu);   /* 11F6DA divu.w #RosterSlots,d0 */
+    S.d[0] = S.d[0] << 16 | S.d[0] >> 16; f_logic(4, S.d[0]);   /* 11F6DE swap d0 */
+    s = (S.d[0] & 0xFFFFu); S.d[6] = (S.d[6] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F6E0 move.w d0,d6 */
+    s = (S.d[2] & 0xFFFFu); d = (S.d[6] & 0xFFFFu); f_cmp(2, s, d);   /* 11F6E2 cmp.w d2,d6 */
+    if ((S.n != S.v)) goto L_11F97C;   /* 11F6E4 blt.w AwardNotQualified */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F6EEu); sg32_GetDefenseStartD7(0); if (S.a[7] != sp0) season_stack_fault(0x11F6EEu); }   /* 11F6E8 jsr (GetDefenseStartD7).l */
+    s = (S.d[0] & 0xFFFFu); d = (S.d[6] & 0xFFFFu); f_cmp(2, s, d);   /* 11F6EE cmp.w d0,d6 */
+    if ((S.n == S.v)) goto L_11F97C;   /* 11F6F0 bge.w AwardNotQualified */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F6FAu); sg32_GetAwardGoals(0); if (S.a[7] != sp0) season_stack_fault(0x11F6FAu); }   /* 11F6F4 jsr (GetAwardGoals).l */
+    ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.d[4]); S.a[7] = ea0;   /* 11F6FA movem.l d4,-(sp) */
+    ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[0]); ea0 -= 4; s_w32(ea0, S.d[7]); S.a[7] = ea0;   /* 11F6FE movem.l d7/a0,-(sp) */
+    S.a[0] = 0x203BD4u;   /* 11F702 movea.l #SaveRAM+2*SRStandings,a0 */
+    s = 0x6u; S.d[7] = (S.d[7] & 0xFFFFu) * s; f_logic(4, S.d[7]);   /* 11F708 mulu.w #6,d7 */
+    S.d[4] = (S.d[4] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11F70C clr.w d4 */
+    ea0 = (S.a[0] + (uint32_t)1 + (uint32_t)(int16_t)S.d[7]); s = s_r8(ea0); S.d[4] = (S.d[4] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11F70E move.b 1(a0,d7.w),d4 */
+    ea0 = (S.a[0] + (uint32_t)3 + (uint32_t)(int16_t)S.d[7]); s = s_r8(ea0); d = (S.d[4] & 0xFFu); r = f_add(1, s, d); S.d[4] = (S.d[4] & ~0xFFu) | ((r) & 0xFFu);   /* 11F712 add.b 3(a0,d7.w),d4 */
+    ea0 = (S.a[0] + (uint32_t)5 + (uint32_t)(int16_t)S.d[7]); s = s_r8(ea0); d = (S.d[4] & 0xFFu); r = f_add(1, s, d); S.d[4] = (S.d[4] & ~0xFFu) | ((r) & 0xFFu);   /* 11F716 add.b 5(a0,d7.w),d4 */
+    ea0 = S.a[7]; S.d[7] = s_r32(ea0); ea0 += 4; S.a[0] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 11F71A movem.l (sp)+,d7/a0 */
+    s = 0x64u; S.d[5] = (S.d[5] & 0xFFFFu) * s; f_logic(4, S.d[5]);   /* 11F71E mulu.w #$64,d5 */
+    s = (S.d[4] & 0xFFFFu); f_logic(2, s);   /* 11F722 tst.w d4 */
+    if (S.z) goto L_11F75C;   /* 11F724 beq.w .0 */
+    s = (S.d[4] & 0xFFFFu); s_divu(5, s, 0x11F728u);   /* 11F728 divu.w d4,d5 */
+    ea0 = S.a[7]; S.d[4] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 11F72A movem.l (sp)+,d4 */
+    s = 0xAu; d = (S.d[5] & 0xFFFFu); f_cmp(2, s, d);   /* 11F72E cmp.w #$A,d5 */
+    if ((S.n != S.v)) goto L_11F97C;   /* 11F732 blt.w AwardNotQualified */
+    s = (S.d[6] & 0xFFFFu); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F736 move.w d6,d0 */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F73Eu); sg32_GetCreatedName(1); if (S.a[7] != sp0) season_stack_fault(0x11F73Eu); }   /* 11F738 jsr (GetRosterName).l */
+    ea0 = S.a[1]; s = s_r16(ea0); S.a[1] += (uint32_t)(int16_t)s;   /* 11F73E adda.w (a1),a1 */
+    ea0 = (S.a[1] + (uint32_t)4); s = s_r8(ea0); S.d[0] = (S.d[0] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11F740 move.b 4(a1),d0 */
+    r = s_lsr(2, 4u, S.d[0] & 0xFFFFu); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F744 lsr.w #4,d0 */
+    s = 0xFu; d = (S.d[0] & 0xFFFFu); r = d & s; f_logic(2, r); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F746 andi.w #$F,d0 */
+    ea0 = (S.a[1] + (uint32_t)3); s = s_r8(ea0); S.d[0] = (S.d[0] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11F74A move.b 3(a1),d0 */
+    r = s_lsr(2, 4u, S.d[5] & 0xFFFFu); S.d[5] = (S.d[5] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F74E lsr.w #4,d5 */
+    s = 0xFu; d = (S.d[5] & 0xFFFFu); r = d & s; f_logic(2, r); S.d[5] = (S.d[5] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F750 andi.w #$F,d5 */
+    s = (S.d[0] & 0xFFFFu); d = (S.d[5] & 0xFFFFu); r = f_add(2, s, d); S.d[5] = (S.d[5] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F754 add.w d0,d5 */
+    goto L_11F978;   /* 11F756 bra.w AwardQualifies */
+L_11F75C:     ea0 = S.a[7]; S.d[4] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 11F75C movem.l (sp)+,d4 */
+    goto L_11F97C;   /* 11F760 bra.w AwardNotQualified */
+    /* PearsonScore */
+L_11F764:     s = (S.d[1] & 0xFFFFu); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F764 move.w d1,d0 */
+    S.d[0] = (uint32_t)(int32_t)(int16_t)S.d[0]; f_logic(4, S.d[0]);   /* 11F766 ext.l d0 */
+    s = 0x1Au; s_divu(0, s, 0x11F768u);   /* 11F768 divu.w #RosterSlots,d0 */
+    S.d[0] = S.d[0] << 16 | S.d[0] >> 16; f_logic(4, S.d[0]);   /* 11F76C swap d0 */
+    s = (S.d[0] & 0xFFFFu); d = (S.d[2] & 0xFFFFu); f_cmp(2, s, d);   /* 11F76E cmp.w d0,d2 */
+    if ((!S.z && S.n == S.v)) goto L_11F97C;   /* 11F770 bgt.w AwardNotQualified */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F778u); sg32_GetAwardGoals(0); if (S.a[7] != sp0) season_stack_fault(0x11F778u); }   /* 11F774 bsr.w GetAwardGoals */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F77Cu); sg32_GetAwardAssists(0); if (S.a[7] != sp0) season_stack_fault(0x11F77Cu); }   /* 11F778 bsr.w GetAwardAssists */
+    s = (S.d[6] & 0xFFFFu); d = (S.d[5] & 0xFFFFu); r = f_add(2, s, d); S.d[5] = (S.d[5] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F77C add.w d6,d5 */
+    if (S.z) goto L_11F97C;   /* 11F77E beq.w AwardNotQualified */
+    goto L_11F978;   /* 11F782 bra.w AwardQualifies */
+    /* JenningsScore */
+L_11F788:     s = (S.d[1] & 0xFFFFu); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F788 move.w d1,d0 */
+    S.d[0] = (uint32_t)(int32_t)(int16_t)S.d[0]; f_logic(4, S.d[0]);   /* 11F78A ext.l d0 */
+    s = 0x1Au; s_divu(0, s, 0x11F78Cu);   /* 11F78C divu.w #RosterSlots,d0 */
+    S.d[0] = S.d[0] << 16 | S.d[0] >> 16; f_logic(4, S.d[0]);   /* 11F790 swap d0 */
+    s = (S.d[0] & 0xFFFFu); S.d[6] = (S.d[6] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F792 move.w d0,d6 */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F79Au); sg32_GetGoalieCountD7(0); if (S.a[7] != sp0) season_stack_fault(0x11F79Au); }   /* 11F794 jsr (GetGoalieCountD7).l */
+    s = (S.d[0] & 0xFFFFu); d = (S.d[6] & 0xFFFFu); f_cmp(2, s, d);   /* 11F79A cmp.w d0,d6 */
+    if ((S.n == S.v)) goto L_11F97C;   /* 11F79C bge.w AwardNotQualified */
+    ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[0]); ea0 -= 4; s_w32(ea0, S.d[7]); S.a[7] = ea0;   /* 11F7A0 movem.l d7/a0,-(sp) */
+    S.a[0] = 0x203BD4u;   /* 11F7A4 movea.l #SaveRAM+2*SRStandings,a0 */
+    s = 0x6u; S.d[7] = (S.d[7] & 0xFFFFu) * s; f_logic(4, S.d[7]);   /* 11F7AA mulu.w #6,d7 */
+    S.d[4] = (S.d[4] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11F7AE clr.w d4 */
+    ea0 = (S.a[0] + (uint32_t)1 + (uint32_t)(int16_t)S.d[7]); s = s_r8(ea0); S.d[4] = (S.d[4] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11F7B0 move.b 1(a0,d7.w),d4 */
+    ea0 = (S.a[0] + (uint32_t)3 + (uint32_t)(int16_t)S.d[7]); s = s_r8(ea0); d = (S.d[4] & 0xFFu); r = f_add(1, s, d); S.d[4] = (S.d[4] & ~0xFFu) | ((r) & 0xFFu);   /* 11F7B4 add.b 3(a0,d7.w),d4 */
+    ea0 = (S.a[0] + (uint32_t)5 + (uint32_t)(int16_t)S.d[7]); s = s_r8(ea0); d = (S.d[4] & 0xFFu); r = f_add(1, s, d); S.d[4] = (S.d[4] & ~0xFFu) | ((r) & 0xFFu);   /* 11F7B8 add.b 5(a0,d7.w),d4 */
+    ea0 = S.a[7]; S.d[7] = s_r32(ea0); ea0 += 4; S.a[0] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 11F7BC movem.l (sp)+,d7/a0 */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F7C4u); sg32_GetGoalieAwardStats(0); if (S.a[7] != sp0) season_stack_fault(0x11F7C4u); }   /* 11F7C0 bsr.w GetGoalieAwardStats */
+    s = (S.d[4] & 0xFFFFu); f_logic(2, s);   /* 11F7C4 tst.w d4 */
+    if (S.z) goto L_11F97C;   /* 11F7C6 beq.w AwardNotQualified */
+    ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.d[6]); ea0 -= 4; s_w32(ea0, S.d[5]); S.a[7] = ea0;   /* 11F7CA movem.l d5-d6,-(sp) */
+    s = 0x64u; S.d[6] = (S.d[6] & 0xFFFFu) * s; f_logic(4, S.d[6]);   /* 11F7CE mulu.w #$64,d6 */
+    s = (S.d[4] & 0xFFFFu); s_divu(6, s, 0x11F7D2u);   /* 11F7D2 divu.w d4,d6 */
+    s = 0x32u; d = (S.d[6] & 0xFFFFu); f_cmp(2, s, d);   /* 11F7D4 cmp.w #$32,d6 */
+    ea0 = S.a[7]; S.d[5] = s_r32(ea0); ea0 += 4; S.d[6] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 11F7D8 movem.l (sp)+,d5-d6 */
+    if ((S.n != S.v)) goto L_11F97C;   /* 11F7DC blt.w AwardNotQualified */
+    s = 0x64u; S.d[5] = (S.d[5] & 0xFFFFu) * s; f_logic(4, S.d[5]);   /* 11F7E0 mulu.w #$64,d5 */
+    s = (S.d[6] & 0xFFFFu); s_divu(5, s, 0x11F7E4u);   /* 11F7E4 divu.w d6,d5 */
+    goto L_11F978;   /* 11F7E6 bra.w AwardQualifies */
+    /* ArtRossScore */
+L_11F7EA:     s = (S.d[1] & 0xFFFFu); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F7EA move.w d1,d0 */
+    S.d[0] = (uint32_t)(int32_t)(int16_t)S.d[0]; f_logic(4, S.d[0]);   /* 11F7EC ext.l d0 */
+    s = 0x1Au; s_divu(0, s, 0x11F7EEu);   /* 11F7EE divu.w #RosterSlots,d0 */
+    S.d[0] = S.d[0] << 16 | S.d[0] >> 16; f_logic(4, S.d[0]);   /* 11F7F2 swap d0 */
+    s = (S.d[0] & 0xFFFFu); S.d[6] = (S.d[6] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F7F4 move.w d0,d6 */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F7FCu); sg32_GetGoalieCountD7(0); if (S.a[7] != sp0) season_stack_fault(0x11F7FCu); }   /* 11F7F6 jsr (GetGoalieCountD7).l */
+    s = (S.d[0] & 0xFFFFu); d = (S.d[6] & 0xFFFFu); f_cmp(2, s, d);   /* 11F7FC cmp.w d0,d6 */
+    if ((S.n != S.v)) goto L_11F97C;   /* 11F7FE blt.w AwardNotQualified */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F806u); sg32_GetAwardGoals(0); if (S.a[7] != sp0) season_stack_fault(0x11F806u); }   /* 11F802 bsr.w GetAwardGoals */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F80Au); sg32_GetAwardAssists(0); if (S.a[7] != sp0) season_stack_fault(0x11F80Au); }   /* 11F806 bsr.w GetAwardAssists */
+    s = (S.d[6] & 0xFFFFu); d = (S.d[5] & 0xFFFFu); r = f_add(2, s, d); S.d[5] = (S.d[5] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F80A add.w d6,d5 */
+    if (S.z) goto L_11F97C;   /* 11F80C beq.w AwardNotQualified */
+    goto L_11F978;   /* 11F810 bra.w AwardQualifies */
+    /* VezinaScore */
+L_11F814:     s = (S.d[1] & 0xFFFFu); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F814 move.w d1,d0 */
+    S.d[0] = (uint32_t)(int32_t)(int16_t)S.d[0]; f_logic(4, S.d[0]);   /* 11F816 ext.l d0 */
+    s = 0x1Au; s_divu(0, s, 0x11F818u);   /* 11F818 divu.w #RosterSlots,d0 */
+    S.d[0] = S.d[0] << 16 | S.d[0] >> 16; f_logic(4, S.d[0]);   /* 11F81C swap d0 */
+    s = (S.d[0] & 0xFFFFu); S.d[6] = (S.d[6] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F81E move.w d0,d6 */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F826u); sg32_GetGoalieCountD7(0); if (S.a[7] != sp0) season_stack_fault(0x11F826u); }   /* 11F820 jsr (GetGoalieCountD7).l */
+    s = (S.d[0] & 0xFFFFu); d = (S.d[6] & 0xFFFFu); f_cmp(2, s, d);   /* 11F826 cmp.w d0,d6 */
+    if ((S.n == S.v)) goto L_11F97C;   /* 11F828 bge.w AwardNotQualified */
+    ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[0]); ea0 -= 4; s_w32(ea0, S.d[7]); S.a[7] = ea0;   /* 11F82C movem.l d7/a0,-(sp) */
+    S.a[0] = 0x203BD4u;   /* 11F830 movea.l #SaveRAM+2*SRStandings,a0 */
+    s = 0x6u; S.d[7] = (S.d[7] & 0xFFFFu) * s; f_logic(4, S.d[7]);   /* 11F836 mulu.w #6,d7 */
+    S.d[4] = (S.d[4] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11F83A clr.w d4 */
+    ea0 = (S.a[0] + (uint32_t)1 + (uint32_t)(int16_t)S.d[7]); s = s_r8(ea0); S.d[4] = (S.d[4] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11F83C move.b 1(a0,d7.w),d4 */
+    ea0 = (S.a[0] + (uint32_t)3 + (uint32_t)(int16_t)S.d[7]); s = s_r8(ea0); d = (S.d[4] & 0xFFu); r = f_add(1, s, d); S.d[4] = (S.d[4] & ~0xFFu) | ((r) & 0xFFu);   /* 11F840 add.b 3(a0,d7.w),d4 */
+    ea0 = (S.a[0] + (uint32_t)5 + (uint32_t)(int16_t)S.d[7]); s = s_r8(ea0); d = (S.d[4] & 0xFFu); r = f_add(1, s, d); S.d[4] = (S.d[4] & ~0xFFu) | ((r) & 0xFFu);   /* 11F844 add.b 5(a0,d7.w),d4 */
+    ea0 = S.a[7]; S.d[7] = s_r32(ea0); ea0 += 4; S.a[0] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 11F848 movem.l (sp)+,d7/a0 */
+    s = (S.d[4] & 0xFFFFu); f_logic(2, s);   /* 11F84C tst.w d4 */
+    if (S.z) goto L_11F97C;   /* 11F84E beq.w AwardNotQualified */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F856u); sg32_GetGoalieAwardStats(0); if (S.a[7] != sp0) season_stack_fault(0x11F856u); }   /* 11F852 bsr.w GetGoalieAwardStats */
+    ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.d[6]); ea0 -= 4; s_w32(ea0, S.d[5]); S.a[7] = ea0;   /* 11F856 movem.l d5-d6,-(sp) */
+    s = 0x64u; S.d[6] = (S.d[6] & 0xFFFFu) * s; f_logic(4, S.d[6]);   /* 11F85A mulu.w #$64,d6 */
+    s = (S.d[4] & 0xFFFFu); s_divu(6, s, 0x11F85Eu);   /* 11F85E divu.w d4,d6 */
+    s = 0x19u; d = (S.d[6] & 0xFFFFu); f_cmp(2, s, d);   /* 11F860 cmp.w #$19,d6 */
+    ea0 = S.a[7]; S.d[5] = s_r32(ea0); ea0 += 4; S.d[6] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 11F864 movem.l (sp)+,d5-d6 */
+    if ((S.n != S.v)) goto L_11F97C;   /* 11F868 blt.w AwardNotQualified */
+    s = 0x64u; S.d[5] = (S.d[5] & 0xFFFFu) * s; f_logic(4, S.d[5]);   /* 11F86C mulu.w #$64,d5 */
+    s = (S.d[6] & 0xFFFFu); s_divu(5, s, 0x11F870u);   /* 11F870 divu.w d6,d5 */
+    s = 0x258u; d = (S.d[5] & 0xFFFFu); f_cmp(2, s, d);   /* 11F872 cmp.w #$258,d5 */
+    if ((S.z || S.n != S.v)) goto L_11F87E;   /* 11F876 ble.w .0 */
+    s = 0x258u; S.d[5] = (S.d[5] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F87A move.w #$258,d5 */
+L_11F87E:     s = 0x258u; d = (S.d[5] & 0xFFFFu); r = f_sub(2, s, d); S.d[5] = (S.d[5] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F87E subi.w #$258,d5 */
+    d = (S.d[5] & 0xFFFFu); r = f_sub(2, d, 0); S.d[5] = (S.d[5] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F882 neg.w d5 */
+    s = 0xAu; s_divu(5, s, 0x11F884u);   /* 11F884 divu.w #$A,d5 */
+    goto L_11F978;   /* 11F888 bra.w AwardQualifies */
+    /* NorrisScore */
+L_11F88C:     s = (S.d[1] & 0xFFFFu); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F88C move.w d1,d0 */
+    S.d[0] = (uint32_t)(int32_t)(int16_t)S.d[0]; f_logic(4, S.d[0]);   /* 11F88E ext.l d0 */
+    s = 0x1Au; s_divu(0, s, 0x11F890u);   /* 11F890 divu.w #RosterSlots,d0 */
+    S.d[0] = S.d[0] << 16 | S.d[0] >> 16; f_logic(4, S.d[0]);   /* 11F894 swap d0 */
+    s = (S.d[0] & 0xFFFFu); S.d[6] = (S.d[6] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F896 move.w d0,d6 */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F89Eu); sg32_GetDefenseStartD7(0); if (S.a[7] != sp0) season_stack_fault(0x11F89Eu); }   /* 11F898 jsr (GetDefenseStartD7).l */
+    s = (S.d[0] & 0xFFFFu); d = (S.d[6] & 0xFFFFu); f_cmp(2, s, d);   /* 11F89E cmp.w d0,d6 */
+    if ((S.n != S.v)) goto L_11F97C;   /* 11F8A0 blt.w AwardNotQualified */
+    s = (S.d[7] & 0xFFFFu); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F8A4 move.w d7,d0 */
+    s = 0xAu; S.d[0] = (S.d[0] & 0xFFFFu) * s; f_logic(4, S.d[0]);   /* 11F8A6 mulu.w #$A,d0 */
+    s = (S.d[0] & 0xFFFFu); d = (S.d[0] & 0xFFFFu); r = f_add(2, s, d); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F8AA add.w d0,d0 */
+    S.a[0] = 0x212AA6u;   /* 11F8AC movea.l #SaveRAM+2*(SRPOTeamStats+2),a0 */
+    s = (S.d[0] & 0xFFFFu); S.a[0] += (uint32_t)(int16_t)s;   /* 11F8B2 adda.w d0,a0 */
+    ea0 = (S.a[0] + (uint32_t)1); s = s_r8(ea0); S.d[5] = (S.d[5] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11F8B4 move.b 1(a0),d5 */
+    r = s_lsl(2, 8u, S.d[5] & 0xFFFFu); S.d[5] = (S.d[5] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F8B8 lsl.w #8,d5 */
+    ea0 = (S.a[0] + (uint32_t)3); s = s_r8(ea0); S.d[5] = (S.d[5] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11F8BA move.b 3(a0),d5 */
+    ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[0]); ea0 -= 4; s_w32(ea0, S.d[7]); S.a[7] = ea0;   /* 11F8BE movem.l d7/a0,-(sp) */
+    S.a[0] = 0x203BD4u;   /* 11F8C2 movea.l #SaveRAM+2*SRStandings,a0 */
+    s = 0x6u; S.d[7] = (S.d[7] & 0xFFFFu) * s; f_logic(4, S.d[7]);   /* 11F8C8 mulu.w #6,d7 */
+    S.d[6] = (S.d[6] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11F8CC clr.w d6 */
+    ea0 = (S.a[0] + (uint32_t)1 + (uint32_t)(int16_t)S.d[7]); s = s_r8(ea0); S.d[6] = (S.d[6] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11F8CE move.b 1(a0,d7.w),d6 */
+    ea0 = (S.a[0] + (uint32_t)3 + (uint32_t)(int16_t)S.d[7]); s = s_r8(ea0); d = (S.d[6] & 0xFFu); r = f_add(1, s, d); S.d[6] = (S.d[6] & ~0xFFu) | ((r) & 0xFFu);   /* 11F8D2 add.b 3(a0,d7.w),d6 */
+    ea0 = (S.a[0] + (uint32_t)5 + (uint32_t)(int16_t)S.d[7]); s = s_r8(ea0); d = (S.d[6] & 0xFFu); r = f_add(1, s, d); S.d[6] = (S.d[6] & ~0xFFu) | ((r) & 0xFFu);   /* 11F8D6 add.b 5(a0,d7.w),d6 */
+    ea0 = S.a[7]; S.d[7] = s_r32(ea0); ea0 += 4; S.a[0] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 11F8DA movem.l (sp)+,d7/a0 */
+    S.d[5] = (uint32_t)(int32_t)(int16_t)S.d[5]; f_logic(4, S.d[5]);   /* 11F8DE ext.l d5 */
+    s = (S.d[6] & 0xFFFFu); f_logic(2, s);   /* 11F8E0 tst.w d6 */
+    if (S.z) goto L_11F97C;   /* 11F8E2 beq.w AwardNotQualified */
+    s = (S.d[6] & 0xFFFFu); s_divu(5, s, 0x11F8E6u);   /* 11F8E6 divu.w d6,d5 */
+    s = 0x6u; d = (S.d[5] & 0xFFFFu); f_cmp(2, s, d);   /* 11F8E8 cmp.w #6,d5 */
+    if ((S.z || S.n != S.v)) goto L_11F8F4;   /* 11F8EC ble.w .0 */
+    s = 0x6u; S.d[5] = (S.d[5] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F8F0 move.w #6,d5 */
+L_11F8F4:     s = 0x6u; d = (S.d[5] & 0xFFFFu); r = f_sub(2, s, d); S.d[5] = (S.d[5] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F8F4 subq.w #6,d5 */
+    d = (S.d[5] & 0xFFFFu); r = f_sub(2, d, 0); S.d[5] = (S.d[5] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F8F6 neg.w d5 */
+    s = 0x64u; S.d[5] = (S.d[5] & 0xFFFFu) * s; f_logic(4, S.d[5]);   /* 11F8F8 mulu.w #$64,d5 */
+    S.a[0] = 0x204BF4u;   /* 11F8FC movea.l #SaveRAM+2*SRGoals,a0 */
+    s = (S.d[1] & 0xFFFFu); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F902 move.w d1,d0 */
+    r = s_asl(2, 2u, S.d[0] & 0xFFFFu); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F904 asl.w #2,d0 */
+    ea0 = (S.a[0] + (uint32_t)1 + (uint32_t)(int16_t)S.d[0]); s = s_r8(ea0); S.d[6] = (S.d[6] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11F906 move.b 1(a0,d0.w),d6 */
+    r = s_lsl(2, 8u, S.d[6] & 0xFFFFu); S.d[6] = (S.d[6] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F90A lsl.w #8,d6 */
+    ea0 = (S.a[0] + (uint32_t)3 + (uint32_t)(int16_t)S.d[0]); s = s_r8(ea0); S.d[6] = (S.d[6] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11F90C move.b 3(a0,d0.w),d6 */
+    s = 0xAu; S.d[6] = (S.d[6] & 0xFFFFu) * s; f_logic(4, S.d[6]);   /* 11F910 mulu.w #$A,d6 */
+    s = (S.d[6] & 0xFFFFu); d = (S.d[5] & 0xFFFFu); r = f_add(2, s, d); S.d[5] = (S.d[5] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F914 add.w d6,d5 */
+    S.a[0] = 0x205974u;   /* 11F916 movea.l #SaveRAM+2*SRAssists,a0 */
+    s = (S.d[1] & 0xFFFFu); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F91C move.w d1,d0 */
+    r = s_asl(2, 2u, S.d[0] & 0xFFFFu); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F91E asl.w #2,d0 */
+    ea0 = (S.a[0] + (uint32_t)1 + (uint32_t)(int16_t)S.d[0]); s = s_r8(ea0); S.d[6] = (S.d[6] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11F920 move.b 1(a0,d0.w),d6 */
+    r = s_lsl(2, 8u, S.d[6] & 0xFFFFu); S.d[6] = (S.d[6] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F924 lsl.w #8,d6 */
+    ea0 = (S.a[0] + (uint32_t)3 + (uint32_t)(int16_t)S.d[0]); s = s_r8(ea0); S.d[6] = (S.d[6] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11F926 move.b 3(a0,d0.w),d6 */
+    s = (S.d[6] & 0xFFFFu); d = (S.d[5] & 0xFFFFu); r = f_add(2, s, d); S.d[5] = (S.d[5] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F92A add.w d6,d5 */
+    goto L_11F978;   /* 11F92C bra.w AwardQualifies */
+    /* HartScore */
+L_11F930:     s = (S.d[1] & 0xFFFFu); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F930 move.w d1,d0 */
+    S.d[0] = (uint32_t)(int32_t)(int16_t)S.d[0]; f_logic(4, S.d[0]);   /* 11F932 ext.l d0 */
+    s = 0x1Au; s_divu(0, s, 0x11F934u);   /* 11F934 divu.w #RosterSlots,d0 */
+    S.d[0] = S.d[0] << 16 | S.d[0] >> 16; f_logic(4, S.d[0]);   /* 11F938 swap d0 */
+    s = (S.d[0] & 0xFFFFu); d = (S.d[2] & 0xFFFFu); f_cmp(2, s, d);   /* 11F93A cmp.w d0,d2 */
+    if ((S.z || S.n != S.v)) goto L_11F964;   /* 11F93C ble.w .1 */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F944u); sg32_GetGoalieAwardStats(0); if (S.a[7] != sp0) season_stack_fault(0x11F944u); }   /* 11F940 bsr.w GetGoalieAwardStats */
+    s = (S.d[6] & 0xFFFFu); f_logic(2, s);   /* 11F944 tst.w d6 */
+    if (S.z) goto L_11F97C;   /* 11F946 beq.w AwardNotQualified */
+    s = (S.d[6] & 0xFFFFu); s_divu(5, s, 0x11F94Au);   /* 11F94A divu.w d6,d5 */
+    s = 0x3u; d = (S.d[5] & 0xFFFFu); f_cmp(2, s, d);   /* 11F94C cmp.w #3,d5 */
+    if ((S.z || S.n != S.v)) goto L_11F958;   /* 11F950 ble.w .0 */
+    s = 0x3u; S.d[5] = (S.d[5] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F954 move.w #3,d5 */
+L_11F958:     s = 0x3u; d = (S.d[5] & 0xFFFFu); r = f_sub(2, s, d); S.d[5] = (S.d[5] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F958 subq.w #3,d5 */
+    d = (S.d[5] & 0xFFFFu); r = f_sub(2, d, 0); S.d[5] = (S.d[5] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F95A neg.w d5 */
+    s = 0xAu; S.d[5] = (S.d[5] & 0xFFFFu) * s; f_logic(4, S.d[5]);   /* 11F95C mulu.w #$A,d5 */
+    goto L_11F978;   /* 11F960 bra.w AwardQualifies */
+L_11F964:     { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F968u); sg32_GetAwardGoals(0); if (S.a[7] != sp0) season_stack_fault(0x11F968u); }   /* 11F964 bsr.w GetAwardGoals */
+    s = (S.d[5] & 0xFFFFu); d = (S.d[5] & 0xFFFFu); r = f_add(2, s, d); S.d[5] = (S.d[5] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F968 add.w d5,d5 */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F96Eu); sg32_GetAwardAssists(0); if (S.a[7] != sp0) season_stack_fault(0x11F96Eu); }   /* 11F96A bsr.w GetAwardAssists */
+    s = (S.d[6] & 0xFFFFu); d = (S.d[5] & 0xFFFFu); r = f_add(2, s, d); S.d[5] = (S.d[5] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F96E add.w d6,d5 */
+    if (S.z) goto L_11F97C;   /* 11F970 beq.w AwardNotQualified */
+    goto L_11F978;   /* 11F974 bra.w AwardQualifies */
+    /* AwardQualifies */
+L_11F978:     S.d[0] = (S.d[0] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11F978 clr.w d0 */
+    S.a[7] += 4; return;   /* 11F97A rts */
+    /* AwardNotQualified */
+L_11F97C:     s = 0xFFFFu; S.d[5] = (S.d[5] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F97C move.w #-1,d5 */
+    S.a[7] += 4; return;   /* 11F980 rts */
+    season_fell_off(0x11F980u);
 }
 
-void sg32_11F6CC(int entry)
+void sg32_11F6D4(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
     default: season_bad_entry(365, entry); return;
     }
-    S.a[7] += 4; return;   /* 11F6CC rts */
-    season_fell_off(0x11F6CCu);
+    S.a[7] += 4; return;   /* 11F6D4 rts */
+    season_fell_off(0x11F6D4u);
+}
+
+void sg32_11F75A(int entry)
+{
+    uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
+    switch (entry) {
+    default: season_bad_entry(366, entry); return;
+    }
+    S.a[7] += 4; return;   /* 11F75A rts */
+    season_fell_off(0x11F75Au);
+}
+
+void sg32_11F786(int entry)
+{
+    uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
+    switch (entry) {
+    default: season_bad_entry(367, entry); return;
+    }
+    S.a[7] += 4; return;   /* 11F786 rts */
+    season_fell_off(0x11F786u);
 }
 
 void sg32_GetGoalieAwardStats(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
-    case 0: goto L_11F8C8;
-    default: season_bad_entry(366, entry); return;
+    case 0: goto L_11F982;
+    default: season_bad_entry(368, entry); return;
     }
     /* GetGoalieAwardStats */
-L_11F8C8:     S.a[0] = 0x2081F4u;   /* 11F8C8 movea.l #SaveRAM+2*SRPenMin,a0 */
-    s = (S.d[1] & 0xFFFFu); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F8CE move.w d1,d0 */
-    r = s_asl(2, 2u, S.d[0] & 0xFFFFu); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F8D0 asl.w #2,d0 */
-    ea0 = (S.a[0] + (uint32_t)1 + (uint32_t)(int16_t)S.d[0]); s = s_r8(ea0); S.d[5] = (S.d[5] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11F8D2 move.b 1(a0,d0.w),d5 */
-    r = s_lsl(2, 8u, S.d[5] & 0xFFFFu); S.d[5] = (S.d[5] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F8D6 lsl.w #8,d5 */
-    ea0 = (S.a[0] + (uint32_t)3 + (uint32_t)(int16_t)S.d[0]); s = s_r8(ea0); S.d[5] = (S.d[5] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11F8D8 move.b 3(a0,d0.w),d5 */
-    S.a[0] = 0x207474u;   /* 11F8DC movea.l #SaveRAM+2*SRGamesPlayed,a0 */
-    ea0 = (S.a[0] + (uint32_t)1 + (uint32_t)(int16_t)S.d[0]); s = s_r8(ea0); S.d[6] = (S.d[6] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11F8E2 move.b 1(a0,d0.w),d6 */
-    r = s_lsl(2, 8u, S.d[6] & 0xFFFFu); S.d[6] = (S.d[6] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F8E6 lsl.w #8,d6 */
-    ea0 = (S.a[0] + (uint32_t)3 + (uint32_t)(int16_t)S.d[0]); s = s_r8(ea0); S.d[6] = (S.d[6] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11F8E8 move.b 3(a0,d0.w),d6 */
-    s = 0x7FFFu; d = (S.d[6] & 0xFFFFFFFFu); r = d & s; f_logic(4, r); S.d[6] = r;   /* 11F8EC andi.l #$7FFF,d6 */
-    S.a[7] += 4; return;   /* 11F8F2 rts */
-    season_fell_off(0x11F8F2u);
+L_11F982:     S.a[0] = 0x2081F4u;   /* 11F982 movea.l #SaveRAM+2*SRPenMin,a0 */
+    s = (S.d[1] & 0xFFFFu); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F988 move.w d1,d0 */
+    r = s_asl(2, 2u, S.d[0] & 0xFFFFu); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F98A asl.w #2,d0 */
+    ea0 = (S.a[0] + (uint32_t)1 + (uint32_t)(int16_t)S.d[0]); s = s_r8(ea0); S.d[5] = (S.d[5] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11F98C move.b 1(a0,d0.w),d5 */
+    r = s_lsl(2, 8u, S.d[5] & 0xFFFFu); S.d[5] = (S.d[5] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F990 lsl.w #8,d5 */
+    ea0 = (S.a[0] + (uint32_t)3 + (uint32_t)(int16_t)S.d[0]); s = s_r8(ea0); S.d[5] = (S.d[5] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11F992 move.b 3(a0,d0.w),d5 */
+    S.a[0] = 0x207474u;   /* 11F996 movea.l #SaveRAM+2*SRGamesPlayed,a0 */
+    ea0 = (S.a[0] + (uint32_t)1 + (uint32_t)(int16_t)S.d[0]); s = s_r8(ea0); S.d[6] = (S.d[6] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11F99C move.b 1(a0,d0.w),d6 */
+    r = s_lsl(2, 8u, S.d[6] & 0xFFFFu); S.d[6] = (S.d[6] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F9A0 lsl.w #8,d6 */
+    ea0 = (S.a[0] + (uint32_t)3 + (uint32_t)(int16_t)S.d[0]); s = s_r8(ea0); S.d[6] = (S.d[6] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11F9A2 move.b 3(a0,d0.w),d6 */
+    s = 0x7FFFu; d = (S.d[6] & 0xFFFFFFFFu); r = d & s; f_logic(4, r); S.d[6] = r;   /* 11F9A6 andi.l #$7FFF,d6 */
+    S.a[7] += 4; return;   /* 11F9AC rts */
+    season_fell_off(0x11F9ACu);
 }
 
 void sg32_AwardsMesareaDone(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
-    case 0: goto L_11F8F4;
-    default: season_bad_entry(367, entry); return;
+    case 0: goto L_11F9AE;
+    default: season_bad_entry(369, entry); return;
     }
     /* AwardsMesareaDone */
-L_11F8F4:     s = (S.a[1] & 0xFFFFu); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F8F4 move.w a1,d0 */
-    s = 0xBFA4u; d = (S.d[0] & 0xFFFFu); r = f_sub(2, s, d); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F8F6 subi.w #(mesarea-M68K_RAM),d0 */
-    d = S.d[0]; s = 1u << 0; S.z = !(d & s);   /* 11F8FA btst #0,d0 */
-    if (S.z) goto L_11F906;   /* 11F8FE beq.w .even */
-    ea0 = S.a[1]; S.a[1] += 1; s_w8(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11F902 clr.b (a1)+ */
-    s = 0x1u; d = (S.d[0] & 0xFFFFu); r = f_add(2, s, d); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F904 addq.w #1,d0 */
-L_11F906:     S.a[1] = (uint32_t)(int16_t)0xBFA4u;   /* 11F906 movea.w #(mesarea-M68K_RAM),a1 */
-    s = (S.d[0] & 0xFFFFu); ea1 = S.a[1]; s_w16(ea1, s); f_logic(2, s);   /* 11F90A move.w d0,(a1) */
-    S.a[7] += 4; return;   /* 11F90C rts */
-    season_fell_off(0x11F90Cu);
+L_11F9AE:     s = (S.a[1] & 0xFFFFu); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F9AE move.w a1,d0 */
+    s = 0xBFA4u; d = (S.d[0] & 0xFFFFu); r = f_sub(2, s, d); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F9B0 subi.w #(mesarea-M68K_RAM),d0 */
+    d = S.d[0]; s = 1u << 0; S.z = !(d & s);   /* 11F9B4 btst #0,d0 */
+    if (S.z) goto L_11F9C0;   /* 11F9B8 beq.w .even */
+    ea0 = S.a[1]; S.a[1] += 1; s_w8(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11F9BC clr.b (a1)+ */
+    s = 0x1u; d = (S.d[0] & 0xFFFFu); r = f_add(2, s, d); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F9BE addq.w #1,d0 */
+L_11F9C0:     S.a[1] = (uint32_t)(int16_t)0xBFA4u;   /* 11F9C0 movea.w #(mesarea-M68K_RAM),a1 */
+    s = (S.d[0] & 0xFFFFu); ea1 = S.a[1]; s_w16(ea1, s); f_logic(2, s);   /* 11F9C4 move.w d0,(a1) */
+    S.a[7] += 4; return;   /* 11F9C6 rts */
+    season_fell_off(0x11F9C6u);
 }
 
 void sg32_FormatFirstNameD7(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
-    case 0: goto L_11F90E;
-    default: season_bad_entry(368, entry); return;
+    case 0: goto L_11F9C8;
+    default: season_bad_entry(370, entry); return;
     }
     /* FormatFirstNameD7 */
-L_11F90E:     ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[2]); ea0 -= 4; s_w32(ea0, S.a[0]); ea0 -= 4; s_w32(ea0, S.d[7]); ea0 -= 4; s_w32(ea0, S.d[3]); ea0 -= 4; s_w32(ea0, S.d[2]); ea0 -= 4; s_w32(ea0, S.d[1]); ea0 -= 4; s_w32(ea0, S.d[0]); S.a[7] = ea0;   /* 11F90E movem.l d0-d3/d7-a0/a2,-(sp) */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F918u); sg32_GetCreatedName(1); if (S.a[7] != sp0) season_stack_fault(0x11F918u); }   /* 11F912 jsr (GetRosterName).l */
-    S.a[0] = (S.a[1] & 0xFFFFFFFFu);   /* 11F918 movea.l a1,a0 */
-    S.a[1] = (uint32_t)(int16_t)0xBFA6u;   /* 11F91A movea.w #(TextBuffer-M68K_RAM),a1 */
-    s = 0x2u; S.a[0] += s;   /* 11F91E addq.w #2,a0 */
-L_11F920:     ea0 = S.a[0]; S.a[0] += 1; s = s_r8(ea0); ea1 = S.a[1]; S.a[1] += 1; s_w8(ea1, s); f_logic(1, s);   /* 11F920 move.b (a0)+,(a1)+ */
-    s = 0x20u; ea1 = S.a[0]; d = s_r8(ea1); f_cmp(1, s, d);   /* 11F922 cmpi.b #$20,(a0) */
-    if (!S.z) goto L_11F920;   /* 11F926 bne.s .copy */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F92Cu); sg32_AwardsMesareaDone(0); if (S.a[7] != sp0) season_stack_fault(0x11F92Cu); }   /* 11F928 bsr.w AwardsMesareaDone */
-    S.a[1] = (uint32_t)(int16_t)0xBFA4u;   /* 11F92C movea.w #(mesarea-M68K_RAM),a1 */
-    ea0 = S.a[7]; S.d[0] = s_r32(ea0); ea0 += 4; S.d[1] = s_r32(ea0); ea0 += 4; S.d[2] = s_r32(ea0); ea0 += 4; S.d[3] = s_r32(ea0); ea0 += 4; S.d[7] = s_r32(ea0); ea0 += 4; S.a[0] = s_r32(ea0); ea0 += 4; S.a[2] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 11F930 movem.l (sp)+,d0-d3/d7-a0/a2 */
-    S.a[7] += 4; return;   /* 11F934 rts */
-    season_fell_off(0x11F934u);
+L_11F9C8:     ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[2]); ea0 -= 4; s_w32(ea0, S.a[0]); ea0 -= 4; s_w32(ea0, S.d[7]); ea0 -= 4; s_w32(ea0, S.d[3]); ea0 -= 4; s_w32(ea0, S.d[2]); ea0 -= 4; s_w32(ea0, S.d[1]); ea0 -= 4; s_w32(ea0, S.d[0]); S.a[7] = ea0;   /* 11F9C8 movem.l d0-d3/d7-a0/a2,-(sp) */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F9D2u); sg32_GetCreatedName(1); if (S.a[7] != sp0) season_stack_fault(0x11F9D2u); }   /* 11F9CC jsr (GetRosterName).l */
+    S.a[0] = (S.a[1] & 0xFFFFFFFFu);   /* 11F9D2 movea.l a1,a0 */
+    S.a[1] = (uint32_t)(int16_t)0xBFA6u;   /* 11F9D4 movea.w #(TextBuffer-M68K_RAM),a1 */
+    s = 0x2u; S.a[0] += s;   /* 11F9D8 addq.w #2,a0 */
+L_11F9DA:     ea0 = S.a[0]; S.a[0] += 1; s = s_r8(ea0); ea1 = S.a[1]; S.a[1] += 1; s_w8(ea1, s); f_logic(1, s);   /* 11F9DA move.b (a0)+,(a1)+ */
+    s = 0x20u; ea1 = S.a[0]; d = s_r8(ea1); f_cmp(1, s, d);   /* 11F9DC cmpi.b #$20,(a0) */
+    if (!S.z) goto L_11F9DA;   /* 11F9E0 bne.s .copy */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F9E6u); sg32_AwardsMesareaDone(0); if (S.a[7] != sp0) season_stack_fault(0x11F9E6u); }   /* 11F9E2 bsr.w AwardsMesareaDone */
+    S.a[1] = (uint32_t)(int16_t)0xBFA4u;   /* 11F9E6 movea.w #(mesarea-M68K_RAM),a1 */
+    ea0 = S.a[7]; S.d[0] = s_r32(ea0); ea0 += 4; S.d[1] = s_r32(ea0); ea0 += 4; S.d[2] = s_r32(ea0); ea0 += 4; S.d[3] = s_r32(ea0); ea0 += 4; S.d[7] = s_r32(ea0); ea0 += 4; S.a[0] = s_r32(ea0); ea0 += 4; S.a[2] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 11F9EA movem.l (sp)+,d0-d3/d7-a0/a2 */
+    S.a[7] += 4; return;   /* 11F9EE rts */
+    season_fell_off(0x11F9EEu);
 }
 
 void sg32_FormatLastNameD7(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
-    case 0: goto L_11F936;
-    default: season_bad_entry(369, entry); return;
+    case 0: goto L_11F9F0;
+    default: season_bad_entry(371, entry); return;
     }
     /* FormatLastNameD7 */
-L_11F936:     ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[2]); ea0 -= 4; s_w32(ea0, S.a[0]); ea0 -= 4; s_w32(ea0, S.d[7]); ea0 -= 4; s_w32(ea0, S.d[3]); ea0 -= 4; s_w32(ea0, S.d[2]); ea0 -= 4; s_w32(ea0, S.d[1]); ea0 -= 4; s_w32(ea0, S.d[0]); S.a[7] = ea0;   /* 11F936 movem.l d0-d3/d7-a0/a2,-(sp) */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F940u); sg32_GetCreatedName(1); if (S.a[7] != sp0) season_stack_fault(0x11F940u); }   /* 11F93A jsr (GetRosterName).l */
-    S.a[0] = (S.a[1] & 0xFFFFFFFFu);   /* 11F940 movea.l a1,a0 */
-    S.a[1] = (uint32_t)(int16_t)0xBFA6u;   /* 11F942 movea.w #(TextBuffer-M68K_RAM),a1 */
-    ea0 = S.a[0]; S.a[0] += 2; s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F946 move.w (a0)+,d0 */
-    S.a[2] = (S.a[0] + (uint32_t)-2 + (uint32_t)(int16_t)S.d[0]);   /* 11F948 lea -2(a0,d0.w),a2 */
-L_11F94C:     s = 0x20u; ea1 = S.a[0]; S.a[0] += 1; d = s_r8(ea1); f_cmp(1, s, d);   /* 11F94C cmpi.b #$20,(a0)+ */
-    if (!S.z) goto L_11F94C;   /* 11F950 bne.s .skipfirst */
-L_11F952:     ea0 = S.a[0]; S.a[0] += 1; s = s_r8(ea0); ea1 = S.a[1]; S.a[1] += 1; s_w8(ea1, s); f_logic(1, s);   /* 11F952 move.b (a0)+,(a1)+ */
-    s = (S.a[0] & 0xFFFFFFFFu); f_cmp(4, s, S.a[2]);   /* 11F954 cmpa.l a0,a2 */
-    if (!S.z) goto L_11F952;   /* 11F956 bne.s .copy */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F95Cu); sg32_AwardsMesareaDone(0); if (S.a[7] != sp0) season_stack_fault(0x11F95Cu); }   /* 11F958 bsr.w AwardsMesareaDone */
-    S.a[1] = (uint32_t)(int16_t)0xBFA4u;   /* 11F95C movea.w #(mesarea-M68K_RAM),a1 */
-    ea0 = S.a[7]; S.d[0] = s_r32(ea0); ea0 += 4; S.d[1] = s_r32(ea0); ea0 += 4; S.d[2] = s_r32(ea0); ea0 += 4; S.d[3] = s_r32(ea0); ea0 += 4; S.d[7] = s_r32(ea0); ea0 += 4; S.a[0] = s_r32(ea0); ea0 += 4; S.a[2] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 11F960 movem.l (sp)+,d0-d3/d7-a0/a2 */
-    S.a[7] += 4; return;   /* 11F964 rts */
-    season_fell_off(0x11F964u);
+L_11F9F0:     ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[2]); ea0 -= 4; s_w32(ea0, S.a[0]); ea0 -= 4; s_w32(ea0, S.d[7]); ea0 -= 4; s_w32(ea0, S.d[3]); ea0 -= 4; s_w32(ea0, S.d[2]); ea0 -= 4; s_w32(ea0, S.d[1]); ea0 -= 4; s_w32(ea0, S.d[0]); S.a[7] = ea0;   /* 11F9F0 movem.l d0-d3/d7-a0/a2,-(sp) */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1F9FAu); sg32_GetCreatedName(1); if (S.a[7] != sp0) season_stack_fault(0x11F9FAu); }   /* 11F9F4 jsr (GetRosterName).l */
+    S.a[0] = (S.a[1] & 0xFFFFFFFFu);   /* 11F9FA movea.l a1,a0 */
+    S.a[1] = (uint32_t)(int16_t)0xBFA6u;   /* 11F9FC movea.w #(TextBuffer-M68K_RAM),a1 */
+    ea0 = S.a[0]; S.a[0] += 2; s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11FA00 move.w (a0)+,d0 */
+    S.a[2] = (S.a[0] + (uint32_t)-2 + (uint32_t)(int16_t)S.d[0]);   /* 11FA02 lea -2(a0,d0.w),a2 */
+L_11FA06:     s = 0x20u; ea1 = S.a[0]; S.a[0] += 1; d = s_r8(ea1); f_cmp(1, s, d);   /* 11FA06 cmpi.b #$20,(a0)+ */
+    if (!S.z) goto L_11FA06;   /* 11FA0A bne.s .skipfirst */
+L_11FA0C:     ea0 = S.a[0]; S.a[0] += 1; s = s_r8(ea0); ea1 = S.a[1]; S.a[1] += 1; s_w8(ea1, s); f_logic(1, s);   /* 11FA0C move.b (a0)+,(a1)+ */
+    s = (S.a[0] & 0xFFFFFFFFu); f_cmp(4, s, S.a[2]);   /* 11FA0E cmpa.l a0,a2 */
+    if (!S.z) goto L_11FA0C;   /* 11FA10 bne.s .copy */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1FA16u); sg32_AwardsMesareaDone(0); if (S.a[7] != sp0) season_stack_fault(0x11FA16u); }   /* 11FA12 bsr.w AwardsMesareaDone */
+    S.a[1] = (uint32_t)(int16_t)0xBFA4u;   /* 11FA16 movea.w #(mesarea-M68K_RAM),a1 */
+    ea0 = S.a[7]; S.d[0] = s_r32(ea0); ea0 += 4; S.d[1] = s_r32(ea0); ea0 += 4; S.d[2] = s_r32(ea0); ea0 += 4; S.d[3] = s_r32(ea0); ea0 += 4; S.d[7] = s_r32(ea0); ea0 += 4; S.a[0] = s_r32(ea0); ea0 += 4; S.a[2] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 11FA1A movem.l (sp)+,d0-d3/d7-a0/a2 */
+    S.a[7] += 4; return;   /* 11FA1E rts */
+    season_fell_off(0x11FA1Eu);
 }
 
 void sg32_GetAwardGoals(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
-    case 0: goto L_11F966;
-    default: season_bad_entry(370, entry); return;
+    case 0: goto L_11FA20;
+    default: season_bad_entry(372, entry); return;
     }
     /* GetAwardGoals */
-L_11F966:     S.a[0] = 0x204BF4u;   /* 11F966 movea.l #SaveRAM+2*SRGoals,a0 */
-    ea1 = 0xFFFFDEFAu; d = s_r8(ea1); s = 1u << 3; S.z = !(d & s);   /* 11F96C btst #3,(sflags11).w */
-    if (S.z) goto L_11F97C;   /* 11F972 beq.w .0 */
-    S.a[0] = 0x20E722u;   /* 11F976 movea.l #SaveRAM+2*SRPOGoals,a0 */
-L_11F97C:     s = (S.d[1] & 0xFFFFu); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11F97C move.w d1,d0 */
-    r = s_asl(2, 2u, S.d[0] & 0xFFFFu); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F97E asl.w #2,d0 */
-    ea0 = (S.a[0] + (uint32_t)1 + (uint32_t)(int16_t)S.d[0]); s = s_r8(ea0); S.d[5] = (S.d[5] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11F980 move.b 1(a0,d0.w),d5 */
-    r = s_lsl(2, 8u, S.d[5] & 0xFFFFu); S.d[5] = (S.d[5] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F984 lsl.w #8,d5 */
-    ea0 = (S.a[0] + (uint32_t)3 + (uint32_t)(int16_t)S.d[0]); s = s_r8(ea0); S.d[5] = (S.d[5] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11F986 move.b 3(a0,d0.w),d5 */
-    s = 0x7FFFu; d = (S.d[5] & 0xFFFFu); r = d & s; f_logic(2, r); S.d[5] = (S.d[5] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F98A andi.w #$7FFF,d5 */
-    S.a[7] += 4; return;   /* 11F98E rts */
-    season_fell_off(0x11F98Eu);
+L_11FA20:     S.a[0] = 0x204BF4u;   /* 11FA20 movea.l #SaveRAM+2*SRGoals,a0 */
+    ea1 = 0xFFFFDEFAu; d = s_r8(ea1); s = 1u << 3; S.z = !(d & s);   /* 11FA26 btst #3,(sflags11).w */
+    if (S.z) goto L_11FA36;   /* 11FA2C beq.w .0 */
+    S.a[0] = 0x20E722u;   /* 11FA30 movea.l #SaveRAM+2*SRPOGoals,a0 */
+L_11FA36:     s = (S.d[1] & 0xFFFFu); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11FA36 move.w d1,d0 */
+    r = s_asl(2, 2u, S.d[0] & 0xFFFFu); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11FA38 asl.w #2,d0 */
+    ea0 = (S.a[0] + (uint32_t)1 + (uint32_t)(int16_t)S.d[0]); s = s_r8(ea0); S.d[5] = (S.d[5] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11FA3A move.b 1(a0,d0.w),d5 */
+    r = s_lsl(2, 8u, S.d[5] & 0xFFFFu); S.d[5] = (S.d[5] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11FA3E lsl.w #8,d5 */
+    ea0 = (S.a[0] + (uint32_t)3 + (uint32_t)(int16_t)S.d[0]); s = s_r8(ea0); S.d[5] = (S.d[5] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11FA40 move.b 3(a0,d0.w),d5 */
+    s = 0x7FFFu; d = (S.d[5] & 0xFFFFu); r = d & s; f_logic(2, r); S.d[5] = (S.d[5] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11FA44 andi.w #$7FFF,d5 */
+    S.a[7] += 4; return;   /* 11FA48 rts */
+    season_fell_off(0x11FA48u);
 }
 
 void sg32_GetAwardAssists(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
-    case 0: goto L_11F990;
-    default: season_bad_entry(371, entry); return;
+    case 0: goto L_11FA4A;
+    default: season_bad_entry(373, entry); return;
     }
     /* GetAwardAssists */
-L_11F990:     S.a[0] = 0x205974u;   /* 11F990 movea.l #SaveRAM+2*SRAssists,a0 */
-    ea1 = 0xFFFFDEFAu; d = s_r8(ea1); s = 1u << 3; S.z = !(d & s);   /* 11F996 btst #3,(sflags11).w */
-    if (S.z) goto L_11F9A6;   /* 11F99C beq.w .0 */
-    S.a[0] = 0x20F4A2u;   /* 11F9A0 movea.l #SaveRAM+2*SRPOAssists,a0 */
-L_11F9A6:     ea0 = (S.a[0] + (uint32_t)1 + (uint32_t)(int16_t)S.d[0]); s = s_r8(ea0); S.d[6] = (S.d[6] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11F9A6 move.b 1(a0,d0.w),d6 */
-    r = s_lsr(2, 8u, S.d[6] & 0xFFFFu); S.d[6] = (S.d[6] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11F9AA lsr.w #8,d6 */
-    ea0 = (S.a[0] + (uint32_t)3 + (uint32_t)(int16_t)S.d[0]); s = s_r8(ea0); S.d[6] = (S.d[6] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11F9AC move.b 3(a0,d0.w),d6 */
-    S.a[7] += 4; return;   /* 11F9B0 rts */
-    season_fell_off(0x11F9B0u);
+L_11FA4A:     S.a[0] = 0x205974u;   /* 11FA4A movea.l #SaveRAM+2*SRAssists,a0 */
+    ea1 = 0xFFFFDEFAu; d = s_r8(ea1); s = 1u << 3; S.z = !(d & s);   /* 11FA50 btst #3,(sflags11).w */
+    if (S.z) goto L_11FA60;   /* 11FA56 beq.w .0 */
+    S.a[0] = 0x20F4A2u;   /* 11FA5A movea.l #SaveRAM+2*SRPOAssists,a0 */
+L_11FA60:     ea0 = (S.a[0] + (uint32_t)1 + (uint32_t)(int16_t)S.d[0]); s = s_r8(ea0); S.d[6] = (S.d[6] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11FA60 move.b 1(a0,d0.w),d6 */
+    r = s_lsr(2, 8u, S.d[6] & 0xFFFFu); S.d[6] = (S.d[6] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11FA64 lsr.w #8,d6 */
+    ea0 = (S.a[0] + (uint32_t)3 + (uint32_t)(int16_t)S.d[0]); s = s_r8(ea0); S.d[6] = (S.d[6] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11FA66 move.b 3(a0,d0.w),d6 */
+    S.a[7] += 4; return;   /* 11FA6A rts */
+    season_fell_off(0x11FA6Au);
 }
 
 void sg32_StanleyCupScreen(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
-    case 0: goto L_12C466;
-    default: season_bad_entry(372, entry); return;
+    case 0: goto L_12C520;
+    default: season_bad_entry(374, entry); return;
     }
     /* StanleyCupScreen */
-L_12C466:     ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[6]); ea0 -= 4; s_w32(ea0, S.a[5]); ea0 -= 4; s_w32(ea0, S.a[4]); ea0 -= 4; s_w32(ea0, S.a[3]); ea0 -= 4; s_w32(ea0, S.a[2]); ea0 -= 4; s_w32(ea0, S.a[1]); ea0 -= 4; s_w32(ea0, S.a[0]); ea0 -= 4; s_w32(ea0, S.d[7]); ea0 -= 4; s_w32(ea0, S.d[6]); ea0 -= 4; s_w32(ea0, S.d[5]); ea0 -= 4; s_w32(ea0, S.d[4]); ea0 -= 4; s_w32(ea0, S.d[3]); ea0 -= 4; s_w32(ea0, S.d[2]); ea0 -= 4; s_w32(ea0, S.d[1]); ea0 -= 4; s_w32(ea0, S.d[0]); S.a[7] = ea0;   /* 12C466 movem.l d0-d7/a0-a6,-(sp) */
-    s = 0xB2C5CEu; ea1 = 0xFFFFB03Au; s_w32(ea1, s); f_logic(4, s);   /* 12C46A move.l #CupVBlank,(vbint).l */
-    ea1 = 0xFFFFBF78u; d = s_r8(ea1); s = 1u << 1; S.z = !(d & s); s_w8(ea1, d & ~s);   /* 12C474 bclr #1,(disflags).w */
-    s = 0x0u; ea1 = 0xFFFFB000u; s_w16(ea1, s); f_logic(2, s);   /* 12C47A move.w #0,(VSCRLPM).w */
-    s = 0xBC00u; ea1 = 0xFFFFB002u; s_w16(ea1, s); f_logic(2, s);   /* 12C480 move.w #$BC00,(VSPRITES).w */
-    s = 0xB000u; ea1 = 0xFFFFB00Cu; s_w16(ea1, s); f_logic(2, s);   /* 12C486 move.w #$B000,(VmMap3).w */
-    s = 0x6u; ea1 = 0xFFFFB00Eu; s_w16(ea1, s); f_logic(2, s);   /* 12C48C move.w #6,(Map3col1).w */
-    s = 0xC000u; ea1 = 0xFFFFB008u; s_w16(ea1, s); f_logic(2, s);   /* 12C492 move.w #$C000,(VmMap2).w */
-    s = 0x7u; ea1 = 0xFFFFB00Au; s_w16(ea1, s); f_logic(2, s);   /* 12C498 move.w #7,(Map2col1).w */
-    s = 0xE000u; ea1 = 0xFFFFB004u; s_w16(ea1, s); f_logic(2, s);   /* 12C49E move.w #$E000,(VmMap1).w */
-    s = 0x7u; ea1 = 0xFFFFB006u; s_w16(ea1, s); f_logic(2, s);   /* 12C4A4 move.w #7,(Map1col1).w */
-    s = 0x0u; S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 12C4AA move.w #0,d0 */
-    R_setVram();   /* 12C4AE jsr (setVram).l */
-    ea0 = 0xFFFFDEA0u; s_w16(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 12C4B4 clr.w (cupframe).w */
-    s = 0x1u; S.d[4] = (S.d[4] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 12C4B8 move.w #1,d4 */
-    s = (S.d[4] & 0xFFFFu); ea1 = 0xFFFF80C2u; s_w16(ea1, s); f_logic(2, s);   /* 12C4BC move.w d4,(teamblocksmapptr).w */
-    S.a[2] = season_subst(0, 0xABA14u, 8u);   /* 12C4C0 movea.l #Teamblocksmap+8,a2 */
-    R_DecompressGraphicsPlain();   /* 12C4C6 jsr (DecompressGraphicsPlain).l */
-    S.a[1] = 0xB2FCA6u;   /* 12C4CC movea.l #CupSprites,a1 */
-    S.a[2] = (S.a[1] + (uint32_t)8);   /* 12C4D2 lea 8(a1),a2 */
-    ea0 = S.a[1]; s = s_r32(ea0); S.a[1] += s;   /* 12C4D6 adda.l (a1),a1 */
-    s = (S.d[4] & 0xFFFFu); ea1 = 0xFFFFB016u; s_w16(ea1, s); f_logic(2, s);   /* 12C4D8 move.w d4,(energybarchars).w */
-    R_DecompressGraphicsPlain();   /* 12C4DC jsr (DecompressGraphicsPlain).l */
-    S.a[1] = 0xF3098u;   /* 12C4E2 movea.l #StanleyCupSprite,a1 */
-    S.a[2] = (S.a[1] + (uint32_t)8);   /* 12C4E8 lea jimtilecount(a1),a2 */
-    s = (S.d[4] & 0xFFFFu); ea1 = 0xFFFFE0B0u; s_w16(ea1, s); f_logic(2, s);   /* 12C4EC move.w d4,(seasonbgchars).w */
-    R_DecompressGraphicsPlain();   /* 12C4F0 jsr (DecompressGraphicsPlain).l */
-    R_printz(0xB2C4FCu); goto L_12C502;   /* 12C4F6 jsr (printz).l */
-L_12C502:     S.a[0] = 0xB2C7F8u;   /* 12C502 movea.l #StanleyCupImg,a0 */
-    S.a[1] = (S.a[0] & 0xFFFFFFFFu);   /* 12C508 movea.l a0,a1 */
-    S.a[2] = (S.a[0] & 0xFFFFFFFFu);   /* 12C50A movea.l a0,a2 */
-    ea0 = S.a[2]; S.a[2] += 4; s = s_r32(ea0); S.a[0] += s;   /* 12C50C adda.l (a2)+,a0 */
-    ea0 = S.a[2]; S.a[2] += 4; s = s_r32(ea0); S.a[1] += s;   /* 12C50E adda.l (a2)+,a1 */
-    S.d[0] = (S.d[0] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 12C510 clr.w d0 */
-    S.d[1] = (S.d[1] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 12C512 clr.w d1 */
-    ea0 = S.a[1]; s = s_r16(ea0); S.d[2] = (S.d[2] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 12C514 move.w (a1),d2 */
-    ea0 = (S.a[1] + (uint32_t)2); s = s_r16(ea0); S.d[3] = (S.d[3] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 12C516 move.w 2(a1),d3 */
-    S.d[5] = 0xFu; f_logic(4, S.d[5]);   /* 12C51A moveq #$F,d5 */
-    s = (S.d[4] & 0xFFFFu); S.a[7] -= 2; ea1 = S.a[7]; s_w16(ea1, s); f_logic(2, s);   /* 12C51C move.w d4,-(sp) */
-    R_dobitmap();   /* 12C51E jsr (dobitmap).l */
-    ea0 = S.a[7]; S.a[7] += 2; s = s_r16(ea0); S.d[6] = (S.d[6] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 12C524 move.w (sp)+,d6 */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB2C52Au); sg32_CupYearTiles(0); if (S.a[7] != sp0) season_stack_fault(0x12C52Au); }   /* 12C526 bsr.w CupYearTiles */
-    R_printz(0xB2C530u); goto L_12C536;   /* 12C52A jsr (printz).l */
-L_12C536:     S.d[0] = 0x14u; f_logic(4, S.d[0]);   /* 12C536 moveq #$14,d0 */
-    S.d[1] = 0x12u; f_logic(4, S.d[1]);   /* 12C538 moveq #$12,d1 */
-    S.d[2] = (S.d[2] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 12C53A clr.w d2 */
-    R_eraser();   /* 12C53C jsr (eraser).l */
-    S.a[1] = 0xF3098u;   /* 12C542 movea.l #StanleyCupSprite,a1 */
-    ea0 = S.a[1]; s = s_r32(ea0); S.a[1] += s;   /* 12C548 adda.l (a1),a1 */
-    s = 0x2u; S.a[1] += s;   /* 12C54A addq.w #2,a1 */
-    S.a[0] = (uint32_t)(int16_t)0xBD2Au;   /* 12C54C movea.w #(palfadenew+2-M68K_RAM),a0 */
-    S.d[0] = 0xEu; f_logic(4, S.d[0]);   /* 12C550 moveq #$E,d0 */
-L_12C552:     ea0 = S.a[1]; S.a[1] += 2; s = s_r16(ea0); ea1 = S.a[0]; S.a[0] += 2; s_w16(ea1, s); f_logic(2, s);   /* 12C552 move.w (a1)+,(a0)+ */
-    if (!0) { S.d[0] = (S.d[0] & 0xFFFF0000u) | ((S.d[0] - 1) & 0xFFFFu); if ((S.d[0] & 0xFFFFu) != 0xFFFFu) goto L_12C552; }   /* 12C554 dbf d0,.cuppal */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB2C55Cu); sg32_CupDrawTeam(0); if (S.a[7] != sp0) season_stack_fault(0x12C55Cu); }   /* 12C558 bsr.w CupDrawTeam */
-    s = 0x18u; ea1 = 0xFFFFBD26u; s_w16(ea1, s); f_logic(2, s);   /* 12C55C move.w #$18,(palcount).w */
-    R_stop_current_song();   /* 12C562 jsr (stop_current_song).l */
-    s = 0x79u; S.a[7] -= 2; ea1 = S.a[7]; s_w16(ea1, s); f_logic(2, s);   /* 12C568 move.w #SngEOP,-(sp) */
-    R_song();   /* 12C56C jsr (song).l */
-L_12C572:     { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB2C578u); sg32_CupWaitFrame(0); if (S.a[7] != sp0) season_stack_fault(0x12C578u); }   /* 12C572 jsr (CupWaitFrame).l */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB2C57Eu); sg32_CupBuildSprites(0); if (S.a[7] != sp0) season_stack_fault(0x12C57Eu); }   /* 12C578 jsr (CupBuildSprites).l */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB2C584u); sg32_CupReadPads(0); if (S.a[7] != sp0) season_stack_fault(0x12C584u); }   /* 12C57E jsr (CupReadPads).l */
-    goto L_12C572;   /* 12C584 bra.s .loop */
-    season_fell_off(0x12C584u);
+L_12C520:     ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[6]); ea0 -= 4; s_w32(ea0, S.a[5]); ea0 -= 4; s_w32(ea0, S.a[4]); ea0 -= 4; s_w32(ea0, S.a[3]); ea0 -= 4; s_w32(ea0, S.a[2]); ea0 -= 4; s_w32(ea0, S.a[1]); ea0 -= 4; s_w32(ea0, S.a[0]); ea0 -= 4; s_w32(ea0, S.d[7]); ea0 -= 4; s_w32(ea0, S.d[6]); ea0 -= 4; s_w32(ea0, S.d[5]); ea0 -= 4; s_w32(ea0, S.d[4]); ea0 -= 4; s_w32(ea0, S.d[3]); ea0 -= 4; s_w32(ea0, S.d[2]); ea0 -= 4; s_w32(ea0, S.d[1]); ea0 -= 4; s_w32(ea0, S.d[0]); S.a[7] = ea0;   /* 12C520 movem.l d0-d7/a0-a6,-(sp) */
+    s = 0xB2C688u; ea1 = 0xFFFFB03Au; s_w32(ea1, s); f_logic(4, s);   /* 12C524 move.l #CupVBlank,(vbint).l */
+    ea1 = 0xFFFFBF78u; d = s_r8(ea1); s = 1u << 1; S.z = !(d & s); s_w8(ea1, d & ~s);   /* 12C52E bclr #1,(disflags).w */
+    s = 0x0u; ea1 = 0xFFFFB000u; s_w16(ea1, s); f_logic(2, s);   /* 12C534 move.w #0,(VSCRLPM).w */
+    s = 0xBC00u; ea1 = 0xFFFFB002u; s_w16(ea1, s); f_logic(2, s);   /* 12C53A move.w #$BC00,(VSPRITES).w */
+    s = 0xB000u; ea1 = 0xFFFFB00Cu; s_w16(ea1, s); f_logic(2, s);   /* 12C540 move.w #$B000,(VmMap3).w */
+    s = 0x6u; ea1 = 0xFFFFB00Eu; s_w16(ea1, s); f_logic(2, s);   /* 12C546 move.w #6,(Map3col1).w */
+    s = 0xC000u; ea1 = 0xFFFFB008u; s_w16(ea1, s); f_logic(2, s);   /* 12C54C move.w #$C000,(VmMap2).w */
+    s = 0x7u; ea1 = 0xFFFFB00Au; s_w16(ea1, s); f_logic(2, s);   /* 12C552 move.w #7,(Map2col1).w */
+    s = 0xE000u; ea1 = 0xFFFFB004u; s_w16(ea1, s); f_logic(2, s);   /* 12C558 move.w #$E000,(VmMap1).w */
+    s = 0x7u; ea1 = 0xFFFFB006u; s_w16(ea1, s); f_logic(2, s);   /* 12C55E move.w #7,(Map1col1).w */
+    s = 0x0u; S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 12C564 move.w #0,d0 */
+    R_setVram();   /* 12C568 jsr (setVram).l */
+    ea0 = 0xFFFFDEA0u; s_w16(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 12C56E clr.w (cupframe).w */
+    s = 0x1u; S.d[4] = (S.d[4] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 12C572 move.w #1,d4 */
+    s = (S.d[4] & 0xFFFFu); ea1 = 0xFFFF80C2u; s_w16(ea1, s); f_logic(2, s);   /* 12C576 move.w d4,(teamblocksmapptr).w */
+    S.a[2] = season_subst(0, 0xABA14u, 8u);   /* 12C57A movea.l #Teamblocksmap+8,a2 */
+    R_DecompressGraphicsPlain();   /* 12C580 jsr (DecompressGraphicsPlain).l */
+    S.a[1] = 0xB2FD60u;   /* 12C586 movea.l #CupSprites,a1 */
+    S.a[2] = (S.a[1] + (uint32_t)8);   /* 12C58C lea 8(a1),a2 */
+    ea0 = S.a[1]; s = s_r32(ea0); S.a[1] += s;   /* 12C590 adda.l (a1),a1 */
+    s = (S.d[4] & 0xFFFFu); ea1 = 0xFFFFB016u; s_w16(ea1, s); f_logic(2, s);   /* 12C592 move.w d4,(energybarchars).w */
+    R_DecompressGraphicsPlain();   /* 12C596 jsr (DecompressGraphicsPlain).l */
+    S.a[1] = 0xF3098u;   /* 12C59C movea.l #StanleyCupSprite,a1 */
+    S.a[2] = (S.a[1] + (uint32_t)8);   /* 12C5A2 lea jimtilecount(a1),a2 */
+    s = (S.d[4] & 0xFFFFu); ea1 = 0xFFFFE0B0u; s_w16(ea1, s); f_logic(2, s);   /* 12C5A6 move.w d4,(seasonbgchars).w */
+    R_DecompressGraphicsPlain();   /* 12C5AA jsr (DecompressGraphicsPlain).l */
+    R_printz(0xB2C5B6u); goto L_12C5BC;   /* 12C5B0 jsr (printz).l */
+L_12C5BC:     S.a[0] = 0xB2C8B2u;   /* 12C5BC movea.l #StanleyCupImg,a0 */
+    S.a[1] = (S.a[0] & 0xFFFFFFFFu);   /* 12C5C2 movea.l a0,a1 */
+    S.a[2] = (S.a[0] & 0xFFFFFFFFu);   /* 12C5C4 movea.l a0,a2 */
+    ea0 = S.a[2]; S.a[2] += 4; s = s_r32(ea0); S.a[0] += s;   /* 12C5C6 adda.l (a2)+,a0 */
+    ea0 = S.a[2]; S.a[2] += 4; s = s_r32(ea0); S.a[1] += s;   /* 12C5C8 adda.l (a2)+,a1 */
+    S.d[0] = (S.d[0] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 12C5CA clr.w d0 */
+    S.d[1] = (S.d[1] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 12C5CC clr.w d1 */
+    ea0 = S.a[1]; s = s_r16(ea0); S.d[2] = (S.d[2] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 12C5CE move.w (a1),d2 */
+    ea0 = (S.a[1] + (uint32_t)2); s = s_r16(ea0); S.d[3] = (S.d[3] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 12C5D0 move.w 2(a1),d3 */
+    S.d[5] = 0xFu; f_logic(4, S.d[5]);   /* 12C5D4 moveq #$F,d5 */
+    s = (S.d[4] & 0xFFFFu); S.a[7] -= 2; ea1 = S.a[7]; s_w16(ea1, s); f_logic(2, s);   /* 12C5D6 move.w d4,-(sp) */
+    R_dobitmap();   /* 12C5D8 jsr (dobitmap).l */
+    ea0 = S.a[7]; S.a[7] += 2; s = s_r16(ea0); S.d[6] = (S.d[6] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 12C5DE move.w (sp)+,d6 */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB2C5E4u); sg32_CupYearTiles(0); if (S.a[7] != sp0) season_stack_fault(0x12C5E4u); }   /* 12C5E0 bsr.w CupYearTiles */
+    R_printz(0xB2C5EAu); goto L_12C5F0;   /* 12C5E4 jsr (printz).l */
+L_12C5F0:     S.d[0] = 0x14u; f_logic(4, S.d[0]);   /* 12C5F0 moveq #$14,d0 */
+    S.d[1] = 0x12u; f_logic(4, S.d[1]);   /* 12C5F2 moveq #$12,d1 */
+    S.d[2] = (S.d[2] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 12C5F4 clr.w d2 */
+    R_eraser();   /* 12C5F6 jsr (eraser).l */
+    S.a[1] = 0xF3098u;   /* 12C5FC movea.l #StanleyCupSprite,a1 */
+    ea0 = S.a[1]; s = s_r32(ea0); S.a[1] += s;   /* 12C602 adda.l (a1),a1 */
+    s = 0x2u; S.a[1] += s;   /* 12C604 addq.w #2,a1 */
+    S.a[0] = (uint32_t)(int16_t)0xBD2Au;   /* 12C606 movea.w #(palfadenew+2-M68K_RAM),a0 */
+    S.d[0] = 0xEu; f_logic(4, S.d[0]);   /* 12C60A moveq #$E,d0 */
+L_12C60C:     ea0 = S.a[1]; S.a[1] += 2; s = s_r16(ea0); ea1 = S.a[0]; S.a[0] += 2; s_w16(ea1, s); f_logic(2, s);   /* 12C60C move.w (a1)+,(a0)+ */
+    if (!0) { S.d[0] = (S.d[0] & 0xFFFF0000u) | ((S.d[0] - 1) & 0xFFFFu); if ((S.d[0] & 0xFFFFu) != 0xFFFFu) goto L_12C60C; }   /* 12C60E dbf d0,.cuppal */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB2C616u); sg32_CupDrawTeam(0); if (S.a[7] != sp0) season_stack_fault(0x12C616u); }   /* 12C612 bsr.w CupDrawTeam */
+    s = 0x18u; ea1 = 0xFFFFBD26u; s_w16(ea1, s); f_logic(2, s);   /* 12C616 move.w #$18,(palcount).w */
+    R_stop_current_song();   /* 12C61C jsr (stop_current_song).l */
+    s = 0x79u; S.a[7] -= 2; ea1 = S.a[7]; s_w16(ea1, s); f_logic(2, s);   /* 12C622 move.w #SngEOP,-(sp) */
+    R_song();   /* 12C626 jsr (song).l */
+L_12C62C:     { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB2C632u); sg32_CupWaitFrame(0); if (S.a[7] != sp0) season_stack_fault(0x12C632u); }   /* 12C62C jsr (CupWaitFrame).l */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB2C638u); sg32_CupBuildSprites(0); if (S.a[7] != sp0) season_stack_fault(0x12C638u); }   /* 12C632 jsr (CupBuildSprites).l */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB2C63Eu); sg32_CupReadPads(0); if (S.a[7] != sp0) season_stack_fault(0x12C63Eu); }   /* 12C638 jsr (CupReadPads).l */
+    goto L_12C62C;   /* 12C63E bra.s .loop */
+    season_fell_off(0x12C63Eu);
 }
 
 void sg32_CupReadPads(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
-    case 0: goto L_12C586;
-    case 1: goto L_12C5C6;
-    default: season_bad_entry(373, entry); return;
+    case 0: goto L_12C640;
+    case 1: goto L_12C680;
+    default: season_bad_entry(375, entry); return;
     }
     /* CupReadPads */
-L_12C586:     R_ReadJoy1();   /* 12C586 jsr (ReadJoy1).l */
-    s = (S.d[3] & 0xFFFFu); S.a[7] -= 2; ea1 = S.a[7]; s_w16(ea1, s); f_logic(2, s);   /* 12C58C move.w d3,-(sp) */
-    R_ReadJoy2();   /* 12C58E jsr (ReadJoy2).l */
-    s = (S.d[3] & 0xFFFFu); ea1 = S.a[7]; d = s_r16(ea1); r = d | s; f_logic(2, r); s_w16(ea1, r);   /* 12C594 or.w d3,(sp) */
-    ea0 = 0xFFFFD046u; s = s_r16(ea0); f_logic(2, s);   /* 12C596 tst.w (FourWayPlay).w */
-    if (S.z) goto L_12C5AE;   /* 12C59A beq.w .0 */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB2C5A4u); sg32_SeasonReadJoy3(0); if (S.a[7] != sp0) season_stack_fault(0x12C5A4u); }   /* 12C59E jsr (SeasonReadJoy3).l */
-    s = (S.d[3] & 0xFFFFu); ea1 = S.a[7]; d = s_r16(ea1); r = d | s; f_logic(2, r); s_w16(ea1, r);   /* 12C5A4 or.w d3,(sp) */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB2C5ACu); sg32_SeasonReadJoy3(1); if (S.a[7] != sp0) season_stack_fault(0x12C5ACu); }   /* 12C5A6 jsr (SeasonReadJoy4).l */
-    s = (S.d[3] & 0xFFFFu); ea1 = S.a[7]; d = s_r16(ea1); r = d | s; f_logic(2, r); s_w16(ea1, r);   /* 12C5AC or.w d3,(sp) */
-L_12C5AE:     ea0 = S.a[7]; S.a[7] += 2; s = s_r16(ea0); S.d[3] = (S.d[3] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 12C5AE move.w (sp)+,d3 */
-    d = S.d[3]; s = 1u << 7; S.z = !(d & s);   /* 12C5B0 btst #7,d3 */
-    if (!S.z) goto L_12C5C6;   /* 12C5B4 bne.w CupExit */
-    S.a[7] += 4; return;   /* 12C5B8 rts */
+L_12C640:     R_ReadJoy1();   /* 12C640 jsr (ReadJoy1).l */
+    s = (S.d[3] & 0xFFFFu); S.a[7] -= 2; ea1 = S.a[7]; s_w16(ea1, s); f_logic(2, s);   /* 12C646 move.w d3,-(sp) */
+    R_ReadJoy2();   /* 12C648 jsr (ReadJoy2).l */
+    s = (S.d[3] & 0xFFFFu); ea1 = S.a[7]; d = s_r16(ea1); r = d | s; f_logic(2, r); s_w16(ea1, r);   /* 12C64E or.w d3,(sp) */
+    ea0 = 0xFFFFD046u; s = s_r16(ea0); f_logic(2, s);   /* 12C650 tst.w (FourWayPlay).w */
+    if (S.z) goto L_12C668;   /* 12C654 beq.w .0 */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB2C65Eu); sg32_SeasonReadJoy3(0); if (S.a[7] != sp0) season_stack_fault(0x12C65Eu); }   /* 12C658 jsr (SeasonReadJoy3).l */
+    s = (S.d[3] & 0xFFFFu); ea1 = S.a[7]; d = s_r16(ea1); r = d | s; f_logic(2, r); s_w16(ea1, r);   /* 12C65E or.w d3,(sp) */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB2C666u); sg32_SeasonReadJoy3(1); if (S.a[7] != sp0) season_stack_fault(0x12C666u); }   /* 12C660 jsr (SeasonReadJoy4).l */
+    s = (S.d[3] & 0xFFFFu); ea1 = S.a[7]; d = s_r16(ea1); r = d | s; f_logic(2, r); s_w16(ea1, r);   /* 12C666 or.w d3,(sp) */
+L_12C668:     ea0 = S.a[7]; S.a[7] += 2; s = s_r16(ea0); S.d[3] = (S.d[3] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 12C668 move.w (sp)+,d3 */
+    d = S.d[3]; s = 1u << 7; S.z = !(d & s);   /* 12C66A btst #7,d3 */
+    if (!S.z) goto L_12C680;   /* 12C66E bne.w CupExit */
+    S.a[7] += 4; return;   /* 12C672 rts */
     /* CupExit */
-L_12C5C6:     s = 0x4u; S.a[7] += s;   /* 12C5C6 addq.w #4,sp */
-    ea0 = S.a[7]; S.d[0] = s_r32(ea0); ea0 += 4; S.d[1] = s_r32(ea0); ea0 += 4; S.d[2] = s_r32(ea0); ea0 += 4; S.d[3] = s_r32(ea0); ea0 += 4; S.d[4] = s_r32(ea0); ea0 += 4; S.d[5] = s_r32(ea0); ea0 += 4; S.d[6] = s_r32(ea0); ea0 += 4; S.d[7] = s_r32(ea0); ea0 += 4; S.a[0] = s_r32(ea0); ea0 += 4; S.a[1] = s_r32(ea0); ea0 += 4; S.a[2] = s_r32(ea0); ea0 += 4; S.a[3] = s_r32(ea0); ea0 += 4; S.a[4] = s_r32(ea0); ea0 += 4; S.a[5] = s_r32(ea0); ea0 += 4; S.a[6] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 12C5C8 movem.l (sp)+,d0-d7/a0-a6 */
-    S.a[7] += 4; return;   /* 12C5CC rts */
-    season_fell_off(0x12C5CCu);
+L_12C680:     s = 0x4u; S.a[7] += s;   /* 12C680 addq.w #4,sp */
+    ea0 = S.a[7]; S.d[0] = s_r32(ea0); ea0 += 4; S.d[1] = s_r32(ea0); ea0 += 4; S.d[2] = s_r32(ea0); ea0 += 4; S.d[3] = s_r32(ea0); ea0 += 4; S.d[4] = s_r32(ea0); ea0 += 4; S.d[5] = s_r32(ea0); ea0 += 4; S.d[6] = s_r32(ea0); ea0 += 4; S.d[7] = s_r32(ea0); ea0 += 4; S.a[0] = s_r32(ea0); ea0 += 4; S.a[1] = s_r32(ea0); ea0 += 4; S.a[2] = s_r32(ea0); ea0 += 4; S.a[3] = s_r32(ea0); ea0 += 4; S.a[4] = s_r32(ea0); ea0 += 4; S.a[5] = s_r32(ea0); ea0 += 4; S.a[6] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 12C682 movem.l (sp)+,d0-d7/a0-a6 */
+    S.a[7] += 4; return;   /* 12C686 rts */
+    season_fell_off(0x12C686u);
 }
 
 void sg32_CupWaitFrame(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
-    case 0: goto L_12C5BA;
-    default: season_bad_entry(374, entry); return;
+    case 0: goto L_12C674;
+    default: season_bad_entry(376, entry); return;
     }
     /* CupWaitFrame */
-L_12C5BA:     ea0 = 0xFFFFB03Eu; s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 12C5BA move.w (vcount).w,d0 */
-L_12C5BE:     ea0 = 0xFFFFB03Eu; s = s_r16(ea0); d = (S.d[0] & 0xFFFFu); f_cmp(2, s, d);   /* 12C5BE cmp.w (vcount).w,d0 */
-    if (S.z) { season_poll_wait(); goto L_12C5BE; }   /* 12C5C2 beq.s .loop */
-    S.a[7] += 4; return;   /* 12C5C4 rts */
-    season_fell_off(0x12C5C4u);
+L_12C674:     ea0 = 0xFFFFB03Eu; s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 12C674 move.w (vcount).w,d0 */
+L_12C678:     ea0 = 0xFFFFB03Eu; s = s_r16(ea0); d = (S.d[0] & 0xFFFFu); f_cmp(2, s, d);   /* 12C678 cmp.w (vcount).w,d0 */
+    if (S.z) { season_poll_wait(); goto L_12C678; }   /* 12C67C beq.s .loop */
+    S.a[7] += 4; return;   /* 12C67E rts */
+    season_fell_off(0x12C67Eu);
 }
 
 void sg32_CupVBlank(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
-    case 0: goto L_12C5CE;
-    default: season_bad_entry(375, entry); return;
+    case 0: goto L_12C688;
+    default: season_bad_entry(377, entry); return;
     }
     /* CupVBlank */
-L_12C5CE:     ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[6]); ea0 -= 4; s_w32(ea0, S.a[5]); ea0 -= 4; s_w32(ea0, S.a[4]); ea0 -= 4; s_w32(ea0, S.a[3]); ea0 -= 4; s_w32(ea0, S.a[2]); ea0 -= 4; s_w32(ea0, S.a[1]); ea0 -= 4; s_w32(ea0, S.a[0]); ea0 -= 4; s_w32(ea0, S.d[7]); ea0 -= 4; s_w32(ea0, S.d[6]); ea0 -= 4; s_w32(ea0, S.d[5]); ea0 -= 4; s_w32(ea0, S.d[4]); ea0 -= 4; s_w32(ea0, S.d[3]); ea0 -= 4; s_w32(ea0, S.d[2]); ea0 -= 4; s_w32(ea0, S.d[1]); ea0 -= 4; s_w32(ea0, S.d[0]); S.a[7] = ea0;   /* 12C5CE movem.l d0-d7/a0-a6,-(sp) */
-    ea1 = 0xFFFFBF78u; d = s_r8(ea1); s = 1u << 2; S.z = !(d & s);   /* 12C5D2 btst #2,(disflags).w */
-    if (!S.z) goto L_12C5FC;   /* 12C5D8 bne.w .skip */
-    S.a[0] = (uint32_t)(int16_t)0xC018u;   /* 12C5DC movea.w #(Satt-M68K_RAM),a0 */
-    ea0 = 0xFFFFC2E8u; s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 12C5E0 move.w (Sattsize).w,d0 */
-    if (S.z) goto L_12C5F6;   /* 12C5E4 beq.w .nodma */
-    ea0 = 0xFFFFC2E8u; s_w16(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 12C5E8 clr.w (Sattsize).w */
-    ea0 = 0xFFFFB002u; s = s_r16(ea0); S.d[1] = (S.d[1] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 12C5EC move.w (VSPRITES).w,d1 */
-    R_DoDMA();   /* 12C5F0 jsr (DoDMA).l */
-L_12C5F6:     R_cramfade();   /* 12C5F6 jsr (cramfade).l */
-L_12C5FC:     s = 0x1u; ea1 = 0xFFFFB03Eu; d = s_r16(ea1); r = f_add(2, s, d); s_w16(ea1, r);   /* 12C5FC addq.w #1,(vcount).w */
-    R_p_music_vblank();   /* 12C600 jsr (p_music_vblank).l */
-    ea0 = S.a[7]; S.d[0] = s_r32(ea0); ea0 += 4; S.d[1] = s_r32(ea0); ea0 += 4; S.d[2] = s_r32(ea0); ea0 += 4; S.d[3] = s_r32(ea0); ea0 += 4; S.d[4] = s_r32(ea0); ea0 += 4; S.d[5] = s_r32(ea0); ea0 += 4; S.d[6] = s_r32(ea0); ea0 += 4; S.d[7] = s_r32(ea0); ea0 += 4; S.a[0] = s_r32(ea0); ea0 += 4; S.a[1] = s_r32(ea0); ea0 += 4; S.a[2] = s_r32(ea0); ea0 += 4; S.a[3] = s_r32(ea0); ea0 += 4; S.a[4] = s_r32(ea0); ea0 += 4; S.a[5] = s_r32(ea0); ea0 += 4; S.a[6] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 12C606 movem.l (sp)+,d0-d7/a0-a6 */
-    S.a[7] += 6; return;   /* 12C60A rte */
-    season_fell_off(0x12C60Au);
+L_12C688:     ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[6]); ea0 -= 4; s_w32(ea0, S.a[5]); ea0 -= 4; s_w32(ea0, S.a[4]); ea0 -= 4; s_w32(ea0, S.a[3]); ea0 -= 4; s_w32(ea0, S.a[2]); ea0 -= 4; s_w32(ea0, S.a[1]); ea0 -= 4; s_w32(ea0, S.a[0]); ea0 -= 4; s_w32(ea0, S.d[7]); ea0 -= 4; s_w32(ea0, S.d[6]); ea0 -= 4; s_w32(ea0, S.d[5]); ea0 -= 4; s_w32(ea0, S.d[4]); ea0 -= 4; s_w32(ea0, S.d[3]); ea0 -= 4; s_w32(ea0, S.d[2]); ea0 -= 4; s_w32(ea0, S.d[1]); ea0 -= 4; s_w32(ea0, S.d[0]); S.a[7] = ea0;   /* 12C688 movem.l d0-d7/a0-a6,-(sp) */
+    ea1 = 0xFFFFBF78u; d = s_r8(ea1); s = 1u << 2; S.z = !(d & s);   /* 12C68C btst #2,(disflags).w */
+    if (!S.z) goto L_12C6B6;   /* 12C692 bne.w .skip */
+    S.a[0] = (uint32_t)(int16_t)0xC018u;   /* 12C696 movea.w #(Satt-M68K_RAM),a0 */
+    ea0 = 0xFFFFC2E8u; s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 12C69A move.w (Sattsize).w,d0 */
+    if (S.z) goto L_12C6B0;   /* 12C69E beq.w .nodma */
+    ea0 = 0xFFFFC2E8u; s_w16(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 12C6A2 clr.w (Sattsize).w */
+    ea0 = 0xFFFFB002u; s = s_r16(ea0); S.d[1] = (S.d[1] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 12C6A6 move.w (VSPRITES).w,d1 */
+    R_DoDMA();   /* 12C6AA jsr (DoDMA).l */
+L_12C6B0:     R_cramfade();   /* 12C6B0 jsr (cramfade).l */
+L_12C6B6:     s = 0x1u; ea1 = 0xFFFFB03Eu; d = s_r16(ea1); r = f_add(2, s, d); s_w16(ea1, r);   /* 12C6B6 addq.w #1,(vcount).w */
+    R_p_music_vblank();   /* 12C6BA jsr (p_music_vblank).l */
+    ea0 = S.a[7]; S.d[0] = s_r32(ea0); ea0 += 4; S.d[1] = s_r32(ea0); ea0 += 4; S.d[2] = s_r32(ea0); ea0 += 4; S.d[3] = s_r32(ea0); ea0 += 4; S.d[4] = s_r32(ea0); ea0 += 4; S.d[5] = s_r32(ea0); ea0 += 4; S.d[6] = s_r32(ea0); ea0 += 4; S.d[7] = s_r32(ea0); ea0 += 4; S.a[0] = s_r32(ea0); ea0 += 4; S.a[1] = s_r32(ea0); ea0 += 4; S.a[2] = s_r32(ea0); ea0 += 4; S.a[3] = s_r32(ea0); ea0 += 4; S.a[4] = s_r32(ea0); ea0 += 4; S.a[5] = s_r32(ea0); ea0 += 4; S.a[6] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 12C6C0 movem.l (sp)+,d0-d7/a0-a6 */
+    S.a[7] += 6; return;   /* 12C6C4 rte */
+    season_fell_off(0x12C6C4u);
 }
 
 void sg32_CupDrawTeam(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
-    case 0: goto L_12C60C;
-    default: season_bad_entry(376, entry); return;
+    case 0: goto L_12C6C6;
+    default: season_bad_entry(378, entry); return;
     }
     /* CupDrawTeam */
-L_12C60C:     ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[3]); ea0 -= 4; s_w32(ea0, S.a[2]); ea0 -= 4; s_w32(ea0, S.a[1]); ea0 -= 4; s_w32(ea0, S.a[0]); ea0 -= 4; s_w32(ea0, S.d[7]); ea0 -= 4; s_w32(ea0, S.d[6]); ea0 -= 4; s_w32(ea0, S.d[5]); ea0 -= 4; s_w32(ea0, S.d[4]); ea0 -= 4; s_w32(ea0, S.d[3]); ea0 -= 4; s_w32(ea0, S.d[2]); ea0 -= 4; s_w32(ea0, S.d[1]); ea0 -= 4; s_w32(ea0, S.d[0]); S.a[7] = ea0;   /* 12C60C movem.l d0-d7/a0-a3,-(sp) */
-    R_printz(0xB2C616u); goto L_12C61C;   /* 12C610 jsr (printz).l */
-L_12C61C:     ea0 = 0xFFFFDF00u; s = s_r16(ea0); S.d[1] = (S.d[1] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 12C61C move.w (cupwinner).w,d1 */
-    s = (S.d[1] & 0xFFFFu); d = (S.d[1] & 0xFFFFu); r = f_add(2, s, d); S.d[1] = (S.d[1] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 12C620 add.w d1,d1 */
-    S.a[1] = season_subst(0, 0xABA14u, 0u);   /* 12C622 movea.l #Teamblocksmap,a1 */
-    ea0 = (S.a[1] + (uint32_t)4); s = s_r32(ea0); S.a[1] += s;   /* 12C628 adda.l 4(a1),a1 */
-    S.a[2] = 0xB1B03Eu;   /* 12C62C movea.l #ZeroLong,a2 */
-    S.d[0] = (S.d[0] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 12C632 clr.w d0 */
-    ea0 = S.a[1]; s = s_r16(ea0); S.d[2] = (S.d[2] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 12C634 move.w (a1),d2 */
-    S.d[3] = 0x2u; f_logic(4, S.d[3]);   /* 12C636 moveq #2,d3 */
-    ea0 = 0xFFFF80C2u; s = s_r16(ea0); S.d[4] = (S.d[4] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 12C638 move.w (teamblocksmapptr).w,d4 */
-    S.d[5] = 0x0u; f_logic(4, S.d[5]);   /* 12C63C moveq #0,d5 */
-    R_dobitmap();   /* 12C63E jsr (dobitmap).l */
-    ea0 = S.a[7]; S.d[0] = s_r32(ea0); ea0 += 4; S.d[1] = s_r32(ea0); ea0 += 4; S.d[2] = s_r32(ea0); ea0 += 4; S.d[3] = s_r32(ea0); ea0 += 4; S.d[4] = s_r32(ea0); ea0 += 4; S.d[5] = s_r32(ea0); ea0 += 4; S.d[6] = s_r32(ea0); ea0 += 4; S.d[7] = s_r32(ea0); ea0 += 4; S.a[0] = s_r32(ea0); ea0 += 4; S.a[1] = s_r32(ea0); ea0 += 4; S.a[2] = s_r32(ea0); ea0 += 4; S.a[3] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 12C644 movem.l (sp)+,d0-d7/a0-a3 */
-    S.a[7] += 4; return;   /* 12C648 rts */
-    season_fell_off(0x12C648u);
+L_12C6C6:     ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[3]); ea0 -= 4; s_w32(ea0, S.a[2]); ea0 -= 4; s_w32(ea0, S.a[1]); ea0 -= 4; s_w32(ea0, S.a[0]); ea0 -= 4; s_w32(ea0, S.d[7]); ea0 -= 4; s_w32(ea0, S.d[6]); ea0 -= 4; s_w32(ea0, S.d[5]); ea0 -= 4; s_w32(ea0, S.d[4]); ea0 -= 4; s_w32(ea0, S.d[3]); ea0 -= 4; s_w32(ea0, S.d[2]); ea0 -= 4; s_w32(ea0, S.d[1]); ea0 -= 4; s_w32(ea0, S.d[0]); S.a[7] = ea0;   /* 12C6C6 movem.l d0-d7/a0-a3,-(sp) */
+    R_printz(0xB2C6D0u); goto L_12C6D6;   /* 12C6CA jsr (printz).l */
+L_12C6D6:     ea0 = 0xFFFFDF00u; s = s_r16(ea0); S.d[1] = (S.d[1] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 12C6D6 move.w (cupwinner).w,d1 */
+    s = (S.d[1] & 0xFFFFu); d = (S.d[1] & 0xFFFFu); r = f_add(2, s, d); S.d[1] = (S.d[1] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 12C6DA add.w d1,d1 */
+    S.a[1] = season_subst(0, 0xABA14u, 0u);   /* 12C6DC movea.l #Teamblocksmap,a1 */
+    ea0 = (S.a[1] + (uint32_t)4); s = s_r32(ea0); S.a[1] += s;   /* 12C6E2 adda.l 4(a1),a1 */
+    S.a[2] = 0xB1B03Eu;   /* 12C6E6 movea.l #ZeroLong,a2 */
+    S.d[0] = (S.d[0] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 12C6EC clr.w d0 */
+    ea0 = S.a[1]; s = s_r16(ea0); S.d[2] = (S.d[2] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 12C6EE move.w (a1),d2 */
+    S.d[3] = 0x2u; f_logic(4, S.d[3]);   /* 12C6F0 moveq #2,d3 */
+    ea0 = 0xFFFF80C2u; s = s_r16(ea0); S.d[4] = (S.d[4] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 12C6F2 move.w (teamblocksmapptr).w,d4 */
+    S.d[5] = 0x0u; f_logic(4, S.d[5]);   /* 12C6F6 moveq #0,d5 */
+    R_dobitmap();   /* 12C6F8 jsr (dobitmap).l */
+    ea0 = S.a[7]; S.d[0] = s_r32(ea0); ea0 += 4; S.d[1] = s_r32(ea0); ea0 += 4; S.d[2] = s_r32(ea0); ea0 += 4; S.d[3] = s_r32(ea0); ea0 += 4; S.d[4] = s_r32(ea0); ea0 += 4; S.d[5] = s_r32(ea0); ea0 += 4; S.d[6] = s_r32(ea0); ea0 += 4; S.d[7] = s_r32(ea0); ea0 += 4; S.a[0] = s_r32(ea0); ea0 += 4; S.a[1] = s_r32(ea0); ea0 += 4; S.a[2] = s_r32(ea0); ea0 += 4; S.a[3] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 12C6FE movem.l (sp)+,d0-d7/a0-a3 */
+    S.a[7] += 4; return;   /* 12C702 rts */
+    season_fell_off(0x12C702u);
 }
 
 void sg32_CupBuildSprites(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
-    case 0: goto L_12C64A;
-    default: season_bad_entry(377, entry); return;
+    case 0: goto L_12C704;
+    default: season_bad_entry(379, entry); return;
     }
     /* CupBuildSprites */
-L_12C64A:     S.a[6] = (uint32_t)(int16_t)0xC018u;   /* 12C64A movea.w #(Satt-M68K_RAM),a6 */
-    S.d[6] = 0x1u; f_logic(4, S.d[6]);   /* 12C64E moveq #1,d6 */
-    S.a[0] = 0xF3098u;   /* 12C650 movea.l #StanleyCupSprite,a0 */
-    ea0 = 0xFFFFE0B0u; s = s_r16(ea0); S.d[3] = (S.d[3] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 12C656 move.w (seasonbgchars).w,d3 */
-    s = 0x8000u; d = (S.d[3] & 0xFFFFu); r = d | s; f_logic(2, r); S.d[3] = (S.d[3] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 12C65A ori.w #$8000,d3 */
-    s = 0x149u; S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 12C65E move.w #$149,d0 */
-    s = 0x85u; S.d[1] = (S.d[1] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 12C662 move.w #$85,d1 */
-    S.d[2] = 0x1u; f_logic(4, S.d[2]);   /* 12C666 moveq #1,d2 */
-    R_SetSframe();   /* 12C668 jsr (SetSframe).l */
-    s = 0xC018u; f_cmp(4, (uint32_t)(int16_t)s, S.a[6]);   /* 12C66E cmpa.w #(Satt-M68K_RAM),a6 */
-    if (!S.z) goto L_12C67A;   /* 12C672 bne.w .1 */
-    ea0 = S.a[6]; S.a[6] += 4; s_w32(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 12C676 clr.l (a6)+ */
-    ea0 = S.a[6]; S.a[6] += 4; s_w32(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 12C678 clr.l (a6)+ */
-L_12C67A:     ea0 = (S.a[6] + (uint32_t)-5); s_w8(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 12C67A clr.b -5(a6) */
-    s = (S.a[6] & 0xFFFFFFFFu); S.d[0] = s; f_logic(4, s);   /* 12C67E move.l a6,d0 */
-    s = 0xFFFFC018u; d = (S.d[0] & 0xFFFFFFFFu); r = f_sub(4, s, d); S.d[0] = r;   /* 12C680 subi.l #Satt,d0 */
-    r = s_lsr(2, 1u, S.d[0] & 0xFFFFu); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 12C686 lsr.w #1,d0 */
-    s = (S.d[0] & 0xFFFFu); ea1 = 0xFFFFC2E8u; s_w16(ea1, s); f_logic(2, s);   /* 12C688 move.w d0,(Sattsize).w */
-    S.a[7] += 4; return;   /* 12C68C rts */
-    season_fell_off(0x12C68Cu);
+L_12C704:     S.a[6] = (uint32_t)(int16_t)0xC018u;   /* 12C704 movea.w #(Satt-M68K_RAM),a6 */
+    S.d[6] = 0x1u; f_logic(4, S.d[6]);   /* 12C708 moveq #1,d6 */
+    S.a[0] = 0xF3098u;   /* 12C70A movea.l #StanleyCupSprite,a0 */
+    ea0 = 0xFFFFE0B0u; s = s_r16(ea0); S.d[3] = (S.d[3] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 12C710 move.w (seasonbgchars).w,d3 */
+    s = 0x8000u; d = (S.d[3] & 0xFFFFu); r = d | s; f_logic(2, r); S.d[3] = (S.d[3] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 12C714 ori.w #$8000,d3 */
+    s = 0x149u; S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 12C718 move.w #$149,d0 */
+    s = 0x85u; S.d[1] = (S.d[1] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 12C71C move.w #$85,d1 */
+    S.d[2] = 0x1u; f_logic(4, S.d[2]);   /* 12C720 moveq #1,d2 */
+    R_SetSframe();   /* 12C722 jsr (SetSframe).l */
+    s = 0xC018u; f_cmp(4, (uint32_t)(int16_t)s, S.a[6]);   /* 12C728 cmpa.w #(Satt-M68K_RAM),a6 */
+    if (!S.z) goto L_12C734;   /* 12C72C bne.w .1 */
+    ea0 = S.a[6]; S.a[6] += 4; s_w32(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 12C730 clr.l (a6)+ */
+    ea0 = S.a[6]; S.a[6] += 4; s_w32(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 12C732 clr.l (a6)+ */
+L_12C734:     ea0 = (S.a[6] + (uint32_t)-5); s_w8(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 12C734 clr.b -5(a6) */
+    s = (S.a[6] & 0xFFFFFFFFu); S.d[0] = s; f_logic(4, s);   /* 12C738 move.l a6,d0 */
+    s = 0xFFFFC018u; d = (S.d[0] & 0xFFFFFFFFu); r = f_sub(4, s, d); S.d[0] = r;   /* 12C73A subi.l #Satt,d0 */
+    r = s_lsr(2, 1u, S.d[0] & 0xFFFFu); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 12C740 lsr.w #1,d0 */
+    s = (S.d[0] & 0xFFFFu); ea1 = 0xFFFFC2E8u; s_w16(ea1, s); f_logic(2, s);   /* 12C742 move.w d0,(Sattsize).w */
+    S.a[7] += 4; return;   /* 12C746 rts */
+    season_fell_off(0x12C746u);
 }
 
 void sg32_AddSpriteFrame(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
-    case 0: goto L_12C68E;
-    default: season_bad_entry(378, entry); return;
+    case 0: goto L_12C748;
+    default: season_bad_entry(380, entry); return;
     }
     /* AddSpriteFrame */
-L_12C68E:     s = 0x40u; d = (S.d[6] & 0xFFFFu); f_cmp(2, s, d);   /* 12C68E cmp.w #$40,d6 */
-    if ((S.n == S.v)) goto L_12C6EE;   /* 12C692 bge.w .exit */
-    ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[0]); ea0 -= 4; s_w32(ea0, S.d[5]); ea0 -= 4; s_w32(ea0, S.d[4]); ea0 -= 4; s_w32(ea0, S.d[3]); ea0 -= 4; s_w32(ea0, S.d[2]); ea0 -= 4; s_w32(ea0, S.d[1]); ea0 -= 4; s_w32(ea0, S.d[0]); S.a[7] = ea0;   /* 12C696 movem.l d0-d5/a0,-(sp) */
-    ea0 = (S.a[0] + (uint32_t)4); s = s_r32(ea0); S.a[0] += s;   /* 12C69A adda.l 4(a0),a0 */
-    s = (S.d[2] & 0xFFFFu); d = (S.d[2] & 0xFFFFu); r = f_add(2, s, d); S.d[2] = (S.d[2] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 12C69E add.w d2,d2 */
-    ea0 = (S.a[0] + (uint32_t)2 + (uint32_t)(int16_t)S.d[2]); s = s_r16(ea0); S.d[4] = (S.d[4] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 12C6A0 move.w 2(a0,d2.w),d4 */
-    ea0 = (S.a[0] + (uint32_t)0 + (uint32_t)(int16_t)S.d[2]); s = s_r16(ea0); d = (S.d[4] & 0xFFFFu); r = f_sub(2, s, d); S.d[4] = (S.d[4] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 12C6A4 sub.w (a0,d2.w),d4 */
-    r = s_lsr(2, 3u, S.d[4] & 0xFFFFu); S.d[4] = (S.d[4] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 12C6A8 lsr.w #3,d4 */
-    s = 0x1u; d = (S.d[4] & 0xFFFFu); r = f_sub(2, s, d); S.d[4] = (S.d[4] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 12C6AA subq.w #1,d4 */
-    ea0 = (S.a[0] + (uint32_t)0 + (uint32_t)(int16_t)S.d[2]); s = s_r16(ea0); S.a[0] += (uint32_t)(int16_t)s;   /* 12C6AC adda.w (a0,d2.w),a0 */
-L_12C6B0:     ea0 = (S.a[0] + (uint32_t)2); s = s_r16(ea0); S.d[2] = (S.d[2] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 12C6B0 move.w 2(a0),d2 */
-    s = 0xF000u; d = (S.d[2] & 0xFFFFu); r = d & s; f_logic(2, r); S.d[2] = (S.d[2] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 12C6B4 andi.w #$F000,d2 */
-    r = s_lsr(2, 1u, S.d[2] & 0xFFFFu); S.d[2] = (S.d[2] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 12C6B8 lsr.w #1,d2 */
-    s = (S.d[2] & 0xFFFFu); S.a[7] -= 2; ea1 = S.a[7]; s_w16(ea1, s); f_logic(2, s);   /* 12C6BA move.w d2,-(sp) */
-    ea0 = (S.a[0] + (uint32_t)4); s = s_r16(ea0); S.d[2] = (S.d[2] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 12C6BC move.w 4(a0),d2 */
-    s = 0x7FFu; d = (S.d[2] & 0xFFFFu); r = d & s; f_logic(2, r); S.d[2] = (S.d[2] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 12C6C0 andi.w #$7FF,d2 */
-    ea0 = S.a[7]; S.a[7] += 2; s = s_r16(ea0); d = (S.d[2] & 0xFFFFu); r = d | s; f_logic(2, r); S.d[2] = (S.d[2] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 12C6C4 or.w (sp)+,d2 */
-    s = (S.d[3] & 0xFFFFu); d = (S.d[2] & 0xFFFFu); r = f_add(2, s, d); S.d[2] = (S.d[2] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 12C6C6 add.w d3,d2 */
-    ea0 = S.a[0]; s = s_r16(ea0); ea1 = S.a[6]; s_w16(ea1, s); f_logic(2, s);   /* 12C6C8 move.w (a0),(a6) */
-    s = (S.d[1] & 0xFFFFu); ea1 = S.a[6]; S.a[6] += 2; d = s_r16(ea1); r = f_add(2, s, d); s_w16(ea1, r);   /* 12C6CA add.w d1,(a6)+ */
-    ea0 = (S.a[0] + (uint32_t)2); s = s_r8(ea0); ea1 = S.a[6]; S.a[6] += 1; s_w8(ea1, s); f_logic(1, s);   /* 12C6CC move.b 2(a0),(a6)+ */
-    s = (S.d[6] & 0xFFu); ea1 = S.a[6]; S.a[6] += 1; s_w8(ea1, s); f_logic(1, s);   /* 12C6D0 move.b d6,(a6)+ */
-    s = (S.d[2] & 0xFFFFu); ea1 = S.a[6]; S.a[6] += 2; s_w16(ea1, s); f_logic(2, s);   /* 12C6D2 move.w d2,(a6)+ */
-    ea0 = (S.a[0] + (uint32_t)6); s = s_r16(ea0); ea1 = S.a[6]; s_w16(ea1, s); f_logic(2, s);   /* 12C6D4 move.w 6(a0),(a6) */
-    s = (S.d[0] & 0xFFFFu); ea1 = S.a[6]; S.a[6] += 2; d = s_r16(ea1); r = f_add(2, s, d); s_w16(ea1, r);   /* 12C6D8 add.w d0,(a6)+ */
-    s = 0x1u; d = (S.d[6] & 0xFFFFu); r = f_add(2, s, d); S.d[6] = (S.d[6] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 12C6DA addq.w #1,d6 */
-    s = 0x40u; d = (S.d[6] & 0xFFFFu); f_cmp(2, s, d);   /* 12C6DC cmp.w #$40,d6 */
-    if (S.z) goto L_12C6EA;   /* 12C6E0 beq.w .full */
-    s = 0x8u; S.a[0] += s;   /* 12C6E4 addq.w #8,a0 */
-    if (!0) { S.d[4] = (S.d[4] & 0xFFFF0000u) | ((S.d[4] - 1) & 0xFFFFu); if ((S.d[4] & 0xFFFFu) != 0xFFFFu) goto L_12C6B0; }   /* 12C6E6 dbf d4,.loop */
-L_12C6EA:     ea0 = S.a[7]; S.d[0] = s_r32(ea0); ea0 += 4; S.d[1] = s_r32(ea0); ea0 += 4; S.d[2] = s_r32(ea0); ea0 += 4; S.d[3] = s_r32(ea0); ea0 += 4; S.d[4] = s_r32(ea0); ea0 += 4; S.d[5] = s_r32(ea0); ea0 += 4; S.a[0] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 12C6EA movem.l (sp)+,d0-d5/a0 */
-L_12C6EE:     S.a[7] += 4; return;   /* 12C6EE rts */
-    season_fell_off(0x12C6EEu);
+L_12C748:     s = 0x40u; d = (S.d[6] & 0xFFFFu); f_cmp(2, s, d);   /* 12C748 cmp.w #$40,d6 */
+    if ((S.n == S.v)) goto L_12C7A8;   /* 12C74C bge.w .exit */
+    ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[0]); ea0 -= 4; s_w32(ea0, S.d[5]); ea0 -= 4; s_w32(ea0, S.d[4]); ea0 -= 4; s_w32(ea0, S.d[3]); ea0 -= 4; s_w32(ea0, S.d[2]); ea0 -= 4; s_w32(ea0, S.d[1]); ea0 -= 4; s_w32(ea0, S.d[0]); S.a[7] = ea0;   /* 12C750 movem.l d0-d5/a0,-(sp) */
+    ea0 = (S.a[0] + (uint32_t)4); s = s_r32(ea0); S.a[0] += s;   /* 12C754 adda.l 4(a0),a0 */
+    s = (S.d[2] & 0xFFFFu); d = (S.d[2] & 0xFFFFu); r = f_add(2, s, d); S.d[2] = (S.d[2] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 12C758 add.w d2,d2 */
+    ea0 = (S.a[0] + (uint32_t)2 + (uint32_t)(int16_t)S.d[2]); s = s_r16(ea0); S.d[4] = (S.d[4] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 12C75A move.w 2(a0,d2.w),d4 */
+    ea0 = (S.a[0] + (uint32_t)0 + (uint32_t)(int16_t)S.d[2]); s = s_r16(ea0); d = (S.d[4] & 0xFFFFu); r = f_sub(2, s, d); S.d[4] = (S.d[4] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 12C75E sub.w (a0,d2.w),d4 */
+    r = s_lsr(2, 3u, S.d[4] & 0xFFFFu); S.d[4] = (S.d[4] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 12C762 lsr.w #3,d4 */
+    s = 0x1u; d = (S.d[4] & 0xFFFFu); r = f_sub(2, s, d); S.d[4] = (S.d[4] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 12C764 subq.w #1,d4 */
+    ea0 = (S.a[0] + (uint32_t)0 + (uint32_t)(int16_t)S.d[2]); s = s_r16(ea0); S.a[0] += (uint32_t)(int16_t)s;   /* 12C766 adda.w (a0,d2.w),a0 */
+L_12C76A:     ea0 = (S.a[0] + (uint32_t)2); s = s_r16(ea0); S.d[2] = (S.d[2] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 12C76A move.w 2(a0),d2 */
+    s = 0xF000u; d = (S.d[2] & 0xFFFFu); r = d & s; f_logic(2, r); S.d[2] = (S.d[2] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 12C76E andi.w #$F000,d2 */
+    r = s_lsr(2, 1u, S.d[2] & 0xFFFFu); S.d[2] = (S.d[2] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 12C772 lsr.w #1,d2 */
+    s = (S.d[2] & 0xFFFFu); S.a[7] -= 2; ea1 = S.a[7]; s_w16(ea1, s); f_logic(2, s);   /* 12C774 move.w d2,-(sp) */
+    ea0 = (S.a[0] + (uint32_t)4); s = s_r16(ea0); S.d[2] = (S.d[2] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 12C776 move.w 4(a0),d2 */
+    s = 0x7FFu; d = (S.d[2] & 0xFFFFu); r = d & s; f_logic(2, r); S.d[2] = (S.d[2] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 12C77A andi.w #$7FF,d2 */
+    ea0 = S.a[7]; S.a[7] += 2; s = s_r16(ea0); d = (S.d[2] & 0xFFFFu); r = d | s; f_logic(2, r); S.d[2] = (S.d[2] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 12C77E or.w (sp)+,d2 */
+    s = (S.d[3] & 0xFFFFu); d = (S.d[2] & 0xFFFFu); r = f_add(2, s, d); S.d[2] = (S.d[2] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 12C780 add.w d3,d2 */
+    ea0 = S.a[0]; s = s_r16(ea0); ea1 = S.a[6]; s_w16(ea1, s); f_logic(2, s);   /* 12C782 move.w (a0),(a6) */
+    s = (S.d[1] & 0xFFFFu); ea1 = S.a[6]; S.a[6] += 2; d = s_r16(ea1); r = f_add(2, s, d); s_w16(ea1, r);   /* 12C784 add.w d1,(a6)+ */
+    ea0 = (S.a[0] + (uint32_t)2); s = s_r8(ea0); ea1 = S.a[6]; S.a[6] += 1; s_w8(ea1, s); f_logic(1, s);   /* 12C786 move.b 2(a0),(a6)+ */
+    s = (S.d[6] & 0xFFu); ea1 = S.a[6]; S.a[6] += 1; s_w8(ea1, s); f_logic(1, s);   /* 12C78A move.b d6,(a6)+ */
+    s = (S.d[2] & 0xFFFFu); ea1 = S.a[6]; S.a[6] += 2; s_w16(ea1, s); f_logic(2, s);   /* 12C78C move.w d2,(a6)+ */
+    ea0 = (S.a[0] + (uint32_t)6); s = s_r16(ea0); ea1 = S.a[6]; s_w16(ea1, s); f_logic(2, s);   /* 12C78E move.w 6(a0),(a6) */
+    s = (S.d[0] & 0xFFFFu); ea1 = S.a[6]; S.a[6] += 2; d = s_r16(ea1); r = f_add(2, s, d); s_w16(ea1, r);   /* 12C792 add.w d0,(a6)+ */
+    s = 0x1u; d = (S.d[6] & 0xFFFFu); r = f_add(2, s, d); S.d[6] = (S.d[6] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 12C794 addq.w #1,d6 */
+    s = 0x40u; d = (S.d[6] & 0xFFFFu); f_cmp(2, s, d);   /* 12C796 cmp.w #$40,d6 */
+    if (S.z) goto L_12C7A4;   /* 12C79A beq.w .full */
+    s = 0x8u; S.a[0] += s;   /* 12C79E addq.w #8,a0 */
+    if (!0) { S.d[4] = (S.d[4] & 0xFFFF0000u) | ((S.d[4] - 1) & 0xFFFFu); if ((S.d[4] & 0xFFFFu) != 0xFFFFu) goto L_12C76A; }   /* 12C7A0 dbf d4,.loop */
+L_12C7A4:     ea0 = S.a[7]; S.d[0] = s_r32(ea0); ea0 += 4; S.d[1] = s_r32(ea0); ea0 += 4; S.d[2] = s_r32(ea0); ea0 += 4; S.d[3] = s_r32(ea0); ea0 += 4; S.d[4] = s_r32(ea0); ea0 += 4; S.d[5] = s_r32(ea0); ea0 += 4; S.a[0] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 12C7A4 movem.l (sp)+,d0-d5/a0 */
+L_12C7A8:     S.a[7] += 4; return;   /* 12C7A8 rts */
+    season_fell_off(0x12C7A8u);
 }
 
 void sg32_CupYearTiles(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
-    case 0: goto L_12C6F0;
-    default: season_bad_entry(379, entry); return;
+    case 0: goto L_12C7AA;
+    default: season_bad_entry(381, entry); return;
     }
     /* CupYearTiles */
-L_12C6F0:     ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[1]); ea0 -= 4; s_w32(ea0, S.a[0]); ea0 -= 4; s_w32(ea0, S.d[7]); ea0 -= 4; s_w32(ea0, S.d[6]); ea0 -= 4; s_w32(ea0, S.d[5]); ea0 -= 4; s_w32(ea0, S.d[4]); ea0 -= 4; s_w32(ea0, S.d[3]); ea0 -= 4; s_w32(ea0, S.d[2]); ea0 -= 4; s_w32(ea0, S.d[1]); ea0 -= 4; s_w32(ea0, S.d[0]); S.a[7] = ea0;   /* 12C6F0 movem.l d0-d7/a0-a1,-(sp) */
-    ea0 = 0xFFFFBF78u; s = s_r16(ea0); S.a[7] -= 2; ea1 = S.a[7]; s_w16(ea1, s); f_logic(2, s);   /* 12C6F4 move.w (disflags).w,-(sp) */
-    ea1 = 0xFFFFBF78u; d = s_r8(ea1); s = 1u << 2; S.z = !(d & s); s_w8(ea1, d | s);   /* 12C6F8 bset #2,(disflags).w */
-    S.a[1] = 0xB2C72Cu;   /* 12C6FE lea CupYear94(pc),a1 */
-    S.d[7] = 0x5u; f_logic(4, S.d[7]);   /* 12C702 moveq #5,d7 */
-L_12C704:     ea0 = S.a[1]; S.a[1] += 2; s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 12C704 move.w (a1)+,d0 */
-    s = (S.d[6] & 0xFFFFu); d = (S.d[0] & 0xFFFFu); r = f_add(2, s, d); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 12C706 add.w d6,d0 */
-    r = s_lsl(2, 5u, S.d[0] & 0xFFFFu); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 12C708 lsl.w #5,d0 */
-    s = 0xFFFFu; d = (S.d[0] & 0xFFFFFFFFu); r = d & s; f_logic(4, r); S.d[0] = r;   /* 12C70A andi.l #$FFFF,d0 */
-    R_Vmaddr();   /* 12C710 jsr (Vmaddr).l */
-    S.d[1] = 0x7u; f_logic(4, S.d[1]);   /* 12C716 moveq #7,d1 */
-L_12C718:     ea0 = S.a[1]; S.a[1] += 4; s = s_r32(ea0); ea1 = S.a[0]; s_w32(ea1, s); f_logic(4, s);   /* 12C718 move.l (a1)+,(a0) */
-    if (!0) { S.d[1] = (S.d[1] & 0xFFFF0000u) | ((S.d[1] - 1) & 0xFFFFu); if ((S.d[1] & 0xFFFFu) != 0xFFFFu) goto L_12C718; }   /* 12C71A dbf d1,.long */
-    if (!0) { S.d[7] = (S.d[7] & 0xFFFF0000u) | ((S.d[7] - 1) & 0xFFFFu); if ((S.d[7] & 0xFFFFu) != 0xFFFFu) goto L_12C704; }   /* 12C71E dbf d7,.tile */
-    ea0 = S.a[7]; S.a[7] += 2; s = s_r16(ea0); ea1 = 0xFFFFBF78u; s_w16(ea1, s); f_logic(2, s);   /* 12C722 move.w (sp)+,(disflags).w */
-    ea0 = S.a[7]; S.d[0] = s_r32(ea0); ea0 += 4; S.d[1] = s_r32(ea0); ea0 += 4; S.d[2] = s_r32(ea0); ea0 += 4; S.d[3] = s_r32(ea0); ea0 += 4; S.d[4] = s_r32(ea0); ea0 += 4; S.d[5] = s_r32(ea0); ea0 += 4; S.d[6] = s_r32(ea0); ea0 += 4; S.d[7] = s_r32(ea0); ea0 += 4; S.a[0] = s_r32(ea0); ea0 += 4; S.a[1] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 12C726 movem.l (sp)+,d0-d7/a0-a1 */
-    S.a[7] += 4; return;   /* 12C72A rts */
-    season_fell_off(0x12C72Au);
+L_12C7AA:     ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[1]); ea0 -= 4; s_w32(ea0, S.a[0]); ea0 -= 4; s_w32(ea0, S.d[7]); ea0 -= 4; s_w32(ea0, S.d[6]); ea0 -= 4; s_w32(ea0, S.d[5]); ea0 -= 4; s_w32(ea0, S.d[4]); ea0 -= 4; s_w32(ea0, S.d[3]); ea0 -= 4; s_w32(ea0, S.d[2]); ea0 -= 4; s_w32(ea0, S.d[1]); ea0 -= 4; s_w32(ea0, S.d[0]); S.a[7] = ea0;   /* 12C7AA movem.l d0-d7/a0-a1,-(sp) */
+    ea0 = 0xFFFFBF78u; s = s_r16(ea0); S.a[7] -= 2; ea1 = S.a[7]; s_w16(ea1, s); f_logic(2, s);   /* 12C7AE move.w (disflags).w,-(sp) */
+    ea1 = 0xFFFFBF78u; d = s_r8(ea1); s = 1u << 2; S.z = !(d & s); s_w8(ea1, d | s);   /* 12C7B2 bset #2,(disflags).w */
+    S.a[1] = 0xB2C7E6u;   /* 12C7B8 lea CupYear94(pc),a1 */
+    S.d[7] = 0x5u; f_logic(4, S.d[7]);   /* 12C7BC moveq #5,d7 */
+L_12C7BE:     ea0 = S.a[1]; S.a[1] += 2; s = s_r16(ea0); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 12C7BE move.w (a1)+,d0 */
+    s = (S.d[6] & 0xFFFFu); d = (S.d[0] & 0xFFFFu); r = f_add(2, s, d); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 12C7C0 add.w d6,d0 */
+    r = s_lsl(2, 5u, S.d[0] & 0xFFFFu); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 12C7C2 lsl.w #5,d0 */
+    s = 0xFFFFu; d = (S.d[0] & 0xFFFFFFFFu); r = d & s; f_logic(4, r); S.d[0] = r;   /* 12C7C4 andi.l #$FFFF,d0 */
+    R_Vmaddr();   /* 12C7CA jsr (Vmaddr).l */
+    S.d[1] = 0x7u; f_logic(4, S.d[1]);   /* 12C7D0 moveq #7,d1 */
+L_12C7D2:     ea0 = S.a[1]; S.a[1] += 4; s = s_r32(ea0); ea1 = S.a[0]; s_w32(ea1, s); f_logic(4, s);   /* 12C7D2 move.l (a1)+,(a0) */
+    if (!0) { S.d[1] = (S.d[1] & 0xFFFF0000u) | ((S.d[1] - 1) & 0xFFFFu); if ((S.d[1] & 0xFFFFu) != 0xFFFFu) goto L_12C7D2; }   /* 12C7D4 dbf d1,.long */
+    if (!0) { S.d[7] = (S.d[7] & 0xFFFF0000u) | ((S.d[7] - 1) & 0xFFFFu); if ((S.d[7] & 0xFFFFu) != 0xFFFFu) goto L_12C7BE; }   /* 12C7D8 dbf d7,.tile */
+    ea0 = S.a[7]; S.a[7] += 2; s = s_r16(ea0); ea1 = 0xFFFFBF78u; s_w16(ea1, s); f_logic(2, s);   /* 12C7DC move.w (sp)+,(disflags).w */
+    ea0 = S.a[7]; S.d[0] = s_r32(ea0); ea0 += 4; S.d[1] = s_r32(ea0); ea0 += 4; S.d[2] = s_r32(ea0); ea0 += 4; S.d[3] = s_r32(ea0); ea0 += 4; S.d[4] = s_r32(ea0); ea0 += 4; S.d[5] = s_r32(ea0); ea0 += 4; S.d[6] = s_r32(ea0); ea0 += 4; S.d[7] = s_r32(ea0); ea0 += 4; S.a[0] = s_r32(ea0); ea0 += 4; S.a[1] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 12C7E0 movem.l (sp)+,d0-d7/a0-a1 */
+    S.a[7] += 4; return;   /* 12C7E4 rts */
+    season_fell_off(0x12C7E4u);
 }
 
 void sg32_SeasonBackdrop(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
-    case 0: goto L_13053E;
-    default: season_bad_entry(380, entry); return;
+    case 0: goto L_1305F8;
+    default: season_bad_entry(382, entry); return;
     }
     /* SeasonBackdrop */
-L_13053E:     ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[3]); ea0 -= 4; s_w32(ea0, S.a[2]); ea0 -= 4; s_w32(ea0, S.a[1]); ea0 -= 4; s_w32(ea0, S.a[0]); ea0 -= 4; s_w32(ea0, S.d[5]); ea0 -= 4; s_w32(ea0, S.d[3]); ea0 -= 4; s_w32(ea0, S.d[2]); ea0 -= 4; s_w32(ea0, S.d[1]); ea0 -= 4; s_w32(ea0, S.d[0]); S.a[7] = ea0;   /* 13053E movem.l d0-d3/d5/a0-a3,-(sp) */
-    ea0 = 0xFFFFE0B2u; s_w16(ea0, S.d[0]); ea0 += 2; s_w16(ea0, S.d[1]); ea0 += 2; s_w16(ea0, S.d[2]); ea0 += 2; s_w16(ea0, S.d[3]); ea0 += 2;   /* 130542 movem.w d0-d3,(seasonpanel).w */
-    S.a[2] = 0x55B86u;   /* 130548 movea.l #FramerMap+8,a2 */
-    s = 0x55B7Eu; ea1 = 0xFFFF80BEu; s_w32(ea1, s); f_logic(4, s);   /* 13054E move.l #FramerMap,(framermapptr).l */
-    s = (S.d[4] & 0xFFFFu); ea1 = 0xFFFFB01Eu; s_w16(ea1, s); f_logic(2, s);   /* 130558 move.w d4,(framercset).w */
-    R_DecompressGraphicsPlain();   /* 13055C jsr (DecompressGraphicsPlain).l */
-    s = (S.d[4] & 0xFFFFu); ea1 = 0xFFFFE0B0u; s_w16(ea1, s); f_logic(2, s);   /* 130562 move.w d4,(seasonbgchars).w */
-    S.a[0] = 0x54E24u;   /* 130566 movea.l #EASportsBGMap,a0 */
-    S.a[1] = (S.a[0] & 0xFFFFFFFFu);   /* 13056C movea.l a0,a1 */
-    S.a[2] = (S.a[0] & 0xFFFFFFFFu);   /* 13056E movea.l a0,a2 */
-    ea0 = S.a[2]; S.a[2] += 4; s = s_r32(ea0); S.a[0] += s;   /* 130570 adda.l (a2)+,a0 */
-    ea0 = S.a[2]; S.a[2] += 4; s = s_r32(ea0); S.a[1] += s;   /* 130572 adda.l (a2)+,a1 */
-    R_printz(0xB3057Au); goto L_130580;   /* 130574 jsr (printz).l */
-L_130580:     S.d[0] = (S.d[0] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 130580 clr.w d0 */
-    S.d[1] = (S.d[1] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 130582 clr.w d1 */
-    S.d[2] = 0x28u; f_logic(4, S.d[2]);   /* 130584 moveq #$28,d2 */
-    S.d[3] = 0x1Cu; f_logic(4, S.d[3]);   /* 130586 moveq #$1C,d3 */
-    S.d[5] = 0x3u; f_logic(4, S.d[5]);   /* 130588 moveq #3,d5 */
-    R_dobitmap();   /* 13058A jsr (dobitmap).l */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB30594u); sg32_SeasonFrames(0); if (S.a[7] != sp0) season_stack_fault(0x130594u); }   /* 130590 bsr.w SeasonFrames */
-    ea0 = S.a[7]; S.d[0] = s_r32(ea0); ea0 += 4; S.d[1] = s_r32(ea0); ea0 += 4; S.d[2] = s_r32(ea0); ea0 += 4; S.d[3] = s_r32(ea0); ea0 += 4; S.d[5] = s_r32(ea0); ea0 += 4; S.a[0] = s_r32(ea0); ea0 += 4; S.a[1] = s_r32(ea0); ea0 += 4; S.a[2] = s_r32(ea0); ea0 += 4; S.a[3] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 130594 movem.l (sp)+,d0-d3/d5/a0-a3 */
-    S.a[7] += 4; return;   /* 130598 rts */
-    season_fell_off(0x130598u);
+L_1305F8:     ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[3]); ea0 -= 4; s_w32(ea0, S.a[2]); ea0 -= 4; s_w32(ea0, S.a[1]); ea0 -= 4; s_w32(ea0, S.a[0]); ea0 -= 4; s_w32(ea0, S.d[5]); ea0 -= 4; s_w32(ea0, S.d[3]); ea0 -= 4; s_w32(ea0, S.d[2]); ea0 -= 4; s_w32(ea0, S.d[1]); ea0 -= 4; s_w32(ea0, S.d[0]); S.a[7] = ea0;   /* 1305F8 movem.l d0-d3/d5/a0-a3,-(sp) */
+    ea0 = 0xFFFFE0B2u; s_w16(ea0, S.d[0]); ea0 += 2; s_w16(ea0, S.d[1]); ea0 += 2; s_w16(ea0, S.d[2]); ea0 += 2; s_w16(ea0, S.d[3]); ea0 += 2;   /* 1305FC movem.w d0-d3,(seasonpanel).w */
+    S.a[2] = 0x55B86u;   /* 130602 movea.l #FramerMap+8,a2 */
+    s = 0x55B7Eu; ea1 = 0xFFFF80BEu; s_w32(ea1, s); f_logic(4, s);   /* 130608 move.l #FramerMap,(framermapptr).l */
+    s = (S.d[4] & 0xFFFFu); ea1 = 0xFFFFB01Eu; s_w16(ea1, s); f_logic(2, s);   /* 130612 move.w d4,(framercset).w */
+    R_DecompressGraphicsPlain();   /* 130616 jsr (DecompressGraphicsPlain).l */
+    s = (S.d[4] & 0xFFFFu); ea1 = 0xFFFFE0B0u; s_w16(ea1, s); f_logic(2, s);   /* 13061C move.w d4,(seasonbgchars).w */
+    S.a[0] = 0x54E24u;   /* 130620 movea.l #EASportsBGMap,a0 */
+    S.a[1] = (S.a[0] & 0xFFFFFFFFu);   /* 130626 movea.l a0,a1 */
+    S.a[2] = (S.a[0] & 0xFFFFFFFFu);   /* 130628 movea.l a0,a2 */
+    ea0 = S.a[2]; S.a[2] += 4; s = s_r32(ea0); S.a[0] += s;   /* 13062A adda.l (a2)+,a0 */
+    ea0 = S.a[2]; S.a[2] += 4; s = s_r32(ea0); S.a[1] += s;   /* 13062C adda.l (a2)+,a1 */
+    R_printz(0xB30634u); goto L_13063A;   /* 13062E jsr (printz).l */
+L_13063A:     S.d[0] = (S.d[0] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 13063A clr.w d0 */
+    S.d[1] = (S.d[1] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 13063C clr.w d1 */
+    S.d[2] = 0x28u; f_logic(4, S.d[2]);   /* 13063E moveq #$28,d2 */
+    S.d[3] = 0x1Cu; f_logic(4, S.d[3]);   /* 130640 moveq #$1C,d3 */
+    S.d[5] = 0x3u; f_logic(4, S.d[5]);   /* 130642 moveq #3,d5 */
+    R_dobitmap();   /* 130644 jsr (dobitmap).l */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB3064Eu); sg32_SeasonFrames(0); if (S.a[7] != sp0) season_stack_fault(0x13064Eu); }   /* 13064A bsr.w SeasonFrames */
+    ea0 = S.a[7]; S.d[0] = s_r32(ea0); ea0 += 4; S.d[1] = s_r32(ea0); ea0 += 4; S.d[2] = s_r32(ea0); ea0 += 4; S.d[3] = s_r32(ea0); ea0 += 4; S.d[5] = s_r32(ea0); ea0 += 4; S.a[0] = s_r32(ea0); ea0 += 4; S.a[1] = s_r32(ea0); ea0 += 4; S.a[2] = s_r32(ea0); ea0 += 4; S.a[3] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 13064E movem.l (sp)+,d0-d3/d5/a0-a3 */
+    S.a[7] += 4; return;   /* 130652 rts */
+    season_fell_off(0x130652u);
 }
 
 void sg32_SeasonRedraw(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
-    case 0: goto L_13059A;
-    default: season_bad_entry(381, entry); return;
+    case 0: goto L_130654;
+    default: season_bad_entry(383, entry); return;
     }
     /* SeasonRedraw */
-L_13059A:     ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[3]); ea0 -= 4; s_w32(ea0, S.a[2]); ea0 -= 4; s_w32(ea0, S.a[1]); ea0 -= 4; s_w32(ea0, S.a[0]); ea0 -= 4; s_w32(ea0, S.d[5]); ea0 -= 4; s_w32(ea0, S.d[4]); ea0 -= 4; s_w32(ea0, S.d[3]); ea0 -= 4; s_w32(ea0, S.d[2]); ea0 -= 4; s_w32(ea0, S.d[1]); ea0 -= 4; s_w32(ea0, S.d[0]); S.a[7] = ea0;   /* 13059A movem.l d0-d5/a0-a3,-(sp) */
-    ea0 = 0xFFFFE0B0u; s = s_r16(ea0); S.d[4] = (S.d[4] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 13059E move.w (seasonbgchars).w,d4 */
-    S.a[1] = 0x54E24u;   /* 1305A2 movea.l #EASportsBGMap,a1 */
-    ea0 = (S.a[1] + (uint32_t)4); s = s_r32(ea0); S.a[1] += s;   /* 1305A8 adda.l 4(a1),a1 */
-    S.a[2] = 0xB1B03Eu;   /* 1305AC movea.l #ZeroLong,a2 */
-    R_printz(0xB305B8u); goto L_1305BE;   /* 1305B2 jsr (printz).l */
-L_1305BE:     S.d[0] = (S.d[0] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 1305BE clr.w d0 */
-    S.d[1] = (S.d[1] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 1305C0 clr.w d1 */
-    S.d[2] = 0x28u; f_logic(4, S.d[2]);   /* 1305C2 moveq #$28,d2 */
-    S.d[3] = 0x1Cu; f_logic(4, S.d[3]);   /* 1305C4 moveq #$1C,d3 */
-    S.d[5] = 0x0u; f_logic(4, S.d[5]);   /* 1305C6 moveq #0,d5 */
-    R_dobitmap();   /* 1305C8 jsr (dobitmap).l */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB305D2u); sg32_SeasonFrames(0); if (S.a[7] != sp0) season_stack_fault(0x1305D2u); }   /* 1305CE bsr.w SeasonFrames */
-    ea0 = S.a[7]; S.d[0] = s_r32(ea0); ea0 += 4; S.d[1] = s_r32(ea0); ea0 += 4; S.d[2] = s_r32(ea0); ea0 += 4; S.d[3] = s_r32(ea0); ea0 += 4; S.d[4] = s_r32(ea0); ea0 += 4; S.d[5] = s_r32(ea0); ea0 += 4; S.a[0] = s_r32(ea0); ea0 += 4; S.a[1] = s_r32(ea0); ea0 += 4; S.a[2] = s_r32(ea0); ea0 += 4; S.a[3] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 1305D2 movem.l (sp)+,d0-d5/a0-a3 */
-    S.a[7] += 4; return;   /* 1305D6 rts */
-    season_fell_off(0x1305D6u);
+L_130654:     ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[3]); ea0 -= 4; s_w32(ea0, S.a[2]); ea0 -= 4; s_w32(ea0, S.a[1]); ea0 -= 4; s_w32(ea0, S.a[0]); ea0 -= 4; s_w32(ea0, S.d[5]); ea0 -= 4; s_w32(ea0, S.d[4]); ea0 -= 4; s_w32(ea0, S.d[3]); ea0 -= 4; s_w32(ea0, S.d[2]); ea0 -= 4; s_w32(ea0, S.d[1]); ea0 -= 4; s_w32(ea0, S.d[0]); S.a[7] = ea0;   /* 130654 movem.l d0-d5/a0-a3,-(sp) */
+    ea0 = 0xFFFFE0B0u; s = s_r16(ea0); S.d[4] = (S.d[4] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 130658 move.w (seasonbgchars).w,d4 */
+    S.a[1] = 0x54E24u;   /* 13065C movea.l #EASportsBGMap,a1 */
+    ea0 = (S.a[1] + (uint32_t)4); s = s_r32(ea0); S.a[1] += s;   /* 130662 adda.l 4(a1),a1 */
+    S.a[2] = 0xB1B03Eu;   /* 130666 movea.l #ZeroLong,a2 */
+    R_printz(0xB30672u); goto L_130678;   /* 13066C jsr (printz).l */
+L_130678:     S.d[0] = (S.d[0] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 130678 clr.w d0 */
+    S.d[1] = (S.d[1] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 13067A clr.w d1 */
+    S.d[2] = 0x28u; f_logic(4, S.d[2]);   /* 13067C moveq #$28,d2 */
+    S.d[3] = 0x1Cu; f_logic(4, S.d[3]);   /* 13067E moveq #$1C,d3 */
+    S.d[5] = 0x0u; f_logic(4, S.d[5]);   /* 130680 moveq #0,d5 */
+    R_dobitmap();   /* 130682 jsr (dobitmap).l */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB3068Cu); sg32_SeasonFrames(0); if (S.a[7] != sp0) season_stack_fault(0x13068Cu); }   /* 130688 bsr.w SeasonFrames */
+    ea0 = S.a[7]; S.d[0] = s_r32(ea0); ea0 += 4; S.d[1] = s_r32(ea0); ea0 += 4; S.d[2] = s_r32(ea0); ea0 += 4; S.d[3] = s_r32(ea0); ea0 += 4; S.d[4] = s_r32(ea0); ea0 += 4; S.d[5] = s_r32(ea0); ea0 += 4; S.a[0] = s_r32(ea0); ea0 += 4; S.a[1] = s_r32(ea0); ea0 += 4; S.a[2] = s_r32(ea0); ea0 += 4; S.a[3] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 13068C movem.l (sp)+,d0-d5/a0-a3 */
+    S.a[7] += 4; return;   /* 130690 rts */
+    season_fell_off(0x130690u);
 }
 
 void sg32_SeasonFrames(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
-    case 0: goto L_1305D8;
-    default: season_bad_entry(382, entry); return;
+    case 0: goto L_130692;
+    default: season_bad_entry(384, entry); return;
     }
     /* SeasonFrames */
-L_1305D8:     R_printz(0xB305DEu); goto L_1305E4;   /* 1305D8 jsr (printz).l */
-L_1305E4:     S.d[0] = 0x26u; f_logic(4, S.d[0]);   /* 1305E4 moveq #$26,d0 */
-    S.d[1] = 0x5u; f_logic(4, S.d[1]);   /* 1305E6 moveq #5,d1 */
-    R_Framer();   /* 1305E8 jsr (Framer).l */
-    ea0 = 0xFFFFE0B6u; s = s_r16(ea0); f_logic(2, s);   /* 1305EE tst.w (seasonpanel+4).w */
-    if (S.z) goto L_13061A;   /* 1305F2 beq.w .x */
-    R_printz(0xB305FCu); goto L_130602;   /* 1305F6 jsr (printz).l */
-L_130602:     ea0 = 0xFFFFE0B2u; S.d[0] = (uint32_t)(int16_t)s_r16(ea0); ea0 += 2; S.d[1] = (uint32_t)(int16_t)s_r16(ea0); ea0 += 2; S.d[2] = (uint32_t)(int16_t)s_r16(ea0); ea0 += 2; S.d[3] = (uint32_t)(int16_t)s_r16(ea0); ea0 += 2;   /* 130602 movem.w (seasonpanel).w,d0-d3 */
-    s = (S.d[0] & 0xFFFFu); ea1 = 0xFFFFB028u; s_w16(ea1, s); f_logic(2, s);   /* 130608 move.w d0,(printx).w */
-    s = (S.d[1] & 0xFFFFu); ea1 = 0xFFFFB02Au; s_w16(ea1, s); f_logic(2, s);   /* 13060C move.w d1,(printy).w */
-    s = (S.d[2] & 0xFFFFu); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 130610 move.w d2,d0 */
-    s = (S.d[3] & 0xFFFFu); S.d[1] = (S.d[1] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 130612 move.w d3,d1 */
-    R_Framer();   /* 130614 jsr (Framer).l */
-L_13061A:     S.a[7] += 4; return;   /* 13061A rts */
-    season_fell_off(0x13061Au);
+L_130692:     R_printz(0xB30698u); goto L_13069E;   /* 130692 jsr (printz).l */
+L_13069E:     S.d[0] = 0x26u; f_logic(4, S.d[0]);   /* 13069E moveq #$26,d0 */
+    S.d[1] = 0x5u; f_logic(4, S.d[1]);   /* 1306A0 moveq #5,d1 */
+    R_Framer();   /* 1306A2 jsr (Framer).l */
+    ea0 = 0xFFFFE0B6u; s = s_r16(ea0); f_logic(2, s);   /* 1306A8 tst.w (seasonpanel+4).w */
+    if (S.z) goto L_1306D4;   /* 1306AC beq.w .x */
+    R_printz(0xB306B6u); goto L_1306BC;   /* 1306B0 jsr (printz).l */
+L_1306BC:     ea0 = 0xFFFFE0B2u; S.d[0] = (uint32_t)(int16_t)s_r16(ea0); ea0 += 2; S.d[1] = (uint32_t)(int16_t)s_r16(ea0); ea0 += 2; S.d[2] = (uint32_t)(int16_t)s_r16(ea0); ea0 += 2; S.d[3] = (uint32_t)(int16_t)s_r16(ea0); ea0 += 2;   /* 1306BC movem.w (seasonpanel).w,d0-d3 */
+    s = (S.d[0] & 0xFFFFu); ea1 = 0xFFFFB028u; s_w16(ea1, s); f_logic(2, s);   /* 1306C2 move.w d0,(printx).w */
+    s = (S.d[1] & 0xFFFFu); ea1 = 0xFFFFB02Au; s_w16(ea1, s); f_logic(2, s);   /* 1306C6 move.w d1,(printy).w */
+    s = (S.d[2] & 0xFFFFu); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 1306CA move.w d2,d0 */
+    s = (S.d[3] & 0xFFFFu); S.d[1] = (S.d[1] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 1306CC move.w d3,d1 */
+    R_Framer();   /* 1306CE jsr (Framer).l */
+L_1306D4:     S.a[7] += 4; return;   /* 1306D4 rts */
+    season_fell_off(0x1306D4u);
 }
 
 void sg32_SeasonBackdropWin(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
-    case 0: goto L_13061C;
-    default: season_bad_entry(383, entry); return;
+    case 0: goto L_1306D6;
+    default: season_bad_entry(385, entry); return;
     }
     /* SeasonBackdropWin */
-L_13061C:     ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[3]); ea0 -= 4; s_w32(ea0, S.a[2]); ea0 -= 4; s_w32(ea0, S.a[1]); ea0 -= 4; s_w32(ea0, S.a[0]); ea0 -= 4; s_w32(ea0, S.d[6]); ea0 -= 4; s_w32(ea0, S.d[5]); ea0 -= 4; s_w32(ea0, S.d[3]); ea0 -= 4; s_w32(ea0, S.d[2]); ea0 -= 4; s_w32(ea0, S.d[1]); ea0 -= 4; s_w32(ea0, S.d[0]); S.a[7] = ea0;   /* 13061C movem.l d0-d3/d5-d6/a0-a3,-(sp) */
-    ea0 = 0xFFFFE0B2u; s_w16(ea0, S.d[0]); ea0 += 2; s_w16(ea0, S.d[1]); ea0 += 2; s_w16(ea0, S.d[2]); ea0 += 2; s_w16(ea0, S.d[3]); ea0 += 2;   /* 130620 movem.w d0-d3,(seasonpanel).w */
-    ea0 = 0xFFFFE0BAu; s_w16(ea0, S.d[5]); ea0 += 2; s_w16(ea0, S.d[6]); ea0 += 2;   /* 130626 movem.w d5-d6,(seasongap).w */
-    S.a[2] = 0x55B86u;   /* 13062C movea.l #FramerMap+8,a2 */
-    s = 0x55B7Eu; ea1 = 0xFFFF80BEu; s_w32(ea1, s); f_logic(4, s);   /* 130632 move.l #FramerMap,(framermapptr).l */
-    s = (S.d[4] & 0xFFFFu); ea1 = 0xFFFFB01Eu; s_w16(ea1, s); f_logic(2, s);   /* 13063C move.w d4,(framercset).w */
-    R_DecompressGraphicsPlain();   /* 130640 jsr (DecompressGraphicsPlain).l */
-    s = (S.d[4] & 0xFFFFu); ea1 = 0xFFFFE0B0u; s_w16(ea1, s); f_logic(2, s);   /* 130646 move.w d4,(seasonbgchars).w */
-    S.a[0] = 0x54E24u;   /* 13064A movea.l #EASportsBGMap,a0 */
-    S.a[1] = (S.a[0] & 0xFFFFFFFFu);   /* 130650 movea.l a0,a1 */
-    S.a[2] = (S.a[0] & 0xFFFFFFFFu);   /* 130652 movea.l a0,a2 */
-    ea0 = S.a[2]; S.a[2] += 4; s = s_r32(ea0); S.a[0] += s;   /* 130654 adda.l (a2)+,a0 */
-    ea0 = S.a[2]; S.a[2] += 4; s = s_r32(ea0); S.a[1] += s;   /* 130656 adda.l (a2)+,a1 */
-    R_printz(0xB3065Eu); goto L_130664;   /* 130658 jsr (printz).l */
-L_130664:     S.d[0] = (S.d[0] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 130664 clr.w d0 */
-    S.d[1] = (S.d[1] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 130666 clr.w d1 */
-    S.d[2] = 0x28u; f_logic(4, S.d[2]);   /* 130668 moveq #$28,d2 */
-    S.d[3] = 0x1Cu; f_logic(4, S.d[3]);   /* 13066A moveq #$1C,d3 */
-    S.d[5] = 0x3u; f_logic(4, S.d[5]);   /* 13066C moveq #3,d5 */
-    R_dobitmap();   /* 13066E jsr (dobitmap).l */
-    s = 0xA00u; ea1 = 0xFFFFBD28u; s_w16(ea1, s); f_logic(2, s);   /* 130674 move.w #$0A00,(palfadenew).w */
-    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB3067Eu); sg32_SeasonFramesWin(0); if (S.a[7] != sp0) season_stack_fault(0x13067Eu); }   /* 13067A bsr.w SeasonFramesWin */
-    ea0 = S.a[7]; S.d[0] = s_r32(ea0); ea0 += 4; S.d[1] = s_r32(ea0); ea0 += 4; S.d[2] = s_r32(ea0); ea0 += 4; S.d[3] = s_r32(ea0); ea0 += 4; S.d[5] = s_r32(ea0); ea0 += 4; S.d[6] = s_r32(ea0); ea0 += 4; S.a[0] = s_r32(ea0); ea0 += 4; S.a[1] = s_r32(ea0); ea0 += 4; S.a[2] = s_r32(ea0); ea0 += 4; S.a[3] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 13067E movem.l (sp)+,d0-d3/d5-d6/a0-a3 */
-    S.a[7] += 4; return;   /* 130682 rts */
-    season_fell_off(0x130682u);
+L_1306D6:     ea0 = S.a[7]; ea0 -= 4; s_w32(ea0, S.a[3]); ea0 -= 4; s_w32(ea0, S.a[2]); ea0 -= 4; s_w32(ea0, S.a[1]); ea0 -= 4; s_w32(ea0, S.a[0]); ea0 -= 4; s_w32(ea0, S.d[6]); ea0 -= 4; s_w32(ea0, S.d[5]); ea0 -= 4; s_w32(ea0, S.d[3]); ea0 -= 4; s_w32(ea0, S.d[2]); ea0 -= 4; s_w32(ea0, S.d[1]); ea0 -= 4; s_w32(ea0, S.d[0]); S.a[7] = ea0;   /* 1306D6 movem.l d0-d3/d5-d6/a0-a3,-(sp) */
+    ea0 = 0xFFFFE0B2u; s_w16(ea0, S.d[0]); ea0 += 2; s_w16(ea0, S.d[1]); ea0 += 2; s_w16(ea0, S.d[2]); ea0 += 2; s_w16(ea0, S.d[3]); ea0 += 2;   /* 1306DA movem.w d0-d3,(seasonpanel).w */
+    ea0 = 0xFFFFE0BAu; s_w16(ea0, S.d[5]); ea0 += 2; s_w16(ea0, S.d[6]); ea0 += 2;   /* 1306E0 movem.w d5-d6,(seasongap).w */
+    S.a[2] = 0x55B86u;   /* 1306E6 movea.l #FramerMap+8,a2 */
+    s = 0x55B7Eu; ea1 = 0xFFFF80BEu; s_w32(ea1, s); f_logic(4, s);   /* 1306EC move.l #FramerMap,(framermapptr).l */
+    s = (S.d[4] & 0xFFFFu); ea1 = 0xFFFFB01Eu; s_w16(ea1, s); f_logic(2, s);   /* 1306F6 move.w d4,(framercset).w */
+    R_DecompressGraphicsPlain();   /* 1306FA jsr (DecompressGraphicsPlain).l */
+    s = (S.d[4] & 0xFFFFu); ea1 = 0xFFFFE0B0u; s_w16(ea1, s); f_logic(2, s);   /* 130700 move.w d4,(seasonbgchars).w */
+    S.a[0] = 0x54E24u;   /* 130704 movea.l #EASportsBGMap,a0 */
+    S.a[1] = (S.a[0] & 0xFFFFFFFFu);   /* 13070A movea.l a0,a1 */
+    S.a[2] = (S.a[0] & 0xFFFFFFFFu);   /* 13070C movea.l a0,a2 */
+    ea0 = S.a[2]; S.a[2] += 4; s = s_r32(ea0); S.a[0] += s;   /* 13070E adda.l (a2)+,a0 */
+    ea0 = S.a[2]; S.a[2] += 4; s = s_r32(ea0); S.a[1] += s;   /* 130710 adda.l (a2)+,a1 */
+    R_printz(0xB30718u); goto L_13071E;   /* 130712 jsr (printz).l */
+L_13071E:     S.d[0] = (S.d[0] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 13071E clr.w d0 */
+    S.d[1] = (S.d[1] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 130720 clr.w d1 */
+    S.d[2] = 0x28u; f_logic(4, S.d[2]);   /* 130722 moveq #$28,d2 */
+    S.d[3] = 0x1Cu; f_logic(4, S.d[3]);   /* 130724 moveq #$1C,d3 */
+    S.d[5] = 0x3u; f_logic(4, S.d[5]);   /* 130726 moveq #3,d5 */
+    R_dobitmap();   /* 130728 jsr (dobitmap).l */
+    s = 0xA00u; ea1 = 0xFFFFBD28u; s_w16(ea1, s); f_logic(2, s);   /* 13072E move.w #$0A00,(palfadenew).w */
+    { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB30738u); sg32_SeasonFramesWin(0); if (S.a[7] != sp0) season_stack_fault(0x130738u); }   /* 130734 bsr.w SeasonFramesWin */
+    ea0 = S.a[7]; S.d[0] = s_r32(ea0); ea0 += 4; S.d[1] = s_r32(ea0); ea0 += 4; S.d[2] = s_r32(ea0); ea0 += 4; S.d[3] = s_r32(ea0); ea0 += 4; S.d[5] = s_r32(ea0); ea0 += 4; S.d[6] = s_r32(ea0); ea0 += 4; S.a[0] = s_r32(ea0); ea0 += 4; S.a[1] = s_r32(ea0); ea0 += 4; S.a[2] = s_r32(ea0); ea0 += 4; S.a[3] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 130738 movem.l (sp)+,d0-d3/d5-d6/a0-a3 */
+    S.a[7] += 4; return;   /* 13073C rts */
+    season_fell_off(0x13073Cu);
 }
 
 void sg32_SeasonFramesWin(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
-    case 0: goto L_130684;
-    default: season_bad_entry(384, entry); return;
+    case 0: goto L_13073E;
+    default: season_bad_entry(386, entry); return;
     }
     /* SeasonFramesWin */
-L_130684:     R_printz(0xB3068Au); goto L_130690;   /* 130684 jsr (printz).l */
-L_130690:     S.d[0] = 0x26u; f_logic(4, S.d[0]);   /* 130690 moveq #$26,d0 */
-    S.d[1] = 0x5u; f_logic(4, S.d[1]);   /* 130692 moveq #5,d1 */
-    R_Framer();   /* 130694 jsr (Framer).l */
-    ea0 = 0xFFFFE0B6u; s = s_r16(ea0); f_logic(2, s);   /* 13069A tst.w (seasonpanel+4).w */
-    if (S.z) goto L_1306C6;   /* 13069E beq.w .gap */
-    R_printz(0xB306A8u); goto L_1306AE;   /* 1306A2 jsr (printz).l */
-L_1306AE:     ea0 = 0xFFFFE0B2u; S.d[0] = (uint32_t)(int16_t)s_r16(ea0); ea0 += 2; S.d[1] = (uint32_t)(int16_t)s_r16(ea0); ea0 += 2; S.d[2] = (uint32_t)(int16_t)s_r16(ea0); ea0 += 2; S.d[3] = (uint32_t)(int16_t)s_r16(ea0); ea0 += 2;   /* 1306AE movem.w (seasonpanel).w,d0-d3 */
-    s = (S.d[0] & 0xFFFFu); ea1 = 0xFFFFB028u; s_w16(ea1, s); f_logic(2, s);   /* 1306B4 move.w d0,(printx).w */
-    s = (S.d[1] & 0xFFFFu); ea1 = 0xFFFFB02Au; s_w16(ea1, s); f_logic(2, s);   /* 1306B8 move.w d1,(printy).w */
-    s = (S.d[2] & 0xFFFFu); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 1306BC move.w d2,d0 */
-    s = (S.d[3] & 0xFFFFu); S.d[1] = (S.d[1] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 1306BE move.w d3,d1 */
-    R_Framer();   /* 1306C0 jsr (Framer).l */
-L_1306C6:     ea0 = 0xFFFFE0BAu; s = s_r16(ea0); f_logic(2, s);   /* 1306C6 tst.w (seasongap).w */
-    if (S.n) goto L_1306F4;   /* 1306CA bmi.w .x */
-    R_printz(0xB306D4u); goto L_1306DA;   /* 1306CE jsr (printz).l */
-L_1306DA:     ea0 = 0xFFFFE0BAu; s = s_r16(ea0); ea1 = 0xFFFFB02Au; s_w16(ea1, s); f_logic(2, s);   /* 1306DA move.w (seasongap).w,(printy).w */
-    S.d[0] = 0x26u; f_logic(4, S.d[0]);   /* 1306E0 moveq #$26,d0 */
-    ea0 = 0xFFFFE0BCu; s = s_r16(ea0); S.d[1] = (S.d[1] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 1306E2 move.w (seasongap+2).w,d1 */
-    ea0 = 0xFFFFE0BAu; s = s_r16(ea0); d = (S.d[1] & 0xFFFFu); r = f_sub(2, s, d); S.d[1] = (S.d[1] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 1306E6 sub.w (seasongap).w,d1 */
-    s = 0x1u; d = (S.d[1] & 0xFFFFu); r = f_add(2, s, d); S.d[1] = (S.d[1] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 1306EA addq.w #1,d1 */
-    S.d[2] = (S.d[2] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 1306EC clr.w d2 */
-    R_eraser();   /* 1306EE jsr (eraser).l */
-L_1306F4:     S.a[7] += 4; return;   /* 1306F4 rts */
-    season_fell_off(0x1306F4u);
+L_13073E:     R_printz(0xB30744u); goto L_13074A;   /* 13073E jsr (printz).l */
+L_13074A:     S.d[0] = 0x26u; f_logic(4, S.d[0]);   /* 13074A moveq #$26,d0 */
+    S.d[1] = 0x5u; f_logic(4, S.d[1]);   /* 13074C moveq #5,d1 */
+    R_Framer();   /* 13074E jsr (Framer).l */
+    ea0 = 0xFFFFE0B6u; s = s_r16(ea0); f_logic(2, s);   /* 130754 tst.w (seasonpanel+4).w */
+    if (S.z) goto L_130780;   /* 130758 beq.w .gap */
+    R_printz(0xB30762u); goto L_130768;   /* 13075C jsr (printz).l */
+L_130768:     ea0 = 0xFFFFE0B2u; S.d[0] = (uint32_t)(int16_t)s_r16(ea0); ea0 += 2; S.d[1] = (uint32_t)(int16_t)s_r16(ea0); ea0 += 2; S.d[2] = (uint32_t)(int16_t)s_r16(ea0); ea0 += 2; S.d[3] = (uint32_t)(int16_t)s_r16(ea0); ea0 += 2;   /* 130768 movem.w (seasonpanel).w,d0-d3 */
+    s = (S.d[0] & 0xFFFFu); ea1 = 0xFFFFB028u; s_w16(ea1, s); f_logic(2, s);   /* 13076E move.w d0,(printx).w */
+    s = (S.d[1] & 0xFFFFu); ea1 = 0xFFFFB02Au; s_w16(ea1, s); f_logic(2, s);   /* 130772 move.w d1,(printy).w */
+    s = (S.d[2] & 0xFFFFu); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 130776 move.w d2,d0 */
+    s = (S.d[3] & 0xFFFFu); S.d[1] = (S.d[1] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 130778 move.w d3,d1 */
+    R_Framer();   /* 13077A jsr (Framer).l */
+L_130780:     ea0 = 0xFFFFE0BAu; s = s_r16(ea0); f_logic(2, s);   /* 130780 tst.w (seasongap).w */
+    if (S.n) goto L_1307AE;   /* 130784 bmi.w .x */
+    R_printz(0xB3078Eu); goto L_130794;   /* 130788 jsr (printz).l */
+L_130794:     ea0 = 0xFFFFE0BAu; s = s_r16(ea0); ea1 = 0xFFFFB02Au; s_w16(ea1, s); f_logic(2, s);   /* 130794 move.w (seasongap).w,(printy).w */
+    S.d[0] = 0x26u; f_logic(4, S.d[0]);   /* 13079A moveq #$26,d0 */
+    ea0 = 0xFFFFE0BCu; s = s_r16(ea0); S.d[1] = (S.d[1] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 13079C move.w (seasongap+2).w,d1 */
+    ea0 = 0xFFFFE0BAu; s = s_r16(ea0); d = (S.d[1] & 0xFFFFu); r = f_sub(2, s, d); S.d[1] = (S.d[1] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 1307A0 sub.w (seasongap).w,d1 */
+    s = 0x1u; d = (S.d[1] & 0xFFFFu); r = f_add(2, s, d); S.d[1] = (S.d[1] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 1307A4 addq.w #1,d1 */
+    S.d[2] = (S.d[2] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 1307A6 clr.w d2 */
+    R_eraser();   /* 1307A8 jsr (eraser).l */
+L_1307AE:     S.a[7] += 4; return;   /* 1307AE rts */
+    season_fell_off(0x1307AEu);
 }
 
 void sg32_SeasonReadJoy3(int entry)
 {
     uint32_t ea0 = 0, ea1 = 0, s = 0, d = 0, r = 0;
     switch (entry) {
-    case 0: goto L_1306F6;
-    case 1: goto L_130702;
-    case 2: goto L_13070E;
-    default: season_bad_entry(385, entry); return;
+    case 0: goto L_1307B0;
+    case 1: goto L_1307BC;
+    case 2: goto L_1307C8;
+    default: season_bad_entry(387, entry); return;
     }
     /* SeasonReadJoy3 */
-L_1306F6:     ea0 = 0xFFFFD046u; s = s_r16(ea0); f_logic(2, s);   /* 1306F6 tst.w (FourWayPlay).w */
-    if (S.z) goto L_13070E;   /* 1306FA beq.s SeasonNoPad */
-    R_ReadJoy3(); S.a[7] += 4; return;   /* 1306FC jmp (ReadJoy3).l */
+L_1307B0:     ea0 = 0xFFFFD046u; s = s_r16(ea0); f_logic(2, s);   /* 1307B0 tst.w (FourWayPlay).w */
+    if (S.z) goto L_1307C8;   /* 1307B4 beq.s SeasonNoPad */
+    R_ReadJoy3(); S.a[7] += 4; return;   /* 1307B6 jmp (ReadJoy3).l */
     /* SeasonReadJoy4 */
-L_130702:     ea0 = 0xFFFFD046u; s = s_r16(ea0); f_logic(2, s);   /* 130702 tst.w (FourWayPlay).w */
-    if (S.z) goto L_13070E;   /* 130706 beq.s SeasonNoPad */
-    R_ReadJoy4(); S.a[7] += 4; return;   /* 130708 jmp (ReadJoy4).l */
+L_1307BC:     ea0 = 0xFFFFD046u; s = s_r16(ea0); f_logic(2, s);   /* 1307BC tst.w (FourWayPlay).w */
+    if (S.z) goto L_1307C8;   /* 1307C0 beq.s SeasonNoPad */
+    R_ReadJoy4(); S.a[7] += 4; return;   /* 1307C2 jmp (ReadJoy4).l */
     /* SeasonNoPad */
-L_13070E:     S.d[0] = 0x0u; f_logic(4, S.d[0]);   /* 13070E moveq #0,d0 */
-    S.d[1] = 0x0u; f_logic(4, S.d[1]);   /* 130710 moveq #0,d1 */
-    S.d[2] = 0x0u; f_logic(4, S.d[2]);   /* 130712 moveq #0,d2 */
-    S.d[3] = 0x0u; f_logic(4, S.d[3]);   /* 130714 moveq #0,d3 */
-    S.a[7] += 4; return;   /* 130716 rts */
-    season_fell_off(0x130716u);
+L_1307C8:     S.d[0] = 0x0u; f_logic(4, S.d[0]);   /* 1307C8 moveq #0,d0 */
+    S.d[1] = 0x0u; f_logic(4, S.d[1]);   /* 1307CA moveq #0,d1 */
+    S.d[2] = 0x0u; f_logic(4, S.d[2]);   /* 1307CC moveq #0,d2 */
+    S.d[3] = 0x0u; f_logic(4, S.d[3]);   /* 1307CE moveq #0,d3 */
+    S.a[7] += 4; return;   /* 1307D0 rts */
+    season_fell_off(0x1307D0u);
 }
 
 const struct season_entry season32_entries[] = {
@@ -16662,82 +16738,85 @@ const struct season_entry season32_entries[] = {
     { 0xB1DB0Eu, sg32_PrintSetupStrHi, 0 },   /* PrintSetupStrHi */
     { 0xB1DB30u, sg32_ReadAllPads, 0 },   /* ReadAllPads */
     { 0xB1E624u, sg32_InitPlayoffs, 0 },   /* InitPlayoffs */
-    { 0xB1E6A8u, sg32_SeedPairings, 0 },   /* SeedPairings */
-    { 0xB1E6DAu, sg32_SortSeeds, 0 },   /* SortSeeds */
-    { 0xB1E74Au, sg32_CalcSeedPoints, 0 },   /* CalcSeedPoints */
-    { 0xB1E796u, sg32_CopyBytes, 0 },   /* CopyBytes */
-    { 0xB1E7B8u, sg32_SetupPlayoffs, 0 },   /* SetupPlayoffs */
-    { 0xB1E878u, sg32_RestoreSeasonHeader, 0 },   /* RestoreSeasonHeader */
-    { 0xB1E8A6u, sg32_NextPlayoffRound, 0 },   /* NextPlayoffRound */
-    { 0xB1E8CEu, sg32_InitPlayoffSeries, 0 },   /* InitPlayoffSeries */
-    { 0xB1E91Eu, sg32_BuildPlayoffDayGames, 0 },   /* BuildPlayoffDayGames */
-    { 0xB1E9B4u, sg32_SeriesInRound, 0 },   /* SeriesInRound */
-    { 0xB1E9DCu, sg32_GetRoundPairings, 0 },   /* GetRoundPairings */
-    { 0xB1EA0Cu, sg32_ReadPlayoffSchedule, 0 },   /* ReadPlayoffSchedule */
-    { 0xB1EA30u, sg32_RecordPlayoffGame, 0 },   /* RecordPlayoffGame */
-    { 0xB1EA9Cu, sg32_CollectSeriesWinners, 0 },   /* CollectSeriesWinners */
-    { 0xB1EB2Cu, sg32_PlayoffTreeScreen, 0 },   /* PlayoffTreeScreen */
-    { 0xB1EBAEu, sg32_SeasonAwards, 0 },   /* SeasonAwards */
-    { 0xB1EC06u, sg32_PrintAwardTitle, 0 },   /* PrintAwardTitle */
-    { 0xB1EC4Au, sg32_AwardPrintCentered, 0 },   /* AwardPrintCentered */
-    { 0xB1EE26u, sg32_DrawAwardPicture, 0 },   /* DrawAwardPicture */
-    { 0xB1EEE4u, sg32_DrawFinalistsPanel, 0 },   /* DrawFinalistsPanel */
-    { 0xB1EEFAu, sg32_DrawFinalistsPanel, 1 },   /* DrawWinnerPanel */
-    { 0xB1EF10u, sg32_DrawFinalistsPanel, 2 },   /* DrawAwardPanel */
-    { 0xB1EF30u, sg32_AwardWinnerNop, 0 },   /* AwardWinnerNop */
-    { 0xB1EF32u, sg32_PrintFinalists, 0 },   /* PrintFinalists */
-    { 0xB1F0D6u, sg32_FlashWinnerCaption, 0 },   /* FlashWinnerCaption */
-    { 0xB1F134u, sg32_AwardsLoop, 0 },   /* AwardsLoop */
-    { 0xB1F264u, sg32_AwardsScreenSetup, 0 },   /* AwardsScreenSetup */
-    { 0xB1F34Eu, sg32_FindAwardFinalists, 0 },   /* FindAwardFinalists */
-    { 0xB1F3C6u, sg32_SortAwardScores, 0 },   /* SortAwardScores */
-    { 0xB1F4A2u, sg32_ScanConnSmythe, 0 },   /* ScanConnSmythe */
-    { 0xB1F4AEu, sg32_rtsAwardScan, 0 },   /* rtsAwardScan */
-    { 0xB1F4B0u, sg32_ScanPresidents, 0 },   /* ScanPresidents */
-    { 0xB1F500u, sg32_ScanSelke, 0 },   /* ScanSelke */
-    { 0xB1F50Cu, sg32_ScanPearson, 0 },   /* ScanPearson */
-    { 0xB1F518u, sg32_ScanJennings, 0 },   /* ScanJennings */
-    { 0xB1F52Au, sg32_ScanArtRoss, 0 },   /* ScanArtRoss */
-    { 0xB1F536u, sg32_ScanNorris, 0 },   /* ScanNorris */
-    { 0xB1F542u, sg32_ScanHart, 0 },   /* ScanHart */
-    { 0xB1F54Eu, sg32_ScanVezina, 0 },   /* ScanVezina */
-    { 0xB1F55Au, sg32_ScanAllPlayers, 0 },   /* ScanAllPlayers */
-    { 0xB1F5C6u, sg32_ConnSmytheScore, 0 },   /* ConnSmytheScore */
-    { 0xB1F5F4u, sg32_ConnSmytheScore, 1 },   /* PresidentsScore */
-    { 0xB1F61Cu, sg32_ConnSmytheScore, 2 },   /* SelkeScore */
-    { 0xB1F6AAu, sg32_ConnSmytheScore, 3 },   /* PearsonScore */
-    { 0xB1F6CEu, sg32_ConnSmytheScore, 4 },   /* JenningsScore */
-    { 0xB1F730u, sg32_ConnSmytheScore, 5 },   /* ArtRossScore */
-    { 0xB1F75Au, sg32_ConnSmytheScore, 6 },   /* VezinaScore */
-    { 0xB1F7D2u, sg32_ConnSmytheScore, 7 },   /* NorrisScore */
-    { 0xB1F876u, sg32_ConnSmytheScore, 8 },   /* HartScore */
-    { 0xB1F8BEu, sg32_ConnSmytheScore, 9 },   /* AwardQualifies */
-    { 0xB1F8C2u, sg32_ConnSmytheScore, 10 },   /* AwardNotQualified */
-    { 0xB1F8C8u, sg32_GetGoalieAwardStats, 0 },   /* GetGoalieAwardStats */
-    { 0xB1F8F4u, sg32_AwardsMesareaDone, 0 },   /* AwardsMesareaDone */
-    { 0xB1F90Eu, sg32_FormatFirstNameD7, 0 },   /* FormatFirstNameD7 */
-    { 0xB1F936u, sg32_FormatLastNameD7, 0 },   /* FormatLastNameD7 */
-    { 0xB1F966u, sg32_GetAwardGoals, 0 },   /* GetAwardGoals */
-    { 0xB1F990u, sg32_GetAwardAssists, 0 },   /* GetAwardAssists */
-    { 0xB2C466u, sg32_StanleyCupScreen, 0 },   /* StanleyCupScreen */
-    { 0xB2C586u, sg32_CupReadPads, 0 },   /* CupReadPads */
-    { 0xB2C5BAu, sg32_CupWaitFrame, 0 },   /* CupWaitFrame */
-    { 0xB2C5C6u, sg32_CupReadPads, 1 },   /* CupExit */
-    { 0xB2C5CEu, sg32_CupVBlank, 0 },   /* CupVBlank */
-    { 0xB2C60Cu, sg32_CupDrawTeam, 0 },   /* CupDrawTeam */
-    { 0xB2C64Au, sg32_CupBuildSprites, 0 },   /* CupBuildSprites */
-    { 0xB2C68Eu, sg32_AddSpriteFrame, 0 },   /* AddSpriteFrame */
-    { 0xB2C6F0u, sg32_CupYearTiles, 0 },   /* CupYearTiles */
-    { 0xB3053Eu, sg32_SeasonBackdrop, 0 },   /* SeasonBackdrop */
-    { 0xB3059Au, sg32_SeasonRedraw, 0 },   /* SeasonRedraw */
-    { 0xB305D8u, sg32_SeasonFrames, 0 },   /* SeasonFrames */
-    { 0xB3061Cu, sg32_SeasonBackdropWin, 0 },   /* SeasonBackdropWin */
-    { 0xB30684u, sg32_SeasonFramesWin, 0 },   /* SeasonFramesWin */
-    { 0xB306F6u, sg32_SeasonReadJoy3, 0 },   /* SeasonReadJoy3 */
-    { 0xB30702u, sg32_SeasonReadJoy3, 1 },   /* SeasonReadJoy4 */
-    { 0xB3070Eu, sg32_SeasonReadJoy3, 2 },   /* SeasonNoPad */
+    { 0xB1E658u, sg32_SeedConference, 0 },   /* SeedConference */
+    { 0xB1E72Eu, sg32_SeedDivision, 0 },   /* SeedDivision */
+    { 0xB1E74Cu, sg32_SeedConference, 1 },   /* DivisionPairs */
+    { 0xB1E762u, sg32_SeedPairings, 0 },   /* SeedPairings */
+    { 0xB1E794u, sg32_SortSeeds, 0 },   /* SortSeeds */
+    { 0xB1E804u, sg32_CalcSeedPoints, 0 },   /* CalcSeedPoints */
+    { 0xB1E850u, sg32_CopyBytes, 0 },   /* CopyBytes */
+    { 0xB1E872u, sg32_SetupPlayoffs, 0 },   /* SetupPlayoffs */
+    { 0xB1E932u, sg32_RestoreSeasonHeader, 0 },   /* RestoreSeasonHeader */
+    { 0xB1E960u, sg32_NextPlayoffRound, 0 },   /* NextPlayoffRound */
+    { 0xB1E988u, sg32_InitPlayoffSeries, 0 },   /* InitPlayoffSeries */
+    { 0xB1E9D8u, sg32_BuildPlayoffDayGames, 0 },   /* BuildPlayoffDayGames */
+    { 0xB1EA6Eu, sg32_SeriesInRound, 0 },   /* SeriesInRound */
+    { 0xB1EA96u, sg32_GetRoundPairings, 0 },   /* GetRoundPairings */
+    { 0xB1EAC6u, sg32_ReadPlayoffSchedule, 0 },   /* ReadPlayoffSchedule */
+    { 0xB1EAEAu, sg32_RecordPlayoffGame, 0 },   /* RecordPlayoffGame */
+    { 0xB1EB56u, sg32_CollectSeriesWinners, 0 },   /* CollectSeriesWinners */
+    { 0xB1EBE6u, sg32_PlayoffTreeScreen, 0 },   /* PlayoffTreeScreen */
+    { 0xB1EC68u, sg32_SeasonAwards, 0 },   /* SeasonAwards */
+    { 0xB1ECC0u, sg32_PrintAwardTitle, 0 },   /* PrintAwardTitle */
+    { 0xB1ED04u, sg32_AwardPrintCentered, 0 },   /* AwardPrintCentered */
+    { 0xB1EEE0u, sg32_DrawAwardPicture, 0 },   /* DrawAwardPicture */
+    { 0xB1EF9Eu, sg32_DrawFinalistsPanel, 0 },   /* DrawFinalistsPanel */
+    { 0xB1EFB4u, sg32_DrawFinalistsPanel, 1 },   /* DrawWinnerPanel */
+    { 0xB1EFCAu, sg32_DrawFinalistsPanel, 2 },   /* DrawAwardPanel */
+    { 0xB1EFEAu, sg32_AwardWinnerNop, 0 },   /* AwardWinnerNop */
+    { 0xB1EFECu, sg32_PrintFinalists, 0 },   /* PrintFinalists */
+    { 0xB1F190u, sg32_FlashWinnerCaption, 0 },   /* FlashWinnerCaption */
+    { 0xB1F1EEu, sg32_AwardsLoop, 0 },   /* AwardsLoop */
+    { 0xB1F31Eu, sg32_AwardsScreenSetup, 0 },   /* AwardsScreenSetup */
+    { 0xB1F408u, sg32_FindAwardFinalists, 0 },   /* FindAwardFinalists */
+    { 0xB1F480u, sg32_SortAwardScores, 0 },   /* SortAwardScores */
+    { 0xB1F55Cu, sg32_ScanConnSmythe, 0 },   /* ScanConnSmythe */
+    { 0xB1F568u, sg32_rtsAwardScan, 0 },   /* rtsAwardScan */
+    { 0xB1F56Au, sg32_ScanPresidents, 0 },   /* ScanPresidents */
+    { 0xB1F5BAu, sg32_ScanSelke, 0 },   /* ScanSelke */
+    { 0xB1F5C6u, sg32_ScanPearson, 0 },   /* ScanPearson */
+    { 0xB1F5D2u, sg32_ScanJennings, 0 },   /* ScanJennings */
+    { 0xB1F5E4u, sg32_ScanArtRoss, 0 },   /* ScanArtRoss */
+    { 0xB1F5F0u, sg32_ScanNorris, 0 },   /* ScanNorris */
+    { 0xB1F5FCu, sg32_ScanHart, 0 },   /* ScanHart */
+    { 0xB1F608u, sg32_ScanVezina, 0 },   /* ScanVezina */
+    { 0xB1F614u, sg32_ScanAllPlayers, 0 },   /* ScanAllPlayers */
+    { 0xB1F680u, sg32_ConnSmytheScore, 0 },   /* ConnSmytheScore */
+    { 0xB1F6AEu, sg32_ConnSmytheScore, 1 },   /* PresidentsScore */
+    { 0xB1F6D6u, sg32_ConnSmytheScore, 2 },   /* SelkeScore */
+    { 0xB1F764u, sg32_ConnSmytheScore, 3 },   /* PearsonScore */
+    { 0xB1F788u, sg32_ConnSmytheScore, 4 },   /* JenningsScore */
+    { 0xB1F7EAu, sg32_ConnSmytheScore, 5 },   /* ArtRossScore */
+    { 0xB1F814u, sg32_ConnSmytheScore, 6 },   /* VezinaScore */
+    { 0xB1F88Cu, sg32_ConnSmytheScore, 7 },   /* NorrisScore */
+    { 0xB1F930u, sg32_ConnSmytheScore, 8 },   /* HartScore */
+    { 0xB1F978u, sg32_ConnSmytheScore, 9 },   /* AwardQualifies */
+    { 0xB1F97Cu, sg32_ConnSmytheScore, 10 },   /* AwardNotQualified */
+    { 0xB1F982u, sg32_GetGoalieAwardStats, 0 },   /* GetGoalieAwardStats */
+    { 0xB1F9AEu, sg32_AwardsMesareaDone, 0 },   /* AwardsMesareaDone */
+    { 0xB1F9C8u, sg32_FormatFirstNameD7, 0 },   /* FormatFirstNameD7 */
+    { 0xB1F9F0u, sg32_FormatLastNameD7, 0 },   /* FormatLastNameD7 */
+    { 0xB1FA20u, sg32_GetAwardGoals, 0 },   /* GetAwardGoals */
+    { 0xB1FA4Au, sg32_GetAwardAssists, 0 },   /* GetAwardAssists */
+    { 0xB2C520u, sg32_StanleyCupScreen, 0 },   /* StanleyCupScreen */
+    { 0xB2C640u, sg32_CupReadPads, 0 },   /* CupReadPads */
+    { 0xB2C674u, sg32_CupWaitFrame, 0 },   /* CupWaitFrame */
+    { 0xB2C680u, sg32_CupReadPads, 1 },   /* CupExit */
+    { 0xB2C688u, sg32_CupVBlank, 0 },   /* CupVBlank */
+    { 0xB2C6C6u, sg32_CupDrawTeam, 0 },   /* CupDrawTeam */
+    { 0xB2C704u, sg32_CupBuildSprites, 0 },   /* CupBuildSprites */
+    { 0xB2C748u, sg32_AddSpriteFrame, 0 },   /* AddSpriteFrame */
+    { 0xB2C7AAu, sg32_CupYearTiles, 0 },   /* CupYearTiles */
+    { 0xB305F8u, sg32_SeasonBackdrop, 0 },   /* SeasonBackdrop */
+    { 0xB30654u, sg32_SeasonRedraw, 0 },   /* SeasonRedraw */
+    { 0xB30692u, sg32_SeasonFrames, 0 },   /* SeasonFrames */
+    { 0xB306D6u, sg32_SeasonBackdropWin, 0 },   /* SeasonBackdropWin */
+    { 0xB3073Eu, sg32_SeasonFramesWin, 0 },   /* SeasonFramesWin */
+    { 0xB307B0u, sg32_SeasonReadJoy3, 0 },   /* SeasonReadJoy3 */
+    { 0xB307BCu, sg32_SeasonReadJoy3, 1 },   /* SeasonReadJoy4 */
+    { 0xB307C8u, sg32_SeasonReadJoy3, 2 },   /* SeasonNoPad */
 };
-const unsigned season32_nentries = 533;
+const unsigned season32_nentries = 536;
 const struct season_sx season32_sx[] = {
     { SX_AddHighlight, SX32_AddHighlight },
     { SX_AddPlayerSeasonStats, SX32_AddPlayerSeasonStats },
@@ -18691,23 +18770,23 @@ static const uint8_t sd_11DAF8[8] = {
 static const uint8_t sd_11DB1A[8] = {
     0x00, 0x08, 0xFE, 0x05, 0xFF, 0x01, 0xF9, 0x01,
 };
-static const uint8_t sd_11E79E[26] = {
+static const uint8_t sd_11E858[26] = {
     0x00, 0x03, 0x07, 0x0A, 0x13, 0x17, 0x04, 0x05, 0x06, 0x14, 0x16, 0x19, 0x01, 0x02, 0x09, 0x0B, 0x0F, 0x11, 0x12, 0x08, 0x0C, 0x0D, 0x0E, 0x10,
     0x15, 0x18,
 };
-static const uint8_t sd_11E9D4[8] = {
+static const uint8_t sd_11EA8E[8] = {
     0x00, 0x08, 0x00, 0x04, 0x00, 0x02, 0x00, 0x01,
 };
-static const uint8_t sd_11EA06[6] = {
+static const uint8_t sd_11EAC0[6] = {
     0x00, 0x20, 0x30, 0x38, 0x3C, 0xFF,
 };
-static const uint8_t sd_11EB1E[14] = {
+static const uint8_t sd_11EBD8[14] = {
     0x00, 0x00, 0x00, 0x20, 0x00, 0x30, 0x00, 0x38, 0x00, 0x08, 0x04, 0x02, 0x01, 0xFF,
 };
-static const uint8_t sd_11EC0C[10] = {
+static const uint8_t sd_11ECC6[10] = {
     0x00, 0x0A, 0xF9, 0x00, 0xFE, 0x00, 0xFF, 0x01, 0xFC, 0x02,
 };
-static const uint8_t sd_11EC66[460] = {
+static const uint8_t sd_11ED20[460] = {
     0x00, 0x16, 0x48, 0x41, 0x52, 0x54, 0x20, 0x4D, 0x45, 0x4D, 0x4F, 0x52, 0x49, 0x41, 0x4C, 0x20, 0x54, 0x52, 0x4F, 0x50, 0x48, 0x59, 0x00, 0x16,
     0x4A, 0x41, 0x4D, 0x45, 0x53, 0x20, 0x4E, 0x4F, 0x52, 0x52, 0x49, 0x53, 0x20, 0x54, 0x52, 0x4F, 0x50, 0x48, 0x59, 0x00, 0x00, 0x10, 0x56, 0x45,
     0x5A, 0x49, 0x4E, 0x41, 0x20, 0x54, 0x52, 0x4F, 0x50, 0x48, 0x59, 0x00, 0x00, 0x12, 0x41, 0x52, 0x54, 0x20, 0x52, 0x4F, 0x53, 0x53, 0x20, 0x54,
@@ -18729,56 +18808,56 @@ static const uint8_t sd_11EC66[460] = {
     0x64, 0x00, 0x00, 0x0E, 0x49, 0x6E, 0x20, 0x50, 0x6C, 0x61, 0x79, 0x6F, 0x66, 0x66, 0x73, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x06,
     0xFF, 0x00, 0x00, 0x00,
 };
-static const uint8_t sd_11EE9C[84] = {
-    0x00, 0xB2, 0x47, 0xDE, 0x00, 0xB2, 0x4F, 0xA8, 0x00, 0xB2, 0x62, 0x62, 0x00, 0xB2, 0x6C, 0x00, 0x00, 0xB2, 0x78, 0x18, 0x00, 0xB2, 0x85, 0xD0,
-    0x00, 0xB2, 0x8E, 0xF4, 0x00, 0xB2, 0xB0, 0xCA, 0x00, 0xB2, 0xB9, 0xA8, 0x00, 0x07, 0x00, 0x07, 0x00, 0x06, 0x00, 0x06, 0x00, 0x06, 0x00, 0x07,
+static const uint8_t sd_11EF56[84] = {
+    0x00, 0xB2, 0x48, 0x98, 0x00, 0xB2, 0x50, 0x62, 0x00, 0xB2, 0x63, 0x1C, 0x00, 0xB2, 0x6C, 0xBA, 0x00, 0xB2, 0x78, 0xD2, 0x00, 0xB2, 0x86, 0x8A,
+    0x00, 0xB2, 0x8F, 0xAE, 0x00, 0xB2, 0xB1, 0x84, 0x00, 0xB2, 0xBA, 0x62, 0x00, 0x07, 0x00, 0x07, 0x00, 0x06, 0x00, 0x06, 0x00, 0x06, 0x00, 0x07,
     0x00, 0x05, 0x00, 0x05, 0x00, 0x06, 0x00, 0x05, 0x00, 0x05, 0x00, 0x05, 0x00, 0x05, 0x00, 0x05, 0x00, 0x05, 0x00, 0x05, 0x00, 0x04, 0x00, 0x05,
     0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x06, 0xFF, 0x1F, 0x09, 0x00,
 };
-static const uint8_t sd_11EF00[6] = {
+static const uint8_t sd_11EFBA[6] = {
     0x00, 0x06, 0xFF, 0x1D, 0x09, 0x00,
 };
-static const uint8_t sd_11EF42[22] = {
+static const uint8_t sd_11EFFC[22] = {
     0x00, 0x16, 0xF9, 0x00, 0xFE, 0x00, 0xFF, 0x01, 0xFD, 0x11, 0xFC, 0x06, 0x46, 0x49, 0x4E, 0x41, 0x4C, 0x49, 0x53, 0x54, 0x53, 0x3A,
 };
-static const uint8_t sd_11EFA4[6] = {
+static const uint8_t sd_11F05E[6] = {
     0x00, 0x06, 0xFF, 0x11, 0x08, 0x00,
 };
-static const uint8_t sd_11F04A[14] = {
+static const uint8_t sd_11F104[14] = {
     0x00, 0x0E, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
 };
-static const uint8_t sd_11F0DC[22] = {
+static const uint8_t sd_11F196[22] = {
     0x00, 0x16, 0xF9, 0x00, 0xFE, 0x00, 0xFF, 0x01, 0xFD, 0x11, 0xFC, 0x06, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
 };
-static const uint8_t sd_11F11C[22] = {
+static const uint8_t sd_11F1D6[22] = {
     0x00, 0x16, 0xFE, 0x00, 0xFF, 0x01, 0xFD, 0x12, 0xFC, 0x06, 0x54, 0x68, 0x65, 0x20, 0x57, 0x69, 0x6E, 0x6E, 0x65, 0x72, 0x20, 0x21,
 };
-static const uint8_t sd_11F1BE[6] = {
+static const uint8_t sd_11F278[6] = {
     0x00, 0x06, 0xFF, 0x00, 0x00, 0x00,
 };
-static const uint8_t sd_11F2D6[8] = {
+static const uint8_t sd_11F390[8] = {
     0x09, 0x23, 0x45, 0x67, 0x89, 0xAB, 0xCD, 0xEF,
 };
-static const uint8_t sd_11F2EE[8] = {
+static const uint8_t sd_11F3A8[8] = {
     0x0A, 0x23, 0x45, 0x67, 0x89, 0xAB, 0xCD, 0xEF,
 };
-static const uint8_t sd_11F306[6] = {
+static const uint8_t sd_11F3C0[6] = {
     0x00, 0x06, 0xFE, 0x00, 0x00, 0x00,
 };
-static const uint8_t sd_11F47E[36] = {
-    0x00, 0xB1, 0xF5, 0x42, 0x00, 0xB1, 0xF5, 0x36, 0x00, 0xB1, 0xF5, 0x4E, 0x00, 0xB1, 0xF5, 0x2A, 0x00, 0xB1, 0xF5, 0x18, 0x00, 0xB1, 0xF5, 0x0C,
-    0x00, 0xB1, 0xF5, 0x00, 0x00, 0xB1, 0xF4, 0xB0, 0x00, 0xB1, 0xF4, 0xA2,
+static const uint8_t sd_11F538[36] = {
+    0x00, 0xB1, 0xF5, 0xFC, 0x00, 0xB1, 0xF5, 0xF0, 0x00, 0xB1, 0xF6, 0x08, 0x00, 0xB1, 0xF5, 0xE4, 0x00, 0xB1, 0xF5, 0xD2, 0x00, 0xB1, 0xF5, 0xC6,
+    0x00, 0xB1, 0xF5, 0xBA, 0x00, 0xB1, 0xF5, 0x6A, 0x00, 0xB1, 0xF5, 0x5C,
 };
-static const uint8_t sd_12C4FC[6] = {
+static const uint8_t sd_12C5B6[6] = {
     0x00, 0x06, 0xFE, 0x00, 0x00, 0x00,
 };
-static const uint8_t sd_12C530[6] = {
+static const uint8_t sd_12C5EA[6] = {
     0x00, 0x06, 0xFE, 0x14, 0x00, 0x00,
 };
-static const uint8_t sd_12C616[6] = {
+static const uint8_t sd_12C6D0[6] = {
     0x00, 0x06, 0xFE, 0x17, 0x16, 0x00,
 };
-static const uint8_t sd_12C72C[204] = {
+static const uint8_t sd_12C7E6[204] = {
     0x00, 0x39, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x99, 0x99, 0xA1, 0x11, 0x00, 0xB9, 0x91, 0x11, 0x00, 0x0B,
     0x9A, 0x11, 0x00, 0x00, 0x99, 0x11, 0x11, 0x00, 0x99, 0x1A, 0x00, 0x3A, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11,
     0x11, 0x1A, 0x99, 0x11, 0x11, 0xA9, 0x99, 0x11, 0x1A, 0x9B, 0x99, 0x11, 0xA9, 0xB0, 0x99, 0x11, 0x9B, 0x00, 0x99, 0x11, 0x00, 0x45, 0x11, 0x10,
@@ -18789,31 +18868,31 @@ static const uint8_t sd_12C72C[204] = {
     0x11, 0x11, 0x00, 0x50, 0x11, 0x10, 0x99, 0x11, 0x19, 0x99, 0x99, 0x91, 0x10, 0x00, 0x00, 0x00, 0x10, 0x00, 0x00, 0x01, 0x10, 0x00, 0x00, 0x11,
     0x11, 0x00, 0x01, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11,
 };
-static const uint8_t sd_13057A[6] = {
+static const uint8_t sd_130634[6] = {
     0x00, 0x06, 0xFE, 0x00, 0x00, 0x00,
 };
-static const uint8_t sd_1305B8[6] = {
+static const uint8_t sd_130672[6] = {
     0x00, 0x06, 0xFE, 0x00, 0x00, 0x00,
 };
-static const uint8_t sd_1305DE[6] = {
+static const uint8_t sd_130698[6] = {
     0x00, 0x06, 0xFE, 0x01, 0x00, 0x00,
 };
-static const uint8_t sd_1305FC[6] = {
+static const uint8_t sd_1306B6[6] = {
     0x00, 0x06, 0xFE, 0x00, 0x00, 0x00,
 };
-static const uint8_t sd_13065E[6] = {
+static const uint8_t sd_130718[6] = {
     0x00, 0x06, 0xFD, 0x00, 0x00, 0x00,
 };
-static const uint8_t sd_13068A[6] = {
+static const uint8_t sd_130744[6] = {
     0x00, 0x06, 0xFD, 0x01, 0x00, 0x00,
 };
-static const uint8_t sd_1306A8[6] = {
+static const uint8_t sd_130762[6] = {
     0x00, 0x06, 0xFD, 0x00, 0x00, 0x00,
 };
-static const uint8_t sd_1306D4[6] = {
+static const uint8_t sd_13078E[6] = {
     0x00, 0x06, 0xFD, 0x01, 0x00, 0x00,
 };
-static const uint8_t sd_132206[2] = {
+static const uint8_t sd_1322C0[2] = {
     0xFF, 0xFF,
 };
 const struct season_data season32_data[] = {
@@ -19103,37 +19182,37 @@ const struct season_data season32_data[] = {
     { 0xB1DA6Eu, 74, sd_11DA6E },
     { 0xB1DAF8u, 8, sd_11DAF8 },
     { 0xB1DB1Au, 8, sd_11DB1A },
-    { 0xB1E79Eu, 26, sd_11E79E },
-    { 0xB1E9D4u, 8, sd_11E9D4 },
-    { 0xB1EA06u, 6, sd_11EA06 },
-    { 0xB1EB1Eu, 14, sd_11EB1E },
-    { 0xB1EC0Cu, 10, sd_11EC0C },
-    { 0xB1EC66u, 460, sd_11EC66 },
-    { 0xB1EE9Cu, 84, sd_11EE9C },
-    { 0xB1EF00u, 6, sd_11EF00 },
-    { 0xB1EF42u, 22, sd_11EF42 },
-    { 0xB1EFA4u, 6, sd_11EFA4 },
-    { 0xB1F04Au, 14, sd_11F04A },
-    { 0xB1F0DCu, 22, sd_11F0DC },
-    { 0xB1F11Cu, 22, sd_11F11C },
-    { 0xB1F1BEu, 6, sd_11F1BE },
-    { 0xB1F2D6u, 8, sd_11F2D6 },
-    { 0xB1F2EEu, 8, sd_11F2EE },
-    { 0xB1F306u, 6, sd_11F306 },
-    { 0xB1F47Eu, 36, sd_11F47E },
-    { 0xB2C4FCu, 6, sd_12C4FC },
-    { 0xB2C530u, 6, sd_12C530 },
-    { 0xB2C616u, 6, sd_12C616 },
-    { 0xB2C72Cu, 204, sd_12C72C },
-    { 0xB3057Au, 6, sd_13057A },
-    { 0xB305B8u, 6, sd_1305B8 },
-    { 0xB305DEu, 6, sd_1305DE },
-    { 0xB305FCu, 6, sd_1305FC },
-    { 0xB3065Eu, 6, sd_13065E },
-    { 0xB3068Au, 6, sd_13068A },
-    { 0xB306A8u, 6, sd_1306A8 },
-    { 0xB306D4u, 6, sd_1306D4 },
-    { 0xB32206u, 2, sd_132206 },
+    { 0xB1E858u, 26, sd_11E858 },
+    { 0xB1EA8Eu, 8, sd_11EA8E },
+    { 0xB1EAC0u, 6, sd_11EAC0 },
+    { 0xB1EBD8u, 14, sd_11EBD8 },
+    { 0xB1ECC6u, 10, sd_11ECC6 },
+    { 0xB1ED20u, 460, sd_11ED20 },
+    { 0xB1EF56u, 84, sd_11EF56 },
+    { 0xB1EFBAu, 6, sd_11EFBA },
+    { 0xB1EFFCu, 22, sd_11EFFC },
+    { 0xB1F05Eu, 6, sd_11F05E },
+    { 0xB1F104u, 14, sd_11F104 },
+    { 0xB1F196u, 22, sd_11F196 },
+    { 0xB1F1D6u, 22, sd_11F1D6 },
+    { 0xB1F278u, 6, sd_11F278 },
+    { 0xB1F390u, 8, sd_11F390 },
+    { 0xB1F3A8u, 8, sd_11F3A8 },
+    { 0xB1F3C0u, 6, sd_11F3C0 },
+    { 0xB1F538u, 36, sd_11F538 },
+    { 0xB2C5B6u, 6, sd_12C5B6 },
+    { 0xB2C5EAu, 6, sd_12C5EA },
+    { 0xB2C6D0u, 6, sd_12C6D0 },
+    { 0xB2C7E6u, 204, sd_12C7E6 },
+    { 0xB30634u, 6, sd_130634 },
+    { 0xB30672u, 6, sd_130672 },
+    { 0xB30698u, 6, sd_130698 },
+    { 0xB306B6u, 6, sd_1306B6 },
+    { 0xB30718u, 6, sd_130718 },
+    { 0xB30744u, 6, sd_130744 },
+    { 0xB30762u, 6, sd_130762 },
+    { 0xB3078Eu, 6, sd_13078E },
+    { 0xB322C0u, 2, sd_1322C0 },
 };
 const unsigned season32_ndata = 317;
 /* the pictures from NHL 95 (src/season incbin): at their addresses, from the NHL 95 ROM (tools/extractSeasonAssets.js spans) */
@@ -19167,20 +19246,20 @@ const struct season_pic season32_pics[] = {
     { 0xB1E2E2u, 278, "PadIconMap2.map.jim" },
     { 0xB1E3F8u, 278, "PadIconMap3.map.jim" },
     { 0xB1E50Eu, 278, "PadIconMap4.map.jim" },
-    { 0xB1F9B2u, 18222, "AwardsBgMap.map.jim" },
-    { 0xB240E0u, 842, "FinalistsPanelMap.map.jim" },
-    { 0xB2442Au, 948, "WinnerPanelMap.map.jim" },
-    { 0xB247DEu, 1994, "HartPic.map.jim" },
-    { 0xB24FA8u, 4794, "NorrisPic.map.jim" },
-    { 0xB26262u, 2462, "VezinaPic.map.jim" },
-    { 0xB26C00u, 3096, "ArtRossPic.map.jim" },
-    { 0xB27818u, 3512, "JenningsPic.map.jim" },
-    { 0xB285D0u, 2340, "PearsonPic.map.jim" },
-    { 0xB28EF4u, 8662, "SelkePic.map.jim" },
-    { 0xB2B0CAu, 2270, "PresidentsPic.map.jim" },
-    { 0xB2B9A8u, 2750, "ConnSmythePic.map.jim" },
-    { 0xB2C7F8u, 13486, "StanleyCupImg.map.jim" },
-    { 0xB2FCA6u, 2200, "CupSprites.map.jim" },
-    { 0xB30718u, 6894, "GMCutoutMap.map.jim" },
+    { 0xB1FA6Cu, 18222, "AwardsBgMap.map.jim" },
+    { 0xB2419Au, 842, "FinalistsPanelMap.map.jim" },
+    { 0xB244E4u, 948, "WinnerPanelMap.map.jim" },
+    { 0xB24898u, 1994, "HartPic.map.jim" },
+    { 0xB25062u, 4794, "NorrisPic.map.jim" },
+    { 0xB2631Cu, 2462, "VezinaPic.map.jim" },
+    { 0xB26CBAu, 3096, "ArtRossPic.map.jim" },
+    { 0xB278D2u, 3512, "JenningsPic.map.jim" },
+    { 0xB2868Au, 2340, "PearsonPic.map.jim" },
+    { 0xB28FAEu, 8662, "SelkePic.map.jim" },
+    { 0xB2B184u, 2270, "PresidentsPic.map.jim" },
+    { 0xB2BA62u, 2750, "ConnSmythePic.map.jim" },
+    { 0xB2C8B2u, 13486, "StanleyCupImg.map.jim" },
+    { 0xB2FD60u, 2200, "CupSprites.map.jim" },
+    { 0xB307D2u, 6894, "GMCutoutMap.map.jim" },
 };
 const unsigned season32_npics = 44;

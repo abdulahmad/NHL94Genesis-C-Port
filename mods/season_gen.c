@@ -2584,7 +2584,7 @@ L_102DBE:     d = S.d[1]; s = 1u << 6; S.z = !(d & s);   /* 102DBE btst #6,d1 */
     if (S.z) goto L_102DDC;   /* 102DC2 beq.w .7 */
     s = 0x1u; ea1 = 0xFFFF271Cu; d = s_r16(ea1); r = f_sub(2, s, d); s_w16(ea1, r);   /* 102DC6 subq.w #1,(TradeData+$C).l */
     if (!S.n) goto L_102CEC;   /* 102DCC bpl.w FreeAgentLoop */
-    s = 0x19u; ea1 = 0xFFFF271Cu; s_w16(ea1, s); f_logic(2, s);   /* 102DD0 move.w #$19,(TradeData+$C).l */
+    s = 0x19u; ea1 = 0xFFFF271Cu; s_w16(ea1, s); f_logic(2, s);   /* 102DD0 move.w #LeaguePlayoffTeams-1,(TradeData+$C).l */
     goto L_102CEC;   /* 102DD8 bra.w FreeAgentLoop */
 L_102DDC:     d = S.d[1]; s = 1u << 7; S.z = !(d & s);   /* 102DDC btst #7,d1 */
     if (!S.z) goto L_103230;   /* 102DE0 bne.w FreeAgentExit */
@@ -3059,7 +3059,7 @@ L_1034D4:     d = S.d[1]; s = 1u << 6; S.z = !(d & s);   /* 1034D4 btst #6,d1 */
     s = 0x5u; ea1 = 0xFFFF2716u; s_w16(ea1, s); f_logic(2, s);   /* 1034E8 move.w #5,(TradeData+$6).l */
     s = 0x1u; ea1 = 0xFFFF271Cu; d = s_r16(ea1); r = f_sub(2, s, d); s_w16(ea1, r);   /* 1034F0 subq.w #1,(TradeData+$C).l */
     if (!S.n) goto L_103390;   /* 1034F6 bpl.w ReleaseRedraw */
-    s = 0x19u; ea1 = 0xFFFF271Cu; s_w16(ea1, s); f_logic(2, s);   /* 1034FA move.w #$19,(TradeData+$C).l */
+    s = 0x19u; ea1 = 0xFFFF271Cu; s_w16(ea1, s); f_logic(2, s);   /* 1034FA move.w #LeaguePlayoffTeams-1,(TradeData+$C).l */
     goto L_103390;   /* 103502 bra.w ReleaseRedraw */
 L_103506:     d = S.d[1]; s = 1u << 7; S.z = !(d & s);   /* 103506 btst #7,d1 */
     if (!S.z) goto L_103990;   /* 10350A bne.w ReleaseExit */
@@ -15158,7 +15158,7 @@ L_11EB82:     S.a[6] = 0x91ECC6u;   /* 11EB82 movea.l #PresidentsScore,a6 */
     { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0x91EBA0u); sg_ReadStandings(0); if (S.a[7] != sp0) season_stack_fault(0x11EBA0u); }   /* 11EB9A jsr (ReadStandings).l */
     ea0 = S.a[7]; S.a[7] += 2; s = s_r8(ea0); ea1 = 0xFFFFDF0Bu; s_w8(ea1, s); f_logic(1, s);   /* 11EBA0 move.b (sp)+,(SeasonDay+1).w */
     ea0 = S.a[7]; S.a[7] += 4; S.a[0] = s_r32(ea0);   /* 11EBA4 movea.l (sp)+,a0 */
-    s = 0x19u; S.d[7] = (S.d[7] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11EBA6 move.w #$19,d7 */
+    s = 0x19u; S.d[7] = (S.d[7] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11EBA6 move.w #LeaguePlayoffTeams-1,d7 */
     S.a[1] = 0xFFFF0000u;   /* 11EBAA movea.l #AwardIds,a1 */
     S.a[2] = 0xFFFF0548u;   /* 11EBB0 movea.l #AwardScores,a2 */
     ea0 = 0xFFFFDFB2u; s_w16(ea0, 0); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11EBB6 clr.w (AwardCount).w */
