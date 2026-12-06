@@ -567,6 +567,14 @@ void assfight(struct Team *tm, struct SortObj *o);
 void fightinput(uint16_t d0, uint16_t d1, struct SortObj *o);   /* fight.c: a human fighter (d0 = direction, d1 = new buttons) */
 void checkfight(struct SortObj *a2, struct SortObj *a3);        /* fight.c: two players collided: do they fight? */
 uint16_t fight_frame_shown(uint16_t fr, int facedir);           /* fight.c: the cartridge frame a fight frame is drawn with (the 94 cartridge has no fight art) */
+/* fight.c: fighting this game (RULE_FIGHT's value, 0 when the setup menu's or the season's Fighting line says Off); the words
+ * FightAvail (the menus show a Fighting line) and FightOpt (its choice: 0 On, 1 Off), shared with the NHL94Genesis fight mod */
+int fight_mode(void);
+int fight_avail(void);
+void fight_avail_set(int on);
+uint16_t fight_opt(void);
+void fight_opt_set(uint16_t v);
+extern uint8_t setup_fight_line;                          /* (optsetup.c: the setup menu has its Fighting line, $12) */
 uint8_t fight_rating(uint16_t team, uint16_t slot, uint8_t cart);  /* fight.c: a skater's fighting (even) from his cartridge value (RULE_FIGHT_RATINGS) */
 /* (a host) RULE_FIGHT_RATINGS: a skater's fighting on NHL 93's scale from his name and the cartridge's value (native/fightrate.c); NULL: none */
 extern int (*fight_rating_hook)(const char *name, int cart);

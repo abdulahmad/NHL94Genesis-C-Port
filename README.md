@@ -167,6 +167,9 @@ on or off, and each machine in an online game can set it for itself. Nothing of 
   choice holds for everyone online), off in every preset. Headless: `--rule fighting=off|"NHL 93"|"NHL 92"|hybrid`. The 94 cartridge has no
   fight art (its fight frames are blank): put your own NHLPA Hockey 93 cartridge (512 KB, a name with "93" in it, .bin/.md/.gen) beside the
   program, or name it with `NHL93_ROM`, and the fighters are drawn with 93's own fight frames. Without it they are drawn with the 94 cartridge's holding, hooking and falling frames. `HOLDTEST=fight:FRAME` forces a fight.
+  With Fighting on, the game's own setup menu gets a **Fighting** line after Line Changes (On / Off for the games you play from it, kept with
+  the other setup settings in out/setup.ini; not in a shootout), and season mode's SEASON SETUP gets one for the season. The row picks the style,
+  the line turns fights on or off per game.
 - **Fight ratings**: who fights, and how hard, when Fighting is on. *Cartridge*: the 94 cartridge's fighting values (only 19 skaters are
   high enough to start a fight). *NHLPA 93 + NHL 96*: each skater's rating on NHL 93's scale, by name, from your NHLPA Hockey 93 cartridge
   (as above) and your NHL 96 PC disc image beside the program (`NHL96.iso` and the like, or `NHL96_DISC`); in both games the two together,
