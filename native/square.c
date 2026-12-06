@@ -12,7 +12,6 @@
 #include "game.h"
 
 #define T SQUARE_TOP
-#define SQUARE_BLACK 0          /* (a colour: black) */
 #define SPLIT 14                /* plane A's rows from here down are the bottom overlays (the clock and score boxes...): 16 lower */
 
 int square_on(void) { return ext_square() != 0; }
@@ -40,9 +39,11 @@ static int drawn_tile(const mdrt_vdp *v, uint16_t e)
     return 0;
 }
 
+static int o_width;                                       /* (the scanned VDP's width) */
 /* -> 0 when plane A cannot be moved by whole cells (a scroll not on a cell) */
 static int scan(const mdrt_vdp *v)
 {
+    o_width = mdrt_vdp_width(v);
     static const int cells[4] = { 32, 64, 32, 128 };
     int width = mdrt_vdp_width(v), cols = width / 8;
     int pw = cells[v->s.reg[16] & 3], ph = cells[(v->s.reg[16] >> 4) & 3];
@@ -149,6 +150,8 @@ static void move_overlays(const mdrt_vdp *v, mdrt_vdp *S)
 static int sprite_in(int x, int y, int w, int h)
 {
     for (int k = 0; k < O.n; k++) {
+        if (o_width == 320 && O.y0[k] >= VIEW_BOX_ROW) continue;   /* (the clock and score boxes hold no sprites: a man or his shadow at
+                                                                   * their edge stays with the rink) */
         int ix = (x + w < (O.x1[k] + 1) * 8 ? x + w : (O.x1[k] + 1) * 8) - (x > O.x0[k] * 8 ? x : O.x0[k] * 8);
         int iy = (y + h < (O.y1[k] + 1) * 8 ? y + h : (O.y1[k] + 1) * 8) - (y > O.y0[k] * 8 ? y : O.y0[k] * 8);
         if (ix > 0 && iy > 0 && 2 * ix * iy >= w * h) return k;
@@ -159,8 +162,6 @@ static int sprite_overlay(int x, int y, int w, int h) { int k = sprite_in(x, y, 
 
 static uint8_t moved_mask[240][WIDE_MAX_W];               /* (square_moved_at) */
 
-/* ---- the side-on rink (the pause and penalty screens): the whole screen 8 lower, the scoreboard and menu with the stands ---- */
-static int side_on;
 
 static mdrt_vdp S, SH;                                    /* (the copy; and it without the overlays that go sideways: square_compose) */
 static const mdrt_vdp *src;                               /* (the VDP the copy is of) */
@@ -210,8 +211,8 @@ static int arrow_tile(int tile)
 void square_shift(const mdrt_vdp *v, int *dx, int *dy)
 {
     int on = composing && v && mdrt_vdp_height(v) == 240;
-    *dx = on && !side_on ? rink_dx : 0;
-    *dy = on ? (side_on ? T : rink_dy) : 0;
+    *dx = on ? rink_dx : 0;
+    *dy = on ? rink_dy : 0;
 }
 
 void square_sprite_shift(const mdrt_vdp *v, int e, int *dx, int *dy)
@@ -228,23 +229,20 @@ static const mdrt_vdp *copy_of(const mdrt_vdp *v, int W)
     src = v;
     S.pal = 1;
     S.s.reg[1] |= 8;                                      /* (V30: 240 lines) */
-    side_on = frame_sideview();
-    rink_dx = 0; rink_dy = T;
-    if (!side_on) camera(v, W);
+    camera(v, W);
     int width = mdrt_vdp_width(v), mode = v->s.reg[11] & 3, dy = rink_dy, dx = rink_dx;
     for (int k = 0; k < 20; k++) {                        /* the rink dy lower */
         S.s.vsram[k * 2 + 1] = (uint16_t)((v->s.vsram[k * 2 + 1] - dy) & 0x7FF);
-        if (side_on) S.s.vsram[k * 2] = (uint16_t)((v->s.vsram[k * 2] - T) & 0x7FF);
     }
-    int moves = !side_on && scan(v);
+    int moves = scan(v);
     if (!moves) O.n = 0;
     for (int k = 0; k < O.n; k++) O.dx[k] = 0;
     /* the scroll table's lines: plane B's dy later (its first line carried on up) and dx to the right, plane A's as its overlays move */
     uint32_t hs = (uint32_t)(v->s.reg[13] & 0x3F) << 10;
     if (mode)
         for (int l = 239; l >= 0; l--) {
-            int b = l - dy, a = side_on ? l - T : l;
-            if (!side_on && moves && l >= 8 * (ROWS / 2)) a = l - 2 * T;   /* (the bottom half's overlays 16 lower) */
+            int b = l - dy, a = l;
+            if (moves && l >= 8 * (ROWS / 2)) a = l - 2 * T;   /* (the bottom half's overlays 16 lower) */
             if (b < 0) b = 0;
             if (b > 223) b = 223;
             if (a < 0) a = 0;
@@ -255,28 +253,19 @@ static const mdrt_vdp *copy_of(const mdrt_vdp *v, int W)
         }
     else if (dx) wr(&S, hs + 2, (uint16_t)((rd(v, hs + 2) + dx) & 0x3FF));
     if (moves) move_overlays(v, &S);
-    if (side_on && (v->s.reg[18] & 0x1F) && !(v->s.reg[18] & 0x80)) {   /* (the side-on screens' window (the pause's scoreboard and menu) 8 lower, with the stands) */
-        uint32_t tw = width == 320 ? (uint32_t)(v->s.reg[3] & 0x3C) << 10 : (uint32_t)(v->s.reg[3] & 0x3E) << 10;
-        int wcols = width == 320 ? 64 : 32, wrows = v->s.reg[18] & 0x1F;
-        uint16_t blank = common_cell(v, tw, wcols, wrows);
-        for (int r = 29; r >= 0; r--)
-            for (int c = 0; c < wcols; c++)
-                wr(&S, tw + (uint32_t)((r * wcols + c) << 1), r >= 1 && r - 1 < wrows ? rd(v, tw + (uint32_t)(((r - 1) * wcols + c) << 1)) : blank);
-        S.s.reg[18] = (uint8_t)((v->s.reg[18] & 0xE0) | (wrows >= ROWS ? 30 : wrows + 1));
-    }
     /* the sprites: the rink's with it; one inside an overlay with that; the arrows at their edges */
     int W2 = W > width ? W : width, M = (W2 - width) / 2;
     uint32_t sat = width == 320 ? (uint32_t)(v->s.reg[5] & 0x7E) << 9 : (uint32_t)(v->s.reg[5] & 0x7F) << 9;
     int total = width == 320 ? 80 : 64;
-    for (int k = 0; k < 80; k++) { ent_dx[k] = (int16_t)(side_on ? 0 : dx); ent_dy[k] = (int16_t)(side_on ? T : dy); }
+    for (int k = 0; k < 80; k++) { ent_dx[k] = (int16_t)dx; ent_dy[k] = (int16_t)dy; }
     for (int e = 0, k = 0; k < total; k++) {
         uint8_t *c = S.sat + e * 8;
         uint32_t s = sat + (uint32_t)e * 8;
         int y = ((c[0] << 8 | c[1]) & 0x3FF) - 128, sh = ((c[2] & 3) + 1) * 8, sw = (((c[2] >> 2) & 3) + 1) * 8;
-        int x = (rd(v, s + 6) & 0x1FF) - 128, d = side_on ? T : dy, ddx = side_on ? 0 : dx;
+        int x = (rd(v, s + 6) & 0x1FF) - 128, d = dy, ddx = dx;
         int attr = rd(v, s + 4);
         if (moves && (attr & 0x8000)) { int o = sprite_overlay(x, y, sw, sh); if (o >= 0) { d = o; ddx = 0; } }
-        if (!side_on && arrow_tile(attr & 0x7FF)) {
+        if (arrow_tile(attr & 0x7FF)) {
             ddx = x + sw / 2 < 24 ? -M : x + sw / 2 > width - 24 ? M : dx;
             d = y + sh / 2 < 24 ? 0 : y + sh / 2 > 200 ? 2 * T : dy;
         }
@@ -291,16 +280,8 @@ static const mdrt_vdp *copy_of(const mdrt_vdp *v, int W)
     return &S;
 }
 
-/* the side-on rink's lines past the cartridge's (above its roof, below its ice): black bars (Abdul 2026-12-06: the pause and penalty
- * screens keep thin black bars, nothing made up there) */
-void square_render(const mdrt_vdp *v, uint16_t *px, int pitch)
-{
-    mdrt_vdp_render(v, px, pitch);
-    if (mdrt_vdp_height(v) != 240 || !side_on) return;
-    int w = mdrt_vdp_width(v);
-    for (int y = 0; y < T; y++) for (int x = 0; x < w; x++) px[y * pitch + x] = SQUARE_BLACK;
-    for (int y = 224 + T; y < 240; y++) for (int x = 0; x < w; x++) px[y * pitch + x] = SQUARE_BLACK;
-}
+/* v (the copy) drawn into px */
+void square_render(const mdrt_vdp *v, uint16_t *px, int pitch) { mdrt_vdp_render(v, px, pitch); }
 
 /* ---- sideways: on a picture wider than the VDP's (the 426 of 16:9, the 320 round a 256 screen) the overlays near a side go out
  * to it, so each keeps the gap to its edge a 4:3 screen gives it (Abdul's rule for 16:9, 2026-11-25): the face off, referee and
@@ -310,7 +291,7 @@ void square_render(const mdrt_vdp *v, uint16_t *px, int pitch)
 static int plan(const mdrt_vdp *v, int W)
 {
     int width = mdrt_vdp_width(v), any = 0;
-    if (side_on || W <= width) return 0;
+    if (W <= width) return 0;
     for (int k = 0; k < O.n; k++) {
         int box = width == 320 && O.y0[k] >= VIEW_BOX_ROW;
         int lo = width == 320 && !box ? 4 : 0, hi = width == 320 && !box ? 35 : width / 8 - 1;
@@ -393,23 +374,32 @@ static void paste(uint32_t *out, int opitch, int ow, int w)
 
 int square_compose(const mdrt_vdp *v, int wide, uint32_t *pic, uint32_t *out, int opitch, const mdrt_vdp **shown)
 {
-    int W = square_width(wide);
+    int W = square_width(wide), ow;
+    memset(moved_mask, 0, sizeof moved_mask);
+    if (frame_sideview()) {                               /* the pause and penalty screens: the cartridge's 224 lines, 8 down between black bars (Abdul
+                                                           * 2026-12-06: nothing made up there), their sides as wide as the frame (stands.c) */
+        static uint16_t px[320 * 224];
+        int w = mdrt_vdp_width(v);
+        mdrt_vdp_render(v, px, 320);
+        compose_layers(v, px, 320, pic, w, 224);
+        ow = wide_frame_to(v, pic, w, 224, 320, out + (long)T * opitch, opitch, W);
+        for (int y = 0; y < 240; y++) {
+            if (y == T) y = 224 + T;
+            for (int x = 0; x < ow; x++) out[(long)y * opitch + x] = 0xFF000000u;
+        }
+        if (shown) *shown = v;
+        return ow;
+    }
     const mdrt_vdp *c = copy_of(v, W);
     composing = c != v;
     int w = mdrt_vdp_width(c);
-    memset(moved_mask, 0, sizeof moved_mask);
     int sideways = plan(c, W);
     const mdrt_vdp *base = sideways ? &SH : c;
     static uint16_t px[320 * 240];
     square_render(base, px, 320);
     compose_layers(base, px, 320, pic, w, 240);
-    int ow = wide_frame_to(base, pic, w, 240, 320, out, opitch, W);
+    ow = wide_frame_to(base, pic, w, 240, 320, out, opitch, W);
     if (sideways) paste(out, opitch, ow, w);
-    if (side_on)                                          /* (the pause and penalty screens' black bars, over what the layers drew there too) */
-        for (int y = 0; y < 240; y++) {
-            if (y == T) y = 224 + T;
-            for (int x = 0; x < ow; x++) out[(long)y * opitch + x] = 0xFF000000u;
-        }
     if (shown) *shown = base;
     composing = 0;
     return ow;
