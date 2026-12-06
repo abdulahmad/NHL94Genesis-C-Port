@@ -10,6 +10,8 @@
 #include "display_strings_gen.h"
 #include "display_tables_gen.h"
 
+static int16_t hor_x(int16_t t);
+
 /* The sprite builders share three registers: a5 = the DMA list being filled (long source, word
  * length in words, word VRAM address per entry), a6 = the sprite attribute table being filled,
  * d6 = the sprite link counter. */
@@ -98,7 +100,7 @@ static void sso_arrow(const struct RinkObj *a0, struct SpriteHead *a3, uint16_t 
     }
     int16_t d1 = a0->Ypos;
     if (g.sflags & HI(sfhor)) {
-        int16_t t = d0; d0 = (int16_t)-d1; d1 = (int16_t)(t - 0xC5);
+        int16_t t = hor_x(d0); d0 = (int16_t)-d1; d1 = (int16_t)(t - 0xC5);
     } else {
         d0 = (int16_t)(d0 - view_cam());                  /* (the picture's camera: view.h) */
         d1 = (int16_t)(d1 - (int16_t)g.Vpos);
@@ -622,11 +624,22 @@ void addframe2(int16_t x, int16_t y, struct SpriteHead *o, struct Vid *v)
 
 /* video94.asm:find3d. Input d0 / d1 = field x / y, d2 = height. Output the screen position,
  * or d1 = $4E20 when off screen. */
+/* (an extension's wider rink, rules.h rink_size: on the side-on rink of the penalty and pause screens a man's x is how far up the
+ * picture he is, and the cartridge's boards are at its 0x88. Past the bottom of the picture's ice (0x55) the wider rink's x is
+ * brought into the cartridge's, so a man at the wider boards stands at the picture's boards, not up in them. Only where he is drawn) */
+static int16_t hor_x(int16_t t)
+{
+    int side = RINK_SIDE;
+    if (side == 0x88 || t <= 0x55) return t;
+    if (t > side) t = (int16_t)side;
+    return (int16_t)(0x55 + (t - 0x55) * (0x88 - 0x55) / (side - 0x55));
+}
+
 void find3d(int16_t *x, int16_t *y, int16_t z)
 {
     int16_t d0 = *x, d1 = *y;
     if (g.sflags & HI(sfhor)) {
-        int16_t t = d0; d0 = (int16_t)-d1; d1 = (int16_t)(t - 0xC5);
+        int16_t t = hor_x(d0); d0 = (int16_t)-d1; d1 = (int16_t)(t - 0xC5);
     } else {
         d0 = (int16_t)(d0 - view_cam());                  /* (the picture's camera: view.h) */
         d1 = (int16_t)(d1 - (int16_t)g.Vpos);
