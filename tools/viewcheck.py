@@ -76,7 +76,7 @@ NOT_PICTURE = {
     'widescreen': 'the aspect itself: every option here is run in both',
     'pc_photos': 'the player cards, not the rink',
     'box_intro': 'its own screen before the game (Overbar box), not the rink',
-    'rosters': MENU, 'rosters_menu': MENU,
+    'rosters': MENU, 'rosters_menu': MENU, 'setup_lines': MENU,
     'debug_fight_cheat': MENU, 'debug_period_lengths': MENU,
     'cd_music': SOUND, 'crowd_cart': SOUND, 'crowd_cart_vol': SOUND, 'crowd_cd': SOUND, 'crowd_cd_vol': SOUND,
     'rink_organ': SOUND, 'cd_voice': SOUND, 'cd_sfx': SOUND, 'sound_limit': SOUND,
