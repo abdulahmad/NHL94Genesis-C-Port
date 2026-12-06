@@ -111,6 +111,8 @@ The CSV files open in any spreadsheet. The rules for all of them:
 name = My Rosters
 playoff_teams = 26
 hiscore_screen = 14,3 16,16
+team1 = MTL
+team2 = LA
 ```
 
 | Key | |
@@ -118,6 +120,7 @@ hiscore_screen = 14,3 16,16
 | `name` | the name the menu and the Rosters page show (at most 63 letters). Missing: the folder's name |
 | `playoff_teams` | how many teams play for the cup: the first that many in `teams.csv` (18 to 32). The rest, like the cartridge's All-Star teams, play single games only. Missing: all of them, at most 32 |
 | `hiscore_screen` | where the screen after the EA logo puts its two pictures: column,row (0-39, 0-27) of its logo, then of `HiScoreImg`. Missing: the cartridge's 14,3 16,16. The hacks draw a whole screen there, at 0,0 0,0 |
+| `team1`, `team2` | the setup screen's Team 1 (home) and Team 2 at power on, by abbreviation (the `team` column of `teams.csv`). Missing: the cartridge's teams 12 and 11 in `teams.csv`'s order (Montreal and Los Angeles in its own, the 1993 Cup final). Every power on starts on them (`setup.ini` keeps only the settings, never the teams) |
 
 Lines starting with `#` or `;` are comments.
 
@@ -188,10 +191,8 @@ A row a team's line: `team`, `line`, then the roster place of each position: `G`
 `PK2` and `L8`. Each cell is a player's number, or his name where two share a number; empty is
 nobody. A team with no lines gets them made from its roster's order.
 
-A row `F4` gives the team's fourth forward line (only `LW`, `C` and `RW`) for NHL 95 PC's lines
-(the game menu's Lines option): there a team plays four forward lines, the first three the
-forwards of `SC1`, `SC2` and `CHK`, and three D pairs, those lines' D, a new pair coming on with
-each new forward line. A team with no `F4` row gets its best three forwards not on those lines.
+A row `F4` gives the team's fourth forward line (only `LW`, `C` and `RW`), for an extension that plays four
+forward lines (`rosters_fourth_line`, native/native.h; docs/EXTENSIONS.md).
 
 ### colours.csv
 
@@ -203,10 +204,8 @@ given is the art team's. A logo picture of the team's own brings its own `logo` 
 
 `alt1` ... `alt8` (optional, in that order) are a team's alternate jerseys, as `home` and `away` are; the optional
 `name` column names one on the select-sides screen (`Stadium Series`, at most 23 letters; empty: Alternate,
-Alternate 2 ...). With
-the Game page's **Alternate jerseys** on, the select-sides screen shows each team's jersey under its banner and Up /
-Down changes it: its usual one, its alternates, then its other one (the home team's away jersey, the visitors' home).
-They change the picture only, so they are not in the rosters' checksum. In the jerseys, colours 3-5 are the pants
+Alternate 2 ...). They are there for an extension that offers jersey choices on the select-sides screen
+(native/ext.h `ext_jerseys`; docs/EXTENSIONS.md). They change the picture only, so they are not in the rosters' checksum. In the jerseys, colours 3-5 are the pants
 (edge, shade, main), 8 and 9 the stripes (shade, main), 10 the second stripe, 11-13 the jersey (light, main, dark);
 0-2, 6, 7, 14 and 15 are the helmet's edge, skin, stick and shadow, best left as the art team's.
 
@@ -216,7 +215,7 @@ The jerseys for the Game page's **PC sprites** (NHL 95 PC's skaters): a row a je
 `away`, `alt1` ...: the `colours.csv` jerseys), `record` (`home` or `away`: which of the art team's NHL 95 PC
 records, HOMEPALS.BIN or AWAYPALS.BIN, it recolours) and `colours`: 112 colours `RRGGBB` with spaces between, the
 PC sprites' colour numbers 0x90 to 0xFF in order (the uniform's parts, each in one shade). A team without a row for
-the jersey it wears keeps its art team's PC colours. `mods/rosters-modern/pcjerseys.py` makes them.
+the jersey it wears keeps its art team's PC colours.
 
 ### pictures.csv
 
@@ -232,18 +231,12 @@ bracket, the last 8 the other. Give a power of two rows (1, 2, 4 ... 32); the ga
 Without the file, draws are made from the playoff teams' conferences (two of them, 8 or more
 teams each; else from all of them).
 
-### The Olympic tournament
+### National teams
 
-A roster set with the 2026 Olympic men's teams after its playoff teams (abbreviations `CAN`, `USA`, `SWE`, `FIN`,
-`CZE`, `SUI`, `GER`, `SVK`, `LAT`, `DEN`, `ITA`, `FRA`) can play their tournament: turn on the Game page's **Olympic
-tournament** row, then pick New Tournament (after Shootout) and a country as Team 1. It follows the 2026 format, every
-game a single game: three groups of four (the 2026 draw), 3 points a regulation win, 2 an overtime win, 1 an overtime
-loss; the twelve seeded on the groups (points, goal difference, goals, then `rating`); a qualification round (5 v 12,
-6 v 11, 7 v 10, 8 v 9) while the top four wait; the quarterfinals, semifinals, and the bronze and gold medal games. The
-other games are decided by `rating`. Between games the tournament has its own page (the group tables, the knockout
-games, the countries' flags) in place of the playoff tree, and Continue Tournament carries on from the save, the
-tournament itself kept in `out/olympics.ini` beside the setup options. Off, New Playoffs is the NHL's
-(native/olympics.c). The playoff
+A roster set may have national teams after its playoff teams (the 2026 Olympic men's teams: `CAN`, `USA`, `SWE`,
+`FIN`, `CZE`, `SUI`, `GER`, `SVK`, `LAT`, `DEN`, `ITA`, `FRA`); they play exhibition games, never the playoffs. The
+game's playoff hooks (`src/game.h`: `new_playoffs_hook` ...) let an extension run a tournament of its own with them
+(docs/EXTENSIONS.md). The playoff
 screen has room for 49 teams' banners of their own; past that, only the playoff teams' are loaded there.
 
 ## The art
@@ -271,7 +264,7 @@ The full-colour pictures show only with their options on (the Game page): **Full
 (on in the Recommended preset), **Centre ice logo: Realistic** for `ice/rgba` (Recommended). The score box takes
 `logos/dark`. The cartridge's own rosters, the Sega CD's and the built-in 1993-94 ones have their realistic centre ice in
 `rosters/centre-ice/1992-93/ABBR.png` and `rosters/centre-ice/1993-94/ABBR.png` (ABBR the cartridge's team: ANH, BOS ... WPG),
-made by `mods/rosters-modern/classic.py`.
+in the player's own folder.
 
 How a picture is read back: an indexed PNG keeps each pixel's palette place, so an editor that
 leaves the palette as it is (most do) changes nothing you did not draw. A PNG that is not indexed,

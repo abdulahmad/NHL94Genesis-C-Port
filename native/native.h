@@ -16,6 +16,7 @@ extern mdrt *native_m;                  /* the console */
 void native_game(mdrt *m, void *user);
 /* stop the session (the window closed, the run's frames done, lockstep finished): back out of the game */
 void native_quit(void);
+const char *native_save_path(void);              /* the save RAM's file in use (NULL: none): native/ext.h ext_season_at */
 void native_power_on(void);
 void native_power_on_again(void);                      /* (restart_at it) the game from its power on, on the console mdrt_power_on made new */
 void native_script_reset(void);                        /* at every wait: a script's RESET, or --load-at's state, alone (main.c) */
@@ -85,7 +86,7 @@ int native_menu_waiting(void);                       /* the setup screen is insi
 int native_menu_kind(void);                          /* which menu the game is reading: 1 pause, 2 setup, 3 line editor grid, 4 line editor player list */
 extern volatile unsigned native_play_frames;          /* counts DoGameFrame calls: the window front end tells play from menus by it */                       /* (away, home) as it is called */
 extern void (*native_game_start_hook)(void);           /* a new game begins (the game's thread; frontend.c sets it: the select-sides screen) */
-void menuopts_use(const char *file);                     /* the setup screen's options kept in file (menuopts.c; NULL or "": not kept) */
+void menuopts_use(const char *file, int all);            /* the setup screen's options kept in file (menuopts.c; NULL or "": not kept): its settings, all nine with all (a test's) */
 void menuopts_power_on(void);                            /* at power on: the hook for them, none in a session */
 int native_net_on(void);
 int native_fight_cheat_take(void);                       /* debug: FIGHT was typed (the window, offline): the next check starts a fight; taken once */                                /* in a session (headless: from before power on) */
@@ -110,7 +111,7 @@ int native_net_window_status(char *line, size_t size);
 
 /* game rules (rules.c; src/rules.h): the menu's catalogue, the next game's rules (the platform's
  * options_use, or the command line's --rule NAME=VALUE), set at power on, and the state part */
-extern const mdrt_sdl_option rule_options[];
+extern mdrt_sdl_option rule_options[];
 void rules_next(const int *values, void *user);
 void rules_next_get(uint8_t *v);
 void rules_next_send(uint8_t *v);                        /* the same with the Widescreen setting's wide rink: what a host sends */
@@ -146,6 +147,7 @@ int rom95g_have(void);
 int rom95g_ratings(const char *name, uint8_t nib[14]);   /* (by name: 1 found) */
 void rom95g_key(const char *s, char *out, size_t size);
 int rom95g_photo(const char *name, uint8_t px[48 * 48]);   /* (his NHL 95 photo, 48 x 48, colours 5 to 12: 1 found) */
+const uint8_t *rom95g_image(uint32_t *size);                /* (the whole NHL 95 image, read once: season mode's pictures; NULL none) */
 #define ROSTERS_BUILTINS 3
 /* the setup menu's Rosters line (menuopts.c): want it, its value's words, a change (-1, 1) asked for on it */
 void menuopts_rosters_line(int want, const char *(*word)(void), void (*change)(int));
@@ -160,15 +162,8 @@ int rosters_check(const char *dir, int describe);   /* it builds (described on s
 uint32_t *rosters_picture(const char *name, int *w, int *h, int clear0);   /* clear0: colour 0 of each line is clear */
 /* the roster set's extras for the picture alone: a team's alternate jerseys (colours.csv alt1 ...: how many, and alternate k's
  * 16 colours: 0, -1), and a photo's colour face (art/photos/colour/NAME.png) by the picture's address: 48 x 48 RGB, NULL none */
-/* New Olympic Tournament (olympics.c): the Game page's row (0 off, 1 + a nation), the tournament's draw put
- * into a roster set as it is used, a nation's abbreviation */
-#define OLYMPICS_NATIONS 12
-void olympics_set(int value);
-void olympics_apply(void);
-void olympics_use(const char *file);                      /* the tournament in progress kept in file (NULL: not kept) */
-void olympics_present(uint32_t *pic, int w, int h, int pitch);   /* the tournament page's flags and medal in full colour */
-const char *olympics_nation(int k);
 int rosters_jerseys(uint16_t team);
+int rosters_fourth_line(uint16_t team, uint8_t f4[3]);   /* the roster set's fourth forward line (lines.csv F4: LW C RW, slot + 1), 1 when whole */
 const char *rosters_jersey_name(uint16_t team, int k);
 int rosters_pc_jersey(uint16_t team, int which, uint8_t rgb[112][3]);   /* jersey which (0 home, 1 away, 2 + k alternate k)'s PC sprite colours
                                                                      * (0x90 ... 0xFF), the record it recolours (0 home, 1 away), or -1 */   /* alternate k's name (colours.csv's name column), or NULL */
@@ -176,16 +171,36 @@ int rosters_jersey(uint16_t team, int k, uint16_t c[16]);
 const uint8_t *rosters_colour_photo(uint32_t pic);
 const uint32_t *rosters_alt_logo(uint16_t team, int k);  /* alternate jersey k's crest (art/logos/dark/ABBR_alt<k+1>.png, or art/logos/): 48 x 48 0xAARRGGBB,
                                                         * NULL none; k -1: the team's logo for black (art/logos/dark/ABBR.png) */
-/* a team's logo for the jersey it wears (crest.c): on side (0 home, 1 visitors), its alternate jersey's crest when it wears one the
- * roster set has a crest for, else its logo; 48 x 48 0xAARRGGBB, what is not the logo clear (the logo box behind it too). A key
- * that changes with what it is: 0, -1 */
-int team_logo_for_jersey(int team, int side, uint32_t out[48 * 48], uint32_t *key);
+/* the jersey team wears on side (0 home, 1 visitors), an extension's choice (native/ext.h ext_jerseys) or its usual one:
+ * native_jersey_alt the roster set's alternate (1 ...) or 0 none; native_jersey_worn 0 home, 1 away, 2 + k alternate k */
 int native_jersey_alt(int team, int side);
-int native_jersey_worn(int team, int side);   /* the jersey team wears on side (0 home, 1 visitors): 0 home, 1 away, 2 + k alternate k */
-void native_jerseys_cli(int home, int away);   /* --jerseys H,V: each side's jersey (0 its usual, 1 ... its alternates, then its other one) */  /* frontend.c: the alternate jersey (1 ...) team wears on side as picked on the select-sides screen, 0 none */
-/* a logo shrunk to n x n (crest.c): full colour, anti-aliased (an area average in linear light, its alpha premultiplied), over black,
- * fitted by its outline, with a light rim where its edge is too dark to see on black, then sharpened a little; 0xFFRRGGBB */
-void crest_shrink(const uint32_t *argb, int w, int h, int n, uint32_t *out);
+int native_jersey_worn(int team, int side);
+/* an extension's edits to a team's jersey which (0 home, 1 away) for the PC sprites (pcspr.c): 1 if it has any; and those edits
+ * made to rgb (the colour numbers 0x90 ... 0xFF), 1 if any. None here (native/ext_none.c) */
+int classicjersey_pc_has(int tm, int which);
+int classicjersey_pc(int tm, int which, uint8_t rgb[112][3]);
+/* a cartridge frame's picture number in an extension's sprite set, -1 none (an extension's sounds; native/ext_game.c: none) */
+int pcspr_pc_frame(int fr);
+/* an extension's sound, as the Sega CD's and the sound limit's ask it (native/ext_game.c: none): a voice speaking (the disc's
+ * song lowered under it), a cartridge sound slot at this stream or effect id another sound plays in place of */
+int announcer_speaking(void);
+int pcsfx_mutes(uint32_t stream);
+int pcsfx_takes(int id);
+/* an extension's voice clips in the Sega CD's scouting report (native/segacd.c; native/ext_game.c: none, the disc's own): on,
+ * a line logged, the report begun (disc 0: not the disc's), a paragraph's clip (-1 the disc's), its samples (16276 Hz mono,
+ * SDL_free them; NULL none), its length in frames and its words */
+enum { VC_SILENT = -2, VC_SILENT_FRAMES = 120 };   /* (a roster set's paragraph with no clip: no voice, no words, its matchup on screen two seconds) */
+int voiceclips_on(void);
+void voiceclips_log(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
+void voiceclips_scout_begin(int disc);
+int voiceclips_scout_paragraph(int n);
+int16_t *voiceclips_scout_copy(int idx, long *len);
+int voiceclips_scout_frames(int idx);
+const uint8_t *voiceclips_scout_text(int idx);
+/* the roster set in use as one of the built-in seasons (the cartridge's "1992-93-cart", the Sega CD's "1992-93-segacd", the
+ * built-in 1993-94 sets' "1993-94"), NULL a set of its own; a team's cartridge abbreviation (ANH ... WPG), NULL none */
+const char *rosters_season_key(void);
+const char *rosters_cart_abbr(uint16_t team);
 int rosters_banner(int team, uint32_t out[88 * 16]);          /* a team's setup-screen banner: 0, -1 */   /* a shared picture of the cartridge as ARGB, malloc'd; NULL: none */
 int rosters_export(const char *dir);     /* the cartridge's roster set as a folder: 0, -1 */
 /* dir's roster set as a package (zip_path: a zip of its files, to send or keep): 0, -1 */
@@ -299,7 +314,6 @@ const char *rosters_root(void);
 /* the teams in play are the cartridge's or a built-in set's (the Sega CD's, 1993-94's): what the disc's scouting write-ups and Ron
  * Barr's clips are of (segacd.c); 0 for a folder's or a package's (2025-26's: the disc's 1993-94 Oilers, Keenan's Rangers) */
 int rosters_classic_teams(void);
-extern int frontend_winner_anthem;         /* --winner-anthem 1, --no-winner-anthem 0: the Game page's Winner's anthem row; -1 as the page has it */
 int rosters_national(uint16_t team);       /* a national team of the roster set (its city and nickname the same words: "Canada", "Canada") */
 void rosters_files(int i, char *text, size_t size);
 int rosters_add(const char *path, char *why, size_t why_size);

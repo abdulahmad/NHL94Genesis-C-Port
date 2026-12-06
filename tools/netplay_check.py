@@ -39,53 +39,20 @@ the setup screen), EA's 4 Way Play in the ports (the solo run's --four-way).
            records in its save RAM, from a run of records_game_30s.txt), every machine at the frame
            the host's log says; the solo run loads it there (--load-at), so every frame after it is
            the state's game, save RAM and all
-  referee  host and join, 25 ms +-15, 5% lost, delay 1: the host's RULE_REFEREE (NHL 95 PC's referee in play,
-           mods/referee.c), his state in every rollback's
-  hold     host and join, 25 ms +-15, 5% lost, delay 1: the host's RULE_HOLD (the skaters and the referee with the puck
-           skate to the dot between plays, mods/hold.c), RULE_REFEREE and RULE_ANTHEM (the first face off waits for the
-           anthem), the pause's state in every rollback's; the host alone draws the PC referee (--pc-ref: the guest
-           does not), which must not move the puck
-  siren    host and join, 25 ms +-15, 5% lost, delay 1: RULE_ANNOUNCE 2 (the speech after the goal's siren and song), RULE_SIREN
-           (the PC siren's fixed length) and RULE_HOLD; the host alone has NHL 95 PC's files (--pc-siren --pc-crowd --pc-crowd-react: its siren,
-           horn and crowd bed from build/NHL95.iso; the guest plays the cartridge's), which must change only the sound. A goal
-           in the away net is forced at vblank 200 on every machine (HOLDTEST, the game's own test aid)
   ticker   host and join, 25 ms +-15, 5% lost, delay 1: the host's RULE_TICKER_HL (the other games' 0-3 periods before the
            pregame, mods/ticker.c), drawn on the game's own seed on every machine
-  pencall  host and join, 25 ms +-15, 5% lost, delay 1: the host's RULE_PENCALL with RULE_REFEREE and RULE_HOLD (the referee
-           skates to the timekeeper's side and signals the call, then the cut to the penalty screen, mods/referee.c); a
-           hooking penalty is forced at vblank 300 on every machine (HOLDTEST, HOLDPEN); the host alone draws the PC referee
-  refroll  host and join, 45 ms +-30, 15% lost, delay 1 (many rollbacks): pencall's rules, a penalty forced at vblank 300
-           and a goal at 1500 (HOLDTEST), so rollbacks go back over the call, the referee's signal, his walk and the goal's
-  penshot  host and join, 45 ms +-30, 15% lost, delay 1: a penalty shot forced at vblank 300 (HOLDTEST ps) with the referee in
-           play and the pause: his assrefpenshot sequence and its whistle in every rollback's
-  moves    host and join, 25 ms +-15, 5% lost, delay 1: NHL 95 PC's shot blocks and drop passes (RULE_SHOTBLOCK 1,
-           RULE_DROPPASS 1, mods/moves.c) with the referee in play
-  faceoff  host and join, 45 ms +-30, 15% lost, delay 1 (many rollbacks): the host's RULE_FACEOFF (NHL 95 PC's face off,
-           mods/faceoff.c: the stance's wait, the ready, the locked swing and the poke, the PC's draw); a goal forced at
-           vblank 1500 (HOLDTEST) for a second face off; the host alone draws the PC players (--pc-sprites)
-  stars    host and join, 25 ms +-15, 5% lost, delay 1: the host's RULE_STARS (NHL 95 PC's three stars on the ice after the game,
-           mods/stars.c); the home team is given a goal at vblank 800 on every machine (HOLDTEST score) so the game ends in
-           regulation; both pads let go at the final horn (B or C would skip the stars) and pad 1 presses Start past the
-           intermission after them: the stars run (picked, announced, skating out and back) between the horn and the intermission
-  cup      host and join, 45 ms +-30, 15% lost, delay 1 (many rollbacks): the host's RULE_CUP (NHL 95 PC's Stanley Cup
-           presentation, mods/cup.c); the home team is given a goal at vblank 800 and the game made the cup final's one game
-           (HOLDTEST score:800,cup) on every machine, so the final horn wins the cup: the camera to the bench, the winner to
-           the door, the presenter (sort object 15) with the cup, the hand over, the lift and the skate; both pads let go at
-           the horn; the host alone draws the PC players and the presenter (--pc-sprites)
-  passing  host and join, 25 ms +-15, 5% lost, delay 1: NHL 95 PC's passing (RULE_PASSING 1, mods/pass.c): the computer's chk4pass
-           and drop passes, passtoa0's random hop, the receiver's skatetopuck
-  one_timers host and join, 45 ms +-30, 15% lost, delay 1 (many rollbacks): NHL 95 PC's one-timer (RULE_ONETIMER 1,
-           mods/pass.c): C after a pass takes the receiver and arms it (its flag in every rollback's state), the wind up, the
-           shot and the fake on pad 2's random presses, A the line change
-  benchfall host and join, 45 ms +-30, 15% lost, delay 1 (many rollbacks): the host's RULE_BENCHFALL 2 (mods/benchfall.c:
-           the cartridge's or NHL 95 PC's bench fall by randomd0(2), the PC's x -88h and hop back); a home skater put over the
-           bench boards at vblank 1100 (HOLDTEST bench) with the puck by him; the host alone draws the PC players
   wide     host and join, 25 ms +-15, 5% lost, delay 1: a 4:3 host and a 16:9 guest (--widescreen). The session draws the wide
            picture (RULE_VIEW 1) on both, as a 16:9 solo run does; and the play (--play-hashes: the objects, the teams, the
            clock, the game's camera) of each machine and of that solo run is a 4:3 solo run's, frame for frame
   widehost the same with a 16:9 host and a 4:3 guest
   sounds   host and join, 45 ms +-30, 15% lost, delay 1: the host plays all sounds (the Sound limit row, native/sfxall.c,
            this machine's sound only: rollbacks play frames again, quiet), the guest the cartridge's
+  extras   host and join, 30 ms +-15, 5% lost, delay 1: the host's RULE_PAD_EXTRA (mods/padx.c), pad 2's random play pressing
+           the extra buttons too (take the goalie, manual / auto goalie, line A-C: line changes are off, the cartridge's default),
+           carried in its word
+
+  An extension's own (docs/EXTENSIONS.md): NETPLAY_EXTRA names a Python file whose SCENARIOS, NEEDS, ENVS, PAD2_LAST and PAD1_CUT are
+  added to these (run with NHL94 its build).
 
     tools/netplay_check.py [NAME...]
 """
@@ -115,37 +82,27 @@ SCENARIOS = [
     ('onethree', 6000, [], 'join', 2, '30,10,5,1', None, [1, 3]),
     ('reset', 7000, [], 'join', 2, '30,10,5,1', 4, [1, 1]),
     ('load', 7000, [], 'join', 2, '30,10,5,1', 5, [1, 1]),
-    ('referee', 7000, ['--rule', 'referee_in_play=on'], 'join', 1, '25,15,5,1', 6, [1, 1]),
-    ('hold', 9000, ['--rule', 'hold_play=on', '--rule', 'referee_in_play=on', '--rule', 'anthems=1', '--pc-ref'], 'join', 1,
-     '25,15,5,1', 7, [1, 1]),
-    ('siren', 7000, ['--rule', 'announce_timing=2', '--rule', 'goal_siren=1', '--rule', 'hold_play=on', '--pc-siren', '--pc-crowd', '--pc-crowd-react'],
-     'join', 1, '25,15,5,1', 8, [1, 1]),
     ('ticker', 6000, ['--rule', 'ticker_highlights=1'], 'join', 1, '25,15,5,1', 9, [1, 1]),
-    ('pencall', 7000, ['--rule', 'penalty_call=1', '--rule', 'referee_in_play=on', '--rule', 'hold_play=on', '--pc-ref'], 'join', 1,
-     '25,15,5,1', 10, [1, 1]),
-    ('refroll', 9000, ['--rule', 'penalty_call=1', '--rule', 'referee_in_play=on', '--rule', 'hold_play=on', '--pc-ref'], 'join', 1,
-     '45,30,15,1', 13, [1, 1]),
-    ('penshot', 7000, ['--rule', 'referee_in_play=on', '--rule', 'hold_play=on', '--pc-ref'], 'join', 1, '45,30,15,1', 15, [1, 1]),
-    ('moves', 7000, ['--rule', 'shot_block=1', '--rule', 'drop_pass=1', '--rule', 'referee_in_play=on'], 'join', 1, '25,15,5,1', 14,
-     [1, 1]),
-    ('faceoff', 7000, ['--rule', 'faceoffs=1', '--pc-sprites'], 'join', 1, '45,30,15,1', 16, [1, 1]),
-    ('stars', 12000, ['--rule', 'three_stars=1'], 'join', 1, '25,15,5,1', 17, [1, 1]),
-    ('cup', 9000, ['--rule', 'cup_celebration=1', '--pc-sprites'], 'join', 1, '45,30,15,1', 17, [1, 1]),
-    ('passing', 7000, ['--rule', 'passing=1'], 'join', 1, '25,15,5,1', 19, [1, 1]),
-    ('one_timers', 7000, ['--rule', 'one_timers=1'], 'join', 1, '45,30,15,1', 18, [1, 1]),
-    ('benchfall', 6000, ['--rule', 'bench_fall=2', '--pc-sprites'], 'join', 1, '45,30,15,1', 20, [1, 1]),
     ('wide', 6000, [], 'join', 1, '25,15,5,1', 11, [1, 1]),
     ('widehost', 6000, ['--widescreen'], 'join', 1, '25,15,5,1', 12, [1, 1]),
     ('sounds', 7000, ['--all-sounds'], 'join', 1, '45,30,15,1', 16, [1, 1]),
+    ('extras', 6000, ['--rule', 'extra_buttons=1'], 'join', 1, '30,15,5,1', 17, [1, 1]),
 ]
-NEEDS = {'rosters': 'out/rosters/thirty-two', 'siren': 'build/NHL95.iso'}
-ENVS = {'siren': {'HOLDTEST': 'goal:200,away'}, 'faceoff': {'HOLDTEST': 'goal:1500'}, 'pencall': {'HOLDTEST': 'pen:300', 'HOLDPEN': '30'},
-        'refroll': {'HOLDTEST': 'pen:300,goal:1500', 'HOLDPEN': '30'}, 'penshot': {'HOLDTEST': 'ps:300'},
-        'stars': {'HOLDTEST': 'score:800'}, 'cup': {'HOLDTEST': 'score:800,cup'},
-        'benchfall': {'HOLDTEST': 'bench:1100', 'HOLDPUCKAT': '-100,0'}}           # (every machine's, and the solo run's: the same forced goal)
-PAD2_LAST = {'stars': 7700, 'cup': 7700}                               # (pad 2's random play ends here: none in the three stars)
-PAD1_CUT = {'stars': (7700, [(10500, 'START'), (10506, '')]), 'cup': (7700, [])}   # (pad 1's script ends here, then these: no button in the three stars
-                                                          # (B or C skips them), Start past the intermission after them)
+NEEDS = {'rosters': 'out/rosters/thirty-two'}
+ENVS = {}
+PAD2_LAST = {}                                            # (a scenario's pad 2's random play ends here)
+PAD1_CUT = {}                                             # (a scenario's pad 1's script ends here, then these presses)
+PAD2_EXTRAS = {'extras'}                                  # (a scenario's pad 2 presses the extra buttons too, main.c's XGOALIE ...)
+EXTRA = os.environ.get('NETPLAY_EXTRA')                # (an extension's scenarios: docs/EXTENSIONS.md)
+if EXTRA:
+    _x = {}
+    with open(EXTRA) as _f:
+        exec(compile(_f.read(), EXTRA, 'exec'), _x)
+    SCENARIOS += _x.get('SCENARIOS', [])
+    NEEDS.update(_x.get('NEEDS', {}))
+    ENVS.update(_x.get('ENVS', {}))
+    PAD2_LAST.update(_x.get('PAD2_LAST', {}))
+    PAD1_CUT.update(_x.get('PAD1_CUT', {}))
 RESETS = {'reset': 3600}                                  # (the host's pad 1 resets the console at this frame)
 LOADS = {'load': (4000, 3000)}                            # (the host loads from this frame a state the solo run saved at that)
 GUESTS = {'wide': ['--widescreen']}                       # (a guest's own options: its picture)
@@ -181,13 +138,16 @@ def pad1():
     return [e for e in items if e[0] < 1240] + extra + [e for e in items if e[0] >= 1240]
 
 
-def pad2(seed, last):
-    """random play from the first faceoff (frame 2600) to last"""
+def pad2(seed, last, extras=False):
+    """random play from the first faceoff (frame 2600) to last (extras: an extra button now and then)"""
     r = random.Random(seed)
     dirs = ['', 'UP', 'DOWN', 'LEFT', 'RIGHT', 'UP+LEFT', 'UP+RIGHT', 'DOWN+LEFT', 'DOWN+RIGHT']
+    xs = ['XGOALIE', 'XGOALIEMODE', 'XLINEA', 'XLINEB', 'XLINEC']
     out, frame = [], 2600
     while frame < last:
         b = [d for d in [r.choice(dirs)] if d] + ([r.choice('ABC')] if r.random() < 0.4 else [])
+        if extras and r.random() < 0.15:
+            b.append(r.choice(xs))
         out.append((frame, '+'.join(b)))
         frame += r.randint(4, 40)
     return out
@@ -268,7 +228,7 @@ def scenario(k, s):
     if seed is None:                                      # (4 Way Play: the lockstep vector's four scripts)
         pads = [entries(os.path.join(SCRIPTS, 'four_way_p%d.txt' % (j + 1))) for j in range(4)]
     else:
-        pads = [pad1(), pad2(seed, PAD2_LAST.get(name, frames))]
+        pads = [pad1(), pad2(seed, PAD2_LAST.get(name, frames), name in PAD2_EXTRAS)]
         if name in PAD1_CUT:
             cut, then = PAD1_CUT[name]
             pads[0] = [e for e in pads[0] if e[0] < cut] + [(cut, '')] + then

@@ -15,7 +15,7 @@
  *              [--extract-rom HACK DIR] [--pack-rosters DIR FILE.zip] [--art-check | --art-map]
  *              [--hashes FILE] [--host [PORT] | --join ADDR[:PORT] | --peer ADDR[:PORT]] [--port PORT]
  *              [--delay N] [--name NAME] [--here N] [--players N] [--net-sim MS,MS,%,%]
- *              [--smooth | --original | --speed smooth|original] [--setup-options FILE]
+ *              [--smooth | --original | --speed smooth|original] [--setup-options FILE | --setup-settings FILE]
  *
  * --art-check (headless) counts every byte the VDP takes by DMA from the game's data and those in
  * no piece of the art map (art.c: every piece of art the game reads by number, the cartridge's
@@ -67,7 +67,8 @@
  * Headless, the save RAM is a new cartridge's unless --sram FILE names one (read at power on and
  * written back if the game changed it); a player's out/nhl94.srm is never touched otherwise.
  * The setup screen's options (period length, penalties, line changes ...) are kept between runs in the
- * window, in out/setup.ini beside the program (native/menuopts.c); headless only with --setup-options FILE,
+ * window, in out/setup.ini beside the program (native/menuopts.c: the settings, not the mode or teams); headless only
+ * with --setup-options FILE (all nine, the mode and teams too: the tests') or --setup-settings FILE (as the window's),
  * and never in a netplay session (the session's are the host's).
  * --smooth (the default) is one vblank a game-loop pass. --original / --slowdown / --speed original
  * is the cartridge's slowdown (a 68k cost model: a pass can take extra vblanks, elapsed > 1). The
@@ -95,26 +96,15 @@
 #include "debugcodes.h"
 #include "fightrate.h"
 #include "segacd.h"
-#include "announcer.h"
-#include "voiceclips.h"
-#include "classicjersey.h"
-#include "pcsfx.h"
 #include "sfxall.h"
 #include "whiteice.h"
-#include "shadows.h"
-#include "icefx.h"
-#include "benchfloor.h"
-#include "hats.h"
-#include "pcspr.h"
-#include "pcled.h"
+#include "frame.h"
 #include "fight93.h"
-#include "pcsong.h"
-#include "pccrowd.h"
 #include "cardcolor.h"
-#include "logocolor.h"
-#include "pcstars.h"
 #include "wide.h"
 #include "compose.h"
+#include "layers.h"
+#include "ext.h"
 #include "rules.h"
 #include "view.h"
 #include "replaymouse.h"
@@ -311,25 +301,52 @@ static void adopt_file(const char *from, const char *to)
 /* the save RAM's file for the game about to start: the roster set's own (the window's sram_file), beside the
  * program unless --sram named one (sram_rel: the working folder's name for it, which earlier builds used) */
 static const char *sram_base, *sram_rel;
+/* season mode (src/rules.h RULE_SEASON) keeps a save of its own: 32 KB (the season ROM's SaveMirrorBytes) in NAME-season.srm, so
+ * the cartridge's save stays the cartridge's 8 KB */
+static int season_on(void)                                /* (the rules the next power on takes: rules[] only has them once it ran) */
+{
+    uint8_t nx[RULE_COUNT];
+    rules_next_get(nx);
+    return nx[RULE_SEASON] != 0;
+}
+static size_t sram_bytes(void) { return season_on() ? 0x8000 : 0x2000; }
+static const char *season_sram(const char *path)
+{
+    static char spath[1220];
+    if (!season_on() || !path) return path;
+    const char *dot = strrchr(path, '.'), *sl = strrchr(path, '/'), *bs = strrchr(path, '\\');
+    if (bs > sl) sl = bs;
+    int stem = dot && (!sl || dot > sl) ? (int)(dot - path) : (int)strlen(path);
+    snprintf(spath, sizeof spath, "%.*s-season%s", stem, path, path + stem);
+    return spath;
+}
+static char save_path[1220];
+const char *native_save_path(void) { return save_path[0] ? save_path : NULL; }
+static const char *keep_path(const char *p) { snprintf(save_path, sizeof save_path, "%s", p ? p : ""); return p; }
 static const char *sram_for(void *user)
 {
     static char path[1200];
     (void)user;
     snprintf(path, sizeof path, "%s", rosters_sram(sram_base));
     if (sram_rel) adopt_file(rosters_sram(sram_rel), path);
-    return path;
+    return keep_path(season_sram(path));
 }
+static size_t sram_size_for(void *user) { (void)user; return sram_bytes(); }
 
 /* headless: a console's save RAM from its file (none: blank) and back to it when the game wrote it */
 static void sram_read(mdrt *m, const char *path)
 {
+    mdrt_get_sram(m)->size = sram_bytes();
+    path = keep_path(season_sram(path));
     FILE *f = path ? fopen(path, "rb") : NULL;
-    if (f) { if (fread(mdrt_get_sram(m)->bytes, 1, 0x2000, f) != 0x2000) fprintf(stderr, "%s: short\n", path); fclose(f); }
+    size_t n = mdrt_get_sram(m)->size;
+    if (f) { if (fread(mdrt_get_sram(m)->bytes, 1, n, f) != n) fprintf(stderr, "%s: short\n", path); fclose(f); }
 }
 static void sram_write(mdrt *m, const char *path)
 {
+    path = season_sram(path);
     FILE *f = path && mdrt_get_sram(m)->dirty ? fopen(path, "wb") : NULL;
-    if (f) { fwrite(mdrt_get_sram(m)->bytes, 1, 0x2000, f); fclose(f); }
+    if (f) { fwrite(mdrt_get_sram(m)->bytes, 1, mdrt_get_sram(m)->size, f); fclose(f); }
 }
 /* the window's Start on its Online page: the menu's rules and roster set (options_use has had them) */
 static const void *window_settings(size_t *size, void *user) { (void)user; return native_net_settings(size); }
@@ -509,7 +526,8 @@ static void golden_present(void *user, const uint16_t *px, int w, int h, int pit
 }
 
 /* --input FILE (--input2 to --input4 for pads 2-4): a pad's buttons from a script
- * ("FRAME:BUTTON+BUTTON,..." as tools/oracle/run.py takes, # lines are comments), held from that
+ * ("FRAME:BUTTON+BUTTON,..." as tools/oracle/run.py takes, # lines are comments; XGOALIE, XGOALIEMODE, XLINEA .. XLINEC are the
+ * extra buttons), held from that
  * frame (the handshakes so far) on. In pad 1's, SAVE, LOAD and REWIND are the window's save and load
  * (its menu) and F4, by the handshakes of this process (SAVE and LOAD once, at the handshake they are given),
  * and RESET (once) the host's reset: in a session the host's buttons say it (MDRT_NET_RESET_BIT, every
@@ -532,6 +550,9 @@ static int read_script(const char *path, int pad)
         { "X", MDRT_PAD_X }, { "Y", MDRT_PAD_Y }, { "Z", MDRT_PAD_Z }, { "MODE", MDRT_PAD_MODE },
         { "SAVE", REQ(MDRT_REQUEST_SAVE) }, { "LOAD", REQ(MDRT_REQUEST_LOAD) }, { "REWIND", REQ(MDRT_REQUEST_REWIND) },
         { "RESET", MDRT_NET_RESET_BIT },
+        /* the extra buttons (mods/padx.c, src/hal.h pad_extra): bit 12 and the extra's number in bits 8-11 */
+        { "XGOALIE", 0x1000u | PADX_GOALIE << 8 }, { "XGOALIEMODE", 0x1000u | PADX_GOALIE_MODE << 8 },
+        { "XLINEA", 0x1000u | PADX_LINE_A << 8 }, { "XLINEB", 0x1000u | PADX_LINE_B << 8 }, { "XLINEC", 0x1000u | PADX_LINE_C << 8 },
     };
     char line[65536];
     size_t cap = 0;
@@ -582,30 +603,40 @@ static uint16_t script_buttons(int pad, long frame)
 }
 static long script_reset = -1;          /* alone: the frame a script's RESET was given for (the console powers on again at its wait) */
 
+/* a shot's state (NHL94_SHOTS_STATE): the colours as a fade has them: 0 steady, 1 part way to or from black, 2 black */
+static int shot_fade(const mdrt_vdp *v)
+{
+    int lit = 0;
+    for (int i = 0; i < 64; i++) lit |= v->s.cram[i] & 0xEEE;
+    if (!lit) return 2;
+    return (int16_t)g.palcount >= 0 && memcmp(v->s.cram, g.palfadenew, sizeof v->s.cram) != 0;
+}
+
 /* HOLDTEST=goal:FRAME,pen:FRAME,ps:FRAME,fight:FRAME,score:FRAME[,cup],bench:FRAME (a headless run; HOLDFIGHTAT=X,Y puts the fight there): at that vblank in a game in play the puck is put into a net (",away": the other), a penalty queued on
- * a home skater (HOLDPUCKAT=X,Y: the puck put there then), a home and a visiting skater put together for a fight (checkfight; with --rule fighting=2 it always starts),
- * or a home skater checked over the left bench boards (SPAbenchcheckl / r, as FallDown leaves him: RULE_BENCHFALL),
+ * a home skater (HOLDPUCKAT=X,Y: the puck put there then; HOLDPENAT=X,Y: that skater; HOLDSIDEAT=SC,X,Y: object SC held there while the side-on rink shows), a home and a visiting skater put together for a fight (checkfight; with --rule fighting=2 it always starts),
+ * or a home skater checked over the left bench boards (SPAbenchcheckl / r, as FallDown leaves him: an extension's rule),
  * and every change of the stoppage wait is logged with its frame: tests the announcer and the face off wait
- * (mods/hold.c) at the game's own call sites. */
+ * (an extension's) at the game's own call sites. */
 static int holdtest_goal = -1, holdtest_pen = -1, holdtest_fight = -1, holdtest_ps = -1, holdtest_last = -1, holdtest_score = -1, holdtest_bench = -1;
 static long holdtest_bench_fired = -1;   /* (bench:FRAME: a home skater checked over the bench boards then, as FallDown leaves him) */
 static long holdtest_fired = -1;                          /* (the console frame the goal was forced at) */
 static long holdtest_pen_fired = -1, holdtest_ps_fired = -1, holdtest_fight_fired = -1, holdtest_score_fired = -1;   /* (the penalty's, the penalty shot's, the fight's: a
                                                          * rollback to before one forces it again, as the goal; before, each fired once a
                                                          * process, and a session whose rollback went back over it lost it: pencall's desync) */
-/* VOICE_COVERAGE=1 (headless, with --voice-clips and a game started): which matchup players of the roster set have their own scouting clip, once */
-static void coverage_frame(void)
-{
-    static int done;
-    if (!done++) voiceclips_coverage();
-}
-
 static void holdtest_frame(void)
 {
     int now = (int)g.Vcount;
     int hw = hold_wait();
     if (hw != holdtest_last) { fprintf(stderr, "holdtest: frame %d (console %ld) wait %d (score %d-%d, clock %d)\n", now, (long)mdrt_frame_count(native_m), hw, team_struct(0)->tmscore, team_struct(1)->tmscore, g.gameclock); holdtest_last = hw; }
     { static int calls; if (++calls % 500 == 0) fprintf(stderr, "holdtest: call %d frame %d demo %d gmode %x clock %d\n", calls, now, g.demoflag, g.gmode, g.gameclock); }
+    if (getenv("HOLDSIDEAT") && frame_sideview()) {     /* (HOLDSIDEAT=SC,X,Y[;SC,X,Y ...]: object SC held there while the side-on rink of the penalty screen or the pause shows, so a test can stand a man in a 16:9 side of it) */
+        int sc, px, py;
+        for (const char *t = getenv("HOLDSIDEAT"); t && sscanf(t, "%d,%d,%d", &sc, &px, &py) == 3; t = strchr(t, ';') ? strchr(t, ';') + 1 : NULL) {
+            if (sc < 0 || sc >= 12) continue;
+            struct SortObj *q = sortobj(sc);
+            q->Xpos = q->OldXpos = (int16_t)px; q->Ypos = q->OldYpos = (int16_t)py; q->Xvel = q->Yvel = 0;
+        }
+    }
     if (!g.demoflag) return;
     long console = (long)mdrt_frame_count(native_m);
     if (console < holdtest_fired) holdtest_fired = -1; /* (a rollback went back before it: its frames again force it the same) */
@@ -682,6 +713,11 @@ static void holdtest_frame(void)
                 o->Xpos = o->OldXpos = (int16_t)px; o->Ypos = o->OldYpos = (int16_t)py; o->Xvel = o->Yvel = o->Zvel = 0; o->Zpos = o->OldZpos = 0;
             }
         }
+        if (getenv("HOLDPENAT")) {                       /* (HOLDPENAT=X,Y: the penalised skater put there as the penalty is queued, so a test can choose where the men are when the penalty screen comes up) */
+            int px, py;
+            struct SortObj *q = sortobj_at(team_struct(0)->tmsort) + 2;
+            if (sscanf(getenv("HOLDPENAT"), "%d,%d", &px, &py) == 2) { q->Xpos = q->OldXpos = (int16_t)px; q->Ypos = q->OldYpos = (int16_t)py; q->Xvel = q->Yvel = 0; }
+        }
         AddPenalty2((uint16_t)(getenv("HOLDPEN") ? atoi(getenv("HOLDPEN")) : 4), sortobj_at(team_struct(0)->tmsort) + 2);
     }
 }
@@ -719,10 +755,32 @@ static void testcam_pass(unsigned entries)
 static void script_source(void *user, uint16_t b[MDRT_PADS])
 {
     long frame = (long)mdrt_frame_count(user);
+    {   /* (test aid: NHL94_TEST_POKE=FRAME:ADDR:BYTE[,..] writes a work RAM byte, as a debugger would) */
+        const char *d = getenv("NHL94_TEST_POKE");
+        for (; d && *d; d = strchr(d, ',') ? strchr(d, ',') + 1 : NULL) {
+            long at = atol(d);
+            const char *c = strchr(d, ':');
+            if (!c || at != frame) continue;
+            char *e;
+            uint32_t ad = (uint32_t)strtoul(c + 1, &e, 16);
+            if (*e == ':') w8(ram_at(0xFF0000u | (ad & 0xFFFF)), 0, (uint8_t)strtoul(e + 1, NULL, 16));
+        }
+    }
+    {   /* (test aid: NHL94_TEST_RAMDUMP=FRAME:FILE[,FRAME:FILE..] writes work RAM, $FF0000-$FFFFFF as the 68000 reads it) */
+        const char *d = getenv("NHL94_TEST_RAMDUMP");
+        for (; d && *d; d = strchr(d, ',') ? strchr(d, ',') + 1 : NULL) {
+            char path[512]; long at = atol(d);
+            const char *c = strchr(d, ':'), *e = strchr(d, ',');
+            if (!c || at != frame) continue;
+            snprintf(path, sizeof path, "%.*s", (int)(e ? e - c - 1 : (long)strlen(c + 1)), c + 1);
+            FILE *f = fopen(path, "wb");
+            if (f) { for (uint32_t a = 0; a < 0x10000; a++) fputc(r8(ram_at(0xFF0000u + a), 0), f); fclose(f); }
+        }
+    }
     for (int pad = 0; pad < MDRT_PADS; pad++) b[pad] = script_buttons(pad, frame);
     if (b[0] & MDRT_NET_RESET_BIT) script_reset = frame + 1;
     b[0] &= (uint16_t)~MDRT_NET_RESET_BIT;               /* (no pad's button) */
-    voiceclips_anthem_pads(b, MDRT_PADS);                /* (B, C or Start skips the winner's anthem) */
+    ext_pads(b, MDRT_PADS);                              /* (an extension's: native/ext.h) */
 }
 
 /* the console powered on again in place (mdrt_power_on done: the host's reset, MDRT_NET_RESET, or a
@@ -823,7 +881,7 @@ static int shots_wide;
 static int crop43;                                        /* --crop43: a wide rink cropped to 4:3 as a session's 4:3 machine shows it */
 static int shots_crop(int w) { return !screen_frame && (crop43 || native_net_on()) && (wide_rink_frame(w) || wide_hor_frame(w)); }
 /* --live-shots: the picture as the console drew it, line by line, and the VDP as it stood then (what the window's present gets),
- * not the VDP's end state drawn again: the host's overlays (pcspr.c) see the raster effects the window does */
+ * not the VDP's end state drawn again: the host's overlays (layers.c, an extension's) see the raster effects the window does */
 static int live_shots, live_have, live_w, live_h;
 static uint16_t live_px[320 * 240];
 static mdrt_vdp live_vdp;
@@ -859,19 +917,20 @@ static void write_ppm(const char *path)
     int cpitch = 320;
     if (shots_wide && !screen_frame) v = (mdrt_vdp *)compose_windows(v, &cpx, &cpitch, w, h);   /* (16:9: the overlay windows keep their 4:3 gaps, wide.c) */
     if (screen_frame) {
-        shadows_begin();
+        ext_compose(EXT_COMPOSE_BEGIN, NULL, NULL, 0, pic, w, h, 320);   /* (an extension's: a screen of the host's) */
         for (int i = 0; i < h; i++)
             for (int x = 0; x < w; x++) pic[i * 320 + x] = screen_px[i * 320 + x];
     } else compose_layers(v, cpx, cpitch, pic, w, h);      /* (every layer of ours, as the window has them: compose.c) */
-    if (!screen_frame && getenv("NHL94_TEST_BENCH")) {     /* (a test's: the benches' men, tools/benchcheck.py) */
-        int painted, ice;
-        pclayers_bench_audit(v, pic, w, h, 320, &painted, &ice);
-        if (painted || ice) fprintf(stderr, "TEST bench frame %ld: painted %d ice %d\n", (long)mdrt_frame_count(native_m), painted, ice);
-    }
+    ext_shot(v, pic, w, h, path, screen_frame);            /* (an extension's tests of the picture: native/ext.h) */
     int pitch = 320;
     const uint32_t *src = pic;
     if (shots_wide) { w = wide_frame(v, pic, w, h, 320, wide, WIDE_MAX_W, screen_frame); src = wide; pitch = WIDE_MAX_W; }
     else if (shots_crop(w)) { w = wide_crop(v, pic, h, 320, wide, WIDE_MAX_W); src = wide; pitch = WIDE_MAX_W; }
+    if (src == pic) {                                    /* (an extension's screens over the whole picture: native/ext.h) */
+        for (int y = 0; y < h; y++) memcpy(wide + (long)y * WIDE_MAX_W, pic + (long)y * 320, (size_t)w * 4);
+        src = wide; pitch = WIDE_MAX_W;
+    }
+    w = ext_present(v, wide, WIDE_MAX_W, w, h, shots_wide);
     if (path && getenv("NHL94_SHOTS_SRC") && !screen_frame && h <= 240) {   /* (a test's: where each pixel came from, f*.src beside it: 0 the backdrop,
                                                          * 1 plane A or the window, 2 plane B, 3 a sprite; tools/rendercheck.py) */
         char sp[600];
@@ -894,8 +953,6 @@ static void write_ppm(const char *path)
             fclose(sf);
         }
     }
-    if (path && getenv("NHL94_TEST_OLDSPR") && !screen_frame && h <= 240 && pcspr_unmatched() && (v->s.reg[1] & 0x40))
-        fprintf(stderr, "TEST oldspr %s: unmatched\n", path);
     if (path && getenv("NHL94_TEST_OLDSPR") && !screen_frame && h <= 240 && pclayers_vdp() && pclayers_faded(0xFFFFFFFFu) == 0xFFFFFFFFu) {   /* (a test's: the cartridge's men the PC's pictures
                                                          * replace, still in the picture, the sides too; not in a fade, where
                                                          * every colour nears black alike; tools/presencecheck.py) */
@@ -977,7 +1034,7 @@ void native_frame_done(long frame, int wait)
                 fprintf(st, "scroll %d %d %d %d ", (int16_t)(sv->s.vram[hs & 0xFFFF] << 8 | sv->s.vram[(hs + 1) & 0xFFFF]) & 0x3FF, sv->s.vsram[0] & 0x3FF,
                         (int16_t)(sv->s.vram[(hs + 2) & 0xFFFF] << 8 | sv->s.vram[(hs + 3) & 0xFFFF]) & 0x3FF, sv->s.vsram[1] & 0x3FF);
                 fprintf(st, "arrows %d %d %d %d ", g.sso[0].Xpos - 128, (int16_t)g.sso[0].Xfrac - 128, g.sso[1].Xpos - 128, (int16_t)g.sso[1].Xfrac - 128);   /* (the off-screen arrows: pinned to the screen) */
-                fprintf(st, "pz %d hor %d pb %02x demo %d gmode %x clock %d gsp %d fight %d skate %d icefx %d\n", !!(g.sflags & HI(sfpz)), !!(g.sflags & HI(sfhor)), (unsigned)(uint8_t)(g.PBnum >> 8), !!g.demoflag, g.gmode, g.gameclock, (int16_t)g.gsp, !!(sortobj(puckscnum)->pflags2 & (1 << pf2fight)), hold_skating(), icefx_drew()); fclose(st); }
+                fprintf(st, "pz %d hor %d pb %02x demo %d gmode %x clock %d gsp %d fight %d skate %d replay %d rev %d fade %d%s\n", !!(g.sflags & HI(sfpz)), !!(g.sflags & HI(sfhor)), (unsigned)(uint8_t)(g.PBnum >> 8), !!g.demoflag, g.gmode, g.gameclock, (int16_t)g.gsp, !!(sortobj(puckscnum)->pflags2 & (1 << pf2fight)), hold_skating(), frame_replay(), frame_reverse(), shot_fade(sv), ext_shot_state()); fclose(st); }
         }
     }
     if (restart_frame >= 0 && frame >= restart_frame) {   /* --restart-at: back to main, which starts it again */
@@ -996,29 +1053,10 @@ void native_frame_done(long frame, int wait)
 
 static FILE *wav;
 static int segacd_on;                                     /* --segacd-music / --segacd-crowd */
-static int announcer_find;
-static int pcsong_cli;                                   /* --pc-anthems: NHL 95 PC's anthems before the first face off (their sound joins the --wav); --pc-anthems-96 (2): NHL 96 PC's */
-static const char *pcsong_wav;                           /* --pc-anthem-wav FILE: both anthems written as a wav, then exit */
-static int pclogo_cli;                                   /* --pc-logos: NHL 95 PC's centre ice logos */
-static int pcposes_cli;                                  /* --pc-poses: NHL 95 PC's poses in the cartridge's style with its sprites (Abdul's backport) */
-static int pcref_cli;                                    /* --pc-ref: the referee on the ice (needs the PC files as --pc-sprites does) */
-static int pccrowd_cli;                                  /* --pc-crowd (with --pc-sfx FILE): NHL 95 PC's crowd bed */
-static int pcled_cli[PCLED_N];                            /* --pc-board, --pc-clock (or --pc-clock-led[-green|-colour|-short], --pc-score-one-line), --pc-popups: NHL 95 PC's overlays (pcled.c); --pc-score-92 */
-static int timing_cli;                                    /* --music-timing-pc: the In-game music timing row at NHL 95 PC (native/pcsong.c) */
-static int pcsfx_cli;                                    /* --pc-sound-effects: the Sound effects row at NHL 95 PC (native/pcsfx.c) */
-static int pcreact_cli;                                  /* --pc-crowd-react: NHL 95 PC's crowd reactions (native/pccrowd.c) */
-static const char *hats_rom;                              /* --hats-rom FILE: the hat trick hats' art from this NHL 94 SNES ROM */
-static int pcspr_cli;                                    /* --pc-sprites: NHL 95 PC's skater sprites, found beside the program
- */
-static int pcsfx_on;                                      /* the PC sounds join the --wav: --pc-sfx FILE, or --pc-anthems / --pc-crowd (PCFF001.DIG found as the program does) */
-static const char *pcsfx_file;                             /* --pc-sfx FILE: the PC siren and horn from this PCFF001.DIG (their sound joins the --wav) */
-static int pcsiren_cli;                                   /* --pc-siren: the PC siren and horn from the files beside the program, as the Game page's rows (none found: the cartridge's; the announcer's wait is --rule goal_siren's) */
-static const char *announcer_file;                        /* --announcer FILE: the rink announcer, from this XBRUCE2.VIV (its voice joins the --wav) */
-static const char *voice_verify;                          /* --voice-verify FILE.csv (headless, with --voice-clips): every file decoded, against its SHA-256; then exits */
-static const char *voice_dir;                             /* --voice-clips DIR: the new voice clips from this folder, the row on (they join the announcer's and the disc's voices) */
 static int sfxall_cli;                                    /* --all-sounds: the Sound limit row's all sounds (sfxall.c: no sound cut or refused); SFXALL_CHECK / SFXALL_LOG (tests) run its copy too */
 static int segacd_sfx_flag;                               /* --segacd-sfx: the disc's sound effects (rendered before the run starts) */
 static unsigned wav_rate = 48000;
+static int organ_cli = -1;                                /* --rink-organ N */
 static uint32_t wav_frames;
 static long golden_lines;
 long native_golden_lines(void) { return golden_lines; }
@@ -1031,16 +1069,15 @@ static void wav_audio(void *user, const int16_t *s, int n)
                         (unsigned long long)fnv(FNV0, s, (size_t)n * 4), n);
     if (!wav) { if (sfxall_cli) sfxall_mix(NULL, n, wav_rate); return; }
     static int16_t mixed[2 * 4096];
-    if ((segacd_on || announcer_file || pcsfx_on || pcsong_cli || pccrowd_cli || sfxall_cli || voiceclips_anthem_active()) && n > 0 && n <= 4096) {   /* (the Sega CD disc's music and crowd, the rink announcer: after the golden line, which is the game's) */
+    if ((segacd_on || sfxall_cli) && n > 0 && n <= 4096) {   /* (the Sega CD disc's music and crowd: after the golden line, which is the game's) */
         memcpy(mixed, s, (size_t)n * 4);
         if (segacd_on) segacd_mix(mixed, n, wav_rate);
         if (sfxall_cli) sfxall_mix(mixed, n, wav_rate);
-        int anthem = voiceclips_anthem_active();           /* (the winner's anthem: the rest lowered under it, the voices over it) */
-        if (announcer_file && !anthem) announcer_mix(mixed, n, wav_rate);
-        if (pcsfx_on) pcsfx_mix(mixed, n, wav_rate);
-        if (pcsong_cli || pccrowd_cli) pcsong_mix(mixed, n, wav_rate);
-        if (anthem) voiceclips_anthem_mix(mixed, n, wav_rate, (announcer_file && announcer_speaking()) || segacd_voice_busy());
-        if (announcer_file && anthem) announcer_mix(mixed, n, wav_rate);
+        s = mixed;
+    }
+    if (n > 0 && n <= 4096) {                             /* (an extension's sound, after the golden line: native/ext.h) */
+        if (s != mixed) memcpy(mixed, s, (size_t)n * 4);
+        ext_mix(mixed, n, wav_rate);
         s = mixed;
     }
     fwrite(s, 4, (size_t)n, wav);                         /* (a little-endian host) */
@@ -1073,23 +1110,15 @@ static void make_parent(const char *path)
 
 int main(int argc, char **argv)
 {
-    if (argc == 4 && !strcmp(argv[1], "--hats-sheet")) {      /* (testing: --hats-sheet SNESROM FILE, the ten SNES hat frames, a PPM) */
-        static uint32_t sheet[100 * 10];
-        if (!hats_load_file(argv[2])) { fprintf(stderr, "--hats-sheet: %s is not an NHL 94 SNES ROM\n", argv[2]); return 2; }
-        FILE *f = fopen(argv[3], "wb");
-        if (!f) return 1;
-        hats_sheet(sheet, 100, 10);
-        fprintf(f, "P6\n%d %d\n255\n", 100, 10);
-        for (int i = 0; i < 100 * 10; i++) { uint8_t c[3] = { (uint8_t)(sheet[i] >> 16), (uint8_t)(sheet[i] >> 8), (uint8_t)sheet[i] }; fwrite(c, 1, 3, f); }
-        fclose(f);
-        return 0;
-    }
+    ext_init();                                           /* (an extension's hooks into the game: native/ext.h) */
+    { extern void (*season_ext_hook)(uint32_t, int); season_ext_hook = ext_season_at; }                      /* (its places in season mode's code: tools/season/season_xlat.py EXT_AT) */
     mdrt_sdl_home("ninety-four");                         /* (macOS: the app from the Finder keeps its files in Application Support) */
     { char *base = SDL_GetBasePath(); rosters_set_base(base); SDL_free(base); }   /* (rosters/ beside the program when the working folder has none) */
     const char *rom = "NHL 94 (UE) [!].gen", *rom_given = NULL, *sram = "out/nhl94.srm", *rosters_arg = NULL;
     const char *fight_report = NULL;                     /* (--fight-ratings [@sega-cd | DIR]: native/fightrate.c's table, and nothing else) */
     const char *export_dir = NULL, *check_dir = NULL, *extract_rom = NULL, *extract_dir = NULL, *pack_dir = NULL, *pack_zip = NULL;
     int sram_given = 0, state_given = 0;
+    int setup_all = 0;                                    /* (--setup-options: mode and teams kept too) */
     const char *setup_opts = NULL;                       /* --setup-options FILE: the setup screen's options kept there (the window: out/setup.ini beside it) */
     int scale = 0, aspect = 0, headless = 0;
     const char *hashes_path = NULL, *play_hashes_path = NULL;
@@ -1110,8 +1139,6 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--sides-shot") && i + 1 < argc) sides_shot_path = argv[++i];
         else if (!strcmp(argv[i], "--sram") && i + 1 < argc) { sram = argv[++i]; sram_given = 1; }
         else if (!strcmp(argv[i], "--rosters") && i + 1 < argc) rosters_arg = rosters_folder(argv[++i]);
-        else if (!strcmp(argv[i], "--olympics") && i + 1 < argc) olympics_set(atoi(argv[++i]));
-        else if (!strcmp(argv[i], "--classic-jerseys") && i + 1 < argc) classicjersey_set(atoi(argv[++i]));   /* (the Game page's Classic jersey edits: rosters/jerseyfixes-classic.txt) */   /* (the Game page's Olympic tournament row: 0 off, 1 on) */
         else if (!strcmp(argv[i], "--export-rosters") && i + 1 < argc) export_dir = argv[++i];
         else if (!strcmp(argv[i], "--fight-ratings")) fight_report = i + 1 < argc && argv[i + 1][0] != '-' ? argv[++i] : "";
         else if (!strcmp(argv[i], "--check-rosters") && i + 1 < argc) check_dir = rosters_folder(argv[++i]);
@@ -1120,52 +1147,9 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--shots") && i + 1 < argc) shots_dir = argv[++i];
         else if (!strcmp(argv[i], "--every") && i + 1 < argc) shots_every = atol(argv[++i]);
         else if (!strcmp(argv[i], "--wav") && i + 1 < argc) wav_path = argv[++i];
-        else if (!strcmp(argv[i], "--announcer-find")) announcer_find = 1;   /* (looks beside the program as the window does, then says what it found) */
-        else if (!strcmp(argv[i], "--hats")) rules_arg("hat_trick_hats=1");   /* (RULE_HATS 1, the SNES's: as --rule hat_trick_hats=1; =2 the cartridge's own) */
-        else if (!strcmp(argv[i], "--hats-rom") && i + 1 < argc) hats_rom = argv[++i];   /* (the SNES ROM the hats' art is read from, in place of the search) */
         else if (!strcmp(argv[i], "--white-ice")) whiteice_set(1);
-        else if (!strcmp(argv[i], "--shadows")) shadows_set(1);           /* (the Game page's Transparent shadows: shadows.c) */
-        else if (!strcmp(argv[i], "--star-shadow")) shadows_star_set(1);  /* (and its Star shadow) */
-        else if (!strcmp(argv[i], "--ice-reflections") && i + 1 < argc) icefx_set_glare(atoi(argv[++i]));   /* (the Game page's ice effects: icefx.c) */
-        else if (!strcmp(argv[i], "--ice-shimmer") && i + 1 < argc) icefx_set_shimmer(atoi(argv[++i]));
-        else if (!strcmp(argv[i], "--ice-wear") && i + 1 < argc) icefx_set_wear(atoi(argv[++i]));
-        else if (!strcmp(argv[i], "--pc-bench-floor")) benchfloor_set(1);
-        else if (!strcmp(argv[i], "--pc-sprites")) pcspr_cli = 1;
-        else if (!strcmp(argv[i], "--pc-board")) pcled_cli[PCLED_BOARD] = 1;
-        else if (!strcmp(argv[i], "--pc-clock")) pcled_cli[PCLED_CLOCK] = PCLED_CLOCK_PC;
-        else if (!strcmp(argv[i], "--pc-clock-led")) pcled_cli[PCLED_CLOCK] = PCLED_CLOCK_LED;
-        else if (!strcmp(argv[i], "--pc-clock-led-green")) pcled_cli[PCLED_CLOCK] = PCLED_CLOCK_LED_GREEN;
-        else if (!strcmp(argv[i], "--pc-clock-led-colour")) pcled_cli[PCLED_CLOCK] = PCLED_CLOCK_LED_COLOUR;
-        else if (!strcmp(argv[i], "--pc-clock-led-short")) pcled_cli[PCLED_CLOCK] = PCLED_CLOCK_LED_SHORT;
-        else if (!strcmp(argv[i], "--pc-score-one-line")) pcled_cli[PCLED_SCORE] = PCLED_SCORE_ONE;
-        else if (!strcmp(argv[i], "--pc-score-92")) pcled_cli[PCLED_SCORE] = PCLED_SCORE_92;
-        else if (!strcmp(argv[i], "--jerseys") && i + 1 < argc) { int hj = 0, vj = 0; sscanf(argv[++i], "%d,%d", &hj, &vj); native_jerseys_cli(hj, vj); }
-        else if (!strcmp(argv[i], "--pc-popups")) pcled_cli[PCLED_POPUP] = 1;
-        else if (!strcmp(argv[i], "--pc-poses")) pcposes_cli = 1;
-        else if (!strcmp(argv[i], "--pc-ref")) pcref_cli = 1;
-        else if (!strcmp(argv[i], "--pc-ref-bumps")) pcref_cli = 2;
-        else if (!strcmp(argv[i], "--pc-crowd")) pccrowd_cli = 1;
-        else if (!strcmp(argv[i], "--pc-crowd-react")) pcreact_cli = 1;
-        else if (!strcmp(argv[i], "--pc-sound-effects")) pcsfx_cli = 1;
-        else if (!strcmp(argv[i], "--music-timing-pc")) timing_cli = 1;
-        else if (!strcmp(argv[i], "--pc-logos")) pclogo_cli = 1;
-        else if (!strcmp(argv[i], "--pc-logos94")) pclogo_cli = 2;
-        else if (!strcmp(argv[i], "--real-ice")) logocolor_ice(1);   /* (the Game page's Centre ice logo: Realistic) */
-        else if (!strcmp(argv[i], "--ice-text")) logocolor_ice_text(1);   /* (its Centre ice arena text) */
-        else if (!strcmp(argv[i], "--ice-line")) logocolor_ice_line(1);   /* (its Centre red line: Realistic) */
-        else if (!strcmp(argv[i], "--pc-anthems")) { pcsong_cli = 1; rules_arg("anthems=1"); }      /* (RULE_ANTHEM: the game's wait for it) */
-        else if (!strcmp(argv[i], "--pc-anthems-96")) { pcsong_cli = 2; rules_arg("anthems=2"); }
-        else if (!strcmp(argv[i], "--pc-anthem-wav") && i + 1 < argc) pcsong_wav = argv[++i];
-        else if (!strcmp(argv[i], "--announcer") && i + 1 < argc) announcer_file = argv[++i];
-        else if (!strcmp(argv[i], "--voice-clips") && i + 1 < argc) voice_dir = argv[++i];
-        else if (!strcmp(argv[i], "--voice-verify") && i + 1 < argc) voice_verify = argv[++i];
-        else if (!strcmp(argv[i], "--winner-anthem")) frontend_winner_anthem = 1;     /* (the Game page's Winner's anthem row on: with --voice-clips headless) */
-        else if (!strcmp(argv[i], "--no-winner-anthem")) frontend_winner_anthem = 0;
-        else if (!strcmp(argv[i], "--voice-log")) voiceclips_set_log(1);   /* (VOICE_LOG=1 too: a line a clip said, or MISSING and what) */
-        else if (!strcmp(argv[i], "--pc-sfx") && i + 1 < argc) { pcsfx_file = argv[++i]; rules_arg("goal_siren=1"); }   /* (RULE_SIREN: the announcer's wait for it) */
-        else if (!strcmp(argv[i], "--pc-siren")) pcsiren_cli = 1;
         else if (!strcmp(argv[i], "--segacd-music")) { segacd_on = 1; segacd_set_music(1); }
-        else if (!strcmp(argv[i], "--rink-organ") && i + 1 < argc) pcsong_set_organ(atoi(argv[++i]));   /* (the Game page's Rink organ: 0 Genesis, 1 Sega CD, 2 NHL 95 PC) */
+        else if (!strcmp(argv[i], "--rink-organ") && i + 1 < argc) organ_cli = atoi(argv[++i]);   /* (the Game page's Rink organ: 0 Genesis, 1 Sega CD; an extension's choices after) */
         else if (!strcmp(argv[i], "--segacd-crowd") && i + 1 < argc) { segacd_on = 1; segacd_set_crowd(atoi(argv[++i])); }
         else if (!strcmp(argv[i], "--segacd-voice") && i + 1 < argc) { segacd_on = 1; segacd_set_voice(atoi(argv[++i])); }
         else if (!strcmp(argv[i], "--crop43")) crop43 = 1;
@@ -1175,7 +1159,6 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--segacd-title")) { segacd_on = segacd_screens = 1; segacd_set_title(1); }
         else if (!strcmp(argv[i], "--segacd-photos")) { segacd_on = 1; segacd_set_photos(1); }
         else if (!strcmp(argv[i], "--pc-photos")) { pc_photos = 1; cardcolor_set(1); }
-        else if (!strcmp(argv[i], "--full-logos")) logocolor_set(1);   /* (the Game page's Full-colour logos) */
         else if (!strcmp(argv[i], "--segacd-sfx")) segacd_on = segacd_sfx_flag = 1;
         else if (!strcmp(argv[i], "--all-sounds")) sfxall_cli = 1;
         else if (!strcmp(argv[i], "--headless")) headless = 1;
@@ -1192,7 +1175,8 @@ int main(int argc, char **argv)
         }
         else if (!strcmp(argv[i], "--hashes") && i + 1 < argc) hashes_path = argv[++i];
         else if (!strcmp(argv[i], "--play-hashes") && i + 1 < argc) play_hashes_path = argv[++i];
-        else if (!strcmp(argv[i], "--setup-options") && i + 1 < argc) setup_opts = argv[++i];
+        else if (!strcmp(argv[i], "--setup-options") && i + 1 < argc) setup_opts = argv[++i], setup_all = 1;
+        else if (!strcmp(argv[i], "--setup-settings") && i + 1 < argc) setup_opts = argv[++i], setup_all = 0;
         else if (!strcmp(argv[i], "--no-players-line")) { extern uint8_t setup_no_players; setup_no_players = 1; }   /* (headless: the setup menu without its Players line, as the window's controller setup at start makes it) */
         else if (!strcmp(argv[i], "--rosters-line")) rosters_line = 1;   /* (headless: the setup menu's Rosters line, a change there powers on again with them) */
         else if (!strcmp(argv[i], "--state") && i + 1 < argc) { state_file = argv[++i]; state_given = 1; }
@@ -1225,6 +1209,7 @@ int main(int argc, char **argv)
             else if (!strcmp(v, "smooth")) clock_cli(0);
             else { fprintf(stderr, "--speed: original or smooth (smooth is the default)\n"); return 2; }
         }
+        else if (ext_arg(argc, argv, &i)) {}               /* (an extension's: native/ext.h) */
         else {
             fprintf(stderr, "usage: %s [--rom FILE] [--snap FILE | --boot] [--scale N] [--aspect] [--sram FILE] [--headless]\n"
                             "       [--frames N] [--shot FILE.ppm] [--shots DIR --every N] [--live-shots] [--wav FILE] [--input FILE]\n"
@@ -1233,7 +1218,7 @@ int main(int argc, char **argv)
                             "       [--record DIR] [--fm-core nuked|ymfm] [--fm-model ym2612|ym3438] [--watch ADDR,...]\n"
                             "       [--all-sounds] (the Sound limit row's all sounds: sfxall.c)\n"
                             "       [--restart-at FRAME] [--four-way] [--input2 FILE] [--input3 FILE] [--input4 FILE]\n"
-                            "       [--rule NAME=VALUE ...] (the game rules: native/rules.c) [--rosters DIR] (rosters.c) [--olympics N] (olympics.c)\n"
+                            "       [--rule NAME=VALUE ...] (the game rules: native/rules.c) [--rosters DIR] (rosters.c)\n"
                             "       [--fight-ratings [@sega-cd | DIR]] (each skater's fight rating: fightrate.c)\n"
                             "       [--check-rosters DIR] [--export-rosters DIR] [--extract-rom HACK DIR] [--pack-rosters DIR FILE.zip]\n"
                             "       [--art-check | --art-map] (the art map: art.c) [--hashes FILE] [--play-hashes FILE]\n"
@@ -1274,15 +1259,8 @@ int main(int argc, char **argv)
     if (!headless && state_file && !state_given) state_file = beside_program(state_file, state_beside, sizeof state_beside);
     static char opts_beside[1100];
     if (!headless && !setup_opts) setup_opts = beside_program("out/setup.ini", opts_beside, sizeof opts_beside);
-    if (setup_opts) { make_parent(setup_opts); menuopts_use(setup_opts); }   /* (headless: only when --setup-options names a file) */
-    if (setup_opts) {                                     /* (the Olympic tournament in progress: beside the setup options) */
-        static char oly[1100];
-        snprintf(oly, sizeof oly, "%s", setup_opts);
-        char *slash = strrchr(oly, '/'), *bslash = strrchr(oly, '\\');
-        if (bslash > slash) slash = bslash;
-        snprintf(slash ? slash + 1 : oly, sizeof oly - (size_t)(slash ? slash + 1 - oly : 0), "olympics.ini");
-        olympics_use(oly);
-    }
+    if (setup_opts) { make_parent(setup_opts); menuopts_use(setup_opts, setup_all); }   /* (headless: only when --setup-options names a file) */
+    if (setup_opts) ext_setup_options(setup_opts);       /* (an extension's own files beside them: native/ext.h) */
     if (rosters_line && headless) {
         const char *const *names, *const *labels;
         rosters_list(&names, &labels);                    /* (the built-in sets' places on the list) */
@@ -1320,10 +1298,11 @@ int main(int argc, char **argv)
     fight93_start();                                      /* (NHL 93's fight frames, when its cartridge is beside the program) */
     c.read68k = read68k;
     if (!headless) {
-        mdrt_sdl_options o = { .title = "NHL '94", .scale = scale, .aspect = aspect, .sram_path = sram, .app = "ninety-four",
+        mdrt_sdl_options o = { .title = ext_window_title() ? ext_window_title() : "NHL '94", .scale = scale, .aspect = aspect, .sram_path = sram, .app = "ninety-four",
                                .rom_path = rom_given, .rom_default = rom, .rom_hint = "NHL '94: the 1 MB cartridge (US/Europe)",
                                .rom_check = rom_check, .rom_use = rom_use,
-                               .options_use = rules_page_use, .options_changed = rules_page_changed, .sram_file = sram_for };
+                               .options_use = rules_page_use, .options_changed = rules_page_changed, .sram_file = sram_for,
+                               .sram_size = sram_size_for };
         sram_base = sram;
         o.options = rules_page(&o.noptions);
         o.net_identity = native_net_identity("");        /* (the menu's Online page) */
@@ -1344,28 +1323,6 @@ int main(int argc, char **argv)
     if (wav) wav_header(c.audio_rate);
     if (segacd_on) { wav_rate = c.audio_rate ? c.audio_rate : 48000; segacd_start(); segacd_wait(); }
     if (sfxall_cli || getenv("SFXALL_CHECK")) { wav_rate = c.audio_rate ? c.audio_rate : 48000; sfxall_start(); sfxall_set(sfxall_cli); sfxall_cli = 1; }   /* (after segacd_start: it follows the game's sound events after it) */
-    if (hats_rom && !hats_load_file(hats_rom)) { fprintf(stderr, "--hats-rom: %s is not an NHL 94 SNES ROM\n", hats_rom); return 2; }
-    hats_start();                                         /* (RULE_HATS: draws nothing while the rule is off, or without the SNES ROM) */
-    hats_wait();
-    if (pcled_cli[0] || pcled_cli[1] || pcled_cli[2]) {
-        pcled_start(); pcled_wait();
-        if (!pcled_found()) { fprintf(stderr, "--pc-board / --pc-clock / --pc-clock-led* / --pc-popups: no NHL 95 PC disc image found\n"); return 2; }
-        for (int k = 0; k < PCLED_N; k++) pcled_set(k, pcled_cli[k]);
-    } else if (pcled_cli[PCLED_SCORE] == PCLED_SCORE_92) { pcled_start(); pcled_wait(); pcled_set(PCLED_SCORE, PCLED_SCORE_92); }   /* (NHL 92's score box: no PC files needed) */
-    pcstars_start(); pcstars_wait();                          /* (the PC three stars' overlay fonts: drawn only while rules.three_stars runs them) */
-    if (pcspr_cli) { pcspr_start(); pcspr_wait(); if (!pcspr_found()) { fprintf(stderr, "--pc-sprites: no NHL 95 PC sprite files found\n"); return 2; } pcspr_set(1); }
-    if (pcspr_cli && getenv("PCSPR_CLIPCHECK")) return pcspr_clip_report() ? 1 : 0;   /* (the sprite pictures cut at their box: tools/clipcheck) */
-    if (pcsong_cli || pcsong_wav) {
-        pcsong_start(); pcsong_wait();
-        if (!pcsong_found()) { fprintf(stderr, "--pc-anthems: no NHL 95 PC files found\n"); return 2; }
-        pcsong_set(pcsong_cli ? pcsong_cli : 1);
-        if (pcsong_wav) { int ok = pcsong_write_wav(pcsong_wav); return ok ? 0 : 2; }
-        if (pcsong_cli == 2 && !pcsong_found96()) fprintf(stderr, "--pc-anthems-96: no NHL 96 PC disc image found: NHL 95 PC's anthems\n");
-    }
-    if (pccrowd_cli) { pcsong_start(); pcsong_wait(); pcsong_rock_set(1); if (!netopt.on) pcsong_rock_sync(1); }   /* (a run alone: its cues rendered when needed, so the sound is the same each run) */   /* (the PC crowd's organ and rock cues at the whistles) */
-    if (pclogo_cli) { if (!pcspr_cli && !pcref_cli) { pcspr_start(); pcspr_wait(); if (!pcspr_found()) { fprintf(stderr, "--pc-logos: no NHL 95 PC files found\n"); return 2; } } pcspr_logo_set(pclogo_cli); }
-    if (pcposes_cli) { pcspr_start(); pcspr_wait(); if (!pcspr_gen_found()) { fprintf(stderr, "--pc-poses: no pc_to_genesis_backport folder found\n"); return 2; } if (getenv("PCPOSES_REPORT")) pcspr_gen_report(); }
-    if (pcref_cli) { if (!pcspr_cli) { pcspr_start(); pcspr_wait(); if (!pcspr_found()) { fprintf(stderr, "--pc-ref: no NHL 95 PC sprite files found\n"); return 2; } } pcspr_ref_set(1); pcspr_ref_phys_set(pcref_cli == 2); }
     if (headless && getenv("NHL94_TEST_REPLAYCAM")) native_replay_pass_hook = testcam_pass;   /* (test aid: the replay's right drag) */
     if (getenv("HOLDTEST")) {
         const char *h = getenv("HOLDTEST"), *q;
@@ -1378,39 +1335,13 @@ int main(int argc, char **argv)
         test_frame_hook = holdtest_frame;
     }
     if (getenv("NHL94_DEBUG_CODES")) debugcodes_init(NULL);   /* (test aid: the Game page's debug codes at given frames, debugcodes.c) */
-    if (announcer_find) { announcer_start(); announcer_wait(); fprintf(stderr, "announcer found: %d\n", announcer_found()); return !announcer_found(); }
-    if (voice_dir) {
-        if (!voiceclips_load_dir(voice_dir)) fprintf(stderr, "--voice-clips: no clips read from %s (the retail voices as they are)\n", voice_dir);
-        voiceclips_set(1);
-        if (voice_verify) return voiceclips_verify(voice_verify);
-        if (frontend_winner_anthem == 1) { voiceclips_anthems_set(1); pccrowd_start(); }   /* (the game's end: pccrowd_hook PCC_GAMEEND; its sound joins the --wav) */
-        if (SDL_getenv("VOICE_COVERAGE") && !test_frame_hook) test_frame_hook = coverage_frame;   /* (at the first frame of a game in play: the roster set is in play by then) */
+    if (organ_cli >= 0) {                                 /* (the Rink organ row's choice, an extension's too) */
+        segacd_set_organ(organ_cli);
+        ext_more *more;
+        for (int k = 0, n = ext_more_rows(&more); k < n; k++) if (!strcmp(more[k].key, "rink_organ")) ext_more_changed(k, organ_cli, 1);
     }
-    if (announcer_file) {
-        wav_rate = c.audio_rate ? c.audio_rate : 48000;
-        if (!announcer_load_file(announcer_file)) { fprintf(stderr, "--announcer: %s is not a bank of clips\n", announcer_file); return 2; }
-        announcer_start();
-        announcer_set(1);
-    }
-    if (pcsfx_file) {
-        wav_rate = c.audio_rate ? c.audio_rate : 48000;
-        if (!pcsfx_load_file(pcsfx_file)) { fprintf(stderr, "--pc-sfx: %s is not a PCFF001.DIG\n", pcsfx_file); return 2; }
-        pcsfx_start();
-        pcsfx_set_goal(1);
-        pcsfx_set_horn(1);
-        if (pccrowd_cli) pcsfx_set_crowd(1);
-        if (pcreact_cli) pccrowd_set_reactions(1);
-        pcsfx_on = 1;
-    } else if (pcsong_cli || pccrowd_cli || pcsiren_cli || pcreact_cli || pcsfx_cli) {   /* (the anthem's cheer, the crowd bed, the siren: PCFF001.DIG from the disc image, as the Game page finds it) */
-        wav_rate = c.audio_rate ? c.audio_rate : 48000;
-        pcsfx_start(); pcsfx_wait();
-        if (pccrowd_cli) pcsfx_set_crowd(1);
-        if (pcreact_cli) pccrowd_set_reactions(1);
-        if (pcsfx_cli) { pcsfx_set_sfx(1); fprintf(stderr, "--pc-sound-effects: %s\n", pcsfx_sfx_found() ? "NHL 95 PC's" : "no NHL 95 PC disc image found: the cartridge's"); }
-        if (pcsiren_cli) { pcsfx_set_goal(1); pcsfx_set_horn(1); fprintf(stderr, "--pc-siren: %s\n", pcsfx_found() ? "the PC siren and horn" : "no PC files found: the cartridge's"); }
-        pcsfx_on = pcsfx_found();
-    }
-    if (timing_cli) { pcsong_start(); pcsong_wait(); pccrowd_start(); pcsong_set_music_timing(1); }   /* (its moments from the game's: pccrowd_hook) */
+    {   int x = ext_setup();                              /* (an extension's options read: native/ext.h) */
+        if (x >= 0) return x; }
     if (pc_photos) { cardcolor_start(); cardcolor_wait(); }
     if (segacd_sfx_flag) { segacd_set_sfx(1); segacd_sfx_wait(); }
     if (golden_path && !(golden = fopen(golden_path, "w"))) { fprintf(stderr, "cannot write %s\n", golden_path); return 1; }

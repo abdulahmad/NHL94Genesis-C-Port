@@ -89,7 +89,7 @@ void checkplcoll(int16_t x, int16_t y, struct SortObj *o)
         checkcx(nxt, x, dy, o);
         pos--;
     }
-    if (RULE(RULE_REFEREE)) referee_cx(x, y, o);           /* (native: NHL 95 PC's referee, mods/referee.c) */
+    if (referee_on()) referee_cx(x, y, o);                 /* (a referee in play: src/rules.h) */
 }
 
 /* collide94.asm:checkcx. d4 = other object number * 2, d2 = x, d5 = delta y, a3 = moving object.
@@ -482,7 +482,7 @@ hitter:
         uint16_t r = randomd0(0xA0);
         if ((int16_t)r <= a2->impact && !(g.gmode & (1 << gmclock))) {
             SetSPA(a2, SPAinjuryfall);
-            setInjuryType(a2, a3);
+            setInjuryType(a2, a3, r);
             if (!(g.sflags7 & (1 << 5)))
                 SetSPA(a2, SPAinjury1);
             g.InjCntDown = 4;
@@ -501,9 +501,11 @@ hitter:
 
 /* collide94.asm:setInjuryType. a2 = player injured, a3 = player checking. Marks a2 unavailable,
  * pumps up the crowd, plays sfx $D, locks the scroll on a2. a2's tmpdst becomes $FFFD (out for
- * the period) or, from a3's fighting byte, $FFFC (out for the game, sflags7 bit 5). */
-void setInjuryType(struct SortObj *a2, struct SortObj *a3)
+ * the period) or, from a3's fighting byte, $FFFC (out for the game, sflags7 bit 5). d0 FallDown's random number (the
+ * season's SeasonFgtbyte reads it). */
+void setInjuryType(struct SortObj *a2, struct SortObj *a3, uint16_t d0)
 {
+    if (RULE(RULE_SEASON)) season_injury_begin();         /* (SEASON=1: bclr #1,sflags12) */
     a2->pflags2 |= 1 << 2;
     g.Crowdlevel += 0x12C;
     g.CwdExciteLvl += 0x1E;
@@ -521,7 +523,7 @@ void setInjuryType(struct SortObj *a2, struct SortObj *a3)
     d1 = (uint16_t)((d1 & 0xFF00) | a2->pnum);
     g.TempPlOffset = d1;
     int16_t slot = (int8_t)(uint8_t)d1;
-    uint16_t f = getFgtbyte(a3, a2);
+    uint16_t f = RULE(RULE_SEASON) ? season_fgtbyte(a3, a2, d0) : getFgtbyte(a3, a2);   /* (SEASON=1: jsr SeasonFgtbyte) */
     if (f == 0) {
         g.sflags7 &= (uint8_t)~(1 << 5);
         tm->tmpdst[slot] = 0xFFFD;
@@ -535,6 +537,7 @@ void setInjuryType(struct SortObj *a2, struct SortObj *a3)
     }
     g.sflags7 |= 1 << 5;
     tm->tmpdst[slot] = 0xFFFC;
+    if (RULE(RULE_SEASON)) season_multi_injury(tm, (uint16_t)slot);   /* (SEASON=1: SeasonMultiGameInjury) */
 }
 
 /* collide94.asm:checkwallcoll. d2/d3 = x/y to test, a3 = object, wcradiusx/y = radius. Checks
@@ -543,7 +546,7 @@ void setInjuryType(struct SortObj *a2, struct SortObj *a3)
 void checkwallcoll(int16_t x, int16_t y, struct SortObj *o)
 {
     o->pflags3 &= (uint8_t)~(1 << pf3wall);
-    int16_t d4 = (int16_t)(0x88 - g.wcradiusx);           /* side boards */
+    int16_t d4 = (int16_t)(RINK_SIDE - g.wcradiusx);       /* side boards */
     int16_t d5 = (int16_t)(0x12A - g.wcradiusy);          /* end boards */
     int16_t cx = (int16_t)(-d4 + 0x40), cy = (int16_t)(-d5 + 0x40);   /* corner circle centre, radius 64 */
     int corner = 0;
@@ -710,9 +713,9 @@ goal:
     ChkShotStat();
     stop_current_song(0);                                /* checkgoal's d0 is not followed (a register leak) */
     hal_wait_vblank();
-    if (sfx_hook) sfx_hook(SFX_GOAL);                    /* (the host's own siren in its place: pcsfx.c) */
+    if (sfx_hook) sfx_hook(SFX_GOAL);                    /* (an extension's own siren in its place) */
     sfx(0);                                              /* SFXsiren */
-    hold_siren();                                        /* (RULE_SIREN: the PC siren's length, for the announcer's wait) */
+    hold_siren();                                        /* (an extension's siren: its length, for the announcer's wait) */
     freezewindow();
     g.Crowdlevel += 0x1F4;
     struct Team *a2 = team_struct(0), *a1 = team_struct(1);
@@ -740,7 +743,7 @@ goal:
         g.SongIndex = 3;
         ChooseSong();
         if (RULE(RULE_CD_SONGS)) {                       /* (rules: the Sega CD plays it now) */
-            if (pccrowd_hook) pccrowd_hook(PCC_SONG, 3);   /* (the host's in-game music timing: native/pcsong.c) */
+            if (pccrowd_hook) pccrowd_hook(PCC_SONG, 3);   /* (an extension's in-game music timing) */
             song((int16_t)g.SongNum);
         }
         else {
@@ -897,7 +900,7 @@ void wallcoll(int16_t c, int16_t s, struct SortObj *o)
     v1n = (int16_t)-v1n;
     if (o->SCnum == 0xE) {
         g.sflags2 &= (uint16_t)~HI(sf2shot);
-        pass_wall();                                       /* (RULE_PASSING 1: NHL 95 PC's wallcoll ends the pass, mods/pass.c) */
+        pass_wall();                                       /* (an extension's: NHL 95 PC's wallcoll ends the pass) */
         if (v1n >= 0)
             goto nocoll;
         v1n = (int16_t)(v1n >> 2);                         /* reduce normal speed on the puck */
@@ -911,7 +914,7 @@ void wallcoll(int16_t c, int16_t s, struct SortObj *o)
                 d0 = 0;
             { PCS(PCS_PUCKWALL, (d0 & 3) + 0x28, v1n, o->Zpos, (int16_t)puck_carrier() < 0); sfx((int16_t)((d0 & 3) + 0x28)); }                /* SFXpuckwall1 + 0-3 */
         }
-        onetimer_off();                                    /* (RULE_ONETIMER 1: the PC's wallcoll disarms the one-timer) */
+        onetimer_off();                                    /* (an extension's: the PC's wallcoll disarms the one-timer) */
         int16_t t = (int16_t)(v1t >> 6);                   /* reduce tangent speed on the puck */
         v1t = (int16_t)(v1t - t);
         t = (int16_t)(t >> 1);
@@ -1064,7 +1067,7 @@ void checkpuckcoll(struct SortObj *puck)
         ccx(nxt, puck);
         pos--;
     }
-    if (RULE(RULE_REFEREE)) referee_puck(puck);            /* (native: NHL 95 PC's referee, mods/referee.c) */
+    if (referee_on()) referee_puck(puck);                  /* (a referee in play: src/rules.h) */
 }
 
 /* collide94.asm:puckstick. a2 = player, a3 = puck, d0 = distance squared. A stick on the puck
@@ -1075,7 +1078,7 @@ void puckstick(struct SortObj *p, struct SortObj *puck, uint32_t dsq)
     if (p->position == 0 && (g.gmode & (1 << gmhl)))
         return;                                            /* the goalie lets the highlight shot in */
     p->pflags &= (uint8_t)~(1 << pfdoff);
-    int blk = moves_blocking(p);                           /* (RULE_SHOTBLOCK 1: NHL 95 PC's block, mods/moves.c) */
+    int blk = moves_blocking(p);                           /* (an extension's: NHL 95 PC's block) */
     if ((int16_t)puck_carrier() >= 0) {
         if (blk) return;
         struct SortObj *car = sortobj((int16_t)puck_carrier());
@@ -1181,7 +1184,7 @@ void puckglue(struct SortObj *p, struct SortObj *puck)
         }
     }
     { PCS(PCS_PUCKGET, snd, 0, 0, 0); song(snd); }
-    if (!pass_glue()) {                                    /* (RULE_PASSING 1: asspassrec counts it, mods/pass.c) */
+    if (!pass_glue()) {                                    /* (an extension's: asspassrec counts it) */
         if (d0 == g.passReceiverPlayerNum)
             own->tmpasscomp++;                                  /* pass completed */
         ST_W(g.passReceiverPlayerNum);
@@ -1258,7 +1261,7 @@ void puckgoalie(struct SortObj *gk, struct SortObj *puck, int16_t dx, int16_t dy
     g.sflags4 &= (uint16_t)~HI(2);
     ChkShotStat();
     a2touchpuck(gk, puck);
-    if (pccrowd_hook) pccrowd_hook(PCC_GOALIEHIT, ((gk->pflags & (1 << pfteam)) != 0) | (puck->Yvel < 0 ? -puck->Yvel : puck->Yvel) << 1);   /* (95 PC's own speed test: native/pccrowd.c) */
+    if (pccrowd_hook) pccrowd_hook(PCC_GOALIEHIT, ((gk->pflags & (1 << pfteam)) != 0) | (puck->Yvel < 0 ? -puck->Yvel : puck->Yvel) << 1);   /* (95 PC's own speed test, an extension's) */
     if (puck->Yvel > 0x3000 || puck->Yvel <= -0x3000)
         song((gk->pflags & (1 << pfteam)) ? 0xD : 0xB);
     { PCS(PCS_GOALIE, 0x24, puck->Yvel, 0, 0); sfx(0x24); }                                             /* SFXpuckbody */
@@ -1401,7 +1404,7 @@ void SetPlList(struct Team *team)
     const uint8_t *prio = rom_ptr(SYM_priolist);
     if ((int16_t)team->tmgoalie < 0)
         prio++;                                            /* no goalie: an extra attacker */
-    const uint8_t *line = RULE(RULE_PCLINES) ? pclines_line(team) : team->tmlines[team->tmline];   /* (rules: NHL 95 PC's lines, mods/pclines.c) */
+    const uint8_t *line = LINES_EXT ? lines_ext->line(team) : team->tmlines[team->tmline];   /* (an extension's lines: src/rules.h lines_ext) */
     for (int d4 = (int16_t)team->tmap - 1; d4 >= 0; d4--) {
         uint8_t pos = prio[d4];
         g.PlList[d4] = line[pos];

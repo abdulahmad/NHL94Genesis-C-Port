@@ -237,9 +237,9 @@ static void hold_at_boards(struct SortObj *o)
     if (spa == SYM_SPAboardfront) o->Ypos = outside ? 0x116 : 0x124;
     else if (spa == SYM_SPAboardback) o->Ypos = (int16_t)(outside ? 0xFEEA : 0xFEDC);
     else if (spa == SYM_SPAboardright) o->Xpos = (o->attribute & HI(3)) ? (int16_t)0xFF7E : 0x82;
-    else if (spa == SYM_SPAbenchcheckr) o->Xpos = (o->attribute & HI(3)) ? (int16_t)0xFF78 : 0x88;
+    else if (spa == SYM_SPAbenchcheckr) o->Xpos = (o->attribute & HI(3)) ? (int16_t)-RINK_SIDE : RINK_SIDE;
     else if (spa == SYM_SPAboardleft) o->Xpos = (o->attribute & HI(3)) ? 0x82 : (int16_t)0xFF7E;
-    else if (spa == SYM_SPAbenchcheckl) o->Xpos = (o->attribute & HI(3)) ? 0x88 : (int16_t)0xFF78;
+    else if (spa == SYM_SPAbenchcheckl) o->Xpos = (o->attribute & HI(3)) ? RINK_SIDE : (int16_t)-RINK_SIDE;
 }
 
 /* sub.b d7 from a byte timer, stopping at 0 */
@@ -389,7 +389,7 @@ void updateplayers(void)
         }
         o->limpact = o->impact;
     }
-    if (RULE(RULE_REFEREE)) referee_update();              /* (native: NHL 95 PC's referee, mods/referee.c) */
+    if (referee_on()) referee_update();                    /* (a referee in play: src/rules.h) */
 }
 
 /* logic94.asm:updateanim. Frame switch control on object a3: step SPAcnt by the elapsed frames,
@@ -402,7 +402,7 @@ void updateanim(struct SortObj *o)
         o->pflags2 &= (uint8_t)~(1 << pf2aip);
         return;
     }
-    if (benchfall_anim(o)) return;                                /* (RULE_BENCHFALL: NHL 95 PC's bench fall, mods/benchfall.c) */
+    if (benchfall_anim(o)) return;                                /* (an extension's: NHL 95 PC's bench fall) */
     const uint8_t *a0 = spa_table(o->SPA);
     uint16_t d1 = rd16(a0 + 0x10);                                /* animation attributes: bit 0 loops */
     int16_t d0 = o->facedir;
@@ -456,7 +456,7 @@ void freezewindow(void)
  * a dead zone around the view, clamped to the rink. */
 void checkwindow(void)
 {
-    if (RULE(RULE_CUP) && cup_camera()) return;          /* (rules: NHL 95 PC's camera in the cup's presentation, mods/cup.c) */
+    if (cup_rule_on() && cup_camera()) return;          /* (rules: NHL 95 PC's camera in the cup's presentation) */
     int16_t d2 = (int16_t)g.yc1, d3 = (int16_t)g.xc1;
     if (!(g.sflags & HI(sfslock))) {
         const struct SortObj *o = sortobj(0xE);                   /* the puck */
@@ -502,11 +502,11 @@ void checkwindow(void)
         if (d0 <= 0x28) move = 0;
         else {
             d1 = (int16_t)(d3 - 0x28);
-            if (!(d1 <= 0x3C)) d1 = 0x3C;
+            if (!(d1 <= RINK_CAM)) d1 = RINK_CAM;
         }
     } else {
         d1 = (int16_t)(d3 + 0x28);
-        if (!(d1 >= -0x3C)) d1 = -0x3C;
+        if (!(d1 >= -RINK_CAM)) d1 = (int16_t)-RINK_CAM;
     }
     if (move) {
         d1 = (int16_t)(d1 - (int16_t)g.Hpos);
@@ -524,6 +524,7 @@ void checkwindow(void)
  * carrier, player switch (B) and goalie branches. */
 void doinput(uint16_t d0, uint16_t d1, uint16_t d2, uint16_t d3, int16_t d4, struct SortObj *o)
 {
+    if (RULE(RULE_PAD_EXTRA)) padx_input(d4, o);          /* (rules: an extra button's press, mods/padx.c) */
     if ((d1 & BUT_B) && (d1 & BUT_C)) {
         d1 &= (uint16_t)~BUT_B;
         o->pflags3 |= 0x40;
@@ -557,11 +558,11 @@ void doinput(uint16_t d0, uint16_t d1, uint16_t d2, uint16_t d3, int16_t d4, str
         return;
     }
     if ((g.sflags & HI(sfhor)) && !(d0 & 8)) d0 = (uint16_t)((d0 + 2) & 7);
-    if (g.sflags2 & HI(sf2faceoff)) { if (hold_skip(d1)) return; faceoffinput(d0, d1, o); return; }   /* (RULE_SKIP: B or C ends NHL 95 PC's between-play, mods/hold.c) */
+    if (g.sflags2 & HI(sf2faceoff)) { if (hold_skip(d1)) return; faceoffinput(d0, d1, o); return; }   /* (an extension's: B or C ends NHL 95 PC's between-play) */
     if (o->pflags2 & 8) { lineinput(d0, d1, d2, o); return; }
     if (!PFLAG(o, pfjoycon)) return;
-    if (onetimer_input(d1, o)) return;                    /* (RULE_ONETIMER 1: NHL 95 PC's one-timer, mods/pass.c) */
-    if (RULE(RULE_ONETIMER) != 1 && (uint16_t)o->SCnum == g.lastplayer && (int16_t)g.passReceiverPlayerNum >= 0 && (int16_t)g.onetimerplayer < 0 && (d1 & BUT_C)) {
+    if (onetimer_input(d1, o)) return;                    /* (an extension's: NHL 95 PC's one-timer) */
+    if (!onetimer_on() && (uint16_t)o->SCnum == g.lastplayer && (int16_t)g.passReceiverPlayerNum >= 0 && (int16_t)g.onetimerplayer < 0 && (d1 & BUT_C)) {
         struct SortObj *rcv = sortobj((int16_t)g.passReceiverPlayerNum);   /* C after a pass: the receiver one-times it */
         if (rcv->position != 0 && !PuckOnAttackHalf(rcv) && !PFLAG(rcv, pfjoycon) && !(rcv->pflags3 & (1 << pf3onetimer))) {
             g.inputjoy = (uint16_t)d4;
@@ -698,7 +699,7 @@ void doinput_onetimer(uint16_t d1, int16_t d4, struct SortObj *o)
 {
     uint16_t d0 = g.TempWord1;
     if (o->pflags3 & (1 << pf3onetimer)) return;
-    if (onetimer_noswitch(d1, o)) return;                 /* (RULE_ONETIMER 1: C a burst, the receiver's aim, mods/pass.c) */
+    if (onetimer_noswitch(d1, o)) return;                 /* (an extension's: C a burst, the receiver's aim) */
     if (!(d1 & BUT_C)) { doplayeracc(d0, o); return; }
     if (sortobj((int16_t)g.lastplayer)->position == 0) { burst(o); return; }
     if ((uint16_t)o->SCnum != g.passReceiverPlayerNum) { burst(o); return; }
@@ -717,13 +718,13 @@ void doinput_ispc(uint16_t d0, uint16_t d1, uint16_t d2, uint16_t d3, int16_t d4
     if (o->position == 0 && (o->pflags2 & 2)) return;
     if (g.sflags & HI(sfspdir)) { passmode(d0, d2, o); return; }
     if (g.sflags & HI(sfssdir)) {
-        if (moves_fake_pc(d1, o)) return;                 /* (RULE_FAKESHOT 1: NHL 95 PC's fake shot, mods/moves.c) */
+        if (moves_fake_pc(d1, o)) return;                 /* (an extension's: NHL 95 PC's fake shot) */
         ShotMode(d0, d2, o);
         return;
     }
     if (d1 & BUT_B) { CountButtonPress(d4, o); setpassmode(o); return; }
-    if ((d1 & BUT_A) && moves_drop_g(d3, o)) return;      /* (RULE_DROPPASS 2: NHL 95 Genesis's drop pass) */
-    if (RULE(RULE_ONETIMER) == 1) {                       /* (NHL 95 PC's A: the line change at once, no one-timer pass; mods/pass.c) */
+    if ((d1 & BUT_A) && moves_drop_g(d3, o)) return;      /* (RULE_DROPPASS 1: NHL 95 Genesis's drop pass) */
+    if (onetimer_on()) {                                  /* (another one-timer's A: the line change at once, no one-timer pass) */
         if (onetimer_carrier_a(d1, o)) return;
     } else {
         if (d1 & BUT_A) TIMER_SET(g.aholdtimer, d4, 0xF);
@@ -737,7 +738,7 @@ void doinput_ispc(uint16_t d0, uint16_t d1, uint16_t d2, uint16_t d3, int16_t d4
                 return;
             }
         } else if (d2 & BUT_A) {                          /* A released: a pass */
-            if (moves_fake_g(o)) return;                  /* (RULE_FAKESHOT 2: NHL 95 Genesis's fake shot in the zone) */
+            if (moves_fake_g(o)) return;                  /* (RULE_FAKESHOT 1: NHL 95 Genesis's fake shot in the zone) */
             g.sflags5 |= 8;
             setpassmode(o);
             return;
@@ -777,9 +778,9 @@ void faceoffinput(uint16_t d0, uint16_t d1, struct SortObj *o)
 {
     if (g.sflags5 & 0x40) return;
     if (o->asslist[o->assnum] != afaceoffpl) return;      /* not a faceoff player */
-    if (hold_skating()) return;                           /* (RULE_HOLD: still skating to the dot) */
+    if (hold_skating()) return;                           /* (an extension's: still skating to the dot) */
     if (PFLAG(o, pfgoal)) g.fodir2 = d0; else g.fodir1 = d0;
-    if (faceoff_pc_input(d1, o)) return;                  /* (RULE_FACEOFF: NHL 95 PC's, mods/faceoff.c) */
+    if (faceoff_pc_input(d1, o)) return;                  /* (an extension's: NHL 95 PC's) */
     if (o->pflags2 & (1 << pf2aip)) return;
     if (d1 & BUT_B) {
         o->pflags2 |= 2;
@@ -832,7 +833,7 @@ void SetLCmode2(struct Team *tm)
         wr32(mes, 0x00044120);
         mes[2] = (uint8_t)(mes[2] + d4);
         print(ram_addr(mes));
-        if (RULE(RULE_PCLINES)) pclines_name((uint16_t)line); else Fprintsmall(SYM_linelist, (uint16_t)line);   /* (rules: a PC forward line's name) */
+        if (LINES_EXT) lines_ext->name((uint16_t)line); else Fprintsmall(SYM_linelist, (uint16_t)line);   /* (an extension's line's name) */
         linebar((uint16_t)line, tm);
         g.printx -= 5;
         g.printy -= 1;
@@ -870,7 +871,7 @@ int16_t getlchoice(int16_t choice, struct Team *tm)
  * has on the ice, 3 x the current line, then look it up. */
 int16_t getlchoice2(int16_t d0, int16_t d2, struct Team *tm)
 {
-    if (RULE(RULE_PCLINES) && g.OptLine == 0) return pclines_choice(d0, d2, tm, lchoice_tab);   /* (rules: NHL 95 PC's lines, mods/pclines.c) */
+    if (g.OptLine == 0 && LINES_EXT) return lines_ext->choice(d0, d2, tm, lchoice_tab);   /* (an extension's lines: src/rules.h lines_ext) */
     d2 = (int16_t)(d2 - (int16_t)tm->tmap);
     if (d2 != 0) {
         d0 = (int16_t)(d0 + 0x15);
@@ -950,7 +951,7 @@ void Holdplayer(struct SortObj *o)
 {
     o->pflags |= 1 << pfalock;
     if (o->impact == 0) {
-        if (moves_block_hold(o)) return;                  /* (RULE_SHOTBLOCK: NHL 95's shot block, mods/moves.c) */
+        if (moves_block_hold(o)) return;                  /* (an extension's: NHL 95's shot block) */
         SetSPA(o, SPAhook);
         return;
     }
@@ -1003,11 +1004,11 @@ void passmode(uint16_t d0, uint16_t d2, struct SortObj *o)
 void dopass(struct SortObj *o)
 {
     g.sflags &= (uint16_t)~HI(sfspdir);
-    onetimer_off();                                       /* (RULE_ONETIMER 1: the PC's dopass disarms the one-timer) */
+    onetimer_off();                                       /* (an extension's: the PC's dopass disarms the one-timer) */
     puck_loose();
-    o->nopuck[0] = moves_dropping() ? 0x18 : 0x10;       /* (RULE_DROPPASS 2: 95G's drop pass, mods/moves.c) */
+    o->nopuck[0] = moves_dropping() ? 0x18 : 0x10;       /* (RULE_DROPPASS 1: 95G's drop pass, mods/moves.c) */
     g.lastplayer = (uint16_t)o->SCnum;
-    struct SortObj *to = NULL;                            /* (the receiver: RULE_PASSING's goalie hand off) */
+    struct SortObj *to = NULL;                            /* (the receiver: an extension's rule's goalie hand off) */
     if (g.sflags5 & 8) {
         g.sflags5 &= (uint8_t)~8;
         OneTimerTarget(o);
@@ -1015,8 +1016,8 @@ void dopass(struct SortObj *o)
         if (g.sflags6 & HI(2)) g.onetimerheight = 0x3A;
         OneTimerPass(o);
     } else {
-        if (pass_cpu_scatter(o)) return;                  /* (RULE_PASSING 1: NHL 95 PC's computer drop pass, chk4pass's, mods/pass.c) */
-        if (!pass_speed(o)) {                             /* (RULE_PASSING 1: NHL 95 PC's pass speed) */
+        if (pass_cpu_scatter(o)) return;                  /* (an extension's: NHL 95 PC's computer drop pass, chk4pass's) */
+        if (!pass_speed(o)) {                             /* (an extension's: NHL 95 PC's pass speed) */
             int16_t d0 = 8;
             if (o->position != 0) d0 = o->passacc;
             d0 = (int16_t)(((int16_t)(d0 << 2) >> 1) + 0xA0);
@@ -1046,7 +1047,7 @@ void dopass(struct SortObj *o)
             }
         }
         if (d4 >= 0) {
-            if (moves_scatter(o, best)) return;           /* (RULE_DROPPASS 1: NHL 95 PC's drop pass to a trailing team-mate) */
+            if (moves_scatter(o, best)) return;           /* (an extension's: NHL 95 PC's drop pass to a trailing team-mate) */
             passto(best, o);
             to = best;
         } else {                                            /* nobody: hit it in passdir */
@@ -1064,7 +1065,7 @@ void dopass(struct SortObj *o)
     if (o->position == 0) {                               /* the goalie clears away from his net */
         int n = puckvy() < 0;
         if (PFLAG(o, pfgoal) ? n : !n) g.puckvy = (uint16_t)-puckvy();
-        pass_goalie(o, to);                               /* (RULE_PASSING 1: NHL 95 PC's goalie pass, mods/pass.c) */
+        pass_goalie(o, to);                               /* (an extension's: NHL 95 PC's goalie pass) */
     }
     uint16_t dir = vtoa(puckvx(), puckvy());
     uint16_t d1 = SPAgswing;
@@ -1077,7 +1078,7 @@ void dopass(struct SortObj *o)
     uint16_t snd = (uint16_t)(uint8_t)(0xC - (uint8_t)(g.puckvz[0] >> 8));
     snd = (uint16_t)(((snd >> 2) & 3) + 0x10);            /* SFXpass, by the puck's hop */
     if (RULE(RULE_CD_SOUNDS)) snd = 0x10;                /* (rules: the Sega CD's move.w #$10 for addi.w #$10) */
-    snd = (uint16_t)pass_sound((int16_t)snd);             /* (RULE_PASSING 1: NHL 95 PC's 98h / 99h, mods/pass.c) */
+    snd = (uint16_t)pass_sound((int16_t)snd);             /* (an extension's: NHL 95 PC's 98h / 99h) */
     if (!moves_dropping()) { PCS(PCS_PASS, snd, (int8_t)(g.puckvz[0] >> 8), 0, 0); sfx((int16_t)snd); }             /* (95G's drop pass makes no sound) */
 }
 
@@ -1085,7 +1086,7 @@ void dopass(struct SortObj *o)
  * controller to the receiver. */
 void passto(struct SortObj *rcv, struct SortObj *o)
 {
-    if (PFLAG(o, pfjoycon) && o->position == 0 && !PFLAG(rcv, pfjoycon) && RULE(RULE_PASSING) != 1) {   /* (RULE_PASSING 1: dopass's own, mods/pass.c) */
+    if (PFLAG(o, pfjoycon) && o->position == 0 && !PFLAG(rcv, pfjoycon) && !pass_on()) {   /* (another passing: dopass's own) */
         rcv->pflags3 |= 0x40;
         uint16_t d0 = (uint16_t)rcv->SCnum;
         if (g.cont1team == g.cont2team) {                 /* two pads on one team */
@@ -1103,7 +1104,7 @@ void passto(struct SortObj *rcv, struct SortObj *o)
  * per quarter second), with a hop timed to the meeting. */
 void passtoa0(struct SortObj *rcv, struct SortObj *o)
 {
-    if (pass_toa0(rcv, o)) return;                        /* (RULE_PASSING 1: NHL 95 PC's passtoa0, mods/pass.c) */
+    if (pass_toa0(rcv, o)) return;                        /* (an extension's: NHL 95 PC's passtoa0) */
     struct Team *tm = loadTeamStruct(o, NULL);
     tm->tmpasses++;                                                /* pass attempts */
     g.passReceiverPlayerNum = (uint16_t)rcv->SCnum;
@@ -1137,7 +1138,7 @@ void passtoa0(struct SortObj *rcv, struct SortObj *o)
     }
     if (zero) t = (int16_t)(t + 1);                       /* can't be zero */
     if ((uint16_t)t > 0x18) t = 0x18;                     /* at most 3 seconds, in eighths */
-    int drop = moves_drop_time(&t);                       /* (RULE_DROPPASS 2: 95G's drop pass, 4 times as long) */
+    int drop = moves_drop_time(&t);                       /* (RULE_DROPPASS 1: 95G's drop pass, 4 times as long) */
     g.puckvz[0] = (uint16_t)(((uint8_t)t << 8) | (g.puckvz[0] & 0xFF));
     if (t >= 0xC) g.puckvz[0] = (uint16_t)((0xC << 8) | (g.puckvz[0] & 0xFF));
     if (drop && t >= 0xC) g.puckvz[0] = 0;
@@ -1220,7 +1221,7 @@ int Findhittype(uint16_t dir, const struct SortObj *o)
  * the far boards. */
 void SetShotMode(struct SortObj *o)
 {
-    if ((g.BA_PS_flags & HI(2)) && !moves_fake_pending()) {   /* (RULE_FAKESHOT 2: 95G's fake shot skips the penalty shot's start) */
+    if ((g.BA_PS_flags & HI(2)) && !moves_fake_pending()) {   /* (RULE_FAKESHOT 1: 95G's fake shot skips the penalty shot's start) */
         g.gmode2 &= (uint16_t)~HI(2);
         int was = g.BA_PS_flags & HI(5);
         g.BA_PS_flags |= HI(5);
@@ -1282,7 +1283,7 @@ void prepshot(struct SortObj *o)
  * luck by his accuracy, else scattered; the height from the distance. */
 void doshot(struct SortObj *o)
 {
-    if (moves_fake_end(o)) return;                        /* (RULE_FAKESHOT 2: 95G's fake ends here, no shot; mods/moves.c) */
+    if (moves_fake_end(o)) return;                        /* (RULE_FAKESHOT 1: 95G's fake ends here, no shot; mods/moves.c) */
     g.gmode2 &= (uint16_t)~HI(4);
     if (o->pflags3 & (1 << pf3break)) g.gmode2 |= HI(4);
     shotdiradj(o);
@@ -1290,7 +1291,7 @@ void doshot(struct SortObj *o)
     g.shotplayer = (uint16_t)o->SCnum;
     g.sflags &= (uint16_t)~HI(sfssdir);
     o->pflags |= 1 << pfalock;
-    int pcot = onetimer_shot(o);                          /* (RULE_ONETIMER 1: NHL 95 PC's one-timer swing, mods/pass.c) */
+    int pcot = onetimer_shot(o);                          /* (an extension's: NHL 95 PC's one-timer swing) */
     if (!(o->pflags3 & (1 << pf3onetimer)) && !pcot && puckc() != o->SCnum) {
         { PCS(PCS_WHIFF, snd, 0, 0, 0); sfx(snd); }                                         /* whiffed */
         return;
@@ -1472,7 +1473,7 @@ void assbench(struct Team *tm, struct SortObj *o)
         o->pflags &= (uint8_t)~(1 << pfna);
         o->temp2 = 8;
         o->temp4 = PFLAG(o, pfteam) ? 0x50 : -0x50;
-        o->temp3 = -0x88 - 8;                             /* the gate */
+        o->temp3 = (int16_t)(-RINK_SIDE - 8);              /* the gate */
         o->temp1 = 0;
     }
     if (o->newpnum == o->pnum) {                          /* the change was cancelled */
@@ -1497,7 +1498,7 @@ void assbench(struct Team *tm, struct SortObj *o)
     if (o->facedir != 4) return;
     o->Xvel = -0x800;
     o->facedir = 2;
-    SetSPA(o, goalie_wall_spa(o, SPAwallleft));         /* (RULE_GOALIE: the PC goalie's own hop, mods/goalie.c) */
+    SetSPA(o, goalie_wall_spa(o, SPAwallleft));         /* (an extension's: the PC goalie's own hop) */
     o->pflags |= 1 << pfalock;
     o->temp1 = 0x64;
     return;
@@ -1517,10 +1518,10 @@ void asseben(struct Team *tm, struct SortObj *o)
         int16_t d0 = (int16_t)(o->SCnum - 6);
         if (d0 >= 0) d0 = (int16_t)(d0 + 1);
         o->Ypos = (int16_t)(d0 * 0xE);
-        o->Xpos = -0x88;
+        o->Xpos = (int16_t)-RINK_SIDE;
         o->facedir = 2;
         o->pflags |= 1 << pfalock;
-        SetSPA(o, goalie_wall_spa(o, SPAwallright));     /* (RULE_GOALIE: the PC goalie's own hop) */
+        SetSPA(o, goalie_wall_spa(o, SPAwallright));     /* (an extension's: the PC goalie's own hop) */
         return;
     }
     o->facedir = 4;
@@ -1551,7 +1552,7 @@ void asspenalty(struct Team *tm, struct SortObj *o)
         if (d1 > 2) d1 = 2;
         d1 += 3;
         o->temp4 = (int16_t)((int16_t)d1 * d0);
-        o->temp3 = 0x88;
+        o->temp3 = RINK_SIDE;
         o->temp1 = 0;
         o->pflags2 |= 0x20;                               /* no player collisions */
         o->Wallcos = 0;
@@ -1610,7 +1611,7 @@ void assepen(struct Team *tm, struct SortObj *o)
         o->Ypos = d1;
         o->Xvel = 0;
         o->Yvel = 0;
-        o->Xpos = 0x86;
+        o->Xpos = (int16_t)(RINK_SIDE - 2);
         o->facedir = 2;
         o->pflags |= 1 << pfalock;
         SetSPA(o, SPAwallleft);
@@ -1652,7 +1653,7 @@ void assfaceoff(struct Team *tm, struct SortObj *o)
  * swinging, sometimes early. */
 void assfaceoffpl(struct Team *tm, struct SortObj *o)
 {
-    if (faceoff_pc_pl(o)) return;                         /* (RULE_FACEOFF: NHL 95 PC's, mods/faceoff.c) */
+    if (faceoff_pc_pl(o)) return;                         /* (an extension's: NHL 95 PC's) */
     if (PFLAG(o, pfalock)) return;
     if (!(g.sflags2 & HI(sf2faceoff))) {
         o->nopuck[0] = 0x14;
@@ -1668,7 +1669,7 @@ void assfaceoffpl(struct Team *tm, struct SortObj *o)
     uint16_t d0 = (uint16_t)((o->SPAnum >> 2) + 1);
     if (o->handed[0] == 0) d0 += 3;
     fof->frame = d0;
-    if (hold_skating()) return;                           /* (RULE_HOLD: he skates to the dot first; the stance once all are there) */
+    if (hold_skating()) return;                           /* (an extension's: he skates to the dot first; the stance once all are there) */
     if (PFLAG(o, pfjoycon)) return;
     if (o->pflags2 & (1 << pf2aip)) return;
     o->pflags2 |= 1 << pf2aip;
@@ -1693,7 +1694,7 @@ void donothing(struct SortObj *o)
  * of the screen. */
 void assstanley(struct Team *tm, struct SortObj *o)
 {
-    if (RULE(RULE_CUP) && cup_on()) { cup_stanley(tm, o); return; }   /* (rules: NHL 95 PC's assstanley, mods/cup.c) */
+    if (cup_rule_on() && cup_on()) { cup_stanley(tm, o); return; }   /* (rules: NHL 95 PC's assstanley) */
     if (PFLAG(o, pfalock)) return;
     if (PFLAG(o, pfna)) {
         o->pflags &= (uint8_t)~(1 << pfna);
@@ -1712,7 +1713,7 @@ void assstanley(struct Team *tm, struct SortObj *o)
  * celebrate (the scorer pumps his arm) at a random moment. */
 void assscore(struct Team *tm, struct SortObj *o)
 {
-    if (RULE(RULE_CELEBRATE)) celebrate_drop(o);          /* (rules: NHL 95 PC's assscore, the puck left where it is, mods/cup.c) */
+    if (celebrate_on()) celebrate_drop(o);          /* (rules: NHL 95 PC's assscore, the puck left where it is) */
     if (PFLAG(o, pfalock)) return;
     if (PFLAG(o, pfna)) {
         o->pflags &= (uint8_t)~(1 << pfna);
@@ -1721,7 +1722,7 @@ void assscore(struct Team *tm, struct SortObj *o)
         o->temp3 = 0x5A;
         if ((int16_t)g.Hpos < 0) o->temp3 = (int16_t)-o->temp3;
         o->temp4 = (int16_t)g.Vpos;
-        if (RULE(RULE_CUP) && cup_on()) cup_score_spot(o);   /* (rules: NHL 95 PC's spot in the cup's presentation, mods/cup.c) */
+        if (cup_rule_on() && cup_on()) cup_score_spot(o);   /* (rules: NHL 95 PC's spot in the cup's presentation) */
     }
     int16_t d0 = o->temp3, d1 = o->temp4;
     if (g.gmode2 & HI(0)) {                               /* shootout */
@@ -1729,7 +1730,7 @@ void assscore(struct Team *tm, struct SortObj *o)
             g.shootoutdelay--;
             if (g.shootoutdelay == 0) g.sflags2 |= HI(sf2drec);
         }
-        if (o->Xpos > 0x88 || o->Xpos <= -0x88) d1 = 0;
+        if (o->Xpos > RINK_SIDE || o->Xpos <= -RINK_SIDE) d1 = 0;
     }
     o->temp1 = (int16_t)(o->temp1 - elapsed);
     if (o->temp1 >= 0) {
@@ -2021,7 +2022,7 @@ void assgoaliecpu(struct Team *tm, struct SortObj *o)
  * (puckcross) to pick a save or move across the crease. Ends in playeracc or stopna. */
 void checkanim(struct Team *tm, struct SortObj *o)
 {
-    goalie_tick(o);                                       /* (RULE_GOALIE 1, 4: the PC goalie's poke wait, mods/goalie.c) */
+    goalie_tick(o);                                       /* (an extension's: the PC goalie's poke wait) */
     g.TmpPuckX = (uint16_t)puckx();
     if ((g.sflags4 & HI(0)) && !(o->pflags2 & 2)) {
         if (g.sflags4 & HI(1)) {
@@ -2052,7 +2053,7 @@ void checkanim(struct Team *tm, struct SortObj *o)
         skateto(d0, d1, NULL, o);
         return;
     }
-    if (o->pflags2 & 2) { goalie_busy(o); return; }     /* (RULE_GOALIE 1, 4: the hold count on the PC's knee) */
+    if (o->pflags2 & 2) { goalie_busy(o); return; }     /* (an extension's: the hold count on the PC's knee) */
     if (g.sflags4 & HI(0)) {
         if (o->frame == SPFslamtop + 1) o->facedir = 0;
         else if (o->frame == SPFslambot + 1) o->facedir = 4;
@@ -2091,7 +2092,7 @@ void checkanim(struct Team *tm, struct SortObj *o)
         if (o->temp5 < 0) o->temp5 = 0x5A;
         ST_W(o->temp4);
         if (o->temp5 <= 0x5A && (vdp_hv16() & 3) == 0) {
-            if (goalie_kneehold(o)) return;               /* (RULE_GOALIE 1, 4: the PC goalie kneels on it, an attacker on it) */
+            if (goalie_kneehold(o)) return;               /* (an extension's: the PC goalie kneels on it, an attacker on it) */
             struct SortObj *a0 = sortobj(PFLAG(o, pfteam) ? 0 : 6);   /* the other team */
             for (int i = 0; i < 6; i++, a0++) {
                 if (a0->pflags2 & 4) continue;
@@ -2106,7 +2107,7 @@ void checkanim(struct Team *tm, struct SortObj *o)
         }
         goto de1;
     }
-    if (goalie_poke(o)) return;                           /* (RULE_GOALIE 1, 4: the PC goalie's poke check at the carrier) */
+    if (goalie_poke(o)) return;                           /* (an extension's: the PC goalie's poke check at the carrier) */
     /* nobody has the puck: dive on it when it is loose and slow beside him */
     if (o->temp4 != 0) goto de1;
     if (puckc() >= 0) goto de1;
@@ -2137,7 +2138,7 @@ de1:
         d2 = 0;
         d0 = 0;
         if (o->Xpos > 0x2C || o->Xpos < -0x2C) goto de5;
-        d0 = o->Xpos >= 0 ? 0x88 : -0x88;
+        d0 = o->Xpos >= 0 ? RINK_SIDE : (int16_t)-RINK_SIDE;
         goto de5;
     }
     if (puckc() >= 0 && o->SCnum != puckc()) {
@@ -2257,7 +2258,7 @@ void AdjustFacingDirection(int16_t dir, struct SortObj *o)
  * picks the side, the height and distance pick the type. Slows him down. */
 void goaliesave(const struct PuckCross *pcross, int16_t goalline, struct SortObj *gk)
 {
-    if (goalie_save(pcross, goalline, gk)) return;        /* (RULE_GOALIE: another game's saves, mods/goalie.c) */
+    if (goalie_save(pcross, goalline, gk)) return;        /* (an extension's: another game's saves) */
     int16_t d0 = (int16_t)(pcross->x - gk->Xpos);
     int16_t d1 = (int16_t)(goalline - gk->Ypos);
     d0 = (int16_t)((vtoa(d0, d1) - gk->facedir) & 7);
@@ -2552,7 +2553,7 @@ void CompShoot(struct SortObj *o)
  * Returns 1 when a skater passed (the assignment ends). */
 int chk4pass(struct SortObj *o)
 {
-    int pc = chk4pass_pc(o);                              /* (RULE_PASSING 1: NHL 95 PC's chk4pass, mods/pass.c) */
+    int pc = chk4pass_pc(o);                              /* (an extension's: NHL 95 PC's chk4pass) */
     if (pc >= 0) return pc;
     if (g.threat == 0) {
         if (randomd0((uint16_t)((0x10 + o->spodds) & 0xFF)) > 0xC) return 0;
@@ -2812,7 +2813,7 @@ topuck:
 void check4check(struct SortObj *o)
 {
     if (o->position == 0) return;
-    if (moves_block_cpu(o)) return;                       /* (RULE_SHOTBLOCK 2: 95G's computer skater blocks the shot, mods/moves.c) */
+    if (moves_block_cpu(o)) return;                       /* (an extension's: 95G's computer skater blocks the shot) */
     uint16_t d0 = (uint16_t)((0x28 - o->checking) & 0xFF);
     if (g.OptPen != 0) d0 = (uint16_t)(d0 << 1);
     if (randomd0(d0) > 6) return;
@@ -2831,14 +2832,14 @@ void check4check(struct SortObj *o)
         Acheck(a0, o);
         return;
     }
-    moves_block_try(o);                                   /* (RULE_SHOTBLOCK 1: 95 PC's TryBlockShot) */
+    moves_block_try(o);                                   /* (an extension's: 95 PC's TryBlockShot) */
 }
 
 /* logic94.asm:asspassrec. Assignment for catching a pass: coast until the puck is loose,
  * then either wait for it or (not a human team, puck on the attack half) go for a one-timer. */
 void asspassrec(struct Team *tm, struct SortObj *o)
 {
-    if (asspassrec_pc(o)) return;                         /* (RULE_PASSING 1: NHL 95 PC's asspassrec, mods/pass.c) */
+    if (asspassrec_pc(o)) return;                         /* (an extension's: NHL 95 PC's asspassrec) */
     if (PFLAG(o, pfalock)) return;
     if (g.gmode & (1 << gmclock)) { donothing(o); return; }
     if (PFLAG(o, pfjoycon)) { assexit(o); return; }
@@ -2924,7 +2925,7 @@ void puckshootout(struct Team *tm, struct SortObj *o)
             g.HmTeam = g.HomeTeam;
             g.SongIndex = 2;
             ChooseSong();
-            if (pccrowd_hook) pccrowd_hook(PCC_SONG, 2);   /* (the host's in-game music timing: native/pcsong.c) */
+            if (pccrowd_hook) pccrowd_hook(PCC_SONG, 2);   /* (an extension's in-game music timing) */
             song((int16_t)g.SongNum);
         }
         g.gmode |= 1 << gmclock;
@@ -3072,7 +3073,7 @@ void puckpenshot(struct Team *tm, struct SortObj *o)
             pl->pflags &= (uint8_t)~(1 << pfalock);
             SetSPA(pl, SPAglide);
         } else {
-            pl->Xpos = -0xF0;
+            pl->Xpos = (int16_t)(-0xF0 - (RINK_SIDE - 0x88));
             pl->Ypos = 0;
             pl->frame = 0;
             assinsert(agoaliebreakwait, pl);
@@ -3184,7 +3185,7 @@ void puckfaceoff(struct Team *tm, struct SortObj *o)
                 ChooseSong();
                 if (RULE(RULE_CD_SONGS)) {              /* (rules: the Sega CD clears the flag only here and plays the song now) */
                     g.sflags3 &= (uint8_t)~0x80;
-                    if (pccrowd_hook) pccrowd_hook(PCC_SONG, 2);   /* (the host's in-game music timing: native/pcsong.c) */
+                    if (pccrowd_hook) pccrowd_hook(PCC_SONG, 2);   /* (an extension's in-game music timing) */
                     song((int16_t)g.SongNum);
                 } else
                     g.sflags8 |= 0x10;
@@ -3318,7 +3319,7 @@ void CPgoalie(int16_t y, struct Team *a1, struct Team *a2)
  * opponent's. */
 void CompLine(struct Team *a2, struct Team *a1)
 {
-    if (RULE(RULE_PCLINES)) { pclines_compline(a2, a1); return; }   /* (rules: NHL 95 PC's CompLine and coach, mods/pclines.c) */
+    if (LINES_EXT) { lines_ext->compline(a2, a1); return; }   /* (an extension's CompLine) */
     int16_t d1 = (int16_t)(a2->tmap - a1->tmap);
     if (d1 != 0) {
         uint16_t d0 = 3;
@@ -3363,16 +3364,16 @@ void CompLine(struct Team *a2, struct Team *a1)
 }
 
 static int fo_deferred;
-static int fo_late;                                     /* (RULE_HOLD: the window waits for the skate to the spots) */
+static int fo_late;                                     /* (an extension's: the window waits for the skate to the spots) */
 static struct SortObj *fo_defer_pl[12];                 /* the face off assignments the anthem holds back */
 static uint16_t fo_defer_as[12];
 static int fo_defer_n;
-/* the face off's window is still to open (RULE_HOLD: after the anthem or the skate to the spots): its tiles at ExtraChars are loaded
+/* the face off's window is still to open (an extension's: after the anthem or the skate to the spots): its tiles at ExtraChars are loaded
  * already, so a screen over the rink (the instant replay, which unpacks its own there) must load them again on its way out, as it
  * does for an open window (disflags bit 4). Never on the cartridge's rules */
 int fo_window_pending(void) { return fo_deferred || fo_late; }
 
-/* the anthem's held back face off (native: kept in every state with mods/hold.c's pause): deferred, the count, each skater's
+/* the anthem's held back face off (native: kept in every state with an extension's pause): deferred, the count, each skater's
  * sort object and his assignment */
 size_t faceoff_defer_save(uint8_t *out)
 {
@@ -3433,9 +3434,9 @@ static void fo_window(int draw)
         uint16_t l0 = team_struct(0)->tmline, l1 = team_struct(1)->tmline;
         if (!(g.gmode & (1 << gmdir))) { uint16_t t = l0; l0 = l1; l1 = t; }
         printsmallz(str_puckfaceoff2_3, sizeof str_puckfaceoff2_3);
-        if (RULE(RULE_PCLINES)) pclines_name(l0); else Fprintsmall(SYM_linelist, l0);   /* (rules: a PC forward line's name) */
+        if (LINES_EXT) lines_ext->name(l0); else Fprintsmall(SYM_linelist, l0);   /* (an extension's line's name) */
         g.printx += 4;
-        if (RULE(RULE_PCLINES)) pclines_name(l1); else Fprintsmall(SYM_linelist, l1);
+        if (LINES_EXT) lines_ext->name(l1); else Fprintsmall(SYM_linelist, l1);
     }
 }
 
@@ -3446,10 +3447,10 @@ static void fo_window(int draw)
 void puckfaceoff2(struct Team *tm, struct SortObj *o)
 {
     if (!PFLAG(o, pfna)) {
-        if (hold_skating()) return;                          /* (RULE_HOLD: the drop's time starts once all are at the spots, as the PC's AllInPlace) */
+        if (hold_skating()) return;                          /* (an extension's: the drop's time starts once all are at the spots, as the PC's AllInPlace) */
         if (fo_late) { fo_late = 0; fo_window(1); g.disflags |= HI(4); }   /* (... and the face off window opens then, as the PC's overlay) */
         o->temp1 = (int16_t)(o->temp1 - 1);
-        if (o->temp1 < 0 && hold_wait()) o->temp1 = 0;       /* (RULE_HOLD: the announcer is still on) */
+        if (o->temp1 < 0 && hold_wait()) o->temp1 = 0;       /* (an extension's: the announcer is still on) */
         if (fo_deferred && o->temp1 < 0) {                   /* (the anthem is over: the window, and the usual time to the drop) */
             fo_deferred = 0;
             for (int i = 0; i < fo_defer_n; i++) assreplace(fo_defer_as[i], fo_defer_pl[i]);   /* (now they take the face off: in place of the standing one, so the old assignment resumes after it as ever) */
@@ -3465,15 +3466,15 @@ void puckfaceoff2(struct Team *tm, struct SortObj *o)
         return;
     }
     o->pflags &= (uint8_t)~(1 << pfna);
-    if (RULE(RULE_ANTHEM) && g.demoflag && g.gsp == 0 && g.gameclock == g.PerTimeTotal && !(g.gmode2 & 1)
+    if (anthem_rule() && g.demoflag && g.gsp == 0 && g.gameclock == g.PerTimeTotal && !(g.gmode2 & 1)
         && !(anthem_skip_hook && anthem_skip_hook(team_struct(0)->tmteam, team_struct(1)->tmteam))) {   /* (a host's: none for an international game) */   /* (the first face off of the game: the anthem) */
         int home = rosters_art(team_struct(0)->tmteam);
         if (anthem_hook_fn) anthem_hook_fn(home, rosters_art(team_struct(1)->tmteam));   /* (the host plays it, when it has the PC game's files) */
-        hold_anthem(hold_anthem_frames(RULE(RULE_ANTHEM), home));   /* (the wait is the rule's: the same on every machine) */
+        hold_anthem(hold_anthem_frames(anthem_rule(), home));   /* (the wait is the rule's: the same on every machine) */
     }
-    hold_skate_begin();                                      /* (RULE_HOLD: where the skaters were) */
+    hold_skate_begin();                                      /* (an extension's: where the skaters were) */
     int nofade = hold_nofade();
-    int hats_stay = nofade == 1 && hold_hats_out();          /* (RULE_HATS, RULE_HOLD: on the ice till the announcer is done, mods/hold.c) */
+    int hats_stay = nofade == 1 && hold_hats_out();          /* (an extension's hats: on the ice till the announcer is done) */
     g.BA_PS_flags &= (uint16_t)~(HI(2) | HI(5));
     g.sflags4 &= (uint16_t)~(HI(0) | HI(1));
     g.DelayedPen &= (uint8_t)~7;
@@ -3501,7 +3502,7 @@ void puckfaceoff2(struct Team *tm, struct SortObj *o)
     g.disflags |= HI(4);
     ClrHor();
     g.crowdnoisedelay = 0x2710;
-    if (nofade != 1) { g.Vpos = 0; g.Hpos = 0; }             /* (RULE_HOLD mid-play: the view stays where it was and follows the ref's puck to the dot; 2: a cut from the penalty screen) */
+    if (nofade != 1) { g.Vpos = 0; g.Hpos = 0; }             /* (an extension's rule mid-play: the view stays where it was and follows the ref's puck to the dot; 2: a cut from the penalty screen) */
     g.puckx[0] = g.fox;
     g.pucky = g.foy;
     ST_W(g.puckz[0]);                                     /* no visible puck */
@@ -3518,7 +3519,7 @@ void puckfaceoff2(struct Team *tm, struct SortObj *o)
     fo_defer_n = 0;
     struct SortObj *pl = sortobj(0);
     for (int d2 = 11; d2 >= 0; d2--, pl++) {
-        pl->Xpos = -0xF0;
+        pl->Xpos = (int16_t)(-0xF0 - (RINK_SIDE - 0x88));
         pl->Ypos = 0;
         pl->frame = 0;
         int16_t d1 = pl->position;
@@ -3565,14 +3566,14 @@ void puckfaceoff2(struct Team *tm, struct SortObj *o)
     hold_skate_arm();                                       /* (... and where they are to be: they skate there) */
     SprSort();
     ResetAndSelectPlayers(o);
-    hold_skate_place();                                      /* (RULE_HOLD: shown where they are, not at the spots) */
+    hold_skate_place();                                      /* (an extension's: shown where they are, not at the spots) */
     uint16_t d4 = DecompressGraphicsPlain(ART(FaceOffMap) + 8, g.ExtraChars);
     g.faceoffvrcset = d4;
     DecompressGraphicsPlain(ART(FaceOffSprites) + 8, d4);
     g.arenaanim = 0xFFFF;
     if ((g.sflags7 & 1) && (int16_t)g.faceoffanim[0] >= 0)
         StartArenaAnim(g.faceoffanim[0]);
-    fo_late = !hold_anthem_pending() && hold_skating();     /* (RULE_HOLD: they skate to the spots first: the window once all are there) */
+    fo_late = !hold_anthem_pending() && hold_skating();     /* (an extension's: they skate to the spots first: the window once all are there) */
     fo_window(!hold_anthem_pending() && !fo_late);
     if (fo_late) g.disflags &= (uint16_t)~HI(4);
     if (hold_anthem_pending()) { fo_deferred = 1; g.disflags &= (uint16_t)~HI(4); }   /* (the anthem first: the face off window and its men come after it, as on the PC) */
@@ -3603,7 +3604,7 @@ void puckfaceoff2(struct Team *tm, struct SortObj *o)
     else if (g.sflags8 & 0x10) play = 1;
     if (play) {
         g.sflags8 &= (uint8_t)~0x10;
-        if (pccrowd_hook) pccrowd_hook(PCC_SONG, g.SongIndex);   /* (the host's in-game music timing: native/pcsong.c) */
+        if (pccrowd_hook) pccrowd_hook(PCC_SONG, g.SongIndex);   /* (an extension's in-game music timing) */
         song((int16_t)g.SongNum);
     }
     g.palcount = 0x18;
@@ -3672,7 +3673,7 @@ void Endfaceoff(struct SortObj *puck)
     puck->pflags2 &= (uint8_t)~(1 << pf2fight);
     g.crowdnoisedelay = 0;
     g.sflags3 |= 0x10;
-    if (faceoff_pc_drop(puck)) return;                    /* (RULE_FACEOFF: NHL 95 PC's winner and the puck's way, mods/faceoff.c) */
+    if (faceoff_pc_drop(puck)) return;                    /* (an extension's: NHL 95 PC's winner and the puck's way) */
     int16_t d3 = (int16_t)g.fodir1;
     int16_t d4 = 0x800;
     const struct FoMan *a1 = &g.fomen[0];
@@ -3932,8 +3933,8 @@ void puckshadow(struct Team *tm, struct SortObj *shadow)
  * into puckcross (x, frames) x 2. */
 void findpc(void)
 {
-    findpc_calc(&g.puckcross[0], 0x88, 0x108);
-    findpc_calc(&g.puckcross[1], 0x88, -0x108);
+    findpc_calc(&g.puckcross[0], RINK_SIDE, 0x108);
+    findpc_calc(&g.puckcross[1], RINK_SIDE, -0x108);
 }
 
 /* logic94.asm:skateto. Skate player a3 toward d0/d1, every 12 frames: the direction to the

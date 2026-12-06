@@ -125,6 +125,11 @@ uint8_t z80_ram_read8(uint16_t off) { t68k += BUS_ACCESS; clock_on_bus(); relay_
 void z80_ram_write8(uint16_t off, uint8_t v) { t68k += BUS_ACCESS; clock_on_bus(); relay_now(); z80_ram[off & 0x1FFF] = v; }
 
 uint8_t pad_read(uint32_t port) { before(); uint8_t v = mdrt_pad_read(mdrt_get_pads(native_m), port); counted(); return v; }
+uint8_t pad_extra(int pad)
+{
+    uint16_t b = pad >= 0 && pad < MDRT_PADS ? mdrt_get_pads(native_m)->buttons[pad] : 0;
+    return (b & 0x1000) ? (uint8_t)(b >> 8 & 0xF) : 0;
+}
 void pad_write(uint32_t port, uint8_t v) { before(); mdrt_pad_write(mdrt_get_pads(native_m), port, v); counted(); }
 static uint16_t io16(uint32_t addr) { uint8_t b = mdrt_pad_read(mdrt_get_pads(native_m), addr | 1); return (uint16_t)(b << 8 | b); }
 uint16_t io_read16(uint32_t addr) { before(); uint16_t v = io16(addr); counted(); return v; }

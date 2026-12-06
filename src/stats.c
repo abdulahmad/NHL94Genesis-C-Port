@@ -469,7 +469,7 @@ void EncodeTeamLines(struct Team *tm)
 void TeamRosterScreen(struct Team *tm)
 {
     SetupScreen(0xD, 0x17);
-    g.SelectedPlayerIdx = (uint16_t)(1 + (RULE(RULE_PCLINES) ? pclines_edit(tm) : tm->tmline));   /* (rules: a PC forward line opens its line set) */
+    g.SelectedPlayerIdx = (uint16_t)(1 + (LINES_EXT ? lines_ext->edit(tm) : tm->tmline));   /* (an extension's line opens its line set) */
     g.DispAttribCtr = 0;
     for (;;) {                                            /* .redraw */
         printz(str_TeamRosterScreen_1, sizeof str_TeamRosterScreen_1);
@@ -595,11 +595,15 @@ void DisplayPlayerList(struct Team *tm)
     }
 }
 
+static uint16_t row_player;                                 /* (SEASON=1: GetNameandAttrib's player, as the season's hook reads it) */
+static struct Team *row_team;
 /* stats94.asm:GetNameandAttrib. Player d0's name, then at x $1E the column d4's low word picks
  * (attribjmp: status, energy, handedness, weight, fighting, rating); for those past energy his
  * rating of the attributes in d4's high word (CalcAttrib) goes to it. */
 void GetNameandAttrib(uint16_t player, uint32_t sel, struct Team *tm)
 {
+    row_player = player;
+    row_team = tm;
     print(getname(player, tm));
     g.printx = 0x1E;
     uint16_t v = player, div = 0, which = (uint16_t)sel;
@@ -649,7 +653,9 @@ void AttribFighting(uint16_t v, uint16_t div)
 /* stats94.asm:AttribRating. d0 x 100 / d1, adjusted (AttribAdjust), printed (AttribPrintPct). */
 void AttribRating(uint16_t v, uint16_t div)
 {
-    AttribPrintPct(AttribAdjust((uint16_t)m68k_divu((uint32_t)v * 100u, div)));
+    uint16_t r = (uint16_t)m68k_divu((uint32_t)v * 100u, div);
+    if (RULE(RULE_SEASON) && row_team && !season_attrib_rating(row_player, row_team)) { AttribPrintPct(0); return; }   /* (SEASON=1: SeasonAttribRatingHook, the player is out) */
+    AttribPrintPct(AttribAdjust(r));
 }
 
 /* stats94.asm:AttribPrintPct. d0, 4 wide, then 4 blanks. */
@@ -874,7 +880,7 @@ void DisplayPenaltyEntry(uint16_t at)
     struct Team *tm = team_struct(e[2] & 0x80);
     uint16_t kind = e[2] & 0x7F;
     uint32_t pen = SYM_Penaltylist + (uint32_t)(int16_t)rd16(rom_ptr(SYM_Penaltylist + kind));
-    uint32_t mins = PushNumber(pen_minutes(kind, rom_ptr(pen)[1]));   /* (RULE_PENALTIES: a double minor's 4) */
+    uint32_t mins = PushNumber(pen_minutes(kind, rom_ptr(pen)[1]));   /* (an extension's: a double minor's 4) */
     g.printx = 0x23;
     print(mins);
     g.printx = 0x10;

@@ -112,8 +112,8 @@ void printscores1(void)
     int was = g.sflags5 & 0x80;
     g.sflags5 &= (uint8_t)~0x80;
     if (was) g.crowdnoisedelay = 0x78;
-    if (RULE(RULE_STARS) && stars_on()) return;          /* (rules: NHL 95 PC's three stars draw no scoreboard (ThreeStarsLoop: no HUD panel); anything
-                                                         * that redrew it then (a line change box closing) put the clock box over them, mods/stars.c) */
+    if (stars_rule_on() && stars_on()) return;          /* (rules: NHL 95 PC's three stars draw no scoreboard (ThreeStarsLoop: no HUD panel); anything
+                                                         * that redrew it then (a line change box closing) put the clock box over them) */
     printz(str_printscores1_1, sizeof str_printscores1_1);
     Framer(9, 5);
     g.disflags |= HI(dfclock);                                  /* dfclock */
@@ -233,7 +233,7 @@ void linebar(uint16_t line, struct Team *tm)
  * that line's skaters. */
 uint16_t getlinee(uint16_t line, struct Team *tm)
 {
-    if (RULE(RULE_PCLINES) && line >= 8) return pclines_energy(line, tm);   /* (rules: NHL 95 PC's forward line, mods/pclines.c) */
+    if (line >= 8 && LINES_EXT) return lines_ext->energy(line, tm);   /* (an extension's own line: src/rules.h lines_ext) */
     const uint8_t *a1 = tm->tmlines[line];                    /* the line set */
     const uint8_t *prio = rom_ptr(SYM_priolist);
     uint32_t d0 = 0;

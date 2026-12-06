@@ -22,7 +22,8 @@ void VBjsr(void) { call68k(g.VBint); }
 void Begin(void)
 {
     cpu_set_sr(0x2700);
-    ram_fill(RAM(VSCRLPM), 0, 0xDEF4 - RAM_OFF_VSCRLPM);
+    ram_fill(RAM(VSCRLPM), 0, (RULE(RULE_SEASON) ? season_begin_clear_end() : 0xDEF4) - RAM_OFF_VSCRLPM);   /* (SEASON=1: the season's state through $E11C) */
+    if (RULE(RULE_SEASON)) season_begin();
     uint8_t *palflag = g.PALflag;
     wr16(palflag, 0);
     g.PalMode = vdp_status() & 1;                         /* status bit 0: PAL (50 Hz) */
@@ -92,6 +93,7 @@ void restoreteams(void)
         struct Team *tm = team_struct(t);
         tm->tmap = 6;
         for (int16_t d0 = 0x32; d0 >= 0; d0 -= 2) tm->tmpdst[d0 / 2] = 0xFFFE;
+        if (RULE(RULE_SEASON)) season_restore_team(tm);   /* (SEASON=1: SetSeasonInjuries) */
     }
 }
 
@@ -151,7 +153,7 @@ static void start_period(void)
     g.HmTeam = g.HomeTeam;
     g.SongIndex = 0;
     ChooseSong();
-    if (pccrowd_hook) pccrowd_hook(PCC_SONG, 0);   /* (the host's in-game music timing: native/pcsong.c) */
+    if (pccrowd_hook) pccrowd_hook(PCC_SONG, 0);   /* (an extension's in-game music timing) */
     song((int16_t)g.SongNum);                             /* the period start tune */
     if ((int16_t)g.gsp < 2) g.sflags3 |= 0x80;            /* periods 1 and 2 */
     Gameloop();
@@ -194,11 +196,11 @@ void DoGameFrame(void)
     if (debug_frame_hook) debug_frame_hook();             /* (a host's debug codes: native/debugcodes.c) */
     periodicevents();
     updateplayers();
-    if (RULE(RULE_STARS)) stars_tick();                   /* (rules: NHL 95 PC's three stars, mods/stars.c) */
-    if (RULE(RULE_CUP)) cup_tick();                       /* (rules: NHL 95 PC's Stanley Cup presentation, mods/cup.c) */
+    if (stars_rule_on()) stars_tick();                   /* (rules: NHL 95 PC's three stars) */
+    if (cup_rule_on()) cup_tick();                       /* (rules: NHL 95 PC's Stanley Cup presentation) */
     if ((int16_t)g.songdelay > 0 && --g.songdelay == 0) {
         stop_current_song(0);                             /* updateplayers' d0 is not followed (a register leak) */
-        if (pccrowd_hook) pccrowd_hook(PCC_SONG, 3);   /* (the host's in-game music timing: native/pcsong.c) */
+        if (pccrowd_hook) pccrowd_hook(PCC_SONG, 3);   /* (an extension's in-game music timing) */
         song((int16_t)g.delayedsong);
     }
     setSlotBit();
@@ -237,6 +239,7 @@ void CheckInjury(void)
 {
     g.InjCntDown--;
     if (g.InjCntDown != 0) return;
+    if (RULE(RULE_SEASON)) { season_check_injury(); return; }   /* (SEASON=1: jmp SeasonShowInjury) */
     ShowInjuryBox();
 }
 
@@ -267,7 +270,7 @@ void CheckLateGameSong(void)
     g.HmTeam = g.HomeTeam;
     g.SongIndex = 5;
     ChooseSong();
-    if (pccrowd_hook) pccrowd_hook(PCC_SONG, 5);   /* (the host's in-game music timing: native/pcsong.c) */
+    if (pccrowd_hook) pccrowd_hook(PCC_SONG, 5);   /* (an extension's in-game music timing) */
     song((int16_t)g.SongNum);
 }
 
@@ -318,7 +321,7 @@ void clockcont(void)
     if (g.gameclock != 0) return;
     g.disflags |= HI(dfclock);
     stop_current_song(0);                                /* periodicevents' d0 is not followed (a register leak) */
-    if (sfx_hook) sfx_hook(SFX_HORN);                    /* (the host's own horn in its place: pcsfx.c) */
+    if (sfx_hook) sfx_hook(SFX_HORN);                    /* (an extension's own horn in its place) */
     sfx(SYM_SFXhorn);
     freezewindow();
     clockcont_0();
@@ -350,13 +353,14 @@ void clockcont_0(void)
         }
     }
     if (cup) {
+        if (RULE(RULE_SEASON)) season_cup_won();          /* (SEASON=1 .sc: the season's champion) */
         d0 = astanley;
         for (int i = 0; i < 12; i++) sortobj(i)->pflags &= (uint8_t)~(1 << pfjoycon);
     }
     int16_t d1 = (int16_t)(g.teams[0].tmscore - g.teams[1].tmscore);
     if (d1 != 0) {
         if (d1 < 0) a3 = sortobj(6);                      /* the away team leads */
-        if (cup && RULE(RULE_CUP)) { cup_begin(a3); a3 += 6; goto eog; }   /* (rules: NHL 95 PC's Stanley Cup presentation, mods/cup.c) */
+        if (cup && cup_rule_on()) { cup_begin(a3); a3 += 6; goto eog; }   /* (rules: NHL 95 PC's Stanley Cup presentation) */
         for (int i = 0; i < 6; i++, a3++) {
             if (a3->position <= 0) continue;              /* skip the goalie */
             assinsert(d0, a3);

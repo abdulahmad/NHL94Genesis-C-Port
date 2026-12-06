@@ -100,8 +100,8 @@ void PlaceBoardFall(struct SortObj *o)
     int flip = (o->attribute & 0x0800) != 0;
     int corner = (int16_t)g.FallXPos > 0x56 || (int16_t)g.FallXPos <= -0x56;
     switch (o->SPA) {
-    case SPAbenchcheckl: o->Xpos = half_way(o->Xpos, flip ? 0x88 : -0x88); break;
-    case SPAbenchcheckr: o->Xpos = half_way(o->Xpos, flip ? -0x88 : 0x88); break;
+    case SPAbenchcheckl: o->Xpos = half_way(o->Xpos, flip ? RINK_SIDE : -RINK_SIDE); break;
+    case SPAbenchcheckr: o->Xpos = half_way(o->Xpos, flip ? -RINK_SIDE : RINK_SIDE); break;
     case SPAboardleft:   o->Xpos = half_way(o->Xpos, flip ? 0x82 : -0x82); break;
     case SPAboardright:  o->Xpos = half_way(o->Xpos, flip ? -0x82 : 0x82); break;
     case SPAboardfront: {
@@ -166,9 +166,14 @@ void DrawPlayoffSprite(void)
 
 /* ui94.asm:HiScoreScreen. The attract mode's second screen (a bitmap and HiScoreImg) with
  * the fades-only vblank, for $50 x 4 frames or until a button. */
+int (*hiscore_skip_hook)(void);
 void HiScoreScreen(void)
 {
     if (setup_fast) return;                               /* (the host's change of rosters: straight to the setup screen) */
+    if (hiscore_skip_hook && hiscore_skip_hook()) {       /* (the host's: no such screen, the seed's high word as its whole wait leaves it) */
+        set_seed_hi(0xFFFF);
+        return;
+    }
     if (cd_event_hook) cd_event_hook(CD_EV_SCREEN, 1);
     g.VBint = SYM_vb2;
     g.disflags &= (uint16_t)~HI(df32c);

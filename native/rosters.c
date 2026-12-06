@@ -33,7 +33,7 @@
  *                 palette not given: the art team's.
  *   pcjerseys.csv optional: team, jersey (home away alt1 ...), record (home away: the art team's
  *                 NHL 95 PC record it recolours), colours: 112 RRGGBB, the PC sprites' colour
- *                 numbers 0x90 ... 0xFF (mods/rosters-modern/pcjerseys.py).
+ *                 numbers 0x90 ... 0xFF.
  *   pictures.csv  team, number (or name, as in lines.csv), picture: a photo of the folder's
  *                 (art/photos/NAME.png), else the cartridge's of that label (CardMarioLemieux,
  *                 NoPicSkater1 ...).
@@ -67,9 +67,9 @@
 #include <string.h>
 #include <sys/stat.h>
 #include "native.h"
+#include "ext.h"
 #include "rosters.h"
 #include "rules.h"
-#include "classicjersey.h"
 #include "rom.h"
 #include "symbols_gen.h"
 #include "mdrt/zip.h"
@@ -141,7 +141,7 @@ struct team {
     struct player pl[ROSTER];
     int players, goalies, forwards;
     uint8_t line[8][7];         /* roster slots from 1, 0 nobody */
-    uint8_t f4[3];              /* the fourth forward line's LW C RW (lines.csv F4: NHL 95 PC's lines, mods/pclines.c), 0 none */
+    uint8_t f4[3];              /* the fourth forward line's LW C RW (lines.csv F4: an extension's lines may use it, rosters_fourth_line), 0 none */
     int has_lines;
     struct { uint32_t pic; uint8_t slot; int16_t photo; } pic[PICTURES];   /* the cartridge's picture, or photo (>= 0) one of the folder's */
     int pics;
@@ -163,6 +163,8 @@ struct folder {
     char name[64], dir[512];
     int teams, playoff_teams, rows;
     uint8_t hiscore_at[2][2];   /* (rosters.h) */
+    char first_team[2][8];      /* rosters.ini's team1, team2 (teams.csv's abbreviations; found once it is read): rosters.h's first_team */
+    uint8_t first[2];           /* (them found: team + 1, 0 none) */
     uint8_t seats[ROWS_MAX][16];
     struct team t[ROSTERS_MAX];
     struct photo *photo;        /* the folder's photos (art/photos) the pictures name */
@@ -546,6 +548,7 @@ static int read_ini(const char *dir, struct folder *L)
             if (n != 4) r = fail("hiscore_screen is two places, column,row (0-39, 0-27) each: %s", v);
             else for (int i = 0; i < 4; i++) L->hiscore_at[i / 2][i % 2] = (uint8_t)at[i];
         }
+        else if (!strcmp(line, "team1") || !strcmp(line, "team2")) r = text(v, L->first_team[line[4] - '1'], 7, line) < 0 ? -1 : 0;
     }
     free(t);
     return r;
@@ -1154,6 +1157,12 @@ static int read_rosters(const char *folder, struct folder **out, int art)
     err_file = "rosters.ini";
     err_line = 0;
     if (L->playoff_teams > L->teams) { fail("playoff_teams is %d, of %d teams", L->playoff_teams, L->teams); goto done; }
+    for (int k = 0; k < 2; k++) {                         /* (the setup screen's teams at power on: rosters.ini's team1, team2) */
+        int tm;
+        if (!L->first_team[k][0]) continue;
+        if (find_team(L, L->first_team[k], &tm) < 0) goto done;
+        L->first[k] = (uint8_t)(tm + 1);
+    }
     if (read_players(t[1], L, 0) < 0) goto done;
     for (int i = 0; i < L->teams; i++) L->t[i].goalies = L->t[i].players;
     if (read_players(t[2], L, 1) < 0) goto done;
@@ -1771,6 +1780,7 @@ static int build(struct folder *L, const uint8_t *c, struct built *B)
     rs->teams = (uint16_t)L->teams;
     rs->playoff_teams = (uint16_t)L->playoff_teams;
     memcpy(rs->hiscore_at, L->hiscore_at, sizeof rs->hiscore_at);
+    memcpy(rs->first_team, L->first, sizeof rs->first_team);
     rs->playoff_rows = (uint16_t)L->rows;
     for (int t = 0; t < L->teams; t++) rs->art[t] = (uint8_t)L->t[t].art;
     B->size = at(&b);                                     /* (built on a copy of the cartridge, kept no longer: its art past it) */
@@ -1788,6 +1798,8 @@ static int build(struct folder *L, const uint8_t *c, struct built *B)
         if (B->tables->f4[t][0] | B->tables->f4[t][1] | B->tables->f4[t][2]) h = fnv64(fnv64(h, &t, sizeof t), B->tables->f4[t], 3);
     if (memcmp(rs->hiscore_at, rosters_cartridge.hiscore_at, sizeof rs->hiscore_at))   /* (a roster set with the cartridge's keeps its checksum) */
         h = fnv64(h, rs->hiscore_at, sizeof rs->hiscore_at);
+    if (rs->first_team[0] | rs->first_team[1])           /* (a roster set without team1, team2 keeps its checksum) */
+        h = fnv64(h, rs->first_team, sizeof rs->first_team);
     B->hash = h ? h : 1;                                  /* (0 is the cartridge's) */
     return 0;
 }
@@ -1829,8 +1841,8 @@ int rosters_national(uint16_t team) { return team < rosters.teams && city_is_nic
 extern int (*anthem_skip_hook)(uint16_t home, uint16_t away);
 static int international(uint16_t home, uint16_t away) { return city_is_nickname(home) || city_is_nickname(away); }
 
-/* pclines_f4_hook: the roster set's fourth line of team (mods/pclines.c), 1 when it has a whole one */
-static int f4_of(uint16_t team, uint8_t f4[3])
+/* the roster set's fourth forward line of team (lines.csv F4: its LW C RW, roster slot + 1), 1 when it has a whole one */
+int rosters_fourth_line(uint16_t team, uint8_t f4[3])
 {
     if (team >= ROSTERS_MAX || !extra.f4[team][0] || !extra.f4[team][1] || !extra.f4[team][2]) return 0;
     memcpy(f4, extra.f4[team], 3);
@@ -1874,7 +1886,7 @@ const uint8_t *rosters_colour_photo(uint32_t pic)
 /* the classic seasons' centre ice in full colour (Centre ice logo: Realistic), for the cartridge's roster set and the built-in ones:
  * rosters/centre-ice/<season>/ABBR.png (up to 128 x 128, centred on the centre ice; text/ABBR.png the arena's name, line/ABBR.png
  * the centre red line, as a roster set's art/ice/text and art/ice/line), ABBR the cartridge's team whose centre ice it
- * goes over (cart_abbr). NHL's art: never in the repository, the player's own folder (mods/rosters-modern/classic.py makes it) */
+ * goes over (cart_abbr). NHL's art: never in the repository, the player's own folder */
 static int is_builtin(const char *dir);
 static int builtin_of(const char *dir);
 
@@ -1919,18 +1931,16 @@ static void classic_ice(const char *season)
     }
 }
 
-/* Abdul's edits to the classic sets' jerseys (classicjersey.c: rosters/jerseyfixes-classic.txt), for the set now in use: the
- * cartridge's (1992-93-cart), the Sega CD's (1992-93-segacd), the built-in 1993-94 ones (1993-94); a set of its own has none */
-static void classic_jerseys(void)
+const char *rosters_season_key(void)
 {
     int b = builtin_of(now.dir);
-    const char *season = !now.dir[0] ? "1992-93-cart" : b == 0 ? "1992-93-segacd" : b > 0 ? "1993-94" : NULL;
-    const char *abbr[ROSTERS_MAX];
-    char path[600];
-    int n = rosters.teams < ROSTERS_MAX ? rosters.teams : ROSTERS_MAX;
-    for (int t = 0; t < n; t++) { int a = rosters_art((uint16_t)t); abbr[t] = a < CART_TEAMS ? cart_abbr[a] : NULL; }
-    snprintf(path, sizeof path, "%s/jerseyfixes-classic.txt", rosters_root());
-    classicjersey_load(season, path, abbr, n);
+    return !now.dir[0] ? "1992-93-cart" : b == 0 ? "1992-93-segacd" : b > 0 ? "1993-94" : NULL;
+}
+const char *rosters_cart_abbr(uint16_t team)
+{
+    if (team >= rosters.teams) return NULL;
+    int a = rosters_art(team);
+    return a < CART_TEAMS ? cart_abbr[a] : NULL;
 }
 
 static void use_cartridge(void)
@@ -1944,9 +1954,8 @@ static void use_cartridge(void)
     now.dir[0] = now.name[0] = 0;
     now.hash = 0;
     art_map_make();
-    olympics_apply();                                     /* (its draws: the Olympic tournament's none) */
     classic_ice("1992-93");                               /* (the cartridge's season) */
-    classic_jerseys();
+    ext_rosters_used();                                   /* (an extension's: native/ext.h) */
 }
 
 static void use_built(struct built *B, const char *dir, const char *name)
@@ -1971,7 +1980,6 @@ static void use_built(struct built *B, const char *dir, const char *name)
     memcpy(extra.pcj_rec, B->tables->pcj_rec, sizeof extra.pcj_rec);
     memcpy(extra.pcj, B->tables->pcj, sizeof extra.pcj);
     memcpy(extra.f4, B->tables->f4, sizeof extra.f4);
-    pclines_f4_hook = f4_of;
     scout_city_skip = city_is_nickname;
     anthem_skip_hook = international;
     memcpy(extra.alts, B->tables->alts, sizeof extra.alts);
@@ -1984,9 +1992,8 @@ static void use_built(struct built *B, const char *dir, const char *name)
     free(B->tables);
     B->tables = NULL;
     art_map_make();
-    olympics_apply();                                     /* (the Olympic tournament's draw, when it is on) */
     if (!extra.full && is_builtin(dir)) classic_ice(builtin_of(dir) ? "1993-94" : "1992-93");   /* (the Sega CD's: the cartridge's season) */
-    classic_jerseys();
+    ext_rosters_used();                                   /* (an extension's: native/ext.h) */
 }
 
 static atomic_flag reading = ATOMIC_FLAG_INIT;   /* (one roster set read at a time: below) */

@@ -78,7 +78,7 @@ void stopna2(struct SortObj *o)
 void checkcornercoll(int16_t x, int16_t y, struct SortObj *o)
 {
     o->pflags3 &= (uint8_t)~(1 << pf3wall);
-    int16_t d4 = (int16_t)(0x88 - (int16_t)g.wcradiusx);
+    int16_t d4 = (int16_t)(RINK_SIDE - (int16_t)g.wcradiusx);
     int16_t d5 = (int16_t)(0x12A - (int16_t)g.wcradiusy);
     int16_t cx = (int16_t)(-d4 + 0x40), cy = (int16_t)(-d5 + 0x40);   /* the corner circle centers (one end, left) */
     int incorner = 0, check = 1;
@@ -188,7 +188,8 @@ void BuildHotColdLists(void)
 void SortHotColdStarters(struct Team *tm)
 {
     const uint8_t *hc = tm->tmHotCold[0];                   /* (the table, row after row) */
-    const uint8_t *a0 = rosters_team(tm->tmteam)->lines[0];           /* the starters */
+    const uint8_t *a0 = RULE(RULE_SEASON) ? season_starters(tm) : NULL;   /* (SEASON=1: SeasonStarterListPtr) */
+    if (!a0) a0 = rosters_team(tm->tmteam)->lines[0];                 /* the starters */
     uint8_t *a1 = g.TempBuffer;
     for (int i = 0; i < 6; i++) {
         uint8_t d1 = (uint8_t)(*a0++ - 1);

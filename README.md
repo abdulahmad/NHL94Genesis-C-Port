@@ -19,7 +19,7 @@ And things the cartridge never had:
   effects, opening screens, intro movie and player cards, each off until you turn it on. The
   game itself is the original, exactly.
 - **NHL 95 PC options**: things NHL 95 PC did that the cartridge did not, built from your own copy of that game's files, each
-  off until you turn it on. The first is the rink announcer; **White ice** and the **Hat trick hats** are others.
+  off until you turn it on. **White ice** is one.
 - **Save states**: eight slots with a picture each, the Autosave when you quit, and hold F4 to
   rewind the goal you just gave up.
 - **All of it online.** The host's choices go to every machine. Seasons go online in a save state: anyone saves one, and the host loads it for everyone.
@@ -62,6 +62,15 @@ make nhl94
 | Start | Enter | Tab |
 
 Game controllers work too (the first two are players 1 and 2).
+
+**Controls** (Input > Controllers on Windows, NHL 95 PC's Input bindings window on the Genesis pad): a tab for the controllers, each
+keyboard player and the mouse, a row for each button, and the **extra buttons** the pad does not have. With the Game page's
+**Extra buttons** on (Recommended; off in Cartridge and Sega CD), each does at one press what the cartridge does with a hold or the
+pause menu: **Take the goalie** (holding B with manual goalie), **Manual / auto goalie** (the pause menu's goalie item, for your
+pad) and **Line A / B / C** (a line change straight to that line of the line box, with line changes on). Nothing is mapped to them
+at first. Elsewhere Input > Controllers is the controller setup screen, and `settings.ini` maps them: `pad1.goalie`,
+`pad1.goalie_mode`, `pad1.line_a` .. `line_c` (keys), `controller.goalie` .. (controller buttons), `mouse.left` / `right` /
+`middle` (the button each mouse button presses). Online, each player's extra presses go with their pad, so every machine plays them.
 
 | Key | |
 |---|---|
@@ -145,82 +154,11 @@ The disc's sound needs your own rip of the NHL '94 Sega CD. Put it beside the pr
 ### NHL 95 PC options
 
 The **Game** page also has what NHL 95 PC added. None of it is in the game's own state, so replays, saved states and online play are the same with it
-on or off, and each machine in an online game can set it for itself. The sounds come from your own NHL 95 PC: nothing of it is in this repository or a release.
+on or off, and each machine in an online game can set it for itself. Nothing of NHL 95 PC is in this repository or a release.
 
-- **Rink announcer**: the arena announcer of NHL 95 PC, which has the expansion teams (Anaheim and Florida) as well as the other 24.
-  It says, in 95 PC's words and with its voice: a goal ("Los Angeles goal number 99, assisted by number 4, and number 7"), a penalty
-  ("Montreal penalty on number 12, 2 minutes, hooking", "and number 14" for another of the same team's stoppage, then "at 12 minutes 30
-  seconds" after the last), a penalty shot ("Toronto penalty shot number 5, at 8 minutes 2 seconds"), "one minute left" (when the clock
-  reaches 1:00 in a period) and, at the end of a game, the three stars ("first star: Los Angeles, number 99"). A goal or a penalty shot
-  takes over from what is being said; a "one minute left" waits for a free voice, as in 95 PC. The announcer is quiet in the demo.
-  The clips are the rink calls of `XBRUCE2.VIV` (the ones for numbers, teams, penalties and the calls themselves). Put the file beside the
-  program (up to three folders below), loose or on a rip of the NHL 95 PC disc (`.cue`, `.ccd` or `.iso` / `.bin`): the game looks in the disc images
-  too. Without it the row says "(no XBRUCE2.VIV found)". The clip rate is 11025 Hz.
 - **White ice**: the rink drawn white, as on the PC games, in place of the cartridge's pale cyan (and the glass's sheen in white). It needs no
   files from anywhere and changes only the picture, in the 4:3 and the wide rink; menus and the opening film keep their colours. Off in every
   preset (a taste). Headless: `--white-ice`.
-- **Transparent shadows**: the skaters', goalies', puck's and referee's shadows on the ice drawn as 30% black over what is under them (the
-  ice, the lines, the crease, the centre ice, its full-colour picture too), in place of the game's solid light-blue ones; with the PC's
-  sprites too. It changes only the picture. On in Recommended, off in Cartridge and Sega CD. Headless: `--shadows`.
-- **Star shadow**: a soft 25% black shadow 1 pixel right and 1 down under the control star, and its number and position's hard grey
-  shadow drawn as 25% black. It changes only the picture. On in Recommended, off in Cartridge and Sega CD. Headless: `--star-shadow`.
-- **Bench/box floor** (Genesis / PC): the cartridge leaves the floors of the benches, the penalty boxes and the timekeeper's stall in the ice's
-  colour. PC draws them grey, as NHL 95 PC's are: the benches mid grey with a darker band along the boards, the boxes and the stall dark grey,
-  the seats' tan ends grey, the gap between the benches dark grey: NHL 95 PC's own greys (97, 65, 32), with anti-aliased edges against the painted walls. It needs no files and changes only the picture (the normal view; the reverse angle keeps the Genesis's). PC in
-  Recommended, Genesis in Cartridge and Sega CD. Headless: `--pc-bench-floor`.
-- **Hat trick hats**: as on NHL 94 SNES, a home skater's third goal sends hats flying onto the ice from both sides, tumbling, landing and sliding
-  to a stop with a shadow each, until the next face off. The hats are the SNES game's own sprites in the home team's colours, read from your own
-  `NHL '94 (USA).sfc` (or `.smc`) put beside the program (up to three folders below); without it the row says "(no NHL 94 SNES ROM found)". Nothing
-  of the game changes (the hats have a random generator of their own), so states, replays and online play are the same with it on or off. Headless:
-  `--hats ROM`; `HATS_DEMO=1` starts the hats at once, for looking at them.
-- **National anthems**: before the first face off the visitors' anthem is played and then the home team's when it is the other country ("O Canada" for CGY EDM MTL OTT QUE TOR VAN WPG, the "Star Spangled Banner" for the others), NHL 95 PC's own songs (`USA.KMS`, `CANADA.KMS` and the FM timbres `PCFF004.PAT`/`PCFF00n.TIM`, from the same disc image) played by a C sequencer on Nuked OPL3 (`native/nuked_opl3.c`, LGPL 2.1+, licence in `native/LICENSE-nuked-opl3`). The face off waits for them and the cartridge's own songs stay quiet meanwhile, so the row is off by default (the wait changes the game from the first face off on) and NHL 95 PC's in Recommended. As on 95 PC the players stand in two lines facing the flag, the referee waits at the side and the flag (`UFLAG.PPV`/`CFLAG.PPV`, from the disc image, waving) is on the ice while the song plays; then the players and the referee skate to the face off spot, the face off window comes up and the usual time to the drop runs. The players' places are the game's own objects, so every copy of the game agrees. Game page row "National anthems"; `--pc-anthems`, `--pc-anthem-wav FILE` writes both as a wav.
-- **Centre ice logo**: NHL 95 PC's logo of the home team (its `<TEAM>.MAP`/`.TIL` and `RINK.PAL`, from the same disc image) in place of the cartridge's crest. The cartridge's crest is taken out of the picture, the PC's drawn over the rink only (windows, scoreboard and skaters stay over it), and the ice, circle and centre line baked into the PC's tiles are dropped so the logo adapts to the cyan or white ice. Dallas uses the PC's Minnesota logo; the All-Star teams keep the cartridge's. The row also offers **NHL 94 PC**: its logos (the two crests split by the centre line, `<TEAM>.MAP`/`.TIL`, `RINKPAL.QPP`) from an NHL 94 PC folder beside the program (`NHL94PC`, or `NHL94PC_DIR`), with NHL 95's logo for the teams 94 lacks (Florida, Anaheim). Game page row "Centre ice logo"; `--pc-logos`, `--pc-logos94`.
-- **Referee on the ice**: NHL 95 PC's referee (its frames, from the same files as the PC player sprites) skates beside the play like the PC's, stands at the face off spot facing the dot and drops the puck. Visual only: the game does not know of it. It is drawn under whatever the cartridge puts over the ice (windows, scoreboard, outlines) and behind skaters nearer the camera. Command line: `--pc-ref`.
-- **Referee physics** (Game page row: off, visual only, full; visual only in Recommended, off in Cartridge and Sega CD). *Visual only*: skaters who run into the referee on the ice bump him aside (NHL 95 PC's velocity exchange), only in the picture: play is unchanged. *Full*: NHL 95 PC's referee in play (a game rule, `rules.referee_in_play`, the host's online, off in every preset): he is the game's own object (`mods/referee.c`, kept in every saved state and rollback, the same on every machine whether or not it has the PC files), skaters bounce off him (checkcx: weight 7 against the skater's, the mover keeps his place), the puck bounces off him (puckbody, never touched), a pad player's check that lands knocks him down (FallDown, 48 frames), and every third such check is a penalty on the checker: 95 PC's 16h, Abuse of Official, here Roughing (the cartridge has no abuse of officials penalty), called, shown and announced as any other. Drawn whenever it is on. Headless: `--rule referee_in_play=on` (`REFEREE_LOG=1` logs each bump, bounce, knock down and penalty); `--pc-ref-bumps` the visual only one.
-- **Message board**, **Clock and score**, **Pop-up text** (three Game page rows, each Cartridge or NHL 95 PC, Clock and score also LED, LED green, LED colour and LED short;
-  NHL 95 PC in Recommended, off in Cartridge and Sega CD; with them the row **Score box**, Two-line, One-line or NHL 92): NHL 95 PC's game overlays, from the NHL 95 PC disc image beside the program (its `SCOR2B`/`SCOR3B.VFN` LED fonts,
-  `SCRBRD1`/`SCRBRD2`/`CRESTS4.PPV` scoreboard art, the board's pictures `GOAL`, `SIREN`, `FANOM`, `CLAP`, `RUFF`, `HOOK`, `CROSS`, `GUILT.PPV`,
-  `RINKPAL.QFS`, `HOMEPALS`/`AWAYPALS.BIN`). *Message board*: its LED board in the top left of the rink (DrawTextOverlay) in place of the goal,
-  injury and penalty shot boxes: the goal (time and city, the scorer with SH / PP, "Unassisted" or the assists), the penalty, the penalty shot
-  and the injury, with its pictures (the siren or the goal light for a home goal, the crowd and the clapping hands at some whistles, the roughing,
-  hooking and cross-checking pictures, the guilty player), sliding in and out on 95 PC's timers. *Clock and score*: its scoreboard's clock,
-  period, crests, scores, line and line energy in place of the clock box and the score box; or *LED*, a design of this port's, not the PC's:
-  the cartridge's own two boxes, where they are and with what they show (the period and clock over the EA logo, each team's abbreviation and
-  score), drawn in the LED board's style (its black frame, dotted face and yellow lettering, the logo's fill lit); *LED green* and *LED
-  colour* the same with the cartridge's EA logo in LEDs of three brightnesses (green, or orange and dark red); *LED short* the boxes without
-  the logo, as high as the PC's call banners. *Score box* (with any LED style): *Two-line* the cartridge's box, *One-line* a short box
-  with both teams on one line, *NHL 92* the cartridge's box laid out as NHL 92's, each team's crest over its score: the crest of the
-  jersey it wears (a roster set's `art/logos/ABBR_alt1.png` ... for its alternates, else its logo), shrunk to 16 x 16 in full colour and
-  anti-aliased; with any Clock and score but NHL 95 PC, and without the PC disc. *Pop-up text*: its call
-  banners (OFFSIDE, ICING, PENALTY, FACE-OFF, PENALTY SHOT) in place of the text under the referee window, and where the cartridge has that
-  text: under the referee's window, or on its line on the penalty screen. Only the picture: states, replays and online play are the
-  same on or off (`docs/PC_LAYERS.md` has what differs from the PC). Headless: `--pc-board`, `--pc-clock` (or `--pc-clock-led`, `--pc-clock-led-green`,
-  `--pc-clock-led-colour`, `--pc-clock-led-short`; `--pc-score-one-line`), `--pc-popups`, `--pc-score-92` (`--jerseys H,V`: each side's jersey, 0 its usual, 1 ... its alternates).
-- **PC player sprites**: draws NHL 95 PC's skaters and goalies in place of the cartridge's, in the teams' PC colours, from the player's own
-  files (`000_049.PPV` ... `11001149.PPV`, `RINKPAL.QFS`, `HOMEPALS.BIN` and `AWAYPALS.BIN`, beside the program or on the NHL 95 PC disc image).
-  PC frame numbers are the cartridge's less one (less nine from the siren frames on), so where the PC has no matching frame (the cartridge's extra goalie
-  frames) the cartridge's sprite stays. The game is untouched, only the sprite table: states, replays and online play are the same on or off.
-  The benches get NHL 95 PC's players too: the cartridge's painted men are cleared and eight of the PC's seated men sit on each bench in
-  the teams' PC colours (the eighth on the bench's end), turning their heads, drinking from a bottle and squirting it as the PC's bench
-  logic has them (on the host's own random numbers, drawn only), and standing up to cheer as the PC's do: when their team scores, when
-  one of theirs flips an opponent with a big check, when their team wins the game, and once more when the Stanley Cup is handed to one of theirs (`F000_149.PPV` too, for the bottle). In the 4:3
-  and the 16:9 wide rink, the instant replay's sides included. Headless: `--pc-sprites`.
-- **Rink announcer: when he speaks** (a game rule: the host's choice holds for everyone online; off by default, the cartridge's pace; "right after the goal" in Recommended; turning the announcer row on moves "talks over the face off" to "right after the goal"): *right after the goal* the
-  speech starts at the goal, penalty or penalty shot as on NHL 95 PC, and play waits until the announcer has had time to say it (fixed lengths, the
-  same on every machine: about 6 s for a goal with an assist, 6 s a penalty, 7.5 s a penalty shot, with the time the replay and the face off set
-  up already take counted), then the puck drops. *After the goal song*: a home goal's speech waits for the goal song to end, and the face off waits
-  for both (the siren first: the cartridge's, or with the PC goal siren NHL 95 PC's fixed 7 s, the `goal_siren` rule the siren row sets
-  from the file the host has, so every machine of a session waits the same); away goals and penalties have no song, so the speech is after the siren. Headless: `--rule announce_timing="right after the goal"`. "talks over the face off" is the cartridge pace; the celebration then does not wait for the speech.
-- **PC goal siren and PC end of period horn** (host rows, on in Recommended): NHL 95 PC's goal siren (its sound $9C, 7 s) and period end horn
-  ($91, 2.6 s) play in place of the cartridge's, from the player's own `PCFF001.DIG` (beside the program or on the NHL 95 PC disc image). The game is
-  untouched, only the sound: the cartridge's sound still plays in the game (its sound RAM), only its notes are kept from the chips; without the file
-  the cartridge's sounds are heard. At one minute left the PC says "one minute left" with the rink announcer on
-  (the cartridge's beep is not heard), else sounds its one minute horn ($97) with the horn row on. Headless: `--pc-sfx PCFF001.DIG --wav out.wav`
-  (and `--rule goal_siren=1`), or `--pc-siren` for the files found beside the program as the window finds them.
-- **PC between-play pause** (a game rule, off in every preset): the same waits after a goal, a penalty or a penalty shot even without the announcer,
-  as the PC game stops play. At every whistle the skaters and the referee also skate from where they were to the face off spot (the game's own
-  setup has already placed them, so it is the same for every copy of the game) instead of appearing there (a player replaced by a line change leaves by the gate to the bench and the next one comes in by it; the referee carries the puck to the dot), and the drop waits until they have arrived.
-  Headless: `--rule hold_play=1`.
 - **Fighting**: fights in the style of NHL '93, ported from its code. The row has four choices. *NHL 93*: a hard check between two players with
   fighting ratings starts a fight (the 93 odds: fighting ratings, checks taken, how long since the last fight). *NHL 92*: the 92 roll, the two
   players' aggression plus how hard the hit was, so any hard hit between aggressive players can start one. *Hybrid*: 92's aggression roll, but only
@@ -228,40 +166,13 @@ on or off, and each machine in an online game can set it for itself. The sounds 
   players punch with the buttons, on any of the four pads), one goes down, maybe injured, and play restarts at a face off. A game rule (the host's
   choice holds for everyone online), off in every preset. Headless: `--rule fighting=off|"NHL 93"|"NHL 92"|hybrid`. The 94 cartridge has no
   fight art (its fight frames are blank): put your own NHLPA Hockey 93 cartridge (512 KB, a name with "93" in it, .bin/.md/.gen) beside the
-  program, or name it with `NHL93_ROM`, and the fighters are drawn with 93's own fight frames (also with PC sprites on: NHL 95 PC has no
-  fights). Without it they are drawn with the 94 cartridge's holding, hooking and falling frames. `HOLDTEST=fight:FRAME` forces a fight.
+  program, or name it with `NHL93_ROM`, and the fighters are drawn with 93's own fight frames. Without it they are drawn with the 94 cartridge's holding, hooking and falling frames. `HOLDTEST=fight:FRAME` forces a fight.
 - **Fight ratings**: who fights, and how hard, when Fighting is on. *Cartridge*: the 94 cartridge's fighting values (only 19 skaters are
   high enough to start a fight). *NHLPA 93 + NHL 96*: each skater's rating on NHL 93's scale, by name, from your NHLPA Hockey 93 cartridge
   (as above) and your NHL 96 PC disc image beside the program (`NHL96.iso` and the like, or `NHL96_DISC`); in both games the two together,
   in neither his penalty minutes or the cartridge's value. Every roster set, Sega CD and 1993-94 included. On in Recommended (it changes
   nothing with Fighting off), off in Cartridge and Sega CD; online, the host's files decide. Headless: `--rule fight_ratings=1`;
   `--fight-ratings [@sega-cd]` prints the table. The method: [docs/FIGHT_RATINGS.md](docs/FIGHT_RATINGS.md).
-- Headless test: `HOLDTEST=goal:FRAME,pen:FRAME` (with `--announcer FILE`, optional `HOLDPEN=30` for hooking) forces a goal or a penalty at that vblank and logs each change of the stoppage wait (`ANNOUNCER_LOG=1` the clips); the frames are the game's own vblanks, a 30 second period lasts about 1000.
-- Headless: `--announcer FILE` plays the announcer from that `XBRUCE2.VIV` into `--wav`; `ANNOUNCER_LOG=1` prints each clip said.
-- **New voice clips** (off by default, on in Recommended): new, original voices (the `voice-clips` folder, from
-  `mods/voice-clips` in this repository: [its README](mods/voice-clips/README.md)) for what the retail voices never said, each inside a retail
-  sentence and never a sentence of its own. Each role follows the row of the voice it adds to, and says nothing without that voice's own files:
-  - with **Rink announcer**: the team of a goal, a penalty, a penalty shot and the three stars by the roster set's own abbreviation where the
-    folder has it (the 2025-26 sets' Carolina, Columbus, Colorado, Minnesota, Nashville, Seattle, Utah, Vegas and Anaheim, and the 2026 Olympic
-    nations), "for fighting" and "for instigating" after the minutes of those penalties, and "four minutes" for a double minor. A team the folder
-    has no clip for says the retail clip of the team it plays as, as with the row off. The stoppage's wait (Rink announcer: when he speaks) stays
-    the retail clips' length, so play may resume while the last new word ends (by a fraction of a second; online every machine waits the same);
-  - with **Rink announcer**: the highlight line ("take you now to Climate Pledge Arena in Seattle, highlight of game between ... and ...")
-    with the new rinks and teams, the retail host's words around them (`XRBARR2.VIV`); a word missing anywhere and the line is not said at all;
-  - with **Ron Barr scouting voice** and the Sega CD disc: the scouting report of a 1993-94, 2025-26 or Olympic roster set's game, with the new
-    host's welcome, team write-ups and the matchups' players (each paragraph's text is the clip's words, its wait the clip's length). The disc's
-    own paragraphs stay around them, and the disc's own report for the cartridge's and the Sega CD's teams. Each clip is its own player's: found by
-    his team and his name, never by his number or his line (the cartridge's cut down spellings, "Alexnder Mogilny", are the same man). A player
-    with no clip of his own, or a clip not read from the folder in time, says nothing in a 2025-26, Current or Olympic set (his matchup
-    stays on screen two seconds: the disc's paragraph would be about a 1993-94 player), and gets the disc's paragraph in a 1993-94 set. Not in online play, like the disc's report.
-  The folder is found beside the program (or up to three folders below it, or `$NHL94_VOICE_CLIPS`); the row says "(no voice clips found)" without
-  it. Its clips are lossless FLAC (about 525 MB in all), read with [dr_flac](ext/dr_flac); WAV files still load too. A file is read as FLAC or WAV
-  by its first bytes, never its name, and a row's file that is not there is tried with the other extension (`x.flac` finds `x.wav`, and the
-  reverse), so an old folder of WAVs still plays. Each clip must be mono, 16 bit, at its role's rate, at most 40 s and 4 MB, with exactly the
-  samples its header gives; any other is refused with its reason. Headless: `--voice-clips DIR` (the row on), `--voice-log` or `VOICE_LOG=1`
-  (a line for each new clip said, or `MISSING` and what was said instead), `--voice-verify FILE.csv` (decode every file the folder's
-  `pcm_sha256.csv` lists and check each one's samples against its SHA-256; exits 0 when all match), `ANNOUNCER_HLTEST=HOME,AWAY` (the highlight
-  line of those teams), `make voicetest` (a made-up folder in WAV and in FLAC, hostile files, a fuzz, a bank and a disc).
 
 ### Game rules
 
@@ -538,8 +449,6 @@ Big, big greets to everyone whose work this stands on:
 - **[vasm](http://sun.hasenbraten.de/vasm/)** by Volker Barthelmann and Frank Wille: the assembler
   that rebuilds the ROM byte for byte on Linux.
 - **[SDL](https://www.libsdl.org)**: the window, the sound and the controllers.
-- **[dr_flac](https://github.com/mackron/dr_libs)** by David Reid (mackron): the FLAC decoder that reads the new voice
-  clips (`ext/dr_flac`, unmodified; public domain or MIT No Attribution).
 - **MMPX** by Morgan McGuire and Mara Gagiu ("MMPX Style-Preserving Pixel Art Magnification",
   JCGT 2021), **xBR** by Hyllian, and **Scale2x / Scale3x** by Andrea Mazzoleni after Eric
   Johnston's EPX: the upscalers in the Video menu.
@@ -559,7 +468,6 @@ MIT (`LICENSE`), for the code written for this project. It grants nothing over N
 its name or its data, which belong to Electronic Arts: bring your own copy of the game.
 pulseman is MIT too; its FM chip cores are Nuked-OPN2 (LGPL-2.1) and ymfm (BSD-3), and its MMPX
 and xBR upscalers follow their authors' MIT-licensed code.
-dr_flac (`ext/dr_flac`) is public domain or MIT No Attribution (`ext/dr_flac/LICENSE`).
 
 ## Credits
 

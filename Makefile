@@ -14,16 +14,9 @@
 #   make rosterstest     roster sets: the cartridge's exported and built again, a 32-team one, broken ones,
 #                       hacks on the 32-team template (../roms or HACKS=) extracted
 #   make scouttest      the Sega CD scouting report: Ron Barr's paragraphs paced by his clips (a made-up disc)
-#   make logocolortest  full-colour logos and centre ice: only where the game draws them, under the players, through fades
-#   make fadetest       every frame of the fades: no flicker as one ends, the centre ice back from the pause
-#   make icefadetest    the ice's reflections, shimmer and wear through the fades: dimmed with the picture, no starbursts back
+#   make viewcheck      every picture option on and off in every view (play, penalty, pause, replay, reverse, fades, sides)
 #   make rendercheck    the replay stopped, the camera over every place: each spot of the rink looks the same at the
-#                       middle, the 4:3 edge and the 16:9 sides (4:3 / 16:9, Genesis / PC sprites; docs/RENDERING.md)
-#   make centreicecheck  the Realistic centre ice and red line drawn in every view: edges, 16:9 sides, the reverse angle
-#   make benchcheck     the PC's bench players in each of their pictures: no painted man of the cartridge's, none of the
-#                       PC's ice on the benches (4:3 / 16:9; needs NHL 95 PC's files, skipped without)
-#   make presencecheck  each option on, in every mode (play, pause, replay, reverse angle stopped and playing; 4:3 / 16:9):
-#                       the cartridge's version it replaces is gone (PC sprites: needs NHL 95 PC's files, skipped without)
+#                       middle, the 4:3 edge and the 16:9 sides (4:3 / 16:9; docs/RENDERING.md)
 #   make fightratetest  the fight ratings (native/fightrate.c): name matching, the scales, hostile session blobs
 #   make replaymousetest  the instant replay's mouse gestures (test/replaymouse_test.c, no window)
 #   make sramtest       the window's save RAM beside the program, kept between runs from other folders
@@ -49,9 +42,9 @@ build/captest: $(SRC) $(HDR) $(TESTSRC) test/replay.h test/ports.h
 	$(CC) $(CFLAGS) -Isrc -Itest -o $@ $(SRC) $(TESTSRC)
 
 # the game rules on the game's routines, RAM set up by hand (test/rules_test.c)
-build/rulestest: $(SRC) $(HDR) test/rules_test.c test/hal_null.c native/ratings.c native/rules.c
+build/rulestest: $(SRC) $(HDR) test/rules_test.c test/hal_null.c native/ratings.c native/rules.c native/ext_none.c
 	@mkdir -p build
-	$(CC) $(CFLAGS) -Isrc -Itest -Inative -I$(MDRT)/include -o $@ $(SRC) test/rules_test.c test/hal_null.c native/ratings.c native/rules.c
+	$(CC) $(CFLAGS) -Isrc -Itest -Inative -I$(MDRT)/include -o $@ $(SRC) test/rules_test.c test/hal_null.c native/ratings.c native/rules.c native/ext_none.c
 rulestest: build/rulestest
 	./build/rulestest
 build/fightratetest: test/fightrate_test.c native/fightrate.c native/fightrate.h native/fightrate_pim.inc
@@ -78,57 +71,19 @@ rosterstest: build/rosterstest build/nhl94$(EXE)
 # the Sega CD's scouting report: Ron Barr's paragraphs paced by his clips on a made-up disc (tools/scouttest.py)
 scouttest: build/nhl94$(EXE)
 	$(PY) tools/scouttest.py
-# full-colour logos and the Realistic centre ice (native/logocolor.c) against the game as the cartridge draws it (tools/logocolortest.py)
-logocolortest: build/nhl94$(EXE)
-	$(PY) tools/logocolortest.py
-
-# fades frame by frame with the host's pictures on: no flicker as a fade ends, the centre ice back from the pause (tools/fadetest.py)
-fadetest: build/nhl94$(EXE)
-	$(PY) tools/fadetest.py
-
-# the ice's effects (native/icefx.c) frame by frame through the pause's fade out and in and the period's end
-icefadetest: build/nhl94$(EXE)
-	$(PY) tools/icefadetest.py
-
-# the instant replay stopped and its camera moved over every place it goes, in 4:3 and 16:9, the cartridge's sprites and the PC's:
+# the instant replay stopped and its camera moved over every place it goes, in 4:3 and 16:9:
 # a spot of the rink that looks different at the screen's edge or in the 16:9 sides fails (tools/rendercheck.py, docs/RENDERING.md)
 rendercheck: build/nhl94$(EXE)
 	$(PY) tools/rendercheck.py
-
-# the Realistic centre ice and red line drawn, and the same, at the screen's edges, in the 16:9 sides and in the reverse angle
-# (tools/centreicecheck.py, docs/RENDERING.md)
-centreicecheck: build/nhl94$(EXE)
-	$(PY) tools/centreicecheck.py
-
-# the PC's bench players: no painted man of the cartridge's and none of the PC's ice on the benches, in every bench picture
-# (tools/benchcheck.py, docs/RENDERING.md)
-benchcheck: build/nhl94$(EXE)
-	$(PY) tools/benchcheck.py
-
-# an option missing in some mode: the cartridge's version it replaces still shown there (tools/presencecheck.py, docs/RENDERING.md)
-presencecheck: build/nhl94$(EXE)
-	$(PY) tools/presencecheck.py
-
-# the Realistic centre red line: every line picture one even pattern, and in the game from boards to boards, off the yellow (tools/redlinetest.py)
-redlinetest: build/nhl94$(EXE)
-	$(PY) tools/redlinetest.py
-
-# the PC sprites' pictures drawn for another's pose (XGAP, X94G, the PC poses in the cartridge's style) against it: none cut off
-# (needs NHL 95 PC's disc or files beside build/nhl94, as --pc-sprites does)
-clipcheck: build/nhl94$(EXE)
-	cd build && PCSPR_CLIPCHECK=1 ./nhl94$(EXE) --rom "../NHL 94 (UE) [!].gen" --pc-sprites --headless
+# every picture option on and off in one scripted game with a roster set, 4:3 and 16:9: the play, the penalty screen, the pause,
+# the instant replay, its reverse angle, their fades and their 16:9 sides; an option not drawn in one fails, and a Game page row
+# in neither of its lists (tools/viewcheck.py, docs/RENDERING.md)
+viewcheck: build/nhl94$(EXE)
+	$(PY) tools/viewcheck.py
 
 # pauses with every host overlay on, each frame of their fades: nothing pops in, goes or moves (tools/pausetest.py)
 pausetest: build/nhl94$(EXE)
 	$(PY) tools/pausetest.py
-
-# the new voice clips (native/voiceclips.c): a made-up clips folder, bank and disc (tools/voicetest.py)
-voicetest: build/nhl94$(EXE)
-	$(PY) tools/voicetest.py
-
-# the winner's anthem after a national teams' game (native/voiceclips.c): the real mods/voice-clips/anthems in headless games (tools/anthemtest.py)
-anthemtest: build/nhl94$(EXE)
-	$(PY) tools/anthemtest.py
 
 # the window's save RAM between runs started from other working folders (tools/sramtest.py: SDL's dummy drivers)
 sramtest: build/nhl94$(EXE)
@@ -159,11 +114,23 @@ NATIVE := $(wildcard native/*.c)
 # VANILLA=1: the game without the host extras (game rules, roster sets, states, online play):
 # build/nhl94-vanilla, its own objects (native/vanilla/stubs.c, docs/VANILLA.md)
 ifeq ($(VANILLA),1)
-NATIVE := $(filter-out $(addprefix native/,rules.c rosters.c rom95g.c romsrc.c art.c banner.c ratings.c state.c net.c menuopts.c fightrate.c crest.c voiceclips.c flacdec.c classicjersey.c),$(NATIVE)) native/vanilla/stubs.c native/vanilla/mods.c
-SRC    := $(wildcard src/*.c) mods/pascript.c                    # (the announcer's lines: native/announcer.c says them)
+NATIVE := $(filter-out $(addprefix native/,rules.c rosters.c rom95g.c romsrc.c art.c banner.c ratings.c state.c net.c menuopts.c fightrate.c),$(NATIVE)) native/vanilla/stubs.c native/vanilla/mods.c
+SRC    := $(wildcard src/*.c) mods/cartridge.c
 VFLAGS := -DNHL94_VANILLA                                # (src/rules.h: every RULE() the cartridge's 0)
 BIN    ?= build/nhl94-vanilla$(EXE)
 OBJ    ?= build/obj-vanilla
+endif
+# an extension (native/ext.h, docs/EXTENSIONS.md): make EXTENSION=path/to/dir builds the game with the extension's sources. Its
+# extension.mk sets EXT_GAME (its game-side C, built as mods/ is), EXT_HOST (its host-side C), EXT_OUT (this game's files it
+# replaces: native/ext_none.c at least, and mods/cartridge.c and native/ext_game.c when it answers the game's own questions), EXT_FLAGS
+# and EXT_ICON (its own Windows icon, a file named icon.ico; else res/icon.ico); its objects go to $(OBJ)/extension
+ifdef EXTENSION
+EXTENSION := $(abspath $(EXTENSION))
+include $(EXTENSION)/extension.mk
+SRC    := $(filter-out $(EXT_OUT),$(SRC))
+NATIVE := $(filter-out $(EXT_OUT),$(NATIVE))
+BIN    ?= build/nhl94-extended$(EXE)
+OBJ    ?= build/obj-extended
 endif
 MDRTB  ?= build/release
 # PulseMan's core only: its SDL2 front end is native/pulseman/sdl2.c, a copy with this game's host
@@ -172,6 +139,7 @@ MDRTLIBS := $(MDRT)/$(MDRTB)/libmdrt.a
 ifeq ($(OS),Windows_NT)
 EXE    ?= .exe
 NETLIB ?= -lws2_32                                       # (pulseman's online play: Winsock)
+WINLIB ?= -lgdi32                                        # (native/controls_win.c draws with GDI)
 WINDRES ?= $(if $(findstring gcc,$(CC)),$(patsubst %gcc,%windres,$(CC)),windres)
 # (Windows: the C++ runtime linked in, so the game needs only SDL2.dll beside it)
 CXXLIB ?= -static-libgcc -Wl,-Bstatic -lstdc++ -Wl,--whole-archive -lwinpthread -Wl,--no-whole-archive -Wl,-Bdynamic
@@ -186,9 +154,9 @@ SDLLIBS := $(filter-out -mwindows,$(shell pkg-config --libs sdl2))
 BIN    ?= build/nhl94$(EXE)
 OBJ    ?= build/obj
 ifeq ($(OS),Windows_NT)
-ICONO  := $(OBJ)/icon.o                                  # (the exe's icon, res/icon.ico)
+ICONO  := $(OBJ)/icon.o                                  # (the exe's icon, res/icon.ico, or an extension's EXT_ICON)
 endif
-NOBJ   := $(SRC:%.c=$(OBJ)/%.o) $(NATIVE:%.c=$(OBJ)/%.o)
+NOBJ   := $(SRC:%.c=$(OBJ)/%.o) $(NATIVE:%.c=$(OBJ)/%.o) $(EXT_GAME:%.c=$(OBJ)/extension/%.o) $(EXT_HOST:%.c=$(OBJ)/extension/%.o)
 # Overbar, the host menu and scaler: the git submodule native/overbar (git submodule update --init)
 OVERBAR_DIR := native/overbar
 -include $(OVERBAR_DIR)/overbar.mk
@@ -208,10 +176,15 @@ $(OBJ)/native/%.o: native/%.c $(wildcard $(OVERBAR_DIR)/include/overbar/*.h) $(H
 	@mkdir -p $(dir $@)
 	$(CC) $(NFLAGS) -c $< -o $@
 $(OBJ)/native/clock.o: native/costs.inc
-# dr_flac (ext/dr_flac, third-party, unmodified): its own object, its header a system one so -Werror and the warnings stay off it
-$(OBJ)/native/flacdec.o: native/flacdec.c native/flacdec.h ext/dr_flac/dr_flac.h
+ifdef EXTENSION
+EXT_HDR := $(shell find $(EXTENSION) -name '*.h' -not -path '*/port/*' 2>/dev/null)
+$(EXT_GAME:%.c=$(OBJ)/extension/%.o): $(OBJ)/extension/%.o: $(EXTENSION)/%.c $(HDR) $(EXT_HDR) $(MDRTHDR)
 	@mkdir -p $(dir $@)
-	$(CC) $(NFLAGS) -isystem ext/dr_flac -c $< -o $@
+	$(CC) $(NFLAGS) $(EXT_FLAGS) -finstrument-functions -c $< -o $@
+$(EXT_HOST:%.c=$(OBJ)/extension/%.o): $(OBJ)/extension/%.o: $(EXTENSION)/%.c $(wildcard $(OVERBAR_DIR)/include/overbar/*.h) $(HDR) $(EXT_HDR) native/native.h $(MDRTHDR)
+	@mkdir -p $(dir $@)
+	$(CC) $(NFLAGS) $(EXT_FLAGS) -c $< -o $@
+endif
 $(OBJ)/native/net.o: build/build_id.h
 NFLAGS += -Ibuild $(OVERBAR_DEFS)
 # the build's identity, which netplay's peers compare (the same code on both): the commit, "-dirty"
@@ -222,9 +195,10 @@ build/build_id.h: FORCE
 	    id='#define NHL94_BUILD "'"$${c:-unknown}"'"'; \
 	    [ "$$(cat $@ 2>/dev/null)" = "$$id" ] || echo "$$id" > $@
 FORCE:
-$(OBJ)/icon.o: res/icon.rc res/icon.ico
+ICON_ICO := $(if $(EXT_ICON),$(EXT_ICON),res/icon.ico)        # (an extension's own icon: EXT_ICON, a file named icon.ico)
+$(OBJ)/icon.o: res/icon.rc $(ICON_ICO)
 	@mkdir -p $(dir $@)
-	$(WINDRES) -I res $< -O coff -o $@
+	$(WINDRES) -I $(dir $(ICON_ICO)) $< -O coff -o $@
 $(OBJ)/native/overbar/%.o: $(OVERBAR_DIR)/src/%.c $(OVERBAR_HDRS) | overbar
 	@mkdir -p $(dir $@)
 	$(CC) $(NFLAGS) $(OVERBAR_DEFS) -c $< -o $@
@@ -251,7 +225,7 @@ $(RIFE): $(OVERBAR_DIR)/third_party/rife/rife-v4.6/flownet.bin | overbar
 	$(call overbar_copy_rife,$(patsubst %/,%,$(dir $(BIN))))
 $(BIN): $(NOBJ) $(OVERBARO) $(ICONO) mdrt | $(MISTER)/README.md $(BOXDATA) $(RIFE)
 	@mkdir -p $(dir $@) out
-	$(CC) $(CFLAGS) $(SANITIZE) -O2 $(LDFLAGS) -o $@ $(NOBJ) $(OVERBARO) $(ICONO) $(MDRTLIBS) $(SDLLIBS) -lm $(CXXLIB) $(NETLIB)
+	$(CC) $(CFLAGS) $(SANITIZE) -O2 $(LDFLAGS) -o $@ $(NOBJ) $(OVERBARO) $(ICONO) $(MDRTLIBS) $(SDLLIBS) -lm $(CXXLIB) $(NETLIB) $(WINLIB)
 mdrt:
 	@test -f $(MDRT)/Makefile || { echo "no pulseman at $(MDRT): git submodule update --init (or make MDRT=path/to/pulseman)"; exit 1; }
 	@# (env -u MAKEFLAGS: the flags given to this make, such as a CFLAGS override, are not PulseMan's)
@@ -379,5 +353,5 @@ gen-pin:
 
 clean:
 	rm -rf build/captest build/oracle_shim.o build/nhl94 build/obj build/cross build/relaytest
-.PHONY: rulestest replaymousetest rosterstest scouttest logocolortest redlinetest clipcheck pausetest fadetest icefadetest rendercheck benchcheck presencecheck voicetest anthemtest sramtest setupoptstest test oracle clean nhl94 relaytest mdrt vectors lockstep lockstep-vanilla runtime-check runtime-selfcheck golden golden-check \
+.PHONY: rulestest replaymousetest rosterstest scouttest pausetest rendercheck viewcheck sramtest setupoptstest test oracle clean nhl94 relaytest mdrt vectors lockstep lockstep-vanilla runtime-check runtime-selfcheck golden golden-check \
 	golden-cross golden-ubsan netplay-check gen gen-pin release FORCE

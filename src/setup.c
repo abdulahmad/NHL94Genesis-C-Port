@@ -287,8 +287,8 @@ void view_rink_resume(void)
 {
     if (!view_wide()) return;
     view_rink_mode();
-    if ((int16_t)g.Hpos > 0x3C) g.Hpos = 0x3C;           /* (and the camera within the game's reach, the cartridge's) */
-    if ((int16_t)g.Hpos < -0x3C) g.Hpos = (uint16_t)-0x3C;
+    if ((int16_t)g.Hpos > RINK_CAM) g.Hpos = (uint16_t)RINK_CAM;   /* (and the camera within the game's reach, the cartridge's) */
+    if ((int16_t)g.Hpos < -RINK_CAM) g.Hpos = (uint16_t)-RINK_CAM;
     DoFill(0x20, (uint16_t)(g.maps[0].vram + 0x40), 0x7FF);
     DoFill(0x20, (uint16_t)(g.maps[0].vram + 0xC0), 0x7FF);
 }
@@ -435,8 +435,10 @@ void setteams(void)
  * (tmdata, from TeamList) and its line sets at $16A (the layout by OptLine). */
 void InitTeamStructure(uint16_t team, struct Team *tm)
 {
+    if (RULE(RULE_SEASON)) season_roster_team(team);      /* (SEASON=1: the saved roster, GetRosterName and the Count hooks) */
     tm->tmteam = team;
     tm->tmdata = rosters_team(team)->data;
+    if (RULE(RULE_SEASON) && season_team_lines(tm)) return;   /* (SEASON=1: jmp LoadTeamLines) */
     InitTeamLines(tm);
 }
 
@@ -452,7 +454,7 @@ void InitTeamLines(struct Team *tm)
     } else {
         memcpy(dst, src + 8, 14 * 4);
     }
-    if (RULE(RULE_PCLINES)) pclines_distinct(tm);         /* (rules: NHL 95 PC's lines, four forward lines and three pairs of their own) */
+    if (LINES_EXT) lines_ext->distinct(tm);              /* (an extension's lines: lines of their own) */
 }
 
 /* setup94.asm:setplayercolors. Each team's colours (team data + its palette offset) to
@@ -492,8 +494,8 @@ void PeriodOver(void)
  * of the game), the intermission, then the next period or the game over. Does not return. */
 void PeriodOver_sp(void)
 {
-    if (g.gsp == 4 && RULE(RULE_CUP)) cup_end();             /* (rules: the Stanley Cup presentation is over, mods/cup.c) */
-    if (g.gsp == 4 && RULE(RULE_STARS)) stars_begin();     /* (rules: NHL 95 PC's three stars first, then here again: mods/stars.c) */
+    if (g.gsp == 4 && cup_rule_on()) cup_end();             /* (rules: the Stanley Cup presentation is over) */
+    if (g.gsp == 4 && stars_rule_on()) stars_begin();     /* (rules: NHL 95 PC's three stars first, then here again) */
     ResetClock();
     if (!RULE(RULE_CD_PERIOD_END)) {                    /* (rules: the Sega CD goes straight to the song) */
         uint16_t v = g.Vcount;
@@ -514,6 +516,7 @@ void PeriodOver_sp(void)
  * stats and the playoff screen; then back to the title (ExitToOpening). */
 void GameOver(void)
 {
+    if (RULE(RULE_SEASON) && season_game_over()) return;  /* (SEASON=1: a season game: the Cup, SeasonGameOver, the title) */
     EncodePW();
     if (g.OptPlayMode != 0) {
         g.sflags &= (uint16_t)~HI(sfpj);
@@ -544,10 +547,12 @@ void Opening(void)
 void Opening2(void)
 {
     if (cd_event_hook) cd_event_hook(CD_EV_SCREEN, 0);
+    if (RULE(RULE_SEASON)) season_opening2();             /* (SEASON=1: clr.l framermapptr, SeasonMain) */
     KillCrowd();
     cpu_set_sr(0x2700);
     ram_fill(RAM(VSCRLPM), 0, 0xD03E - RAM_OFF_VSCRLPM);
     GameSetUp();
+    if (RULE(RULE_SEASON)) season_set_cont_teams();       /* (SEASON=1: SetContTeams) */
     UserNameEntry();
     Opening3();
 }
@@ -601,7 +606,7 @@ void PlayoffScreen(void)
     g.clampcounter = 0x104;
     g.playoffspritey = 0xA0;
     vdp_ctrl16(SYM_VDPR_WINY + 2);
-    if (playoff_screen_hook && playoff_screen_hook()) return;   /* (the host's: its own tournament's page on the screen set up, native/olympics.c) */
+    if (playoff_screen_hook && playoff_screen_hook()) return;   /* (the host's: its own tournament's page on the screen set up) */
     uint8_t *tree = g.potree;
     const uint8_t *a0 = rom_ptr(SYM_PlayoffTreeSetup + (int16_t)rd16(rom_ptr(SYM_PlayoffTreeSetup + (uint16_t)(g.gamelevel << 1))));
     for (int16_t n = *a0++; n >= 0; n--) {                /* the team blocks */
@@ -946,6 +951,7 @@ void EASportsScreen(void)
 void UpdatePlayoffLevel(void)
 {
     if ((int16_t)g.OptPlayMode < 2 || g.OptPlayMode == 4) return;
+    if (RULE(RULE_SEASON) && (int16_t)g.OptPlayMode > 4) return;   /* (SEASON=1: the season's modes) */
     g.pojoy = (uint16_t)((g.FourWayPlay ? 0xB : 7) - g.OptNOP);
 }
 
@@ -954,7 +960,7 @@ void UpdatePlayoffLevel(void)
  * the team structs (setteams) and the palette at once. */
 void TeamIcons(void)
 {
-    if (g.OptPlayMode == 4 || g.OptPlayMode == 0) {
+    if (g.OptPlayMode == 4 || g.OptPlayMode == 0 || (RULE(RULE_SEASON) && (int16_t)g.OptPlayMode >= 5)) {   /* (SEASON=1: Game With Trades and the season modes, the menu's teams) */
         g.HomeTeam = g.Opt1team;
         g.VisTeam = g.Opt2team;
     }
@@ -1016,6 +1022,8 @@ void DefaultMenus(void)
     g.OptNOP = rd16(t + 2);
     g.Opt1team = rd16(t + 4);
     g.Opt2team = rd16(t + 6);
+    if (rosters.first_team[0]) g.Opt1team = rosters.first_team[0] - 1u;   /* (a roster set's own: rosters.h; never the cartridge's) */
+    if (rosters.first_team[1]) g.Opt2team = rosters.first_team[1] - 1u;
     g.Optperlen = rd16(t + 8);
     g.OptGoalie = rd16(t + 0xA);
     g.OptUserRec = rd16(t + 0xC);
@@ -1112,7 +1120,7 @@ void FigureJoy(void)
     static const uint8_t pojoylist[8] = { 0, 1, 0, 0, 0, 1, 0, 1 };      /* its first two pairs */
     g.cont1team = g.cont2team = g.cont3team = g.cont4team = 0;
     if (g.demoflag != 0) {
-        if (g.OptPlayMode != 0 && !(g.gmode2 & HI(0))) {
+        if (g.OptPlayMode != 0 && !(RULE(RULE_SEASON) && (int16_t)g.OptPlayMode > 4) && !(g.gmode2 & HI(0))) {   /* (SEASON=1: the season's modes are not the playoffs) */
             uint16_t first, n = GetShifter(&first);       /* (games this round - 1) */
             uint16_t team = g.potree[g.potreeteam];
             struct Matchup *gs = &g.matchups[n];
@@ -1437,7 +1445,7 @@ void ShowThreeStars(void)
     if (g.gmode & 0x80) return;
     g.gmode |= 0x80;
     g.disflags |= HI(dfclock);
-    if (RULE(RULE_STARS)) {                              /* (rules: NHL 95 PC's three stars on the ice after the game, mods/stars.c: no box) */
+    if (stars_rule_on()) {                              /* (rules: NHL 95 PC's three stars on the ice after the game: no box) */
         if ((int16_t)(team_struct(0)->tmscore - team_struct(1)->tmscore) > 0) song(SYM_SFXhomewin);
         return;
     }
@@ -1549,7 +1557,7 @@ void PenaltyShotBox(void)
     Framer(0x1B, 8);
     printbig(SYM_PenShotBigTxt);
     uint16_t shooter = sortobj((int16_t)g.BA_Sktr_SCnum)->pnum;
-    hold_speech(PA_PENSHOT, team_struct(g.BA_Team != 0), shooter, 0, 0);   /* (the rink announcer, and with RULE_HOLD the wait for him) */
+    hold_speech(PA_PENSHOT, team_struct(g.BA_Team != 0), shooter, 0, 0);   /* (the rink announcer, and with an extension's rule the wait for him) */
     print(FormatPlayerNumInitial(shooter, team_struct(g.BA_Team != 0)));
     PRINTZ(str_PenaltyShotBox_2);
     const uint8_t *list = rom_ptr(SYM_Penaltylist);
@@ -1590,7 +1598,7 @@ void ShowGoalBox(void)
     }
     printbig(text);
     uint16_t scorer = e[3];
-    {                                                    /* (the rink announcer; RULE_HOLD, RULE_ANNOUNCE: the wait for him, mods/hold.c) */
+    {                                                    /* (the rink announcer; an extension's rule: the wait for him) */
         int a1 = -1, a2 = -1;
         if (!(e[4] & 0x80) && !(g.sflags4 & HI(5))) {
             a1 = e[4];

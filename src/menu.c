@@ -125,7 +125,7 @@ const uint8_t *(*menu_item_text_hook)(uint32_t item);
 uint32_t PrintMenuItem(uint32_t item)
 {
     const uint8_t *own = menu_item_text_hook ? menu_item_text_hook(item) : NULL;
-    if (own) { printsmall_p((struct Text){ own, 0 }); return skip_string(item); }   /* (a host's own words for it: olympics.c) */
+    if (own) { printsmall_p((struct Text){ own, 0 }); return skip_string(item); }   /* (a host's own words for it) */
     if (m8(item + 2) != 'x') return printsmall(item);
     static const uint8_t manual[] = "  Manual Goalie   ", automatic[] = "   Auto Goalie    ";
     uint16_t mode = g.sflags & HI(sfpj) ? g.goaliemode2 : g.goaliemode1;
