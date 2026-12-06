@@ -101,7 +101,9 @@
 #include "frame.h"
 #include "fight93.h"
 #include "cardcolor.h"
+#include "layerorder.h"
 #include "wide.h"
+#include "square.h"
 #include "compose.h"
 #include "layers.h"
 #include "ext.h"
@@ -309,7 +311,7 @@ static int season_on(void)                                /* (the rules the next
     rules_next_get(nx);
     return nx[RULE_SEASON] != 0;
 }
-static size_t sram_bytes(void) { return season_on() ? 0x8000 : 0x2000; }
+static size_t sram_bytes(void) { return season_on() ? 0x10000 : 0x2000; }   /* (64 KB: a roster set of 32 teams' season, LEAGUE=32's SaveMirrorBytes; 26 teams use the first 32 KB) */
 static const char *season_sram(const char *path)
 {
     static char spath[1220];
@@ -457,6 +459,7 @@ void native_game(mdrt *m, void *user)
     native_net_power_on(m);
     rules_power_on();                                     /* (this game's rules and roster set; a state loaded brings its own) */
     rosters_power_on();
+    season_league_power_on();
     menuopts_power_on();                                  /* (the setup screen's options from the last run: the window's, never a session's) */
     if (setjmp(out)) { lockstep_report(); clock_report(); record(m, -1); return; }
     if (!load_state_path) record(m, MDRT_TRACE_SOUND);    /* (from the first frame: the chips' every write) */
@@ -810,6 +813,7 @@ void native_power_on_again(void)
 {
     rules_power_on();
     rosters_power_on();
+    season_league_power_on();
     native_power_on();
     native_hal_start(native_m, 0);
     Start();
@@ -915,17 +919,27 @@ static void write_ppm(const char *path)
     if (screen_frame) { w = 320; h = 224; }
     const uint16_t *cpx = px;
     int cpitch = 320;
-    if (shots_wide && !screen_frame) v = (mdrt_vdp *)compose_windows(v, &cpx, &cpitch, w, h);   /* (16:9: the overlay windows keep their 4:3 gaps, wide.c) */
-    if (screen_frame) {
-        ext_compose(EXT_COMPOSE_BEGIN, NULL, NULL, 0, pic, w, h, 320);   /* (an extension's: a screen of the host's) */
-        for (int i = 0; i < h; i++)
-            for (int x = 0; x < w; x++) pic[i * 320 + x] = screen_px[i * 320 + x];
-    } else compose_layers(v, cpx, cpitch, pic, w, h);      /* (every layer of ours, as the window has them: compose.c) */
-    ext_shot(v, pic, w, h, path, screen_frame);            /* (an extension's tests of the picture: native/ext.h) */
+    int square = !screen_frame && square_frame(v);       /* (square pixels: the rink's screens 240 tall, square.h) */
     int pitch = 320;
     const uint32_t *src = pic;
-    if (shots_wide) { w = wide_frame(v, pic, w, h, 320, wide, WIDE_MAX_W, screen_frame); src = wide; pitch = WIDE_MAX_W; }
-    else if (shots_crop(w)) { w = wide_crop(v, pic, h, 320, wide, WIDE_MAX_W); src = wide; pitch = WIDE_MAX_W; }
+    if (square) {
+        const mdrt_vdp *sv;
+        w = square_compose(v, shots_wide, pic, wide, WIDE_MAX_W, &sv);
+        v = (mdrt_vdp *)sv; h = 240; src = wide; pitch = WIDE_MAX_W;
+        ext_shot(v, pic, mdrt_vdp_width(v), mdrt_vdp_height(v), path, 0);   /* (an extension's tests of the picture: native/ext.h) */
+        layerorder_report(path);
+    } else {
+        if (shots_wide && !screen_frame) v = (mdrt_vdp *)compose_windows(v, &cpx, &cpitch, w, h);   /* (16:9: the overlay windows keep their 4:3 gaps, wide.c) */
+        if (screen_frame) {
+            ext_compose(EXT_COMPOSE_BEGIN, NULL, NULL, 0, pic, w, h, 320);   /* (an extension's: a screen of the host's) */
+            for (int i = 0; i < h; i++)
+                for (int x = 0; x < w; x++) pic[i * 320 + x] = screen_px[i * 320 + x];
+        } else compose_layers(v, cpx, cpitch, pic, w, h);      /* (every layer of ours, as the window has them: compose.c) */
+        ext_shot(v, pic, w, h, path, screen_frame);            /* (an extension's tests of the picture: native/ext.h) */
+        if (!screen_frame) layerorder_report(path);           /* (a test's: the layers kept to their depths, NHL94_TEST_LAYERS: layerorder.h) */
+        if (shots_wide) { w = wide_frame(v, pic, w, h, 320, wide, WIDE_MAX_W, screen_frame); src = wide; pitch = WIDE_MAX_W; }
+        else if (shots_crop(w)) { w = wide_crop(v, pic, h, 320, wide, WIDE_MAX_W); src = wide; pitch = WIDE_MAX_W; }
+    }
     if (src == pic) {                                    /* (an extension's screens over the whole picture: native/ext.h) */
         for (int y = 0; y < h; y++) memcpy(wide + (long)y * WIDE_MAX_W, pic + (long)y * 320, (size_t)w * 4);
         src = wide; pitch = WIDE_MAX_W;
@@ -941,12 +955,14 @@ static void write_ppm(const char *path)
             static uint8_t idx[WIDE_MAX_W + 64], row[WIDE_MAX_W + 64];
             static uint32_t at[WIDE_MAX_W + 64];
             fprintf(sf, "P5\n%d %d\n255\n", w, h);
+            int yo = (h - mdrt_vdp_height(v)) / 2;      /* (square pixels' pause and penalty screens: the cartridge's lines 8 down, square.h) */
             for (int y = 0; y < h; y++) {
                 if (M < 0) M = 0;
-                wide_line_at_m(v, y, M, idx, at);
+                if (y < yo || y >= yo + mdrt_vdp_height(v)) { memset(row, 0, (size_t)w); fwrite(row, 1, (size_t)w, sf); continue; }
+                wide_line_at_m(v, y - yo, M, idx, at);
                 for (int x = 0; x < w; x++) {
                     int pl = WIDE_AT_PLANE(at[x]);
-                    row[x] = (uint8_t)(shots_wide && wide_moved_at(x, y) ? 1 : !idx[x] ? 0 : pl == WIDE_FROM_B ? 2 : pl ? 1 : 3);
+                    row[x] = (uint8_t)((shots_wide && wide_moved_at(x, y)) || (square && square_moved_at(x, y)) ? 1 : !idx[x] ? 0 : pl == WIDE_FROM_B ? 2 : pl ? 1 : 3);
                 }
                 fwrite(row, 1, (size_t)w, sf);
             }

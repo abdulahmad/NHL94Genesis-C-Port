@@ -102,6 +102,61 @@ An extension brings its own options with `--features F.json` (`more_features()` 
 draw nothing, and where its rows are listed) and runs the same script on its own build (`NHL94=`, `VIEWCHECK_OUT=`). With
 an option that replaces the cartridge's men the script also fails a man drawn twice (`NHL94_TEST_OLDSPR`).
 
+## Each layer at its depth: `viewcheck --layers`
+
+Abdul 2026-12-06: with a new rink "things don't respect proper layers" (the anthem flag painted over by the ice, the net a
+black blob). Every layer of ours now says, when it draws, which depth it belongs at (`native/layerorder.h`):
+
+| depth | what is there in the cartridge's picture |
+|---|---|
+| `LO_ICE` | plane B's low tiles and the backdrop: the ice, the lines, the far boards and the crowd |
+| `LO_MEN` | the sprites: the men, the puck, the star, the referee |
+| `LO_BOARDS` | plane B's high tiles: the near boards and the glass, the net's front |
+| `LO_OVER` | plane A and the window: the score and clock boxes, the banners, the windows |
+
+`layerorder_begin(name, depth, pic, pitch)` before a layer draws and `layerorder_end(pic, pitch, own)` after. With
+`NHL94_TEST_LAYERS` set each picture is checked against two rules:
+
+1. no layer changes a pixel that a nearer layer of ours drew before it (the ice drawn after the flag);
+2. no layer changes a pixel where the cartridge shows something nearer than its depth (the ice over a man, the rink over the
+   score box), unless it is a recolouring (`LO_RECOLOUR`: white ice, full-colour logos, photos change the colour of what is
+   there, whatever it is). A men layer (`own`: the pixels of its own men) may put the ice back where it hides a cartridge man.
+
+`viewcheck` prints a table "each layer kept to its depth" for every view and saves a picture of each fault
+(`layers-*.png`); `--layers` runs only the all-on runs, for a quick check. An extension wraps its own layers the same way.
+
+## One render a frame: `native/vdpstack.c`
+
+Abdul 2026-12-06: the frame rate dropped with the new rink, "these are simple graphics", and the new graphics should be
+"more integrated into the original game rendering". The cost was not the new graphics: it was the layers drawing the whole
+VDP again, each in its own copy (a sprite hidden, a colour cleared, plane A gone), 25 to 30 times a picture at about 0.7 ms
+each (`NHL94_TEST_LAYERTIME` prints each layer's time a frame at exit).
+
+`vdpstack_use(v)` keeps the VDP's layers apart once a picture (each line's plane B and plane A / window pixels with their
+priority, and the line's sprites in link order). `vdpstack_draw(view, ...)` then puts them together as the VDP does
+(mdrt's rules: the priorities, the 20 sprites and 320 dots a line, the X 0 mask, the left column) with the view's sprite
+table entries hidden, some of an entry's colours cleared, or plane A / plane B / the sprites gone, giving each pixel's colour
+entry, which layer it is and its sprite entry: the planes are not drawn again. `vdpstack_hi_line` answers "a high
+priority plane pixel here" for the men's masks. `NHL94_TEST_VDPSTACK` checks every view against `mdrt_vdp_render` of a
+changed copy each frame (0 pixels differ). **A layer that needs the picture another way asks `vdpstack`, never
+`mdrt_vdp_render` of a copy.**
+
+## Square pixels (an extension's option: `ext_square`)
+
+With it on, the rink's screens (play, the instant replay and its reverse angle, the pause and penalty screens and their fades)
+are drawn 240 lines tall with square pixels: 320 wide for a 4:3 screen, 426 for a 16:9 one (`native/square.c`). The VDP is drawn
+again in its 30 row mode from a copy: plane B and the rink's sprites 8 lines lower, or 0 to 16 and sideways where that keeps the
+taller and wider frame inside the rink's picture (the camera: `ext_square_bounds`, else the cartridge's 680 line map); each
+overlay of plane A and the window (a run of drawn cells) at its gap to its own edge (the top half's stay, the bottom half's 16
+lower) with the high sprites over it; the off-screen arrows at the frame's edges. The side-on screens (pause, penalty) are all 8
+lower with black bars above and below (Abdul 2026-12-06: nothing made up there), their 16:9 glass and boards repeating the
+41 pixel panels between the stanchions (`stands_frame`). Every layer draws on that copy; one that places things by the game's
+camera rather than the VDP's scroll adds `square_shift`, one that matches the game's sprite table entries takes
+`square_sprite_shift` off. On a picture wider than the VDP's the overlays near a side then go out to it, keeping their 4:3 gap
+(`square_compose`): the picture is composed once without them and each is put back at its place, white ice on it. 4:3 uses the
+wide view's 320 rink, as 16:9 does. Run `make squareviewcheck` style checks in an extension (`tools/viewcheck.py --square=FLAG`:
+every option in every view at that shape; the 16:9 middle there is the 320 a 4:3 square picture shows).
+
 ## When you change the picture
 
 * Run `make rendercheck viewcheck` before merging anything that draws (native/wide.c, whiteice.c, stands.c, layers.c, compose.c, the
@@ -133,4 +188,6 @@ an option that replaces the cartridge's men the script also fails a man drawn tw
    to (a plane cell, a sprite and its player); the extras plug into fixed places in it (over the ice, under the players,
    in place of a player's sprite, on top) in place of the copies of the VDP's drawing there are today (pulseman's,
    `wide.c`'s `compose` and `wide_hi_line`, `layers.c`'s fade render, and any an extension keeps).
+   Begun 2026-12-06: `native/vdpstack.c` (above), with the layer depths (`layerorder.h`); `layers.c`'s fade render and an
+   extension's shadows and men's masks use it. Still to do: the sides (`wide.c`) from the same record.
 6. `make rendercheck` in CI on every pull request (the `rom` job, with the vault: `VAULT_TOKEN`).

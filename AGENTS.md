@@ -92,8 +92,13 @@ draws (native/: white ice, overlays, the 16:9 sides; an extension's layers, whic
    with `--features`. The check then runs it on and off in every view, fade and side. Do not pick your own few options and
    views for a test: that is how options were each missed in one view (Abdul, 2026-12-04 and 05). `python3 -I
    tools/viewcheck.py --rows` (GitHub's `static` job, no ROM) fails a row in neither list.
-7. **Each fixed bug leaves a check that failed before the fix**, named in docs/RENDERING.md, run by its `make` target.
-8. **Say what was run.** GitHub's `smoke` workflow skips every picture check until the `VAULT_TOKEN` secret is set, so a green
+7. **Each layer at its depth, drawn once.** A layer says its depth with `layerorder_begin`/`layerorder_end` (native/layerorder.h:
+   the ice, the men, the near boards, the boxes) and the layer check fails it where it draws over something nearer (`make
+   viewcheck`'s "each layer kept to its depth"). A layer that needs the picture another way (without some sprites, without plane
+   A, as colour entries) asks `vdpstack_draw` (native/vdpstack.h), never `mdrt_vdp_render` of a copy: each copy drawn again
+   cost 0.7 ms a frame (Abdul 2026-12-06: the frame rate with the new rink). docs/RENDERING.md.
+8. **Each fixed bug leaves a check that failed before the fix**, named in docs/RENDERING.md, run by its `make` target.
+9. **Say what was run.** GitHub's `smoke` workflow skips every picture check until the `VAULT_TOKEN` secret is set, so a green
    run proves nothing about the picture. A merge message lists the picture gates run by hand and their results.
 
 ## Before and after a change

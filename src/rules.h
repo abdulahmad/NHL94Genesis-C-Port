@@ -195,7 +195,9 @@ int32_t pen_goal_keep(const struct Team *tm, uint8_t box, uint16_t st);
  * puck's way). Each 1 when it did the PC's (the cartridge's then does nothing), 0 the cartridge's */
 int faceoff_on(void);                               /* 1: another face off plays (the host draws its stances) */
 int hats_rule_on(void);                             /* 1: an extension draws the arena animation 0 (the hat trick hats) in place of the game (src/period.c) */
-int arena_anims_ext(void);                         /* 1: an extension draws every arena animation itself (its own rink: src/period.c adds none) */
+int arena_anims_ext(void);                         /* 1: an extension draws every arena animation itself (its own rink: src/period.c adds none,
+                                                    * src/video.c showcrowd none of the crowd's Crowdframe frames) */
+int crowd_box_dx(void);                            /* pixels right of the cartridge's the penalty boxes' men are drawn (an extension's rink) */
 int faceoff_pc_pl(struct SortObj *o);
 int faceoff_pc_input(uint16_t d1, struct SortObj *o);
 int faceoff_pc_drop(struct SortObj *puck);
@@ -234,9 +236,14 @@ int padx_state_load(const uint8_t *in);
 /* RULE_SEASON (mods/season_*.c: NHL94Genesis src/season, the SEASON=1 ROM's code): the save RAM is 32 KB (SEASON_SAVE bytes, the last two
  * its checksum), the line data at SEASON_LINEDATA; season_clear_save is ClearSRAM's season part (DefaultRosters, DefaultLineData,
  * ClearCreatedPlayers), season_batch_sum GameFlags bit 7 (MakeSRAMChecksum waits for a batch's end) */
-#define SEASON_SAVE 0x8000u
-#define SEASON_LINEDATA 0x7EF6u
+uint32_t season_save_bytes(void);                        /* (0x8000; a roster set of 32 teams' season (LEAGUE=32): 0x10000, of which work RAM keeps
+                                                         * only the first 0x8000 as its copy, SEASON_MIRROR) */
+uint32_t season_linedata(void);
+#define SEASON_SAVE season_save_bytes()
+#define SEASON_MIRROR 0x8000u
+#define SEASON_LINEDATA season_linedata()
 #define SAVE_BYTES() (RULE(RULE_SEASON) ? SEASON_SAVE : 0x2000u)
+void season_league_power_on(void);                       /* (the season's league: a roster set of 32 teams plays the LEAGUE=32 season) */
 void season_clear_save(void);
 void season_game_setup(void);                         /* optsetup94.asm GameSetUp: jmp (GameSetUpSeason).l */
 int season_batch_sum(void);

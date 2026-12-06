@@ -31,6 +31,7 @@ or in the not-picture list, so a new option cannot be left out: that is checked 
   python3 -I tools/viewcheck.py --features F.json  an extension's options too (more_features() below says what F.json holds)
   python3 -I tools/viewcheck.py --rows             only the rows against the lists
   python3 -I tools/viewcheck.py --keep             keep the shots (out/viewcheck/)
+  python3 -I tools/viewcheck.py --square=FLAG     every run with an extension's square pixels flag (native/square.h): its shapes
 
 Needs the ROM as make nhl94 does, numpy and Pillow. ROSTER_SET: a roster set folder to play the game with (docs/ROSTERS.md;
 without it, the cartridge's own teams). NHL94: the program to run (an extension's build);
@@ -92,6 +93,9 @@ PLAYED = 200                     # replay passes before the camera is moved: the
 SWEEP = HOLD * len(CAMS)         # replay passes of a sweep
 M = 32                           # the 16:9 sides of a 256 screen
 BAND = M                         # the columns each side of the 4:3 edge the sides rule compares: a whole side, and as much inside
+SQUARE = []                      # --square FLAG: every run with that flag, square pixels (native/square.h): the pictures 240 tall,
+SQUARE_169 = 426                 # the 4:3 one 320 wide (a 256 screen with its sides), the 16:9 one 426
+MID = M                          # the 16:9 picture's columns each side of what the 4:3 one shows (53 with square pixels)
                                  # (the camera's places are M apart: what one shows inside the edge the next shows outside it)
 VIEWS = ['play', 'penalty', 'pause', 'replay', 'reverse']
 SIDES = ('penalty', 'pause', 'replay', 'reverse')
@@ -142,10 +146,10 @@ def run(tag, wide, flags):
         f.write('# viewcheck\n%s\n' % ','.join(ev))
     with open(os.path.join(d, 's.ini'), 'w') as f:
         f.write(INI)
-    env = dict(os.environ, NHL94_TEST_REPLAYCAM=cams(), NHL94_SHOTS_FROM='2400', NHL94_SHOTS_STATE='1', NHL94_TEST_OLDSPR='1', HOLDTEST='pen:%d' % PEN, HOLDPEN='30')
+    env = dict(os.environ, NHL94_TEST_REPLAYCAM=cams(), NHL94_SHOTS_FROM='2400', NHL94_SHOTS_STATE='1', NHL94_TEST_OLDSPR='1', NHL94_TEST_LAYERS='1', HOLDTEST='pen:%d' % PEN, HOLDPEN='30')
     r = subprocess.run([NHL94, '--rom', ROM, '--headless', '--frames', str(last), '--input', os.path.join(d, 'in.txt'),
                         '--shots', d, '--every', '1', '--setup-options', os.path.join(d, 's.ini'),
-                        '--sram', os.path.join(d, 's.srm')] + (['--rosters', ROSTERS] if ROSTERS else []) + flags + (['--widescreen'] if wide else []),
+                        '--sram', os.path.join(d, 's.srm')] + (['--rosters', ROSTERS] if ROSTERS else []) + flags + SQUARE + (['--widescreen'] if wide else []),
                        env=env, cwd=d, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     if r.returncode:
         raise RuntimeError('nhl94 failed (%d) for %s: %s' % (r.returncode, tag, r.stderr[-800:]))
@@ -300,13 +304,15 @@ def measure(base, d, frames, wide):
                 s[7] += 1
                 s[8] += e[0]
                 s[9] += e[1]
-        if wide and w in SIDES and df.shape[1] == 320:
-            s[2] += int(df[:, M:-M].sum())
+        W = df.shape[1]
+        if wide and w in SIDES and W == (SQUARE_169 if SQUARE else 320):
+            E = (W - 256) // 2                            # (the 256 screen's edge: its sides past it)
+            s[2] += int(df[:, MID:-MID].sum())
             if w in ('replay', 'reverse') and kind == 'steady':
                 moved.setdefault(w, []).append(f)
             elif kind == 'steady':                        # (the side view: no camera to move; what crosses the edge as it plays)
-                s[3] += int(df[:, M:M + BAND].sum()) + int(df[:, -M - BAND:-M].sum())
-                s[4] += int(df[:, M - BAND:M].sum()) + int(df[:, -M:].sum())
+                s[3] += int(df[:, E:E + BAND].sum()) + int(df[:, W - E - BAND:W - E].sum())
+                s[4] += int(df[:, E - BAND:E].sum()) + int(df[:, W - E:W - E + BAND].sum())
         else:
             s[2] += n
         k = (w, kind)
@@ -326,10 +332,12 @@ def measure(base, d, frames, wide):
                 if sc[fa][1] != sc[fb][1]:
                     continue
                 dx = (sc[fb][0] - sc[fa][0] + 512) % 1024 - 512     # (fb's picture is dx to the right of fa's)
+                W = diff(fa).shape[1]
+                E = (W - 256) // 2                        # (the 256 screen's edge in the picture)
                 if dx == -M:
-                    ins, outs = slice(M, 2 * M), slice(0, M)
+                    ins, outs = slice(E, E + M), slice(E - M, E)
                 elif dx == M:
-                    ins, outs = slice(320 - 2 * M, 320 - M), slice(320 - M, 320)
+                    ins, outs = slice(W - E - M, W - E), slice(W - E, W - E + M)
                 else:
                     continue
                 ni, no = int(diff(fa)[:, ins].sum()), int(diff(fb)[:, outs].sum())
@@ -432,6 +440,35 @@ def doubled(d, frames):
     return worst
 
 
+def layer_faults(d):
+    """Each layer kept to its depth (port/native/layerorder.h, NHL94_TEST_LAYERS): no layer of ours draws over a nearer layer of
+    ours (the ice effects over the anthem's flag, Abdul 2026-12-06) or over something the cartridge shows nearer than it (the rink
+    through the score box). -> {view: (frames, frames with a fault, {fault: (pixels at most, frame, (x0, y0, x1, y1) or None)})}"""
+    out = {}
+    try:
+        err = open(os.path.join(d, 'err.txt')).read()
+    except OSError:
+        return out
+    for m in re.finditer(r'TEST layers \S*f(\d+)\.ppm: (.*)', err):
+        f = int(m.group(1))
+        w = view_of(state(d, f))
+        if w is None:
+            continue
+        n, bad, kinds = out.get(w, (0, 0, {}))
+        if m.group(2) != 'ok':
+            bad += 1
+            for part in m.group(2).split(';'):
+                part, box = part.strip(), None
+                b = re.search(r' @(-?\d+),(-?\d+)-(-?\d+),(-?\d+)$', part)
+                if b:
+                    part, box = part[:b.start()], tuple(int(g) for g in b.groups())
+                what, px = part.rsplit(' ', 1)
+                if int(px) > kinds.get(what, (0, 0))[0]:
+                    kinds[what] = (int(px), f, box)
+        out[w] = (n + 1, bad, kinds)
+    return out
+
+
 def page_rows(extra=()):
     """the Game page's own rows (not the game rules' rows) from native/frontend.c: their keys. extra: an extension's rows,
     each (file, pattern): the keys the pattern finds in the file"""
@@ -454,13 +491,20 @@ def rows_check(features, not_picture, extra=()):
             'draws nothing on the rink' % k for k in rows if k not in known]
 
 
+LAYERS_KNOWN = {}                              # (more_features: {fault: (pixels at most, why)})
+
+
 def more_features(path):
     """--features F.json: an extension's options. A list of options as FEATURES, or {"features": [...], "not_picture":
     {key: reason}, "rows": [{"file": path from F.json's folder, "pattern": regex with the key in group 1}], "base": [flags],
-    "extends": "G.json"}. base: flags every run has, all on and each option off alike (a rule of play the pictures are judged
-    with: it changes the game, so it cannot be an option here). extends: G.json's options, lists and base first."""
+    "extends": "G.json", "layers_known": [{"fault": "<layer> <rule> <what>", "px": n, "why": reason}]}. base: flags every run has,
+    all on and each option off alike (a rule of play the pictures are judged with: it changes the game, so it cannot be an option
+    here). extends: G.json's options, lists and base first. layers_known: a layer order fault being fixed, printed as KNOWN with its
+    reason while it stays at most px pixels a frame (more fails: it got worse)."""
     with open(path) as f:
         j = json.load(f)
+    for k in j.get('layers_known', []):
+        LAYERS_KNOWN[k['fault']] = (k['px'], k['why'])
     if isinstance(j, list):
         j = {'features': j}
     here = os.path.dirname(os.path.abspath(path))
@@ -484,7 +528,15 @@ def main():
     ap.add_argument('--keep', action='store_true')
     ap.add_argument('--rows', action='store_true', help="only the Game page's rows against FEATURES (no ROM needed)")
     ap.add_argument('--jobs', type=int, default=os.cpu_count() or 2)
+    ap.add_argument('--layers', action='store_true', help='only the layer order, with every option on (no option off runs)')
+    ap.add_argument('--square', help="an extension's flag that turns square pixels on: every run with it (native/square.h)")
     a = ap.parse_args()
+    global MID, OUT
+    if a.square:
+        SQUARE.append(a.square)
+        MID = (SQUARE_169 - 320) // 2
+        if not os.environ.get('VIEWCHECK_OUT'):
+            OUT = OUT + '-square'
     features, not_picture, extra, base = list(FEATURES), dict(NOT_PICTURE), [], []
     if a.features:
         more, nots, extra, base = more_features(a.features)
@@ -500,6 +552,8 @@ def main():
     if np is None:
         sys.exit('viewcheck: needs numpy and Pillow (pip install numpy pillow)')
     todo = [f for f in features if not a.only or any(o in f['name'] for o in a.only.split(','))]
+    if a.layers:
+        todo = []
     os.makedirs(OUT, exist_ok=True)
     allon = base + flags_of(features)
     with ThreadPoolExecutor(a.jobs) as ex:
@@ -569,6 +623,37 @@ def main():
                         pass
                 else:
                     lines.append('  %-5s %-16s %-5s %s' % (asp, w, 'OK', '%d frames' % n))
+    lines.append('')
+    lines.append('each layer kept to its depth (port/native/layerorder.h; every option on)')
+    for asp, wide in (('4:3', 0), ('16:9', 1)):
+        got = layer_faults(base[wide][0])
+        for w in VIEWS:
+            n, hit, kinds = got.get(w, (0, 0, {}))
+            if not n:
+                lines.append('  %-5s %-16s %-5s %s' % (asp, w, 'FAIL', 'no frame of this view was checked'))
+                bad += 1
+            known = {k: v for k, v in kinds.items() if k in LAYERS_KNOWN and v[0] <= LAYERS_KNOWN[k][0]}
+            for k in known:
+                lines.append('  %-5s %-16s %-5s %s' % (asp, w, 'KNOWN', '%s (%d px, frame %d): %s' % (k, known[k][0], known[k][1], LAYERS_KNOWN[k][1])))
+            kinds = {k: v for k, v in kinds.items() if k not in known}
+            if hit and not kinds:
+                lines.append('  %-5s %-16s %-5s %s' % (asp, w, 'OK', '%d frames, but for the known above' % n))
+            elif hit:
+                lines.append('  %-5s %-16s %-5s %s' % (asp, w, 'FAIL', '%d of %d frames: %s' % (hit, n, '; '.join(
+                    '%s (%d px, frame %d%s)' % (k, px, f, ' at %d,%d-%d,%d' % box if box else '') for k, (px, f, box) in sorted(kinds.items(), key=lambda t: -t[1][0])))))
+                bad += 1
+                for k, (px, f, box) in kinds.items():          # (the frame, the faults' box in red: where to look)
+                    try:
+                        im = Image.open('%s/f%06d.ppm' % (base[wide][0], f)).convert('RGB')
+                        if box:
+                            from PIL import ImageDraw
+                            ox = (im.width - 320) // 2 if wide and im.width > 320 else 0
+                            ImageDraw.Draw(im).rectangle((box[0] + ox - 2, box[1] - 2, box[2] + ox + 2, box[3] + 2), outline=(255, 0, 0))
+                        im.resize((im.width * 2, im.height * 2), Image.NEAREST).save(os.path.join(OUT, 'layers-%s-%s-%s.png' % (asp.replace(':', 'x'), w, re.sub(r'[^a-z0-9]+', '-', k.lower()))))
+                    except OSError:
+                        pass
+            else:
+                lines.append('  %-5s %-16s %-5s %s' % (asp, w, 'OK', '%d frames' % n))
     lines.append('')
     lines.append('viewcheck: %s' % ('%d FAIL' % bad if bad else 'every option drawn in every view'))
     text = '\n'.join(lines)

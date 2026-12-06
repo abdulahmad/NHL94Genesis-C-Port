@@ -8,7 +8,7 @@
 #include <stdint.h>
 #include "mdrt/vdp.h"
 
-#define WIDE_MAX_W 400
+#define WIDE_MAX_W 432
 
 /* one line M pixels a side past the screen, as colour indices (0 the backdrop): everything, plane B
  * alone, or plane B and the sprites; and an index's colour */
@@ -31,6 +31,8 @@ int wide_hi_line(const mdrt_vdp *v, int line, uint8_t *hi);
 /* the frame pic (w x h, ARGB, rows pitch apart) made wide into out (rows opitch apart) -> its width.
  * sega_cd: pic is a Sega CD screen drawn by the port (segacd_present), not the VDP's */
 int wide_frame(const mdrt_vdp *v, const uint32_t *pic, int w, int h, int pitch, uint32_t *out, int opitch, int sega_cd);
+/* the same at a square pixels frame's width (square.h): target columns, the sides what the frame lacks of it */
+int wide_frame_to(const mdrt_vdp *v, const uint32_t *pic, int w, int h, int pitch, uint32_t *out, int opitch, int target);
 
 /* a w-wide frame is the wide-view rink (rules.view) */
 int wide_rink_frame(int w);

@@ -34,6 +34,7 @@ uint16_t scout_voice_left;
 
 uint8_t scout_b_back;                                     /* (the window sets it: B turns back a matchup as A does; 0 is the cartridge) */
 void (*scout_frame_hook)(int up);
+uint16_t (*overall_shown_hook)(uint16_t v, int team);
 
 void ScoutingReport(void)
 {
@@ -196,7 +197,7 @@ uint16_t PrintMatchupRating(struct Team *tm)
 {
     PrintTwoSpaces();
     uint16_t r = GetTeamRating(tm);
-    printsmall(PushNumberWidth(r, 2));
+    printsmall(PushNumberWidth(OVERALL_SHOWN(r, 1), 2));
     return r;
 }
 
@@ -343,7 +344,7 @@ void PrintMatchupRatings(void)
     PrintPlayerNameRight(g.matchuphome, team_struct(0));
     uint16_t r = player_rating(g.matchuphome, team_struct(0));
     g.homerating = r;
-    a1 = PushNumberWidth(r, 2);
+    a1 = PushNumberWidth(OVERALL_SHOWN(r, 0), 2);
     PRINTZ(str_PrintMatchupRatings_8);
     PrintTwoSpaces();
     printsmall(a1);
@@ -351,7 +352,7 @@ void PrintMatchupRatings(void)
     PrintPlayerNameRight(g.matchupvis, team_struct(1));
     r = player_rating(g.matchupvis, team_struct(1));
     g.visrating = r;
-    a1 = PushNumberWidth(r, 2);
+    a1 = PushNumberWidth(OVERALL_SHOWN(r, 0), 2);
     PRINTZ(str_PrintMatchupRatings_10);
     PrintTwoSpaces();
     printsmall(a1);

@@ -8,7 +8,8 @@
  *                     the half-hidden fan's legs, seat and the scoreboard frame's corner taken out,
  *                     the green-jacket fan of the same row put in the gap; the top row with no legs
  *                     above its heads; the crowd stops under the roof's beam (line 64)
- *   the glass         its edge column carried on
+ *   the glass         its edge column carried on (square pixels' wider sides: the glass and boards' panels, 41 wide between
+ *                     their stanchions, repeated; the lines past the cartridge's 224 black)
  *   the ice           plane B's own ice tiled every 16 (no plane A: the Start Game ticker band
  *                     stays in the middle)
  *   the sprites       drawn on top past the edges (the Zamboni comes in whole from the side)
@@ -28,6 +29,10 @@
 #define BEAM 56         /* the beam's lines, 56 to 63 */
 #define ICE 165         /* the ice's first line */
 #define RH (Y1 - Y0)    /* 42 */
+#define BOARDS 173      /* (square pixels) the boards' last line + 1: the glass and boards from Y1 */
+#define POST_L 7        /* the stanchions past the penalty box, at 7 and 248: the glass panels beside them 41 wide */
+#define POST_R 207      /* (the box's own post on the right: its panel 208 to 247) */
+#define PANEL 41
 
 static int r_(uint32_t c) { return (c >> 16) & 0xFF; }
 static int g_(uint32_t c) { return (c >> 8) & 0xFF; }
@@ -63,7 +68,7 @@ static void fill_holes(uint32_t src[RH][32], uint8_t fig[RH][32])
 
 /* one side's stands (Y1 - TOP lines x 32), column 0 beside the stairs. bg: the backdrop's 256
  * columns of lines 0 to Y1, left as it is (the left side) or mirrored (the right) */
-static void stack(uint32_t bg[Y1][256], int left, uint32_t out[Y1 - TOP][32])
+static void stack(uint32_t (*bg)[256], int left, uint32_t out[Y1 - TOP][32])
 {
     static uint32_t src0[RH][256], src[RH][32];
     static uint8_t fig[RH][32], topfig[RH][32];
@@ -97,29 +102,37 @@ static void stack(uint32_t bg[Y1][256], int left, uint32_t out[Y1 - TOP][32])
 
 int stands_frame(const mdrt_vdp *v, int M, int h, uint32_t *out, int opitch)
 {
-    if (M != 32 || !frame_sideview() || h < ICE) return 0;
+    int yo = mdrt_vdp_height(v) - 224;                    /* (square pixels: the screen drawn 8 lines lower, square.h) */
+    yo /= 2;
+    if (M < 32 || M > 96 || !frame_sideview() || h < ICE + yo) return 0;
     static uint8_t idx[WIDE_MAX_W];
-    static uint32_t bg[224][256], side[224][2][32];
-    int w = 256, vm = mdrt_vdp_width(v) == 320 ? 0 : M;   /* (the wide view's horizontal rink: 256 in the middle of 320, its sides there) */
-    for (int y = 0; y < h && y < 224; y++) {
+    static uint32_t bg[240][256], side[240][2][96];
+    int w = 256, vm = mdrt_vdp_width(v) == 320 ? M - 32 : M;   /* (the wide view's horizontal rink: 256 in the middle of 320, its sides there) */
+    for (int y = 0; y < h && y < 240; y++) {
         wide_line(v, y, vm, WIDE_B, idx);
         for (int x = 0; x < w; x++) bg[y][x] = wide_rgb(v, idx[M + x]);
     }
+    for (int y = 0; y < yo; y++) memcpy(bg[y], bg[yo], sizeof bg[y]);           /* (square pixels' lines past the cartridge's: square_render) */
+    for (int y = 224 + yo; y < h && y < 240; y++) memcpy(bg[y], bg[y - 16], sizeof bg[y]);
     static uint32_t ls[Y1 - TOP][32], rs[Y1 - TOP][32];
-    stack(bg, 1, ls);
-    stack(bg, 0, rs);
+    stack(bg + yo, 1, ls);
+    stack(bg + yo, 0, rs);
     static uint8_t ia[WIDE_MAX_W];
     static uint32_t a[256];
     for (int y = 0; y < h; y++) {
+        int yy = y - yo;                                                            /* (the cartridge's line) */
+        int past = y < yo || y >= 224 + yo;
         wide_line(v, y, vm, WIDE_A, ia);                                            /* the game's picture without its sprites */
-        for (int x = 0; x < w; x++) a[x] = ia[M + x] ? wide_rgb(v, ia[M + x]) : bg[y][x];   /* (the Zamboni at an edge is not carried on) */
+        for (int x = 0; x < w; x++) a[x] = ia[M + x] && !past ? wide_rgb(v, ia[M + x]) : bg[y][x];   /* (the Zamboni at an edge is not carried on) */
         for (int x = 0; x < M; x++) {
             int xl = x - M, xr = w + x;                                             /* screen columns */
             uint32_t L, R;
-            if (y >= BEAM && y < TOP) { L = a[((xl % 8) + 8) % 8]; R = a[248 + (((xr - 248) % 8) + 8) % 8]; }
-            else if (y < TOP || (y >= Y1 && y < ICE)) { L = a[0]; R = a[w - 1]; }
-            else if (y >= ICE) { L = bg[y][176 + (((xl - 176) % 16) + 16) % 16]; R = bg[y][176 + (((xr - 176) % 16) + 16) % 16]; }
-            else { L = ls[y - TOP][M - 1 - x]; R = rs[y - TOP][x]; }
+            if (past) L = R = 0;                                                     /* (square pixels: black bars, square.h) */
+            else if (M > 32 && yy >= Y1 && yy < BOARDS) { L = a[POST_L + (((xl - POST_L) % PANEL) + PANEL) % PANEL]; R = a[POST_R + (((xr - POST_R) % PANEL) + PANEL) % PANEL]; }
+            else if (yy >= BEAM && yy < TOP) { L = a[((xl % 8) + 8) % 8]; R = a[248 + (((xr - 248) % 8) + 8) % 8]; }
+            else if (yy < TOP || (yy >= Y1 && yy < ICE)) { L = a[0]; R = a[w - 1]; }
+            else if (yy >= ICE) { L = bg[y][176 + (((xl - 176) % 16) + 16) % 16]; R = bg[y][176 + (((xr - 176) % 16) + 16) % 16]; }
+            else { L = ls[yy - TOP][(M - 1 - x) % 32]; R = rs[yy - TOP][x % 32]; }
             side[y][0][x] = L | 0xFF000000u;
             side[y][1][x] = R | 0xFF000000u;
         }
@@ -130,6 +143,7 @@ int stands_frame(const mdrt_vdp *v, int M, int h, uint32_t *out, int opitch)
     for (int y = 0; y < h; y++) {                                                   /* the sprites past the edges, on top */
         uint32_t *o = out + (long)y * opitch;
         wide_line(sv, y, vm, WIDE_S, idx);
+        if (y < yo || y >= 224 + yo) memset(idx, 0, sizeof idx);
         for (int x = 0; x < M; x++) {
             o[x] = idx[x] ? wide_rgb(v, idx[x]) : side[y][0][x];
             o[w + M + x] = idx[w + M + x] ? wide_rgb(v, idx[w + M + x]) : side[y][1][x];

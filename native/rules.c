@@ -150,7 +150,7 @@ void rules_power_on(void)
         rules_season_no_rom = 1;
         fprintf(stderr, "season mode: no NHL 95 Genesis ROM beside the program (or NHL95G_ROM), so it is off\n");
     }
-    if (widescreen && !native_net_on() && !rules[RULE_VIEW]) rules[RULE_VIEW] = 1;   /* (in a session the host's settings say it) */
+    if ((widescreen || ext_square()) && !native_net_on() && !rules[RULE_VIEW]) rules[RULE_VIEW] = 1;   /* (square pixels: the 4:3 picture is the 320 rink too, square.h) */   /* (in a session the host's settings say it) */
 }
 
 void rules_next_get(uint8_t *v) { memcpy(v, next, sizeof next); }
@@ -158,7 +158,7 @@ void rules_next_get(uint8_t *v) { memcpy(v, next, sizeof next); }
 void rules_next_send(uint8_t *v)
 {
     rules_next_get(v);
-    if (widescreen && !v[RULE_VIEW]) v[RULE_VIEW] = 1;   /* (the wide picture) */
+    if ((widescreen || ext_square()) && !v[RULE_VIEW]) v[RULE_VIEW] = 1;   /* (the wide picture) */
 }
 
 int rules_next_set(const uint8_t *v, int count)

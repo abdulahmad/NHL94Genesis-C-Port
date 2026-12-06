@@ -8,6 +8,7 @@
 #include "rules.h"
 #include "season_gen.h"
 #include "season_equ_gen.h"
+#include "season32_gen.h"
 #include "season.h"
 
 static uint8_t rb(uint32_t a) { return r8(ram_at(a), 0); }
@@ -114,7 +115,7 @@ int season_mode_set(uint16_t line, int16_t d2)
     if (g.OptPlayMode == 9 && (uint16_t)s_r16(SQ_createdcount) >= 0x14) g.OptPlayMode = 10;
     if (g.OptPlayMode != 7) return 0;
     if (rb(SQ_SeasonLength) != 0) return 0;
-    if (rb(RAM_BASE + SQ_SRSeasonHeader + 1) != 0) return 0;
+    if (rb(RAM_BASE + SQL(SRSeasonHeader) + 1) != 0) return 0;
     if (d2 < 0) g.OptPlayMode--;
     else g.OptPlayMode++;
     return 1;
@@ -253,12 +254,16 @@ static uint16_t count(uint32_t addr, uint16_t team)
     return (uint16_t)out.d[0];
 }
 
+/* FreeAgentTeam: the first team number past the league's saved rosters (LeagueTeams: 28 with the cartridge's
+ * teams, 34 in a 32-team league, its all-star teams included) */
+static uint16_t season_fa_team(void) { return season_league == 32 ? 34 : 0x1C; }
+
 /* cards94.asm DrawPlayerPicture (SEASON=1): SeasonPictureRef. With saved rosters, player *player of team *team is the
  * saved roster's player: both become his team and slot in the team data, whose roster (the one kept before a
  * season game's override) the picture lists are read from. NULL: a created player (no photo, NoPicSkater1). */
 const struct RosterTeam *season_picture_ref(uint16_t *player, uint16_t *team)
 {
-    if (bit(SQ_sflags11, 6) || *team >= 0x1C) return rosters_team(*team);
+    if (bit(SQ_sflags11, 6) || *team >= season_fa_team()) return rosters_team(*team);
     season_cpu in = S, out;
     in.d[0] = (in.d[0] & 0xFFFF0000u) | *player;
     in.d[1] = (in.d[1] & 0xFFFF0000u) | *team;
@@ -274,7 +279,7 @@ void season_roster_team(uint16_t team)
 {
     if (!RULE(RULE_SEASON)) return;
     if (!season_saved_rosters()) { season_rosters_put_back(); return; }
-    if (team >= ROSTERS_MAX || team >= 0x1C) return;
+    if (team >= ROSTERS_MAX || team >= season_fa_team()) return;
     if (!kept_has[team]) { kept[team] = roster_team[team]; kept_has[team] = 1; }
     struct RosterTeam *T = &roster_team[team];
     *T = kept[team];

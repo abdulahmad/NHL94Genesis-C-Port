@@ -7,7 +7,10 @@
 #include "layers.h"
 #include "cardcolor.h"
 #include "ext.h"
+#include "layerorder.h"
+#include "vdpstack.h"
 
+static void compose_layers_(const mdrt_vdp *v, const uint16_t *px, int stride, uint32_t *pic, int w, int h);
 const mdrt_vdp *compose_windows(const mdrt_vdp *v, const uint16_t **px, int *pitch, int w, int h)
 {
     static uint16_t moved[320 * 240];
@@ -24,8 +27,17 @@ const mdrt_vdp *compose_windows(const mdrt_vdp *v, const uint16_t **px, int *pit
 
 void compose_layers(const mdrt_vdp *v, const uint16_t *px, int stride, uint32_t *pic, int w, int h)
 {
+    layerorder_time_begin("(compose all)");
+    compose_layers_(v, px, stride, pic, w, h);
+    layerorder_time_end();
+}
+static void compose_layers_(const mdrt_vdp *v, const uint16_t *px, int stride, uint32_t *pic, int w, int h)
+{
     for (int y = 0; y < h && y < 240; y++)
         for (int x = 0; x < w && x < 320; x++) pic[y * 320 + x] = 0xFF000000u | mdrt_vdp_rgb(px[(long)y * stride + x], MDRT_RGB_GPGX);
+    vdpstack_next();                                    /* (the VDP's layers apart, once, for the layers that ask: vdpstack.h) */
+    if (w <= 320 && h <= 240) vdpstack_test(v);
+    layerorder_frame(v, w, h);                          /* (a test's: each pixel's depth, each layer's kept to it: layerorder.h) */
     ext_compose(EXT_COMPOSE_BEGIN, v, px, stride, pic, w, h, 320);   /* (an extension's layers at each stage: native/ext.h) */
     if (w > 320 || h > 240) return;
     ext_compose(EXT_COMPOSE_FIRST, v, px, stride, pic, w, h, 320);
@@ -33,6 +45,8 @@ void compose_layers(const mdrt_vdp *v, const uint16_t *px, int stride, uint32_t 
     ext_compose(EXT_COMPOSE_UNDER_MEN, v, px, stride, pic, w, h, 320);
     ext_compose(EXT_COMPOSE_SHADOWS, v, px, stride, pic, w, h, 320);
     ext_compose(EXT_COMPOSE_OVER_MEN, v, px, stride, pic, w, h, 320);
+    layerorder_begin("photos", LO_OVER | LO_RECOLOUR, pic, 320);
     cardcolor_present(v, pic, w, h, 320);               /* (the players' photos in colour, when on) */
+    layerorder_end(pic, 320, NULL);
     ext_compose(EXT_COMPOSE_LAST, v, px, stride, pic, w, h, 320);
 }

@@ -48,3 +48,6 @@ void padx_input(int16_t d4, struct SortObj *o) { (void)d4; (void)o; }
 void (*season_ext_hook)(uint32_t routine, int at_return);
 int season_game(void) { return 0; }
 int season_running(void) { return 0; }                            /* (a season game: never) */
+void season_league_power_on(void) {}
+uint32_t season_save_bytes(void) { return 0x8000u; }
+uint32_t season_linedata(void) { return 0x7EF6u; }

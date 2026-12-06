@@ -5,6 +5,8 @@
  * they changed is then faded as the cartridge's colours are, a level (34) a step: toward black each component less by the steps
  * taken, from it at most the level reached. Where the picture drawn again is not the one shown (a raster effect), that pixel is left
  * as it is. Nothing is drawn on the black between screens (#215). */
+#include "layerorder.h"
+#include "vdpstack.h"
 #include "layers.h"
 #include <string.h>
 #include "mdrt/vdp.h"
@@ -97,7 +99,6 @@ static void fade_update(const mdrt_vdp *vdp)
     memcpy(fade_u, brighten || before == 2 ? g.palfadenew : before == 1 ? steady : vdp->s.cram, sizeof fade_u);
 }
 
-static uint16_t idx_colour(int i) { return (uint16_t)((i & 7) << 1 | (i >> 3 & 7) << 5); }   /* (64 distinct bus format colours) */
 void pclayers_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uint32_t *pic, int w, int h, int pitch)
 {
     fade_update(vdp);
@@ -106,28 +107,34 @@ void pclayers_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uin
     int layers = ext || whiteice_on();
     if (!fade_on || !layers || w > 320 || h > 240) {
         ext_layers(EXT_LAYERS_UNDER_WHITE, vdp, px, pitch_px, pic, w, h, pitch);
+        layerorder_begin("white ice", LO_ICE | LO_RECOLOUR, pic, pitch);
         whiteice_present(vdp, pic, w, h, pitch);
+        layerorder_end(pic, pitch, NULL);
         ext_layers(EXT_LAYERS_OVER_WHITE, vdp, px, pitch_px, pic, w, h, pitch);
         return;
     }
     if (fade_black || !(vdp->s.reg[1] & 0x40)) return;
     static mdrt_vdp u;
-    static uint16_t ix[320 * 240], upx[320 * 240];
+    static uint16_t upx[320 * 240];
+    static uint8_t ix[320 * 240];
     static uint32_t upic[320 * 240], base[320 * 240];
     u = *vdp;
-    for (int i = 0; i < 64; i++) u.s.cram[i] = idx_colour(i);
-    mdrt_vdp_render(&u, ix, 320);
+    vdpstack_use(vdp);                                           /* (each pixel's colour entry: vdpstack.h, the VDP not drawn again) */
+    vdpstack_draw(NULL, ix, NULL, NULL, 0, h);
     for (int y = 0; y < h; y++)
         for (int x = 0; x < w; x++) {
-            uint16_t c = px[(long)y * pitch_px + x], e = ix[y * 320 + x];
-            int i = (e >> 1 & 7) | (e >> 5 & 7) << 3;
-            upx[y * 320 + x] = e == idx_colour(i) && (vdp->s.cram[i] & 0xEEE) == (c & 0xEEE) ? fade_u[i] : c;
+            uint16_t c = px[(long)y * pitch_px + x];
+            int i = ix[y * 320 + x] ? ix[y * 320 + x] : vdp->s.reg[7] & 0x3F;
+            upx[y * 320 + x] = (vdp->s.cram[i] & 0xEEE) == (c & 0xEEE) ? fade_u[i] : c;
             upic[y * 320 + x] = base[y * 320 + x] = 0xFF000000u | mdrt_vdp_rgb(upx[y * 320 + x], MDRT_RGB_GPGX);
         }
     memcpy(u.s.cram, fade_u, sizeof fade_u);
+    vdpstack_alias(&u);                                          /* (the same layers, the colours without the fade) */
     fade_on = 0;                                                 /* (the layers as without the fade) */
     ext_layers(EXT_LAYERS_UNDER_WHITE, &u, upx, 320, upic, w, h, 320);
+    layerorder_begin("white ice", LO_ICE | LO_RECOLOUR, upic, 320);
     whiteice_present(&u, upic, w, h, 320);
+    layerorder_end(upic, 320, NULL);
     ext_layers(EXT_LAYERS_OVER_WHITE, &u, upx, 320, upic, w, h, 320);
     fade_on = 1;
     for (int y = 0; y < h; y++)
