@@ -3258,3 +3258,33 @@ int rosters_pack(const char *dir, const char *zip_path)
            (unsigned)((n + 1023) >> 10), (unsigned long long)pack_hash, (unsigned long long)hash);
     return 0;
 }
+
+/* ---- a roster set by its name, for a list of saved seasons (an extension's: native/ext.h ext_season_open) ---- */
+/* the roster set in play's name, as the Rosters list names it: "cartridge", a built-in one's ("sega-cd"), a folder's or a
+ * package's ("2025-26-opening", "x.zip") */
+const char *rosters_play_key(void)
+{
+    static char key[sizeof list_name[0]];
+    int b = now.dir[0] ? builtin_of(now.dir) : -1;
+    if (!now.dir[0]) return "cartridge";
+    if (b >= 0) return builtin[b].list;
+    const char *d = now.dir, *s1 = strrchr(d, '/'), *s2 = strrchr(d, '\\');
+    if (s2 > s1) s1 = s2;
+    snprintf(key, sizeof key, "%s", s1 ? s1 + 1 : d);
+    return key;
+}
+/* what the Rosters list says of the roster set named key ("2025-26 Opening Night"); key itself when it is not in the list */
+const char *rosters_key_label(const char *key)
+{
+    for (int i = 0; i < list_n; i++) if (!strcmp(list_name[i], key)) return list_label[i];
+    for (int k = 0; k < ROSTERS_BUILTINS; k++) if (!strcmp(builtin[k].list, key)) return builtin[k].name;
+    if (!strcmp(key, "cartridge")) return "NHL '94 (the cartridge)";
+    return key;
+}
+/* the Rosters list's entry of the roster set named key (the list read first when it has not been), or -1 */
+int rosters_key_entry(const char *key)
+{
+    if (list_n <= 0) { const char *const *n, *const *l; rosters_list(&n, &l); }
+    for (int i = 0; i < list_n; i++) if (!strcmp(list_name[i], key)) return i;
+    return -1;
+}

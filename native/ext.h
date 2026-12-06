@@ -184,6 +184,10 @@ void ext_setup_options(const char *file);
  * it returns: mods/season_cpu.h S). The game's thread, the game waiting; the extension may run the season's routines (season_enter) or
  * frames of its own (native_idle_frame). native_save_path(): the save RAM's file the game uses now (NULL: none, headless) */
 void ext_season_at(uint32_t routine, int at_return);
+/* a season mode chosen on the setup menu, as Start leaves it (mods/season_hooks.c season_setup_start; mode the menu's Play Mode, 5 Game
+ * With Trades .. 11 Release Players): the extension may show its own screens first (a list of seasons) and put another season in save RAM
+ * (then mods/season.h season_save_reread). The mode to go on with (the menu's own: mode), or -1 back to the setup menu. The game's thread */
+int ext_season_open(int mode);
 
 /* the select-sides screen's jerseys. ext_jerseys: the choices team has on that side (away 1: the visitors, setplayercolors'
  * away), their names in names[] (up to max; names[0] its usual one); 0 or 1: no choice offered. ext_jersey: choice k's 16

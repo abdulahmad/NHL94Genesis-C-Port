@@ -809,6 +809,19 @@ static void headless_rosters_change(int d2)
     restart_at(native_power_on_again);
 }
 
+int native_rosters_play(int i)
+{
+    char dir[600];
+    if (frontend_rosters_play(i) == 0) return 0;          /* (the window's: its main thread powers the console on again) */
+    if (native_net_on() || i < 0) return -1;
+    rosters_next(i == 0 ? NULL : rosters_list_dir(i, dir, sizeof dir));
+    fprintf(stderr, "rosters: %s (frame %ld)\n", i ? dir : "the cartridge's", (long)mdrt_frame_count(native_m));
+    menuopts_setup_fast(1);
+    mdrt_power_on(native_m);
+    restart_at(native_power_on_again);
+    return 0;
+}
+
 void native_power_on_again(void)
 {
     rules_power_on();
@@ -1127,7 +1140,8 @@ static void make_parent(const char *path)
 int main(int argc, char **argv)
 {
     ext_init();                                           /* (an extension's hooks into the game: native/ext.h) */
-    { extern void (*season_ext_hook)(uint32_t, int); season_ext_hook = ext_season_at; }                      /* (its places in season mode's code: tools/season/season_xlat.py EXT_AT) */
+    { extern void (*season_ext_hook)(uint32_t, int); season_ext_hook = ext_season_at; }
+    { extern int (*season_open_hook)(int); season_open_hook = ext_season_open; }                           /* (a season mode chosen: its own screens first) */                      /* (its places in season mode's code: tools/season/season_xlat.py EXT_AT) */
     mdrt_sdl_home("ninety-four");                         /* (macOS: the app from the Finder keeps its files in Application Support) */
     { char *base = SDL_GetBasePath(); rosters_set_base(base); SDL_free(base); }   /* (rosters/ beside the program when the working folder has none) */
     const char *rom = "NHL 94 (UE) [!].gen", *rom_given = NULL, *sram = "out/nhl94.srm", *rosters_arg = NULL;

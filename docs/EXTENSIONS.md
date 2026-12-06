@@ -52,6 +52,7 @@ game's headers directly.
 | `ext_rosters_used` | a roster set has been put in use (the cartridge's, a built-in one or a folder's) |
 | `ext_setup_options` | the setup options' file: the extension keeps its own files beside it |
 | `ext_season_at` | season mode: a place in the season's code (tools/season/season_xlat.py `EXT_AT`: a new season, a day's games read, a human game starting); `native_save_path()` the save file in use |
+| `ext_season_open` | season mode: a season mode chosen on the setup menu (5 Game With Trades .. 11 Release Players) as Start leaves it: the extension's own screens first (a list of seasons); it may put another season in save RAM (`season_save_reread()`) or power on again with another roster set (`rosters_play_key`, `rosters_key_entry`, `native_rosters_play`). Returns the mode to go on with, or -1 back to the setup menu |
 | `ext_jerseys`, `ext_jersey`, `ext_jerseys_picked` | the select-sides screen's jersey choices for each team, each choice's colours and picture, and the ones picked |
 
 ## The game's own questions (mods/cartridge.c, native/ext_game.c)

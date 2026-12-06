@@ -266,6 +266,7 @@ void season_roster_team(uint16_t team);                 /* the saved roster in r
 struct RosterTeam;
 const struct RosterTeam *season_picture_ref(uint16_t *player, uint16_t *team);   /* DrawPlayerPicture: the saved roster's player's own team / slot (NULL: created) */
 void season_rosters_put_back(void);
+void season_save_reread(void);                         /* (save RAM changed under the game: work RAM's copy read again and checked) */
 int season_setup_start(void);                           /* optsetup94.asm SetupStart: modes 5-11, 1 done */
 int season_mode_set(uint16_t line, int16_t d2);          /* ChangeOption .set: 1 done */
 struct Text season_mode_text(uint16_t mode);            /* PlayModeValues 5-11 */

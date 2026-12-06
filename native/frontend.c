@@ -978,6 +978,15 @@ static void rosters_menu_change(int d2)
     SDL_AtomicSet(&roster_menu_req, v + 1);
 }
 
+/* (native_rosters_play) the window's console powered on again with Rosters list entry i, as the Rosters line does it: 0, -1 no window
+ * console, or a session */
+int frontend_rosters_play(int i)
+{
+    if (!F.m || F.session || native_net_on() || i < 0 || i >= rosters_count()) return -1;
+    SDL_AtomicSet(&roster_menu_req, i + 1);
+    return 0;
+}
+
 static void rule_from_row(const char *bare, int rule, int value);
 static void cd_changed(void *ctx, int index, int value)
 {

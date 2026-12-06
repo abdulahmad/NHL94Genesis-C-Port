@@ -322,7 +322,14 @@ int rosters_add(const char *path, char *why, size_t why_size);
 int rating_overall(const uint8_t *cart, const uint8_t nib[14], int number, int goalie, int *sum);
 /* a rating as the roster screen shows it: the column's mask's bits (PAttribColumns' high word) */
 int rating_column(const uint8_t *cart, const uint8_t nib[14], int number, unsigned bits);
-const char *rosters_sram(const char *base);   /* the next game's save RAM file (base: the cartridge's) */
+const char *rosters_sram(const char *base);
+const char *rosters_play_key(void);         /* the roster set in play's name in the Rosters list ("cartridge", "sega-cd", a folder's) */
+const char *rosters_key_label(const char *key);   /* what the Rosters list says of it ("2025-26 Opening Night") */
+int rosters_key_entry(const char *key);      /* its entry in the Rosters list, or -1 */
+/* the console powered on again with the Rosters list's entry i, straight to the setup screen (as the setup menu's Rosters line does):
+ * 0 asked (the game's thread then plays idle frames until it is stopped; headless: it does not return), -1 not now (online) */
+int native_rosters_play(int i);
+int frontend_rosters_play(int i);           /* (its window half: -1 no window console) */   /* the next game's save RAM file (base: the cartridge's) */
 
 /* team name banners (banner.c): the cartridge's two sets (Teamblocksmap, TeamBitmaps), 88 x 16
  * pixels a team, and new ones drawn in their letters for a roster set's teams */
