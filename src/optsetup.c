@@ -21,7 +21,7 @@ static uint16_t option(uint16_t line) { return g.options[line / 2]; }   /* (line
 
 /* The host's: 1 leaves the Players line out of the menu (the select-sides screen says who plays). 0 is the cartridge's menu, which every check plays. */
 uint8_t setup_no_players;
-/* The host's (the Game page's "Setup lines": game.h): 1 leaves out of the menu the lines the play mode does not use, as NHL 95 Genesis
+/* The host's (game.h: the window's, always; 0 headless and in a session): 1 leaves out of the menu the lines the play mode does not use, as NHL 95 Genesis
  * does (setup95.asm FixModeOptions / PrintOptionName: New Season, Continue Season, Create Player, Sign Free Agents and Release
  * Players show Play Mode alone, Trade Players the two teams too), and here too the lines the cartridge's cursor passes over in a
  * mode (a shootout's Per. Length, User Records, Penalties and Line Changes; continued playoffs' Players; a demo's Goalies and User
