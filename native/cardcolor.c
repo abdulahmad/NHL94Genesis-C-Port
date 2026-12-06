@@ -518,3 +518,22 @@ void cardcolor_present(const mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch
         }
     }
 }
+
+/* the colour photo of the picture at pic (its address: 'map' at +4, the tiles from +8) for a host that draws the picture
+ * itself (48 x 48 ARGB into out): the roster set's own, else the PC files' face of its card, else (who: team << 16 |
+ * player + 1, as picture_who) his named face. 0 when there is none, or the Game page's Colour player photos is off */
+int cardcolor_photo(uint32_t pic, uint32_t who, uint32_t *out)
+{
+    if (!SDL_AtomicGet(&C.on) || pic < 8 || pic + 8u >= rom_limit) return 0;
+    uint32_t tiles = pic + 8;
+    uint32_t map = rd32(rom_ptr(pic + 4)) == 0 ? ART(PicturePalette) + rd32(rom_ptr(ART(PicturePalette) + 4)) : pic + rd32(rom_ptr(pic + 4));
+    int k = set_of(tiles);
+    if (k < 0 && !cardcolor_found()) return 0;
+    if (k < 0) k = card_of(tiles);
+    if (k < 0 && who) k = named_of((uint16_t)(who >> 16), (uint16_t)((who & 0xFFFF) - 1));
+    if (k < 0) return 0;
+    if (k < NFACES && card_of(tiles) == k ? !make(k, tiles, map) : C.made[k] != 1) return 0;
+    const uint8_t *rgb = C.rgb[k];
+    for (int i = 0; i < CC_N * CC_N; i++, rgb += 3) out[i] = 0xFF000000u | (uint32_t)rgb[0] << 16 | (uint32_t)rgb[1] << 8 | rgb[2];
+    return 1;
+}
