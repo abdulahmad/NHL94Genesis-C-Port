@@ -21,6 +21,12 @@ static uint16_t option(uint16_t line) { return g.options[line / 2]; }   /* (line
 
 /* The host's: 1 leaves the Players line out of the menu (the select-sides screen says who plays). 0 is the cartridge's menu, which every check plays. */
 uint8_t setup_no_players;
+/* The host's (the Game page's "Setup lines": game.h): 1 leaves out of the menu the lines the play mode does not use, as NHL 95 Genesis
+ * does (setup95.asm FixModeOptions / PrintOptionName: New Season, Continue Season, Create Player, Sign Free Agents and Release
+ * Players show Play Mode alone, Trade Players the two teams too), and here too the lines the cartridge's cursor passes over in a
+ * mode (a shootout's Per. Length, User Records, Penalties and Line Changes; continued playoffs' Players; a demo's Goalies and User
+ * Records; User Records without the battery). 0 is the cartridge's menu. */
+uint8_t setup_mode_lines;
 uint8_t setup_extra_mode;                                  /* (the host's sixth play mode: game.h) */
 struct Text (*setup_extra_mode_text)(void);
 int (*perlen_extra_hook)(void);
@@ -34,18 +40,47 @@ struct Text (*setup_rosters_text)(void);
 void (*setup_rosters_hook)(int16_t d2);
 #define XMODE (setup_extra_mode && !RULE(RULE_SEASON))        /* (the host's sixth play mode: not with the season's modes 5-11) */
 #define SEASONMODE() (RULE(RULE_SEASON) && (int16_t)g.OptPlayMode > 4)   /* (SEASON=1: Game With Trades ... Release Players) */
+/* a line the menu leaves out (d7 2 .. $10; Play Mode and the host's Rosters line are always there) */
+int setup_line_hidden(uint16_t line)
+{
+    if ((int16_t)line < 2 || (int16_t)line > 0x10) return 0;
+    if (setup_no_players && line == 2) return 1;
+    if (!setup_mode_lines) return 0;
+    int16_t m = (int16_t)g.OptPlayMode;
+    if (SEASONMODE()) {                                   /* (setup95.asm FixModeOptions: setuplines / setupshown) */
+        if (m == 8) return line > 6 || line == 2;          /* Trade Players: the two teams */
+        if (m != 5) return 1;                              /* New / Continue Season, Create, Sign, Release: Play Mode alone */
+    }
+    if (m == 1 && line == 2) return 1;                     /* continued playoffs: the saved players */
+    if (m == 4 && (line == 8 || line >= 0xC)) return 1;    /* shootout: no period, its records, penalties and lines off */
+    if (g.OptNOP == 0 && (line == 0xA || line == 0xC)) return 1;   /* demo: auto goalies, no records */
+    if (line == 0xC && (int16_t)g.ValidSRAM < 0) return 1;  /* no battery: no records */
+    return 0;
+}
+static unsigned hidden_mask(void) { unsigned m = 0; for (uint16_t l = 2; l <= 0x10; l += 2) if (setup_line_hidden(l)) m |= 1u << (l / 2); return m; }
+static int any_hidden(void) { return hidden_mask() != 0; }
+static unsigned shown_mask;                               /* (the lines left out as the names were printed last) */
 static int vis(uint16_t line)                            /* (the line's place in the menu) */
 {
     if (setup_rosters_line && line == 1) return 1;
-    return (int16_t)line / 2 - (setup_no_players && (int16_t)line > 2) + (setup_rosters_line && (int16_t)line >= 2);
+    int n = 0;
+    for (uint16_t l = 0; l < line && l <= 0x10; l += 2) n += !setup_line_hidden(l);
+    return n + (setup_rosters_line && (int16_t)line >= 2);
+}
+int setup_lines_shown(void)                              /* (the lines in the menu, the Rosters line too) */
+{
+    return vis(0x12);
 }
 static int last_first(void)                              /* (setupfirstline's most) */
 {
-    int n = 3 - (setup_no_players ? 1 : 0) + (setup_rosters_line ? 1 : 0) - (rows() - 6);
+    int n = setup_lines_shown() - rows();
     return n > 0 ? n : 0;
 }
-/* the Rosters line's rows past its line offset: 1 for itself (row 2 under Play Mode), 2 for those after it */
-static int rosters_rows(uint16_t line) { return !setup_rosters_line || line == 0 ? 0 : line == 1 ? 1 : 2; }
+static int16_t first_shown_from(uint16_t line)           /* (the first line from d7 on in the menu, -1 none) */
+{
+    for (; (int16_t)line <= 0x10; line += 2) if (!setup_line_hidden(line)) return (int16_t)line;
+    return -1;
+}
 
 /* optsetup94.asm:GameSetUp. The setup screen: the line data and the saved playoff state, the
  * modes' start changes undone (SetupStart), the screen (setoptions), random teams after a demo,
@@ -108,8 +143,9 @@ void GameSetUpMenu(void)
         if (d1 == 0) { SetupDemo(); return; }
         if (d1 & 0x80) { SetupStart(); return; }
         int16_t d0;
-        if ((d1 & 3) && setup_rosters_line && g.OptPlayMode != 1 && (((d1 & 2) && d7 <= 1) || ((d1 & 1) && d7 >= 1 && d7 <= (setup_no_players ? 4 : 2)))) {
-            int16_t to = d1 & 2 ? (d7 == 0 ? 1 : setup_no_players ? 4 : 2) : (d7 == 1 ? 0 : 1);   /* (the Rosters line, between Play Mode and Players) */
+        int16_t after = first_shown_from(2);              /* (the first line under the Rosters line) */
+        if ((d1 & 3) && setup_rosters_line && g.OptPlayMode != 1 && (((d1 & 2) && d7 <= 1) || ((d1 & 1) && d7 >= 1 && (int16_t)d7 <= after))) {
+            int16_t to = d1 & 2 ? (d7 == 0 ? 1 : after < 0 ? 1 : after) : (d7 == 1 ? 0 : 1);   /* (the Rosters line, between Play Mode and Players) */
             d7 = MoveMenuFrame(d7, (int16_t)(to - (int16_t)d7));
             FixModeOptions(d7);
             continue;
@@ -196,7 +232,7 @@ uint16_t MoveMenuFrame(uint16_t d7, int16_t d0)
         }
         g.TempWord1 = d7;
         d7 = (uint16_t)(d7 + d0);
-        if (setup_no_players && d7 == 2 && d0 != 0) d7 = (uint16_t)(d7 + d0);   /* (the Players line is not there) */
+        if (d0 != 0) while ((int16_t)d7 >= 2 && (int16_t)d7 <= 0x10 && setup_line_hidden(d7)) d7 = (uint16_t)(d7 + (d0 > 0 ? 2 : -2));   /* (lines not there) */
         if ((int16_t)d7 < 0) d7 = 0;
         if (d0 >= 0 && vis(d7) - (int16_t)g.setupfirstline > rows() - 1) {   /* down past the last */
             g.setupprevline = g.setupfirstline;
@@ -206,14 +242,14 @@ uint16_t MoveMenuFrame(uint16_t d7, int16_t d0)
             if ((int16_t)g.setupfirstline > last_first()) g.setupfirstline = (uint16_t)last_first();
         }
         if (!(g.sflags5 & 4)) g.setupprevline = g.setupfirstline;
-        if ((int16_t)d7 >= 0x12) d7 = (uint16_t)(d7 - d0);   /* past Line Changes */
+        if ((int16_t)d7 >= 0x12) d7 = setup_no_players || setup_mode_lines ? g.TempWord1 : (uint16_t)(d7 - d0);   /* past Line Changes (the last line there: where it was) */
         if (g.OptPlayMode == 1 && d7 != 0 && d7 <= 6) continue;
         if ((int16_t)g.OptPlayMode >= 2 && g.OptPlayMode != 4 && !SEASONMODE() && d7 == 6) continue;
         break;
     }
     /* (the frame's line in view: a skip over lines that are not there (continued playoffs' 1 to 6, the Players line) could step past
      * the first line shown without scrolling, the Rosters line between them, and the frame went above the menu: Abdul 2026-11-30) */
-    if (setup_rosters_line || setup_no_players) {
+    if (setup_rosters_line || any_hidden()) {
         int first = (int16_t)g.setupfirstline;
         if (vis(d7) < first) first = vis(d7);
         else if (vis(d7) - first > rows() - 1) first = vis(d7) - (rows() - 1);
@@ -239,9 +275,7 @@ uint16_t MoveMenuFrame(uint16_t d7, int16_t d0)
 }
 int setup_line_row(void)
 {
-    int line = (int16_t)setup_line, y = 0xE + line;
-    if (setup_no_players && line > 2) y -= 2;
-    return y + rosters_rows((uint16_t)line) - (int16_t)g.setupfirstline * 2 + 1;
+    return 0xE + 2 * vis(setup_line) - (int16_t)g.setupfirstline * 2 + 1;
 }
 
 /* optsetup94.asm:SetMenuArea. The menu area: printx $10, printy $E -> d0 = 23 x d1 = 13. */
@@ -257,9 +291,7 @@ void SetMenuArea(uint16_t *w, uint16_t *h)
 void SetFrameRect(uint16_t line, uint16_t *w, uint16_t *h)
 {
     printz(str_SetFrameRect_1, sizeof str_SetFrameRect_1);
-    g.printy += line;
-    if (setup_no_players && line > 2) g.printy -= 2;
-    g.printy += (uint16_t)rosters_rows(line);
+    g.printy += (uint16_t)(2 * vis(line));
     g.printy -= (uint16_t)(g.setupfirstline * 2);
     *w = 0x17;
     *h = 3;
@@ -282,7 +314,11 @@ void FixModeOptions(uint16_t d7)
         g.goaliemode1 = 1;
         g.goaliemode2 = 1;
     }
-    if (g.setupfirstline != g.setupprevline) PrintOptionNames();
+    if (setup_mode_lines && hidden_mask() != shown_mask) {   /* (a mode with other lines: the names again, the menu from its top if it is shorter) */
+        if ((int16_t)g.setupfirstline > last_first()) g.setupfirstline = (uint16_t)last_first();
+        if (!(g.OptPlayMode == 1 && d7 != 0 && d7 <= 6)) MoveMenuFrame(d7, 0);   /* (the menu's picture again: the values gone, the frame) */
+        PrintOptionNames();
+    } else if (g.setupfirstline != g.setupprevline) PrintOptionNames();
     g.sflags6 |= HI(3);
     PrintOptions(d7);
     g.sflags6 &= (uint16_t)~HI(3);
@@ -372,7 +408,7 @@ void PrintOptions(uint16_t d7)
 {
     for (uint16_t line = 0;; line += 2) {
         ChangeOption(line, 0);
-        if (vis(line) >= (int16_t)g.setupfirstline && !(setup_no_players && line == 2)) PrintOptionValue(line);
+        if (vis(line) >= (int16_t)g.setupfirstline && !setup_line_hidden(line)) PrintOptionValue(line);
         if (line == 0 && setup_rosters_line && vis(1) >= (int16_t)g.setupfirstline) PrintOptionValue(1);
         if (line == 0x10) break;
     }
@@ -388,9 +424,7 @@ void PrintOptionValue(uint16_t line)
 {
     printz(str_PrintOptionValue_1, sizeof str_PrintOptionValue_1);
     g.printy -= (uint16_t)(g.setupfirstline * 2);
-    g.printy += line;
-    if (setup_no_players && line > 2) g.printy -= 2;
-    g.printy += (uint16_t)rosters_rows(line);
+    g.printy += (uint16_t)(2 * vis(line));
     if ((int16_t)g.printy > 0x1B + 2 * (rows() - 6)) return;
     g.printy--;
     g.printx = 0x11;
@@ -471,6 +505,7 @@ void PrintOptTeamName(uint16_t line)
 void PrintOptionNames(void)
 {
     g.sflags6 |= HI(3);
+    shown_mask = hidden_mask();
     uint32_t a1 = SYM_OptionNames;
     g.printy = (uint16_t)(0xF - g.setupfirstline * 2);
     for (int name = 0;; g.printy += 2, name++) {
@@ -486,7 +521,17 @@ void PrintOptionNames(void)
             }
             g.printy += 2;
         }
-        if (setup_no_players && name == 1) { a1 += (uint32_t)(int16_t)rd16(rom_ptr(a1)); g.printy -= 2; continue; }   /* (no Players line: its name is passed over) */
+        if (name > 8) {                                   /* (fewer lines than rows: the names under the last blank; MoveMenuFrame's picture took their values) */
+            if (!setup_mode_lines) break;
+            static const uint8_t blank[] = { 0, 16, ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', 0, 0 };
+            for (; (int16_t)g.printy <= 0x19 + 2 * (rows() - 6); g.printy += 2) {
+                if ((int16_t)g.printy < 0xF) continue;
+                g.printx = 3; g.printa = 0; g.printm = 0;
+                printsmall_p((struct Text){ blank, 0 });
+            }
+            break;
+        }
+        if (setup_line_hidden((uint16_t)(2 * name))) { a1 += (uint32_t)(int16_t)rd16(rom_ptr(a1)); g.printy -= 2; continue; }   /* (a line not there: its name is passed over) */
         if ((int16_t)g.printy < 0xF) { a1 += (uint32_t)(int16_t)rd16(rom_ptr(a1)); continue; }
         if ((int16_t)g.printy > 0x19 + 2 * (rows() - 6)) break;
         g.printx = 3;

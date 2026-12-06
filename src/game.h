@@ -946,6 +946,12 @@ void PrintOptionValue(uint16_t line);                   /* d7 */
 void PrintScrollMarks(void);
 void PrintOptTeamName(uint16_t line);                   /* d7 */
 extern uint8_t setup_no_players;                          /* 1 (the host's): the setup menu has no Players line (optsetup.c) */
+/* 1 (the host's, the Game page's Setup lines row): the setup menu leaves out the lines the play mode does not use, as NHL 95 Genesis does
+ * (optsetup.c setup_line_hidden); 0 the cartridge's menu. setup_line_hidden(d7) says a line is left out, setup_lines_shown the lines
+ * there (the Rosters line too), for a host that draws the menu itself */
+extern uint8_t setup_mode_lines;
+int setup_line_hidden(uint16_t line);
+int setup_lines_shown(void);
 /* The host's Rosters line (optsetup.c): setup_rosters_want 1 asks for it under Play Mode (taken at the screen's start into
  * setup_rosters_line; d7 1 is the line), setup_rosters_text its value, setup_rosters_hook (d2 -1 or 1) changes it. 0 / NULL:
  * the cartridge's menu. setup_fast 1: the power on goes straight to the setup screen, on its Rosters line (the host's

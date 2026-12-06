@@ -872,7 +872,8 @@ static const struct { int rule; const char *key; int group; } cd_rows[] = {
 #define CD_DEBUGPER (CD_ROWS + 24)                       /* (debug: the period 5 or 30 seconds long; offline only: debugcodes.c) */
 #define CD_ORGAN (CD_ROWS + 25)                          /* (the rink organ's source: the cartridge's FM songs, the Sega CD's tracks, or an extension's) */
 #define CD_BOX (CD_ROWS + 26)                            /* (Box at start: Overbar's box (experimental) off, on the first launch or every launch) */
-#define CD_OPTS (CD_ROWS + 27)
+#define CD_SETUPLINES (CD_ROWS + 27)                     /* (the setup menu's lines a play mode does not use left out, NHL 95 Genesis's way: setup_mode_lines) */
+#define CD_OPTS (CD_ROWS + 28)
 #define CROWD_VOLS 40                                     /* (the crowd volumes: 5% to 200% in steps of 5%) */
 #define CROWD_VOL_100 19                                  /* (the choice for 100%) */
 static int crowd_vol_of(int idx) { int v = ob_game_get(&host, idx); return 5 * ((v < 0 ? 0 : v >= CROWD_VOLS ? CROWD_VOLS - 1 : v) + 1); }
@@ -952,6 +953,7 @@ static int option_index(const char *key)
  * on, never online. A change there is the Game page's Rosters row's: the console powers on again with them, straight to the
  * setup screen (setup_fast). The game's thread asks (roster_menu_req, the choice + 1); the window's acts. */
 static int rosters_menu_on;
+static int setup_lines_on;                                /* (the Game page's Setup lines: by mode) */
 static SDL_atomic_t roster_menu_req;
 static void rosters_menu_set(int on) { rosters_menu_on = on != 0; }
 static int rosters_count(void)                           /* the roster sets to choose: the built-in ones, then the folders in rosters/ */
@@ -1013,6 +1015,7 @@ static void cd_changed(void *ctx, int index, int value)
     if (index == CD_DEBUGPER) { debugcodes_period(value); return; }
     if (index == CD_WIDESCREEN) { host.widescreen = value != 0; return; }   /* (hook_frame keeps the two rows alike) */
     if (index == CD_ROSTERMENU) { rosters_menu_set(value); return; }
+    if (index == CD_SETUPLINES) { setup_lines_on = value != 0; return; }
     if (index == CD_ROSTERS && F.opt_values) {             /* a roster set plays from a power on: the console's, now */
         int i = option_index("rules.rosters");
         if (i < 0) return;
@@ -1194,6 +1197,8 @@ static void game_page_init(void)
     for (int k = 0; k < rn; k++) sets[k] = k <= ROSTERS_BUILTINS ? roster_sets[k] : F.o->options[r].labels ? F.o->options[r].labels[k] : F.o->options[r].names[k];
     cd_opts[CD_ROSTERS] = (ob_game_opt){ "rosters", "Rosters (restarts)", sets, rn, rv >= 0 && rv < rn ? rv : 0, 1, 2 };
     cd_opts[CD_ROSTERMENU] = (ob_game_opt){ "rosters_menu", "Rosters in the game's menu", cd_off_on, 2, 0, 0, 2 };
+    static const char *const setup_lines_names[2] = { "all (cartridge)", "by mode (95 Genesis)" };
+    cd_opts[CD_SETUPLINES] = (ob_game_opt){ "setup_lines", "Setup menu lines", setup_lines_names, 2, 0, 0, 2 };
     static const char *const music[2] = { "cartridge", "Sega CD" }, *const crowd[3] = { "cartridge", "Sega CD", "both" };
     cd_opts[CD_MUSIC] = (ob_game_opt){ "cd_music", "Music", music, 2, 0, 0, 3 };
     (void)crowd;
@@ -1243,6 +1248,7 @@ static void game_page_init(void)
             "NHL 95's season mode, in the cartridge's look: Play Mode adds Game With Trades, New Season, Continue Season, Trade Players, Create Player, Sign Free Agents and Release Players. A season with standings, a calendar, league leaders, injuries, trades and the playoffs, kept in a save file of its own (your cartridge save stays as it is). Its pictures come from your NHL 95 Genesis ROM. Off: the cartridge's five play modes. Takes effect when the game starts." };
         for (int k = 0; k < CD_ROWS; k++) game_help[k] = hp[k];
         game_help[CD_ROSTERS] = "Who plays: the cartridge's rosters (1992-93 at the trade deadline), the Sega CD's (1992-93 after the expansion draft), or 1993-94's on opening night or after the trade deadline, or a set of rosters in the rosters folder (the game restarts to change them).";
+        game_help[CD_SETUPLINES] = "By mode: the setup menu shows only the lines the play mode uses, as NHL 95 Genesis does (New Season: Play Mode alone; Shootout: no Per. Length, User Records, Penalties or Line Changes). All: the cartridge's menu, every line. Not in an online game.";
         game_help[CD_ROSTERMENU] = "A Rosters line on the game's own setup menu, under Play Mode, to choose the rosters there (not in an online game).";
         game_help[CD_MUSIC] = "Where the songs come from: the cartridge or the Sega CD disc.";
         game_help[CD_CROWD] = "The cartridge's crowd noise, which swells with the crowd meter.";
@@ -1347,6 +1353,7 @@ static void game_page_init(void)
     pv[2][CD_WIDESCREEN] = 1;
     pv[0][CD_ROSTERS] = pv[2][CD_ROSTERS] = 0; pv[1][CD_ROSTERS] = 1;          /* (the cartridge's rosters but in Sega CD, the disc's) */
     pv[0][CD_ROSTERMENU] = pv[1][CD_ROSTERMENU] = 0; pv[2][CD_ROSTERMENU] = 1;  /* (Abdul: on in Recommended only; the originals' menus as they were) */
+    pv[0][CD_SETUPLINES] = pv[1][CD_SETUPLINES] = 0; pv[2][CD_SETUPLINES] = 1;  /* (by mode in Recommended only; the originals' menus as they were) */
     static const int disc_look[] = { CD_VOICE, CD_SCREENS, CD_TITLE, CD_INTRO, CD_SFX, CD_PHOTOS, CD_CAREER };
     for (size_t k = 0; k < sizeof disc_look / sizeof *disc_look; k++) pv[2][disc_look[k]] = 1;
     pv[0][CD_CROWD] = pv[2][CD_CROWD] = 1; pv[1][CD_CROWD] = 0;                 /* (the cartridge's bed: on in Cartridge and Recommended, off on the Sega CD) */
@@ -1391,7 +1398,7 @@ static void game_page_init(void)
     static const char *const group_names[8] = { "Rosters and season", "Gameplay", "Referee", "Players and rink", "Scoreboard and presentation",
                                                "Sound", "Sega CD", "Debug" };
     static const struct { int row, group; } layout[] = {
-        { CD_ROSTERS, 0 }, { CD_ROSTERMENU, 0 }, { CD_SEASON, 0 },
+        { CD_ROSTERS, 0 }, { CD_ROSTERMENU, 0 }, { CD_SETUPLINES, 0 }, { CD_SEASON, 0 },
         { CD_FAKESHOT, 1 }, { CD_FAKESHOT + 1, 1 }, { CD_FIGHT, 1 },
         { CD_FIGHTRATE, 1 }, { CD_WEIGHT, 1 }, { CD_EXTRABTN, 1 },
                 { CD_WIDESCREEN, 3 }, { CD_WHITEICE, 3 },                 { CD_TICKER, 4 },
@@ -1808,7 +1815,8 @@ int mdrt_sdl_run(mdrt_config *cfg, const mdrt_sdl_options *o, mdrt_game_fn game,
         ob_plat_pump();
         ob_pads_tick();
         if (SDL_AtomicSet(&screen_changed, 0)) ob_pads_mouse_fresh();
-        { extern uint8_t setup_no_players; setup_no_players = (uint8_t)(!native_net_on() && !F.session && atoi(pads_get("sides.at_start", "1")));   /* (controller setup says who plays: no Players line) */ }
+        { extern uint8_t setup_no_players; setup_no_players = (uint8_t)(!native_net_on() && !F.session && atoi(pads_get("sides.at_start", "1")));   /* (controller setup says who plays: no Players line) */
+          extern uint8_t setup_mode_lines; setup_mode_lines = (uint8_t)(!native_net_on() && !F.session && setup_lines_on); }   /* (the lines a mode does not use left out) */
         if (SDL_AtomicGet(&sides_state) == 1) {
             ob_pads_sides_open();
             for (int t = 0; t < 2; t++) {                     /* (each column's team: the visitors on the left, setplayercolors' away) */
