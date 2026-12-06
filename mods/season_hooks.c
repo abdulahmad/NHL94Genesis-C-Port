@@ -140,7 +140,17 @@ void season_opening2(void)
     s_w32(SQ_framermapptr, 0);
     run(SX_SeasonMain);
 }
-void season_set_cont_teams(void) { run(SX_SetContTeams); }
+/* With the program's select-sides screen at the start of a game (setup_no_players: the options have no Players line), the
+ * pads' teams come from it (native_apply_seats), so the cartridge's Controller Setup is not shown as well (Abdul
+ * 2026-12-06: two controller screens one after the other). SetContTeams' own start values then: pad 1 home, the rest
+ * none, a demo none */
+void season_set_cont_teams(void)
+{
+    extern uint8_t setup_no_players;
+    if (!setup_no_players) { run(SX_SetContTeams); return; }
+    g.cont1team = (int16_t)g.demoflag < 0 ? 1 : 0;
+    g.cont2team = g.cont3team = g.cont4team = 0;
+}
 
 /* setup94.asm GameOver: a season game: the Cup screen when it was won, the season's result, then the title. 1: done */
 int season_game_over(void)
@@ -184,12 +194,20 @@ int season_attrib_rating(uint16_t player, struct Team *tm)
     return !out.z;                                          /* (Z: out) */
 }
 
-/* crowd94.asm SortHotColdStarters: SeasonStarterListPtr, the starters of a season game's saved lines ($172 of the team
- * struct: its second line set), else the team data's */
+/* crowd94.asm SortHotColdStarters: SeasonStarterListPtr, the starters of a season game's saved lines (the first set of
+ * the team's SRLines record, read from save RAM into starterbuf), else the team data's (NULL). One copy a team struct,
+ * so the home and away lists can be held at once */
 const uint8_t *season_starters(struct Team *tm)
 {
+    static uint8_t buf[2][8];
     if (!bit(SQ_GameFlags, 3) || bit(SQ_sflags11, 6)) return NULL;
-    return tm->tmlines[1];
+    season_cpu in = S, out;
+    in.a[0] = team_addr(tm);
+    season_enter(SX_SeasonStarterListPtr, &in, &out);
+    if (out.a[0] != SQ_starterbuf) return NULL;             /* (save RAM not valid: the team data's) */
+    uint8_t *b = buf[tm == &g.teams[1] ? 1 : 0];
+    for (int i = 0; i < 8; i++) b[i] = s_r8(SQ_starterbuf + (uint32_t)i);
+    return b;
 }
 
 /* setup94.asm InitTeamStructure: the line sets of a team with its saved roster (LoadTeamLines, a2 the team) */

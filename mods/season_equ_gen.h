@@ -556,6 +556,7 @@
 #define SQ_ssscorer 0x3
 #define SQ_sssize 0x6
 #define SQ_sstime 0x0
+#define SQ_starterbuf 0xFFFFE0BC
 #define SQ_stickhand 0x71
 #define SQ_strtext 0x2
 #define SQ_teamblocksmapptr 0xFFFF80C2
