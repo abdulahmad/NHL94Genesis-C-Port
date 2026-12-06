@@ -191,6 +191,17 @@ int ext_season_open(int mode);
 /* a human season game's result about to go into save RAM (phase 0: work RAM holds the finished game; SeasonGameOver next) and
  * written (phase 1), on the game's thread */
 void ext_season_over(int phase);
+/* netplay: the host's extension part of the session's settings (malloc'd, *size its bytes; NULL none), read where the session is
+ * made; and on every machine at the game's power on, once save RAM is a new cartridge's (0xFF): the host's part (size 0: none).
+ * What ext_net_use does must be the same on every machine (the game plays in lockstep from it) */
+uint8_t *ext_net_package(size_t *size);
+void ext_net_use(const uint8_t *b, size_t size);
+/* netplay's room, before the match: each guest's part for the host (malloc'd, *size its bytes; NULL none), sent once it is in;
+ * the host takes each guest's (machine 1..). ext_net_room(1) a room opens (start again); ext_net_room(0) at the match's start:
+ * 1 when the guests' parts change the host's (its settings are then made again, ext_net_package) */
+uint8_t *ext_net_guest_part(size_t *size);
+void ext_net_host_take(int machine, const uint8_t *b, size_t size);
+int ext_net_room(int open);
 
 /* the select-sides screen's jerseys. ext_jerseys: the choices team has on that side (away 1: the visitors, setplayercolors'
  * away), their names in names[] (up to max; names[0] its usual one); 0 or 1: no choice offered. ext_jersey: choice k's 16

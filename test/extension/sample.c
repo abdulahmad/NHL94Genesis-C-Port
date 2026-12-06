@@ -43,6 +43,11 @@ void ext_setup_options(const char *file) { (void)file; }
 void ext_season_at(uint32_t routine, int at_return) { (void)routine; (void)at_return; }
 int ext_season_open(int mode) { return mode; }
 void ext_season_over(int phase) { (void)phase; }
+uint8_t *ext_net_package(size_t *size) { *size = 0; return NULL; }
+void ext_net_use(const uint8_t *b, size_t size) { (void)b; (void)size; }
+uint8_t *ext_net_guest_part(size_t *size) { *size = 0; return NULL; }
+void ext_net_host_take(int machine, const uint8_t *b, size_t size) { (void)machine; (void)b; (void)size; }
+int ext_net_room(int open) { (void)open; return 0; }
 int ext_jerseys(int team, int away, const char **names, int max) { (void)team; (void)away; (void)names; (void)max; return 0; }
 int ext_jersey(int team, int away, int k, uint16_t c[16]) { (void)team; (void)k; (void)c; return away; }
 void ext_jerseys_picked(int side, int team, int k) { (void)side; (void)team; (void)k; }
