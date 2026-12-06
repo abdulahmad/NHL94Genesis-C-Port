@@ -10,6 +10,9 @@
 void season_enter(uint32_t addr, const season_cpu *in, season_cpu *out);
 /* an extension's places in the season's code (tools/season/season_xlat.py EXT_AT): native/main.c sets it to native/ext.h ext_season_at */
 extern void (*season_ext_hook)(uint32_t routine, int at_return);
+extern int season_league;                             /* (26: the cartridge's teams; 32: a roster set's, the LEAGUE=32 translation) */
+int season_addr(uint32_t a);                          /* (an address of either translation) */
+uint32_t season_sx(uint32_t sx);                      /* (a first-translation SX_ / SD_ address in the league's translation) */
 void season_jsr(uint32_t addr);                     /* (from season context: a jsr with S as it is) */
 int season_vblank(uint32_t addr);                    /* VBint at a season address: run it, 1; else 0 */
 void season_reset(void);                             /* (Opening2: the 68000's stack starts again) */

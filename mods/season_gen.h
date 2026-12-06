@@ -1018,8 +1018,9 @@ void sg_SeasonReadJoy3(int entry);
 #define SEASON_LO 0x900000u
 #define SEASON_HI 0x9318CEu
 struct season_entry { uint32_t addr; void (*fn)(int); int entry; };
-extern const struct season_entry season_entries[]; extern const unsigned season_nentries;
 struct season_data { uint32_t addr; uint32_t size; const uint8_t *bytes; };
-extern const struct season_data season_data[]; extern const unsigned season_ndata;
 struct season_pic { uint32_t addr; uint32_t size; const char *file; };
+struct season_sx { uint32_t sx, at; };   /* (a routine of the LEAGUE=32 translation by the first's SX_ address) */
+extern const struct season_entry season_entries[]; extern const unsigned season_nentries;
+extern const struct season_data season_data[]; extern const unsigned season_ndata;
 extern const struct season_pic season_pics[]; extern const unsigned season_npics;

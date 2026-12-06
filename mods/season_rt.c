@@ -16,6 +16,7 @@
 #include "rules.h"
 #include "symbols_gen.h"
 #include "season_gen.h"
+#include "season32_gen.h"
 #include "season.h"
 
 season_cpu S;
@@ -26,11 +27,42 @@ season_cpu S;
 static const uint8_t *rom95;                              /* (the NHL 95 ROM, or NULL) */
 static uint32_t rom95_size;
 const uint8_t *(*season_rom95_hook)(uint32_t *size);      /* (the host's: native/rom95g.c rom95g_image) */
+/* The league: the season of the cartridge's teams (26, mods/season_gen.c) or of a roster set's 32 (the LEAGUE=32 build,
+ * mods/season32_gen.c, at its own addresses). Hooks name the season's routines by the first's SX_ addresses: with 32
+ * teams season_enter takes them to the second's (season32_sx). */
+int season_league = 26;
+static int in26(uint32_t a) { return a >= SEASON_LO && a < SEASON_HI; }
+static int in32(uint32_t a) { return a >= SEASON32_LO && a < SEASON32_HI; }
+int season_addr(uint32_t a) { a &= 0xFFFFFF; return in26(a) || in32(a); }
+static int sx_cmp(const void *x, const void *y)
+{
+    uint32_t p = ((const struct season_sx *)x)->sx, q = ((const struct season_sx *)y)->sx;
+    return p < q ? -1 : p > q;
+}
+uint32_t season_sx(uint32_t sx)                             /* (a first-translation SX_/SD_ address in the league's translation) */
+{
+    static struct season_sx *t;
+    if (season_league != 32 || !in26(sx & 0xFFFFFF)) return sx;
+    if (!t) {
+        t = malloc(season32_nsx * sizeof *t);
+        if (!t) abort();
+        memcpy(t, season32_sx, season32_nsx * sizeof *t);
+        qsort(t, season32_nsx, sizeof *t, sx_cmp);
+    }
+    struct season_sx k = { sx & 0xFFFFFF, 0 };
+    const struct season_sx *f = bsearch(&k, t, season32_nsx, sizeof *t, sx_cmp);
+    if (f) return f->at;
+    if ((sx & 0xFFFFFF) == SD_SeasonSchedule) return SD32_SeasonSchedule;
+    fprintf(stderr, "season: %06X has no LEAGUE=32 routine\n", sx);
+    abort();
+}
 const uint8_t *season_far(uint32_t addr)
 {
-    if (addr >= SEASON_LO && addr < SEASON_HI) {
-        for (unsigned k = 0; k < season_ndata; k++) {
-            const struct season_data *d = &season_data[k];
+    if (in26(addr) || in32(addr)) {
+        const struct season_data *dt = in26(addr) ? season_data : season32_data;
+        unsigned n = in26(addr) ? season_ndata : season32_ndata;
+        for (unsigned k = 0; k < n; k++) {
+            const struct season_data *d = &dt[k];
             if (addr >= d->addr && addr < d->addr + d->size) return d->bytes + (addr - d->addr);
         }
         const uint8_t *p = season_pic_bytes(addr);
@@ -162,13 +194,15 @@ void s_divs(int n, uint32_t s, uint32_t pc)
 
 static const struct season_entry *entry_at(uint32_t addr)
 {
-    unsigned lo = 0, hi = season_nentries;
+    const struct season_entry *E = in32(addr) ? season32_entries : season_entries;
+    unsigned n = in32(addr) ? season32_nentries : season_nentries;
+    unsigned lo = 0, hi = n;
     while (lo < hi) {
         unsigned mid = (lo + hi) / 2;
-        if (season_entries[mid].addr < addr) lo = mid + 1;
+        if (E[mid].addr < addr) lo = mid + 1;
         else hi = mid;
     }
-    return lo < season_nentries && season_entries[lo].addr == addr ? &season_entries[lo] : NULL;
+    return lo < n && E[lo].addr == addr ? &E[lo] : NULL;
 }
 
 /* a cartridge routine the season code calls by an address it keeps (jsr (a0)) */
@@ -185,7 +219,7 @@ static void (*retail_by_addr(uint32_t addr))(void)
 void season_call(uint32_t addr, uint32_t ret)
 {
     addr &= 0xFFFFFF;
-    if (addr >= SEASON_LO && addr < SEASON_HI) {
+    if (season_addr(addr)) {
         const struct season_entry *e = entry_at(addr);
         if (!e) bad("computed call into the middle of a season routine", addr);
         uint32_t sp0 = S.a[7];
@@ -200,7 +234,7 @@ void season_call(uint32_t addr, uint32_t ret)
 void season_jump(uint32_t addr)
 {
     addr &= 0xFFFFFF;
-    if (addr >= SEASON_LO && addr < SEASON_HI) {
+    if (season_addr(addr)) {
         const struct season_entry *e = entry_at(addr);
         if (!e) bad("computed jump into the middle of a season routine", addr);
         e->fn(e->entry);
@@ -238,7 +272,7 @@ void season_enter(uint32_t addr, const season_cpu *in, season_cpu *out)
     if (in) { memcpy(S.d, in->d, sizeof S.d); memcpy(S.a, in->a, 7 * sizeof S.a[0]); }
     if (depth == 0) S.a[7] = 0xFFFFFF00u;
     depth++;
-    season_jsr(addr);
+    season_jsr(season_sx(addr));
     depth--;
     if (out) *out = S;
     S = saved;
@@ -247,7 +281,7 @@ void season_enter(uint32_t addr, const season_cpu *in, season_cpu *out)
 int season_vblank(uint32_t addr)
 {
     addr &= 0xFFFFFF;
-    if (addr < SEASON_LO || addr >= SEASON_HI) return 0;
+    if (!season_addr(addr)) return 0;
     const struct season_entry *e = entry_at(addr);
     if (!e) bad("no season vblank handler", addr);
     season_cpu saved = S;
