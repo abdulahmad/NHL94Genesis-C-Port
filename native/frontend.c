@@ -1367,7 +1367,7 @@ static void game_page_init(void)
     static const ob_game_preset presets[3] = { { "Recommended", pv[2] }, { "Cartridge", pv[0] }, { "Sega CD", pv[1] } };
     /* the page's rows by what they change (Abdul: 'group similar game options together'), each group headed; the rows keep their
      * places in cd_opts (the ini keys, the presets, online play) */
-    static const char *const group_names[8] = { "Rosters", "Gameplay", "Referee", "Players and rink", "Scoreboard and presentation",
+    static const char *const group_names[8] = { "Rosters and season", "Gameplay", "Referee", "Players and rink", "Scoreboard and presentation",
                                                "Sound", "Sega CD", "Debug" };
     static const struct { int row, group; } layout[] = {
         { CD_ROSTERS, 0 }, { CD_ROSTERMENU, 0 }, { CD_SEASON, 0 },
