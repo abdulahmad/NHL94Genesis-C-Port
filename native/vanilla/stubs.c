@@ -18,6 +18,7 @@ static const char not_here[] = "not in the vanilla build (make VANILLA=1): build
 const char *rules_arg(const char *arg) { (void)arg; return not_here; }
 int rules_classic(void) { return 1; }
 void rules_power_on(void) { memcpy(rules, rule_classic, sizeof rules); }
+volatile int rules_season_no_rom;                             /* (season mode's NHL 95 image: not asked) */
 const mdrt_sdl_option *rules_page(int *count) { *count = 0; return NULL; }
 void rules_widescreen(int on) { (void)on; }
 int rules_widescreen_on(void) { return 0; }
