@@ -21,6 +21,7 @@ void ticker_after_init(void)
 {
     if (!RULE(RULE_TICKER_HL) || (int16_t)g.gamelevel > 1) return;
     int16_t n = (int16_t)GetShifter(NULL);
+    for (int16_t d1 = n; d1 >= 0; d1--) if (g.matchups[d1].gsflags & MU_REAL) return;   /* (a season game: the day's real results) */
     int cand[64], nc = 0;
     for (int16_t d1 = n; d1 >= 0; d1--) {
         struct Matchup *a0 = &g.matchups[d1];
@@ -34,4 +35,38 @@ void ticker_after_init(void)
     while (a0->gsper < 3) SetScore(a0);
     if ((int16_t)(a0->gss1 - a0->gss2) > 1) a0->gss2 = (uint16_t)(a0->gss1 - 1);
     else if ((int16_t)(a0->gss2 - a0->gss1) > 1) a0->gss1 = (uint16_t)(a0->gss2 - 1);
+}
+
+/* The season mod's out-of-town games (NHL94Genesis mods/season ticker94.asm): a human season game's ticker holds
+ * today's other games with their real results (SeasonTicker: gspotwins / gspobwins the real home / away goals,
+ * gsflags bit 7). scoreboard94.asm's SetScore, the highlight's result and .ranres call these (TickerSetScore,
+ * TickerHLResult, TickerFinal). */
+static void real_target(const struct Matchup *a0, uint16_t *h, uint16_t *v, int16_t *d)
+{
+    *h = a0->gspotwins; *v = a0->gspobwins;
+    *d = (int16_t)(*h - *v);
+    if (*d == 1) (*h)--;                                 /* a one-goal game: the winner's last goal not in yet */
+    if (*d == -1) (*v)--;
+}
+void season_ticker_score(struct Matchup *a0)
+{
+    if ((int16_t)a0->gsper >= 4) return;
+    uint16_t h, v; int16_t d;
+    if (a0->gsper == 3) {                                 /* the end of the 3rd */
+        real_target(a0, &h, &v, &d);
+        a0->gss1 = h; a0->gss2 = v;
+        if (d == 1 || d == -1) a0->gsflags |= MU_HIGHLIGHT;   /* tied in the 3rd: the highlight */
+        else a0->gsper = 5;                               /* final */
+        return;
+    }
+    a0->gsper++;
+    real_target(a0, &h, &v, &d);
+    a0->gss1 = (uint16_t)(h * a0->gsper / 3);
+    a0->gss2 = (uint16_t)(v * a0->gsper / 3);
+}
+void season_ticker_real(struct Matchup *a0)
+{
+    if (!(a0->gsflags & MU_REAL)) return;
+    a0->gss1 = a0->gspotwins;
+    a0->gss2 = a0->gspobwins;
 }

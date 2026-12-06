@@ -25,7 +25,7 @@ enum { dfok, df32c, dfng, dfclock };                                            
 enum { pfdoff, pfna, pfnc, pfjoycon, pfrev, pfalock, pfteam, pfgoal };                 /* pflags */
 enum { pf2fight, pf2aip };                                                             /* pflags2 */
 enum { pf3oside, pf3break, pf3gctrl, pf3onetimer, pf3wall, pf3fall };                  /* pflags3 */
-enum { MU_FLIPPED = 1, MU_HIGHLIGHT = 2, MU_SERIES_OVER = 4 };                       /* struct Matchup flags (gsflags): team1 the tree's bottom team, a highlight to show (gsfhl), the series won (gsfso) */
+enum { MU_FLIPPED = 1, MU_HIGHLIGHT = 2, MU_SERIES_OVER = 4, MU_REAL = 0x80 };                       /* struct Matchup flags (gsflags): team1 the tree's bottom team, a highlight to show (gsfhl), the series won (gsfso) */
 
 /* tables94.asm:asstab slot indexes (this ROM's numbers; 92G a* / p* names, 94 extras, anull for slot 0) */
 enum {
@@ -722,6 +722,8 @@ void Intermission(void);
 void InitScores(void);
 void UpdateScores(void);
 void SetScore(struct Matchup *a0);                      /* a0 = gstruct entry */
+void season_ticker_score(struct Matchup *a0);           /* mods/ticker.c: the season mod's real out-of-town games (MU_REAL) */
+void season_ticker_real(struct Matchup *a0);
 int16_t NewTicker(struct Matchup **gs);                 /* -> d3, a0 */
 int16_t NewTicker2(struct Matchup **gs);
 int16_t CheckGameTickerStatus(int16_t d3, struct Matchup **gs);
