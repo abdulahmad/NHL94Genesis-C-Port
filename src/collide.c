@@ -483,6 +483,7 @@ hitter:
         if ((int16_t)r <= a2->impact && !(g.gmode & (1 << gmclock))) {
             SetSPA(a2, SPAinjuryfall);
             setInjuryType(a2, a3, r);
+            fight_game_injury(a2);                                   /* (out for the game with fighting: he lies bleeding, fight.c) */
             if (!(g.sflags7 & (1 << 5)))
                 SetSPA(a2, SPAinjury1);
             g.InjCntDown = 4;

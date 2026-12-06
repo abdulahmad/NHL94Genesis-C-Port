@@ -574,7 +574,9 @@ void addframe2(int16_t x, int16_t y, struct SpriteHead *o, struct Vid *v)
     const uint8_t *own = NULL;
     int own_n = 0;
     int16_t d5;
-    if (spr_art_hook && spr_art_hook(fr, &own, &own_n, &tiles) && own_n > 0 && own_n <= 8) { a2 = own; d5 = (int16_t)(own_n - 1); }   /* (the host's art: NHL 93's fight frames) */
+    uint16_t art_fr = fr;                                     /* (a player lying bleeding: NHLPA 93's injured frames, fight.c) */
+    if (spr_sc >= 0 && spr_sc < 12 && fr >= SYM_SPFinjury1 && fr < SYM_SPFinjury1 + 12 && fight_bleeding(sortobj((uint16_t)spr_sc))) art_fr = (uint16_t)(FIGHT_BLEED_ART + fr - SYM_SPFinjury1);
+    if (spr_art_hook && spr_art_hook(art_fr, &own, &own_n, &tiles) && own_n > 0 && own_n <= 8) { a2 = own; d5 = (int16_t)(own_n - 1); }   /* (the host's art: NHL 93's fight frames) */
     else {
         tiles = ART(Spritetiles);
         unsigned idx = mod_frame(spr_sc >= 0 && spr_sc < 12 ? fight_frame_shown(fr, sortobj((uint16_t)spr_sc)->facedir) : fr) * 2u;   /* (a fighter: the cartridge has no fight art, fight.c; a mod frame: its cartridge frame, mods/anims.c) */
