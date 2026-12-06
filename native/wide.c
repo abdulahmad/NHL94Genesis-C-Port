@@ -399,9 +399,9 @@ static int sports_line(const mdrt_vdp *v, int y, int M, const uint32_t *mid, int
 /* ---- the frame ---------------------------------------------------------------------------- */
 
 /* the wide view's horizontal rink (the penalty screen; SetHor): 256 in the middle of a 320 line, nothing beside it */
-int wide_hor_frame(int w) { return w == 320 && frame_wide_view() && frame_sideview() && (int16_t)g.Hscroll == VIEW_SHIFT; }
+int wide_hor_frame(int w) { return frame_wide_hor(w); }
 
-int wide_rink_frame(int w) { return w == 320 && frame_wide_view() && (g.disflags & HI(df32c)) && !frame_sideview(); }
+int wide_rink_frame(int w) { return frame_wide_rink(w); }
 
 /* the main menu (the game setup screen): bars */
 static int bars_screen(const mdrt_vdp *v)
@@ -500,9 +500,9 @@ static void rw_draw(const mdrt_vdp *v, uint32_t *out, int opitch, int M, int w, 
 
 int wide_frame(const mdrt_vdp *v, const uint32_t *pic, int w, int h, int pitch, uint32_t *out, int opitch, int sega_cd)
 {
-    int M = w == 256 ? 32 : 40;
-    if (!sega_cd && wide_rink_frame(w)) M = 0;
-    if (!sega_cd && wide_hor_frame(w)) {                  /* its sides as the pause screen's (stands.c), in the 320 */
+    int kind = frame_sides(w, sega_cd);                   /* (what goes beside this screen: frame.h) */
+    int M = kind == FRAME_SIDES_NONE ? 0 : w == 256 ? 32 : 40;
+    if (kind == FRAME_SIDES_HOR) {                        /* its sides as the pause screen's (stands.c), in the 320 */
         for (int y = 0; y < h; y++) memcpy(out + (long)y * opitch, pic + (long)y * pitch, (size_t)w * 4);
         stands_frame(v, 32, h, out, opitch);
         return w;
@@ -510,7 +510,7 @@ int wide_frame(const mdrt_vdp *v, const uint32_t *pic, int w, int h, int pitch, 
     int ow = w + 2 * M;
     for (int y = 0; y < h; y++) memcpy(out + (long)y * opitch + M, pic + (long)y * pitch, (size_t)w * 4);
     if (!M) return ow;
-    if (sega_cd) {                                        /* its edges' two columns on to the screen's edges, when */
+    if (kind == FRAME_SIDES_SEGACD) {                     /* its edges' two columns on to the screen's edges, when */
         int plain = 1;                                    /* both are one colour top to bottom (the EA SPORTS white): */
         for (int y = 0; y < h && plain; y++) {            /* else bars (the licence page's goalie at its edge) */
             const uint32_t *p = pic + (long)y * pitch;
@@ -523,14 +523,14 @@ int wide_frame(const mdrt_vdp *v, const uint32_t *pic, int w, int h, int pitch, 
         }
         return ow;
     }
-    int replay = frame_replay_sides(w);
-    int bars = w == 256 ? !frame_sideview() && !replay : bars_screen(v);
+    int replay = kind == FRAME_SIDES_REPLAY;
+    int bars = kind == FRAME_SIDES_BARS || (kind == FRAME_SIDES_SCREEN && bars_screen(v));
     if (bars) {
         for (int y = 0; y < h; y++)
             for (int x = 0; x < M; x++) out[(long)y * opitch + x] = out[(long)y * opitch + w + M + x] = 0xFF000000u;
         return ow;
     }
-    if (w == 256 && stands_frame(v, M, h, out, opitch)) return ow;
+    if (kind == FRAME_SIDES_SIDEVIEW && stands_frame(v, M, h, out, opitch)) return ow;
     static uint8_t idx[WIDE_MAX_W];
     for (int y = 0; y < h; y++) {
         uint32_t *o = out + (long)y * opitch;

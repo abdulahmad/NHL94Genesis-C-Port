@@ -101,6 +101,7 @@
 #include "frame.h"
 #include "fight93.h"
 #include "cardcolor.h"
+#include "layerorder.h"
 #include "wide.h"
 #include "compose.h"
 #include "layers.h"
@@ -922,6 +923,7 @@ static void write_ppm(const char *path)
             for (int x = 0; x < w; x++) pic[i * 320 + x] = screen_px[i * 320 + x];
     } else compose_layers(v, cpx, cpitch, pic, w, h);      /* (every layer of ours, as the window has them: compose.c) */
     ext_shot(v, pic, w, h, path, screen_frame);            /* (an extension's tests of the picture: native/ext.h) */
+    if (!screen_frame) layerorder_report(path);           /* (a test's: the layers kept to their depths, NHL94_TEST_LAYERS: layerorder.h) */
     int pitch = 320;
     const uint32_t *src = pic;
     if (shots_wide) { w = wide_frame(v, pic, w, h, 320, wide, WIDE_MAX_W, screen_frame); src = wide; pitch = WIDE_MAX_W; }

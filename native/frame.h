@@ -37,4 +37,20 @@ int frame_rink(int kind);
 /* the 16:9 sides of a 256-wide screen (wide.c): the instant replay's overhead rink, drawn round its 32 columns */
 int frame_replay_sides(int w);
 
+/* the wide view's 320 rink seen from above: it fills 16:9 itself (no sides), a 4:3 machine shows a 256 cut of it */
+int frame_wide_rink(int w);
+/* the wide view's side-on rink: 256 in the middle of the 320, the stands beside it */
+int frame_wide_hor(int w);
+
+/* what a 16:9 picture puts beside a screen w wide (wide_frame), one answer for each kind of screen:
+ *   FRAME_SIDES_NONE     the wide view's rink: already 16:9
+ *   FRAME_SIDES_HOR      the wide view's side-on rink: the stands drawn in the 320's own sides (stands.c)
+ *   FRAME_SIDES_SEGACD   a Sega CD screen: its edge columns carried on, else bars
+ *   FRAME_SIDES_REPLAY   the instant replay: the rink, its sprites and ours past the edges
+ *   FRAME_SIDES_SIDEVIEW a 256 side-on rink (the pause menu): the stands, or the rink past the edges
+ *   FRAME_SIDES_BARS     any other 256 screen (the title, the menus): black bars
+ *   FRAME_SIDES_SCREEN   any other 320 screen: its backdrop carried on, or bars, by what it shows (wide.c bars_screen) */
+enum { FRAME_SIDES_NONE, FRAME_SIDES_HOR, FRAME_SIDES_SEGACD, FRAME_SIDES_REPLAY, FRAME_SIDES_SIDEVIEW, FRAME_SIDES_BARS, FRAME_SIDES_SCREEN };
+int frame_sides(int w, int sega_cd);
+
 #endif
