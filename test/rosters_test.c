@@ -21,6 +21,7 @@
 #include "rom.h"
 #include "symbols_gen.h"
 
+uint16_t (*overall_shown_hook)(uint16_t v, int team);          /* (src/scout.c's: none in this test) */
 void ext_rosters_used(void) {}                          /* (an extension's: native/ext.h, none in this test) */
 
 static int checks, failed;

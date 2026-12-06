@@ -732,7 +732,7 @@ void PrintOverallRating(uint16_t player, uint16_t x, uint16_t y)
     v = (uint16_t)m68k_divu((uint32_t)v * 100u, div);
     if (RULE(RULE_SEASON)) v = season_attrib_adjust(v, g.cardplayer, g.cardvis ? g.VisTeam : g.HomeTeam);   /* (SEASON=1: SeasonAttribAdjust) */
     else v = AttribAdjust(v);
-    AppendNumber(v, MESAREA);
+    AppendNumber(OVERALL_SHOWN(v, 0), MESAREA);
     printsmall(MESAREA);
 }
 
@@ -837,7 +837,7 @@ void PrintTeamRating(uint16_t x, uint16_t y)
     g.printx = x;
     g.printy++;
     printsmallz(str_PrintTeamRating_2, sizeof str_PrintTeamRating_2);
-    printsmall(PushNumberWidth(GetTeamRating(GetCardTeam()), 2));
+    printsmall(PushNumberWidth(OVERALL_SHOWN(GetTeamRating(GetCardTeam()), 1), 2));
 }
 
 /* cards94.asm:PrintCardTeam. The card team's city and nickname centred on rows d1 and d1 + 1. */

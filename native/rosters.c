@@ -69,6 +69,7 @@
 #include "native.h"
 #include "ext.h"
 #include "rosters.h"
+#include "game.h"
 #include "rules.h"
 #include "rom.h"
 #include "symbols_gen.h"
@@ -2589,7 +2590,7 @@ static void player_section(const struct about *A, const struct rated *r, int n, 
         int raw = 0;
         for (int d2 = 0; d2 < 14; d2++) if (col & 1u << d2) raw += P->nib[13 - d2];
         if (raw > most) most = raw;
-        k[m++] = (struct ranked){ r[j].i, col ? raw : r[j].rating, { col ? raw : r[j].sum, r[j].sum, 0 } };
+        k[m++] = (struct ranked){ r[j].i, col ? raw : OVERALL_SHOWN(r[j].rating, 0), { col ? raw : r[j].sum, r[j].sum, 0 } };   /* (an extension's scale: game.h) */
     }
     qsort(k, (size_t)m, sizeof k[0], by_ranked);
     int own = col && most > 7;                            /* (past the roster screen's reckoning: the roster set's own numbers) */
@@ -2681,7 +2682,7 @@ void rosters_about(int i, char *text, size_t size)
         int m = 0;
         for (int t = 0; t < A->playoff_teams; t++) {
             int rating = A->t[t].rating >= 0 ? A->t[t].rating : rom_cart[SYM_TeamRatings + (uint32_t)A->t[t].art];   /* (-1: its art team's) */
-            k[m++] = (struct ranked){ t, rating, { rating, 0, 0 } };
+            k[m++] = (struct ranked){ t, OVERALL_SHOWN(rating, 1), { rating, 0, 0 } };
         }
         qsort(k, (size_t)m, sizeof k[0], by_ranked);
         LINE("\fBest teams\n");

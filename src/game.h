@@ -337,6 +337,15 @@ extern void (*scout_frame_hook)(int up);
 /* (a host, from scout_frame_hook) matchup m's (0 the teams' overall, 1-6 the positions) rating of the home (team 0) or visiting
  * (1) team's player, as the report prints it; *player his roster index (m 0: none). Nothing of the game's changes */
 uint16_t scout_matchup(uint16_t m, int team, uint16_t *player);
+/* (a host) an overall rating as the cards, the scouting report and the Rosters page show it: v a player's (team 0) or a team's
+ * (team 1), as the cartridge prints it, -> the number shown. Only the printed number: the game's own (the scouting report's bars,
+ * homerating / visrating, its comparisons) stays the cartridge's. NULL: the cartridge's number */
+extern uint16_t (*overall_shown_hook)(uint16_t v, int team);
+#ifdef NHL94_VANILLA
+#define OVERALL_SHOWN(v, team) (v)
+#else
+#define OVERALL_SHOWN(v, team) (overall_shown_hook ? overall_shown_hook((v), (team)) : (v))
+#endif
 extern const uint8_t *(*cd_scout_text)(int n);
 extern int scout_disc;                                    /* (scout.c / setup.c) this scouting report is the disc's */
 extern int scout_last;                                    /* (the disc's) its last paragraph is up */
