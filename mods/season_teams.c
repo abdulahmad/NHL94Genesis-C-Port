@@ -22,6 +22,8 @@ static uint8_t list[TEAMS * 4];                          /* (TeamList: each team
 static int made;
 
 static void make_schedule(void);
+static void make_divisions(void);
+static int team_of(const char *ab);
 static void w16(uint8_t *p, unsigned v) { p[0] = (uint8_t)(v >> 8); p[1] = (uint8_t)v; }
 static unsigned text(uint8_t *p, const struct RosterText *t)   /* (a String: its length word, its bytes; the size) */
 {
@@ -65,6 +67,7 @@ static void make(void)
     }
     made = 1;
     make_schedule();
+    make_divisions();
     if (getenv("NHL94_TEST_SEASONTEAMS"))           /* (test aid: what the season is given) */
         for (unsigned t = 0; t < TEAMS && t < rosters.teams; t++)
             fprintf(stderr, "season team %u: %.*s %u players, starts %04X, lines %02X\n", t, (int)roster_team[t].abbr.s[1] - 2, roster_team[t].abbr.s + 2,
@@ -134,6 +137,34 @@ static void make_schedule(void)
     sched_ok = 1;
 }
 
+/* The roster set's divisions (its folder's divisions.csv: team,division,conference) as the LEAGUE=32 season's standings
+ * groups (src/season/season_divisions.inc: a count, then the teams): 0 Pacific, 1 Central, 2 Atlantic, 3 Metropolitan,
+ * 8 teams each. Without the file, or another split: the build's own groups. */
+static uint8_t groups[4][9];
+static int groups_ok;
+static void make_divisions(void)
+{
+    static const char *const name[4] = { "Pacific", "Central", "Atlantic", "Metropolitan" };
+    groups_ok = 0;
+    if (!rosters_dir || !rosters_dir() || !rosters_dir()[0]) return;
+    char path[1200];
+    snprintf(path, sizeof path, "%s/divisions.csv", rosters_dir());
+    FILE *f = fopen(path, "r");
+    if (!f) return;
+    memset(groups, 0, sizeof groups);
+    char line[200];
+    while (fgets(line, sizeof line, f)) {
+        char ab[16], dv[32];
+        if (sscanf(line, "%15[^,],%31[^,\r\n]", ab, dv) != 2) continue;
+        int t = team_of(ab);
+        for (int k = 0; k < 4 && t >= 0; k++)
+            if (!strcmp(dv, name[k])) { if (groups[k][0] == 8) { fclose(f); return; } groups[k][1 + groups[k][0]++] = (uint8_t)t; }
+    }
+    fclose(f);
+    for (int k = 0; k < 4; k++) if (groups[k][0] != 8) return;
+    groups_ok = 1;
+}
+
 /* with a roster set in use: the season's TeamList and its records (NULL: the cartridge's own) */
 const uint8_t *season_teams_far(uint32_t a)
 {
@@ -147,6 +178,11 @@ const uint8_t *season_teams_far(uint32_t a)
         if (!sched_ok) return NULL;
         if (a >= SD32_SeasonScheduleEndAt && a < SD32_SeasonScheduleEndAt + 4) return sched_end + (a - SD32_SeasonScheduleEndAt);
         if (a < SD32_SeasonSchedule + sizeof sched) return sched + (a - SD32_SeasonSchedule);
+    }
+    if (season_league == 32) {
+        static const uint32_t at[4] = { SD32_StandingsGroup0, SD32_StandingsGroup1, SD32_StandingsGroup2, SD32_StandingsGroup3 };
+        for (int k = 0; k < 4; k++)
+            if (a >= at[k] && a < at[k] + 9) { if (!made) make(); return groups_ok ? groups[k] + (a - at[k]) : NULL; }
     }
     if (a >= SEASON_TEAMS_AT && a < SEASON_TEAMS_AT + REC * TEAMS) {
         if (!made) make();

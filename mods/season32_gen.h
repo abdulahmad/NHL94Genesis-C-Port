@@ -924,6 +924,10 @@ void sg32_SeasonReadJoy3(int entry);
 #define SX32_SeasonNoPad 0xB306CEu
 #define SD32_SeasonSchedule 0xB00000u
 #define SD32_SeasonScheduleEndAt 0xB01000u
+#define SD32_StandingsGroup0 0xB128DCu
+#define SD32_StandingsGroup1 0xB128E5u
+#define SD32_StandingsGroup2 0xB128EEu
+#define SD32_StandingsGroup3 0xB128F7u
 #define SQ32_FreeAgentStatTeam 0x20u
 #define SQ32_FreeAgentTeam 0x22u
 #define SQ32_LeagueGames 0x54u

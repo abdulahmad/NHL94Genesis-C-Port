@@ -1014,6 +1014,10 @@ void sg_SeasonReadJoy3(int entry);
 #define SA_DrawSeasonStatsList 0x917C68u
 #define SA_SeasonStatsListScroll 0x917BD6u
 #define SD_SeasonSchedule 0x900000u
+#define SD_StandingsGroup0 0x9120EAu
+#define SD_StandingsGroup1 0x9120F1u
+#define SD_StandingsGroup2 0x9120F8u
+#define SD_StandingsGroup3 0x912100u
 #define SEASON_DELTA 0x800000u
 #define SEASON_LO 0x900000u
 #define SEASON_HI 0x9318CEu
