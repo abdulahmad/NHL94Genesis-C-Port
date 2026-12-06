@@ -1845,6 +1845,11 @@ int mdrt_sdl_run(mdrt_config *cfg, const mdrt_sdl_options *o, mdrt_game_fn game,
             }
         }
         int in_play = 0;
+        static int ca[8][4], ca_n, ca_w;                 /* an extension's buttons for the mouse (native/ext.h ext_click_areas) */
+        static uint32_t ca_press[8], ca_back;
+        ca_w = 320; ca_back = 0;
+        ca_n = native_in_replay() ? 0 : ext_click_areas(ca, ca_press, 8, &ca_w, &ca_back);
+        if (ca_n < 0 || ca_n > 8) ca_n = 0;
         {   /* the mouse steers in play (the game's frames are running) and steps through the menus otherwise */
             static unsigned seen_frames;
             static Uint32 play_ms;
@@ -1857,7 +1862,7 @@ int mdrt_sdl_run(mdrt_config *cfg, const mdrt_sdl_options *o, mdrt_game_fn game,
                 static ob_menu_rect mr[OB_MENU_ROWS]; int rect[OB_MENU_ROWS][4], n, sel, lr;
                 ob_pad_menu pm = { mr, 0, 0, 0, MDRT_PAD_C, MDRT_PAD_B, 320, 0, 0, 0 };
                 if (native_menu_calls != seen_menu) { seen_menu = native_menu_calls; menu_ms = SDL_GetTicks(); }
-                if (!native_in_replay() && ((menu_ms && SDL_GetTicks() - menu_ms < 250u) || native_menu_waiting()) && !(play_ms && SDL_GetTicks() - play_ms < 250u) && native_menu_rows(rect, OB_MENU_ROWS, &n, &sel, &lr)) {
+                if (!ca_n && !native_in_replay() && ((menu_ms && SDL_GetTicks() - menu_ms < 250u) || native_menu_waiting()) && !(play_ms && SDL_GetTicks() - play_ms < 250u) && native_menu_rows(rect, OB_MENU_ROWS, &n, &sel, &lr)) {
                     for (int i = 0; i < n; i++) { mr[i].x = rect[i][0] + (F.width > 320 ? (F.width - 320) / 2 : 0); mr[i].y = rect[i][1]; mr[i].w = rect[i][2]; mr[i].h = rect[i][3]; }
                     pm.n = n; pm.sel = sel; pm.lr = lr; pm.grid = native_menu_kind() == 3; pm.rleft = native_menu_kind() == 2;   /* (the setup screen: a right click steps an option back) */ if (native_menu_kind() >= 3) pm.back = MDRT_PAD_START;     /* the line editor and the playoff tree: right click is Start */ pm.w = F.width > 0 ? F.width : 320;
                     ob_pads_menu(&pm);
@@ -1870,7 +1875,7 @@ int mdrt_sdl_run(mdrt_config *cfg, const mdrt_sdl_options *o, mdrt_game_fn game,
             }
         }
         int opening = segacd_opening();
-        ob_pads_mouse_steps(!opening);                        /* (moving the mouse is not a press on the logos and the title) */
+        ob_pads_mouse_steps(!opening && !ca_n);                        /* (moving the mouse is not a press on the logos and the title) */
         {   /* (the clicks that leave the opening screens are not the menu's: the mouse presses nothing till a second after, its button up and
              * the clicking stopped a moment) */
             static Uint32 quiet_ms; static int held, was, quiet;
@@ -1889,7 +1894,7 @@ int mdrt_sdl_run(mdrt_config *cfg, const mdrt_sdl_options *o, mdrt_game_fn game,
                     SDL_AtomicSet(&rm_pad_at, (F.session || native_net_on()) ? 0 : native_replay_pad());   /* (online: this machine's first pad) */
                 }
                 test_mouse_tick();
-                ob_pads_mouse_quiet(quiet || r);
+                ob_pads_mouse_quiet(quiet || r || ca_n);
             }
         }
         for (int p = 0; p < MDRT_PADS; p++) {
@@ -1910,6 +1915,25 @@ int mdrt_sdl_run(mdrt_config *cfg, const mdrt_sdl_options *o, mdrt_game_fn game,
             was_down = down;
             if (click_until && SDL_GetTicks() < click_until) SDL_AtomicSet(&F.buttons[0], SDL_AtomicGet(&F.buttons[0]) | MDRT_PAD_START);
             else click_until = 0;
+        }
+        {   /* an extension's buttons (ext_click_areas): a left click on one presses its buttons, a right click its back, a moment each */
+            static int was_l, was_r;
+            static Uint32 ca_until;
+            static uint32_t ca_bits;
+            int mx = 0, my = 0;
+            Uint32 st = SDL_GetMouseState(&mx, &my), now = SDL_GetTicks();
+            int l = (st & SDL_BUTTON_LMASK) != 0, rb = (st & SDL_BUTTON_RMASK) != 0, hit = -1;
+            if (ca_n && pic_dst.w > 0 && pic_dst.h > 0 && !host.overlay_open && !ob_screen_up()) {
+                long px = (long)(mx - pic_dst.x) * ca_w / pic_dst.w, py = (long)(my - pic_dst.y) * 224 / pic_dst.h;
+                for (int i = 0; i < ca_n; i++)
+                    if (px >= ca[i][0] && px < ca[i][0] + ca[i][2] && py >= ca[i][1] && py < ca[i][1] + ca[i][3]) { hit = i; break; }
+                if (l && !was_l && hit >= 0) { ca_bits = ca_press[hit]; ca_until = now + 70; }
+                if (rb && !was_r && ca_back) { ca_bits = ca_back; ca_until = now + 70; }
+            }
+            ob_pointer_hand_set(3, hit >= 0);
+            was_l = l; was_r = rb;
+            if (ca_until && (Sint32)(ca_until - now) > 0) SDL_AtomicSet(&F.buttons[0], SDL_AtomicGet(&F.buttons[0]) | (int)ca_bits);
+            else ca_until = 0;
         }
         segacd_movie_pause(hold_state && !(segacd_movie_playing() && !hold_other));
         ext_intro_pause(hold_state && !(ext_intro_playing() && !hold_other));   /* (the movie is a full-window screen itself: only something over it pauses it) */
