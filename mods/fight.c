@@ -381,15 +381,6 @@ static void inst92(struct SortObj *a3)
 
 int (*fight_cheat_hook)(void);
 
-/* The fight's words in the stack's far end, the same as the NHL94Genesis fight mod's and its season's (mods/fight there): FightAvail
- * (nonzero: this game has fighting, so the setup menu and SEASON SETUP show a Fighting line) and FightOpt (that line's choice: 0 On,
- * 1 Off). The cartridge's code never reaches them (the 68000's stack's far end), and they stay 0 unless fighting is on */
-#define FIGHT_AVAIL 0x680                                 /* (from PALflag) */
-#define FIGHT_OPT 0x682
-int fight_avail(void) { return r16(RAM(PALflag), FIGHT_AVAIL) != 0; }
-void fight_avail_set(int on) { w16(RAM(PALflag), FIGHT_AVAIL, (uint16_t)(on != 0)); }
-uint16_t fight_opt(void) { return r16(RAM(PALflag), FIGHT_OPT) & 1; }
-void fight_opt_set(uint16_t v) { w16(RAM(PALflag), FIGHT_OPT, (uint16_t)(v & 1)); }
 int fight_mode(void) { return rules[RULE_FIGHT] && !fight_opt() ? rules[RULE_FIGHT] : 0; }
 
 void checkfight(struct SortObj *a2, struct SortObj *a3)
