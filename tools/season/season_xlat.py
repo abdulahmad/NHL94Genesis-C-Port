@@ -32,7 +32,7 @@ EXT_AT = [('PickSeasonStartDay', 0), ('ReadDayGames', 1), ('SeasonGameStart', 0)
           ('HighlightsScreen', 0), ('DrawHighlightPage', 0), ('ReadHighlightsPad', 0),
           ('LeagueLeadersScreen', 0), ('DrawLeaderRows', 0), ('ReadLeadersPad', 0),
           ('SeasonTeamStatsRun', 0), ('PrintSeasonTeamStats', 0),
-          ('SeasonStatsList', 0), ('DrawSeasonStatsList', 0)]
+          ('SeasonStatsList', 0), ('DrawSeasonStatsList', 0), ('SeasonStatsListScroll', 0)]
 # data of the season's an extension reads (its address in the port: SD_<name>)
 EXT_DATA = ['SeasonSchedule']
 
