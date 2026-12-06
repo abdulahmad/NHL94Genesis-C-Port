@@ -435,7 +435,7 @@ def doubled(d, frames):
 def layer_faults(d):
     """Each layer kept to its depth (port/native/layerorder.h, NHL94_TEST_LAYERS): no layer of ours draws over a nearer layer of
     ours (the ice effects over the anthem's flag, Abdul 2026-12-06) or over something the cartridge shows nearer than it (the rink
-    through the score box). -> {view: (frames, frames with a fault, {fault: (pixels at most, frame)})}"""
+    through the score box). -> {view: (frames, frames with a fault, {fault: (pixels at most, frame, (x0, y0, x1, y1) or None)})}"""
     out = {}
     try:
         err = open(os.path.join(d, 'err.txt')).read()
@@ -450,9 +450,13 @@ def layer_faults(d):
         if m.group(2) != 'ok':
             bad += 1
             for part in m.group(2).split(';'):
-                what, px = part.strip().rsplit(' ', 1)
+                part, box = part.strip(), None
+                b = re.search(r' @(-?\d+),(-?\d+)-(-?\d+),(-?\d+)$', part)
+                if b:
+                    part, box = part[:b.start()], tuple(int(g) for g in b.groups())
+                what, px = part.rsplit(' ', 1)
                 if int(px) > kinds.get(what, (0, 0))[0]:
-                    kinds[what] = (int(px), f)
+                    kinds[what] = (int(px), f, box)
         out[w] = (n + 1, bad, kinds)
     return out
 
@@ -479,13 +483,20 @@ def rows_check(features, not_picture, extra=()):
             'draws nothing on the rink' % k for k in rows if k not in known]
 
 
+LAYERS_KNOWN = {}                              # (more_features: {fault: (pixels at most, why)})
+
+
 def more_features(path):
     """--features F.json: an extension's options. A list of options as FEATURES, or {"features": [...], "not_picture":
     {key: reason}, "rows": [{"file": path from F.json's folder, "pattern": regex with the key in group 1}], "base": [flags],
-    "extends": "G.json"}. base: flags every run has, all on and each option off alike (a rule of play the pictures are judged
-    with: it changes the game, so it cannot be an option here). extends: G.json's options, lists and base first."""
+    "extends": "G.json", "layers_known": [{"fault": "<layer> <rule> <what>", "px": n, "why": reason}]}. base: flags every run has,
+    all on and each option off alike (a rule of play the pictures are judged with: it changes the game, so it cannot be an option
+    here). extends: G.json's options, lists and base first. layers_known: a layer order fault being fixed, printed as KNOWN with its
+    reason while it stays at most px pixels a frame (more fails: it got worse)."""
     with open(path) as f:
         j = json.load(f)
+    for k in j.get('layers_known', []):
+        LAYERS_KNOWN[k['fault']] = (k['px'], k['why'])
     if isinstance(j, list):
         j = {'features': j}
     here = os.path.dirname(os.path.abspath(path))
@@ -606,13 +617,23 @@ def main():
             if not n:
                 lines.append('  %-5s %-16s %-5s %s' % (asp, w, 'FAIL', 'no frame of this view was checked'))
                 bad += 1
+            known = {k: v for k, v in kinds.items() if k in LAYERS_KNOWN and v[0] <= LAYERS_KNOWN[k][0]}
+            for k in known:
+                lines.append('  %-5s %-16s %-5s %s' % (asp, w, 'KNOWN', '%s (%d px, frame %d): %s' % (k, known[k][0], known[k][1], LAYERS_KNOWN[k][1])))
+            kinds = {k: v for k, v in kinds.items() if k not in known}
+            if hit and not kinds:
+                lines.append('  %-5s %-16s %-5s %s' % (asp, w, 'OK', '%d frames, but for the known above' % n))
             elif hit:
                 lines.append('  %-5s %-16s %-5s %s' % (asp, w, 'FAIL', '%d of %d frames: %s' % (hit, n, '; '.join(
-                    '%s (%d px, frame %d)' % (k, px, f) for k, (px, f) in sorted(kinds.items(), key=lambda t: -t[1][0])))))
+                    '%s (%d px, frame %d%s)' % (k, px, f, ' at %d,%d-%d,%d' % box if box else '') for k, (px, f, box) in sorted(kinds.items(), key=lambda t: -t[1][0])))))
                 bad += 1
-                for k, (px, f) in kinds.items():
+                for k, (px, f, box) in kinds.items():          # (the frame, the faults' box in red: where to look)
                     try:
-                        im = Image.open('%s/f%06d.ppm' % (base[wide][0], f))
+                        im = Image.open('%s/f%06d.ppm' % (base[wide][0], f)).convert('RGB')
+                        if box:
+                            from PIL import ImageDraw
+                            ox = (im.width - 320) // 2 if wide and im.width > 320 else 0
+                            ImageDraw.Draw(im).rectangle((box[0] + ox - 2, box[1] - 2, box[2] + ox + 2, box[3] + 2), outline=(255, 0, 0))
                         im.resize((im.width * 2, im.height * 2), Image.NEAREST).save(os.path.join(OUT, 'layers-%s-%s-%s.png' % (asp.replace(':', 'x'), w, re.sub(r'[^a-z0-9]+', '-', k.lower()))))
                     except OSError:
                         pass
