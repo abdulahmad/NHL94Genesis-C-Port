@@ -23,6 +23,16 @@ static void run(uint32_t addr) { season_enter(addr, NULL, NULL); }
 /* an extension's places in the season's code (tools/season/season_xlat.py EXT_AT) */
 void (*season_ext_hook)(uint32_t routine, int at_return);
 void season_ext_at(uint32_t routine, int at_return) { if (season_ext_hook) season_ext_hook(routine, at_return); }
+/* a season mode chosen on the setup menu (native/ext.h ext_season_open): the mode to go on with, or -1 back to the menu */
+int (*season_open_hook)(int mode);
+
+/* save RAM changed under the game (an extension put another season in it, ext_season_open): work RAM's copy read again
+ * and checked, as at power on (sram94.asm InitSaveRAM) */
+void season_save_reread(void)
+{
+    ReadSRAM(0, season_save_bytes() > 0x8000u ? 0x8000u : season_save_bytes(), RAM_BASE);
+    ValidateSRAM();
+}
 
 void season_clear_save(void)
 {
@@ -89,6 +99,11 @@ int season_setup_start(void)
     bclr(SQ_GameFlags, 3); bclr(SQ_GameFlags, 4); bclr(SQ_GameFlags, 5);
     bclr(SQ_sflags10, 2); bclr(SQ_sflags10, 4); bclr(SQ_sflags10, 5); bclr(SQ_sflags10, 6);
     bclr(SQ_sflags11, 6);
+    if (season_open_hook && d0 >= 5 && d0 <= 11) {         /* (an extension's own place first: its list of seasons) */
+        int m = season_open_hook(d0);
+        if (m < 0) { season_reset(); restart_at(Opening2); return 1; }   /* (back to the setup menu) */
+        if (m >= 5 && m <= 11) d0 = (uint16_t)m;
+    }
     if (d0 == 5) { g.OptPlayMode = 0; return 0; }        /* .gtrades: clr.w (OptPlayMode).w, jmp MakeTree */
     if (d0 < 5) { bset(SQ_sflags11, 6); return 0; }       /* .teamdata */
     switch (d0) {
