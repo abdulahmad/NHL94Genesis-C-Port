@@ -25,6 +25,9 @@ void (*season_ext_hook)(uint32_t routine, int at_return);
 void season_ext_at(uint32_t routine, int at_return) { if (season_ext_hook) season_ext_hook(routine, at_return); }
 /* a season mode chosen on the setup menu (native/ext.h ext_season_open): the mode to go on with, or -1 back to the menu */
 int (*season_open_hook)(int mode);
+/* a human season game's result about to go into save RAM (phase 0, SeasonGameOver next) and in it (phase 1) (native/ext.h
+ * ext_season_over) */
+void (*season_over_hook)(int phase);
 
 /* save RAM changed under the game (an extension put another season in it, ext_season_open): work RAM's copy read again
  * and checked, as at power on (sram94.asm InitSaveRAM) */
@@ -177,7 +180,9 @@ int season_game_over(void)
 {
     if (!bit(SQ_GameFlags, 3)) return 0;
     if (bit(SQ_sflags13, 2)) run(SX_StanleyCupScreen);
+    if (season_over_hook) season_over_hook(0);
     run(SX_SeasonGameOver);
+    if (season_over_hook) season_over_hook(1);
     ExitToOpening();
     return 1;
 }
