@@ -5,8 +5,9 @@
  * number and 14 ratings a nibble each, in 94's order and on 94's scale; NHL95Genesis
  * src/teamdata95.asm). The image is read, never run, and is the player's: never shipped.
  *
- * Found once, at the first ask: NHL95G_ROM, else a file beside the program or in the folder the game
- * runs from with "95" in its name (.bin .md .gen .smd) of 2 MB whose team table reads well. */
+ * Found once, at the first ask: NHL95G_ROM, else a ROM file (.bin .md .gen .smd) of 2 MB beside the program or in the
+ * folder the game runs from, whatever its name, whose header names NHL '95 (or whose file name has "95") and whose team
+ * table reads well. */
 #ifndef ROM95G_NO_SDL                                    /* (make rosterstest: no window, the working folder only) */
 #include <SDL.h>
 #endif
@@ -143,10 +144,23 @@ static int try_file(const char *path)
     return ok;
 }
 
-static int has95(const char *name)
+/* a dump's header: its domestic or overseas name has "95" (NHL '95) */
+static int header95(const char *path)
+{
+    FILE *f = fopen(path, "rb");
+    if (!f) return 0;
+    char h[0x60] = { 0 };
+    int ok = fseek(f, 0x120, SEEK_SET) == 0 && fread(h, 1, sizeof h, f) == sizeof h;
+    fclose(f);
+    if (!ok) return 0;
+    for (int i = 0; i + 1 < (int)sizeof h; i++) if (h[i] == '9' && h[i + 1] == '5') return 1;
+    return 0;
+}
+
+static int romfile(const char *name)
 {
     const char *e = strrchr(name, '.');
-    if (!strstr(name, "95") || !e) return 0;
+    if (!e) return 0;
     char x[8] = { 0 };
     for (int i = 0; i < 7 && e[i + 1]; i++) x[i] = (char)tolower((unsigned char)e[i + 1]);
     return !strcmp(x, "bin") || !strcmp(x, "md") || !strcmp(x, "gen") || !strcmp(x, "smd");
@@ -160,10 +174,10 @@ static int try_dir(const char *dir)
     int ok = 0;
     char p[1200];
     while (!ok && (e = readdir(d))) {
-        if (!has95(e->d_name)) continue;
+        if (!romfile(e->d_name)) continue;
         snprintf(p, sizeof p, "%s%s%s", dir && *dir ? dir : "", dir && *dir && dir[strlen(dir) - 1] != '/' && dir[strlen(dir) - 1] != '\\' ? "/" : "", e->d_name);
         struct stat st;
-        if (stat(p, &st) == 0 && st.st_size == ROM95) ok = try_file(p);
+        if (stat(p, &st) == 0 && st.st_size == ROM95 && (strstr(e->d_name, "95") || header95(p))) ok = try_file(p);
     }
     closedir(d);
     return ok;
