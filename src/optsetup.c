@@ -521,13 +521,19 @@ void PrintOptionNames(void)
             }
             g.printy += 2;
         }
-        if (name > 8) {                                   /* (fewer lines than rows: the names under the last blank; MoveMenuFrame's picture took their values) */
+        if (name > 8) {                                   /* (fewer lines than rows: the rows under the last blank) */
             if (!setup_mode_lines) break;
             static const uint8_t blank[] = { 0, 16, ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', 0, 0 };
             for (; (int16_t)g.printy <= 0x19 + 2 * (rows() - 6); g.printy += 2) {
                 if ((int16_t)g.printy < 0xF) continue;
                 g.printx = 3; g.printa = 0; g.printm = 0;
                 printsmall_p((struct Text){ blank, 0 });
+                uint16_t y = g.printy;                    /* (and its value: past the cartridge's six rows MoveMenuFrame's picture is not) */
+                printz(str_PrintOptionValue_1, sizeof str_PrintOptionValue_1);
+                g.printy = (uint16_t)(g.printy + y - 0xF - 1);
+                g.printx = 0x11;
+                print(SYM_BlankValueTxt);
+                g.printy = y;
             }
             break;
         }

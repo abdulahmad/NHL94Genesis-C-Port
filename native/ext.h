@@ -203,6 +203,12 @@ uint8_t *ext_net_guest_part(size_t *size);
 void ext_net_host_take(int machine, const uint8_t *b, size_t size);
 int ext_net_room(int open);
 
+/* buttons an extension's screen shows for the mouse (the window's thread, each frame): up to max rectangles in the picture's pixels
+ * (224 tall, *w wide: 320 or the wide picture's width, x from its left edge) and the pad buttons a left click on each presses
+ * (MDRT_PAD_*); *back the buttons a right click presses. 0: none (the mouse as usual). While some are shown the mouse is a plain
+ * pointer: its travel and wheel step nothing and its buttons press only these */
+int ext_click_areas(int rect[][4], uint32_t press[], int max, int *w, uint32_t *back);
+
 /* the select-sides screen's jerseys. ext_jerseys: the choices team has on that side (away 1: the visitors, setplayercolors'
  * away), their names in names[] (up to max; names[0] its usual one); 0 or 1: no choice offered. ext_jersey: choice k's 16
  * colours into c (k 0: c holds the usual ones, as the game has them) and which picture it is (0 the home jersey, 1 the away

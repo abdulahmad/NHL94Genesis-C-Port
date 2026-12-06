@@ -8,6 +8,7 @@ void ext_rosters_used(void) {}
 void ext_setup_options(const char *file) { (void)file; }
 void ext_season_at(uint32_t routine, int at_return) { (void)routine; (void)at_return; }
 int ext_season_open(int mode) { return mode; }
+int ext_click_areas(int rect[][4], uint32_t press[], int max, int *w, uint32_t *back) { (void)rect; (void)press; (void)max; (void)w; (void)back; return 0; }
 void ext_season_over(int phase) { (void)phase; }
 uint8_t *ext_net_package(size_t *size) { *size = 0; return NULL; }
 void ext_net_use(const uint8_t *b, size_t size) { (void)b; (void)size; }
