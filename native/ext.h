@@ -104,6 +104,10 @@ int ext_square(void);
 /* (square pixels) the rink's picture's bounds in plane B pixels, b = left, top, right, bottom (all inside), in the reverse angle (rev 1)
  * or not: the picture is kept inside them (the taller and wider frame's camera). 0: the cartridge's map (top and bottom only) */
 int ext_square_bounds(int rev, int b[4]);
+/* (square pixels) 1: the extension hides the cartridge's overlay drawn at this cell of v's plane A table (window 0) or window plane
+ * table (window 1), drawing its own in its place: on a wider frame that overlay then stays where the VDP has it (no move out to the
+ * side), for the extension's layers to find and take out. v is the cartridge's own VDP (224 lines) */
+int ext_square_hidden(const struct mdrt_vdp *v, int window, int cell);
 int ext_intro_start(uint32_t dev, unsigned rate);
 int ext_intro_tick(void);
 void ext_intro_pause(int on);

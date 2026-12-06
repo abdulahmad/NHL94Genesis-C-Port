@@ -29,6 +29,7 @@ const char *ext_window_title(void) { return NULL; }
 const char *ext_row_dimmed(const char *key) { (void)key; return NULL; }
 int ext_square(void) { return 0; }
 int ext_square_bounds(int rev, int b[4]) { (void)rev; (void)b; return 0; }
+int ext_square_hidden(const struct mdrt_vdp *v, int window, int cell) { (void)v; (void)window; (void)cell; return 0; }
 int ext_intro_start(uint32_t dev, unsigned rate) { (void)dev; (void)rate; return 0; }
 int ext_intro_tick(void) { return 0; }
 void ext_intro_pause(int on) { (void)on; }
