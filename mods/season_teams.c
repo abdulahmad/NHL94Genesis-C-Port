@@ -12,6 +12,7 @@
 #include "season.h"
 #include "season32_gen.h"
 #include "rules.h"
+#include "rom.h"
 
 #define SEASON_TEAMS_AT 0xB80000u                         /* (a team's record: SEASON_TEAMS_AT + team * REC) */
 #define REC 0x800u
@@ -23,6 +24,8 @@ static int made;
 
 static void make_schedule(void);
 static void make_divisions(void);
+static void make_blocks(void);
+static void make_calart(void);
 static int team_of(const char *ab);
 static void w16(uint8_t *p, unsigned v) { p[0] = (uint8_t)(v >> 8); p[1] = (uint8_t)v; }
 static unsigned text(uint8_t *p, const struct RosterText *t)   /* (a String: its length word, its bytes; the size) */
@@ -68,6 +71,8 @@ static void make(void)
     made = 1;
     make_schedule();
     make_divisions();
+    make_blocks();
+    make_calart();
     if (getenv("NHL94_TEST_SEASONTEAMS"))           /* (test aid: what the season is given) */
         for (unsigned t = 0; t < TEAMS && t < rosters.teams; t++)
             fprintf(stderr, "season team %u: %.*s %u players, starts %04X, lines %02X\n", t, (int)roster_team[t].abbr.s[1] - 2, roster_team[t].abbr.s + 2,
@@ -96,16 +101,42 @@ static long day_no(int y, int m, int d)                  /* (days since a fixed 
     if (m < 3) { y--; m += 12; }
     return 365L * y + y / 4 - y / 100 + y / 400 + (153 * (m - 3) + 2) / 5 + d;
 }
+/* The season's dates (LEAGUE=32: src/season/season94.asm SeasonCalendar, seasonstandcal94.asm CalendarFirstXTbl and
+ * CalendarFirstDayTbl), September through June of the schedule's first year: schedule day 0 counted from September 1,
+ * its month, each month's days - 1, the column of its 1st (Sunday $A, 3 a day) and the schedule day of its 1st */
+static uint8_t cal[14], cal_x[20], cal_d[20];
+static int cal_ok;
+static void make_calendar(int y, long first)
+{
+    long sep1 = day_no(y, 9, 1);
+    if (first < sep1) sep1 = day_no(--y, 9, 1);
+    long base = first - sep1;
+    if (base > 255) return;
+    cal[0] = (uint8_t)base;
+    cal[1] = 0;
+    for (int k = 0; k < 10; k++) {
+        int m = 9 + k, yy = y;
+        if (m > 12) { m -= 12; yy++; }
+        long start = day_no(yy, m, 1), next = m == 12 ? day_no(yy + 1, 1, 1) : day_no(yy, m + 1, 1);
+        cal[2 + k] = (uint8_t)(next - start - 1);
+        if (first >= start) cal[1] = (uint8_t)k;
+        w16(cal_x + 2 * k, 0xA + 3 * (unsigned)((start + 2) % 7));
+        w16(cal_d + 2 * k, (unsigned)(uint16_t)(int16_t)(start - sep1 - base));
+    }
+    cal[12] = 0xFF; cal[13] = 0;
+    cal_ok = 1;
+}
 static void make_schedule(void)
 {
     sched_ok = 0;
+    cal_ok = 0;
     if (!rosters_dir || !rosters_dir() || !rosters_dir()[0]) return;
     char path[1200];
     snprintf(path, sizeof path, "%s/schedule.csv", rosters_dir());
     FILE *f = fopen(path, "r");
     if (!f) return;
     static struct { long day; uint8_t h, a; } gm[2048];
-    int n = 0;
+    int n = 0, y0 = 0;
     char line[200];
     while (fgets(line, sizeof line, f) && n < 2048) {
         int y, mo, d;
@@ -113,6 +144,7 @@ static void make_schedule(void)
         if (sscanf(line, "%d-%d-%d,%15[^,],%15[^,\r\n]", &y, &mo, &d, a, h) != 5) continue;
         int ta = team_of(a), th = team_of(h);
         if (ta < 0 || th < 0) { fprintf(stderr, "%s: no team %s or %s in the roster set\n", path, a, h); fclose(f); return; }
+        if (!n) y0 = y;
         gm[n].day = day_no(y, mo, d); gm[n].h = (uint8_t)th; gm[n].a = (uint8_t)ta; n++;
     }
     fclose(f);
@@ -135,6 +167,7 @@ static void make_schedule(void)
     uint32_t end = SD32_SeasonSchedule + o;
     sched_end[0] = (uint8_t)(end >> 24); sched_end[1] = (uint8_t)(end >> 16); sched_end[2] = (uint8_t)(end >> 8); sched_end[3] = (uint8_t)end;
     sched_ok = 1;
+    make_calendar(y0, first);
 }
 
 /* The roster set's divisions (its folder's divisions.csv: team,division,conference) as the LEAGUE=32 season's standings
@@ -166,6 +199,86 @@ static void make_divisions(void)
 }
 
 /* with a roster set in use: the season's TeamList and its records (NULL: the cartridge's own) */
+/* The team banners. The season's code draws team t's banner as frame t of Teamblocksmap, the cartridge's own; a roster
+ * set keeps its banners in a Teamblocksmap of its own (native/rosters.c put_banners), each team's at frame
+ * rosters.block[t], and those of its own past the room of the playoff screen's apart (block_tiles). So the season reads
+ * one made here, at SEASON_BLOCKS_AT: the set's tiles (and the missing teams' own after them), its map rows by team. */
+#define SEASON_BLOCKS_AT 0xBA0000u
+static uint8_t blk[10 + 32 * 2048 + 8 + 2 * 22 * TEAMS];
+static uint32_t blk_n;
+static unsigned rd16(const uint8_t *p) { return (unsigned)p[0] << 8 | p[1]; }
+static uint32_t rd32(const uint8_t *p) { return (uint32_t)rd16(p) << 16 | rd16(p + 2); }
+static void w32(uint8_t *p, uint32_t v) { w16(p, v >> 16); w16(p + 2, v & 0xFFFF); }
+static void make_blocks(void)
+{
+    blk_n = 0;
+    uint32_t src = RS(Teamblocksmap);
+    const uint8_t *s = rom_ptr(src);
+    uint32_t map = src + rd32(s + 4);
+    unsigned count = rd16(s + 8), w = rd16(rom_ptr(map)), h = rd16(rom_ptr(map + 2));
+    unsigned n = rosters.teams < TEAMS ? rosters.teams : TEAMS, extra = 0;
+    if (w != 11 || count > 2048 || !n) return;
+    w32(blk, src + rd32(s) - SEASON_BLOCKS_AT);          /* +0 its palette (the set's, where it is) */
+    memcpy(blk + 10, s + 10, 32u * count);              /* +8 the tiles: the set's, then the missing ones */
+    uint8_t words[TEAMS][22 * 2];
+    for (unsigned t = 0; t < TEAMS; t++) {
+        unsigned b = t < n ? rosters_block(t) : rosters_block(0);
+        if (2 * b + 1 >= h) b = 0;
+        const uint8_t *m = rom_ptr(map + 4 + 2u * 22 * b);
+        int missing = 0;
+        for (int i = 0; i < 22; i++) missing |= (rd16(m + 2 * i) & 0x7FF) >= count;
+        if (missing && t < n && t < ROSTERS_MAX && rosters.block_tiles[t] && count + extra + 22 <= 2048) {
+            memcpy(blk + 10 + 32u * (count + extra), rom_ptr(rosters.block_tiles[t]), 22 * 32);
+            for (int i = 0; i < 22; i++) w16(words[t] + 2 * i, (rd16(m + 2 * i) & 0xF800) | (count + extra + (unsigned)i));
+            extra += 22;
+        } else memcpy(words[t], m, sizeof words[t]);
+    }
+    w16(blk + 8, count + extra);
+    uint32_t o = 10 + 32u * (count + extra);
+    o = (o + 1) & ~1u;
+    w32(blk + 4, o);                                     /* +4 the map: 11 wide, two rows a team */
+    w16(blk + o, 11); w16(blk + o + 2, 2 * TEAMS); o += 4;
+    for (unsigned t = 0; t < TEAMS; t++) { memcpy(blk + o, words[t], sizeof words[t]); o += sizeof words[t]; }
+    blk_n = o;
+}
+/* The calendar's opponents (the set's abbreviations, a row a team) and month names (September through June) */
+#define SEASON_ART_AT 0xBB0000u
+static uint8_t opp[0x4000], mon[0x4000];
+static uint32_t opp_n, mon_n;
+static uint8_t frames[10];
+static void make_calart(void)
+{
+    opp_n = mon_n = 0;
+    if (season_league != 32) return;
+    static char ab[TEAMS][8];
+    const char *text[TEAMS];
+    for (unsigned t = 0; t < TEAMS; t++) {
+        text[t] = NULL;
+        if (t >= rosters.teams || t >= ROSTERS_MAX) continue;
+        const uint8_t *p = roster_team[t].abbr.s;
+        unsigned n = (unsigned)p[0] << 8 | p[1], k = 0;
+        for (unsigned i = 2; i < n && i < RS_TEXT && k < 4; i++) if (p[i] > ' ') ab[t][k++] = (char)(p[i] >= 'a' && p[i] <= 'z' ? p[i] - 32 : p[i]);
+        ab[t][k] = 0;
+        text[t] = ab[t];
+    }
+    const uint8_t *src = season_pic_bytes(SD32_CalOpponentMap);
+    opp_n = calart_make(0, src, 0x1000, text, TEAMS, opp, sizeof opp);
+    static const char *const month[10] = { "SEPTEMBER", "OCTOBER", "NOVEMBER", "DECEMBER", "JANUARY", "FEBRUARY", "MARCH",
+                                           "APRIL", "MAY", "JUNE" };
+    src = season_pic_bytes(SD32_CalMonthMap);
+    mon_n = calart_make(1, src, 0x1000, month, 10, mon, sizeof mon);
+    for (int k = 0; k < 10; k++) frames[k] = mon_n ? (uint8_t)k : (uint8_t)(k >= 1 && k <= 7 ? k - 1 : 0xFF);
+}
+uint32_t season_subst(int k, uint32_t base, uint32_t off)
+{
+    if (!RULE(RULE_SEASON) || (season_league != 32 && roster_team[0].data < RS_DATA(0))) return base + off;
+    if (!made) make();
+    if (k == 0 && blk_n) return SEASON_BLOCKS_AT + off;
+    if (k == 1 && opp_n) return SEASON_ART_AT + off;
+    if (k == 2 && mon_n) return SEASON_ART_AT + 0x4000 + off;
+    return base + off;
+}
+
 const uint8_t *season_teams_far(uint32_t a)
 {
     if (!RULE(RULE_SEASON) || (season_league != 32 && roster_team[0].data < RS_DATA(0))) return NULL;   /* (the cartridge's teams: its own) */
@@ -180,10 +293,21 @@ const uint8_t *season_teams_far(uint32_t a)
         if (a < SD32_SeasonSchedule + sizeof sched) return sched + (a - SD32_SeasonSchedule);
     }
     if (season_league == 32) {
+        static const uint32_t at[3] = { SD32_SeasonDayBase, SD32_CalendarFirstXTbl, SD32_CalendarFirstDayTbl };
+        static uint8_t *const tb[3] = { cal, cal_x, cal_d };
+        static const unsigned sz[3] = { sizeof cal, sizeof cal_x, sizeof cal_d };
+        for (int k = 0; k < 3; k++)
+            if (a >= at[k] && a < at[k] + sz[k]) { if (!made) make(); return sched_ok && cal_ok ? tb[k] + (a - at[k]) : NULL; }
+    }
+    if (season_league == 32) {
         static const uint32_t at[4] = { SD32_StandingsGroup0, SD32_StandingsGroup1, SD32_StandingsGroup2, SD32_StandingsGroup3 };
         for (int k = 0; k < 4; k++)
             if (a >= at[k] && a < at[k] + 9) { if (!made) make(); return groups_ok ? groups[k] + (a - at[k]) : NULL; }
     }
+    if (a >= SEASON_BLOCKS_AT && a < SEASON_BLOCKS_AT + blk_n) return blk + (a - SEASON_BLOCKS_AT);
+    if (a >= SEASON_ART_AT && a < SEASON_ART_AT + opp_n) return opp + (a - SEASON_ART_AT);
+    if (a >= SEASON_ART_AT + 0x4000 && a < SEASON_ART_AT + 0x4000 + mon_n) return mon + (a - SEASON_ART_AT - 0x4000);
+    if (season_league == 32 && a >= SD32_CalMonthFrames && a < SD32_CalMonthFrames + sizeof frames) { if (!made) make(); return frames + (a - SD32_CalMonthFrames); }
     if (a >= SEASON_TEAMS_AT && a < SEASON_TEAMS_AT + REC * TEAMS) {
         if (!made) make();
         return recs[(a - SEASON_TEAMS_AT) / REC] + (a - SEASON_TEAMS_AT) % REC;

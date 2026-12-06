@@ -17,6 +17,10 @@ uint32_t season_sx(uint32_t sx);
 #define SQL(n) (season_league == 32 ? SQ32_##n : SQ_##n)                      /* (a first-translation SX_ / SD_ address in the league's translation) */
 const uint8_t *season_teams_far(uint32_t a);          /* (mods/season_teams.c: TeamList and its records from the roster set) */
 void season_teams_power_on(void);
+/* (mods/season_calart.c: the calendar's opponents (month_names 0) or month names drawn again for frames texts in the
+ * source art's letters, as a .map.jim in out; its size, 0 if it cannot) */
+uint32_t calart_make(int month_names, const uint8_t *src, uint32_t n, const char *const *text, unsigned frames,
+                     uint8_t *out, uint32_t room);
 void season_jsr(uint32_t addr);                     /* (from season context: a jsr with S as it is) */
 int season_vblank(uint32_t addr);                    /* VBint at a season address: run it, 1; else 0 */
 void season_reset(void);                             /* (Opening2: the 68000's stack starts again) */

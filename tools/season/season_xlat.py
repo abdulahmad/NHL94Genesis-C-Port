@@ -38,7 +38,9 @@ EXT_AT = [('PickSeasonStartDay', 0), ('ReadDayGames', 1), ('SeasonGameStart', 0)
           ('SeasonTeamStatsRun', 0), ('PrintSeasonTeamStats', 0),
           ('SeasonStatsList', 0), ('DrawSeasonStatsList', 0), ('SeasonStatsListScroll', 0)]
 # data of the season's an extension reads (its address in the port: SD_<name>)
-EXT_DATA = ['SeasonSchedule', 'SeasonScheduleEndAt', 'StandingsGroup0', 'StandingsGroup1', 'StandingsGroup2', 'StandingsGroup3']   # (SeasonScheduleEndAt: LEAGUE=32 only)
+SUBST = ['Teamblocksmap', 'CalOpponentMap', 'CalMonthMap']   # (0 1 2: season_subst's)
+EXT_DATA = ['SeasonSchedule', 'SeasonScheduleEndAt', 'StandingsGroup0', 'StandingsGroup1', 'StandingsGroup2', 'StandingsGroup3',
+            'SeasonDayBase', 'CalendarFirstXTbl', 'CalendarFirstDayTbl', 'CalMonthFrames', 'CalMonthMap', 'CalOpponentMap']   # (SeasonScheduleEndAt: LEAGUE=32 only)
 
 V = ''                                      # ('' the season; '32' the LEAGUE=32 build, beside it)
 
@@ -222,6 +224,10 @@ def main(season_lst, season_bin, retail_lst, out_c, out_h, variant=''):
         if e.mode == 'a': return '(S.a[%d] & %s)' % (e.reg, MASK[sz])
         if e.mode == 'imm':
             v = reloc(e.val, ops_text[k] if k < len(ops_text) else '', pc) if sz == 4 else e.val
+            m = re.match(r'#\s*(\w+)(?:\+(\$[0-9A-Fa-f]+|\d+))?\s*$', ops_text[k] if k < len(ops_text) else '')
+            if sz == 4 and m and m.group(1) in SUBST:   # (art the port makes for a roster set: mods/season_teams.c season_subst)
+                off = int(m.group(2)[1:], 16) if m.group(2) and m.group(2)[0] == '$' else int(m.group(2) or 0)
+                return 'season_subst(%d, 0x%Xu, %du)' % (SUBST.index(m.group(1)), (v - off) & 0xFFFFFFFF, off)
             return '0x%Xu' % (v & int(MASK[sz][:-1], 16))
         st, ad = ea_addr(e, sz, ops_text, k, pc)
         pre += st
