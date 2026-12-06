@@ -85,6 +85,23 @@ void native_hal_start(mdrt *m, uint64_t start)
 static mdrt_vdp *vdp(void) { return mdrt_get_vdp(native_m); }
 uint8_t vdp_hv8(void) { return mdrt_vdp_hv8(vdp(), 0); }
 uint16_t vdp_hv16(void) { return mdrt_vdp_hv16(vdp()); }
+/* The crowd's camera flashes (src/hockey.c updatecrowdf): a loud crowd gets one when the HV counter's low seven bits read 13h to
+ * 19h, which on the console is as good as chance, the pass reaching that line anywhere along a scan line. Here a pass runs at
+ * the same few points of the line every time (twelve values in a whole game, none of them one of the seven), so the port never
+ * showed a flash. The counter as that pick reads it is therefore stirred with the game's own state: still a pure function of
+ * what both sides of a netplay game and a rollback hold, and a flash as often as the cartridge's (7 in 128 passes). With an HV
+ * source set (lockstep, a golden run: the oracle's counter) it is the counter as it is. */
+int native_hv_given;                                     /* (an HV source is set: lockstep.c, main.c's golden run) */
+uint16_t crowd_hv16(void)
+{
+    uint16_t hv = vdp_hv16();
+    if (native_hv_given) return hv;
+    uint32_t x = hv + g.seed * 2654435761u + (uint32_t)g.Crowdlevel * 40503u + (uint32_t)g.gameclock * 9973u + (uint32_t)g.Crowdcnt * 131u;
+    x ^= x >> 15;
+    x *= 0x2C1B3C6Du;
+    x ^= x >> 12;
+    return (uint16_t)x;
+}
 uint16_t vdp_status(void) { return mdrt_vdp_status(vdp()); }
 uint16_t vdp_read(void) { return mdrt_vdp_read16(vdp()); }
 /* each of the game's own port accesses whose number does not depend on timing (VDP writes, the

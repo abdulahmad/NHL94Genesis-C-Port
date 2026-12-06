@@ -147,6 +147,7 @@ int lockstep_load(const char *path, mdrt *m)
         if ((r->flags & 2) && version >= 4) { r->mask = d + o; o += MASK_SIZE; }
     }
     mdrt_set_hv_source(m, hv_source, NULL);
+    native_hv_given = 1;
     mdrt_set_pad_source(m, pad_source, NULL);
     tracking = 1;
     next_span();
