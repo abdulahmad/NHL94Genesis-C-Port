@@ -640,6 +640,13 @@ static void holdtest_frame(void)
             q->Xpos = q->OldXpos = (int16_t)px; q->Ypos = q->OldYpos = (int16_t)py; q->Xvel = q->Yvel = 0;
         }
     }
+    if (getenv("HOLDALLY")) {                          /* (HOLDALLY=FRAME,Y: the 12 men put at Ypos Y (4 apart) for 40 console frames from FRAME, so a test can pause with
+                                                         * all of them deep in one end: none on the pause's side-on rink) */
+        long c = (long)mdrt_frame_count(native_m), f0;
+        int yy;
+        if (sscanf(getenv("HOLDALLY"), "%ld,%d", &f0, &yy) == 2 && c >= f0 && c < f0 + 40)
+            for (int i = 0; i < 12; i++) { struct SortObj *q = sortobj(i); q->Ypos = q->OldYpos = (int16_t)(yy + i * 4); q->Xvel = q->Yvel = 0; }
+    }
     if (!g.demoflag) return;
     long console = (long)mdrt_frame_count(native_m);
     if (console < holdtest_fired) holdtest_fired = -1; /* (a rollback went back before it: its frames again force it the same) */
