@@ -203,6 +203,10 @@ const char *rosters_season_key(void);
 const char *rosters_cart_abbr(uint16_t team);
 int rosters_banner(int team, uint32_t out[88 * 16]);          /* a team's setup-screen banner: 0, -1 */   /* a shared picture of the cartridge as ARGB, malloc'd; NULL: none */
 int rosters_export(const char *dir);     /* the cartridge's roster set as a folder: 0, -1 */
+/* a roster set as a folder, from: "cartridge", a built-in set ("sega-cd", "1993-94-opening", "1993-94-deadline"), or a ROM
+ * file (NHLPA Hockey '93 or NHL '95 for the Genesis, or a hack on the 32-team template): 0, -1 */
+int rosters_export_from(const char *from, const char *dir);
+extern int rosters_banners_always;       /* 1: a roster set's banners drawn a team at a time even when all are its art teams' (romleague) */
 /* dir's roster set as a package (zip_path: a zip of its files, to send or keep): 0, -1 */
 int rosters_pack(const char *dir, const char *zip_path);
 /* where a ROM keeps its roster set (romsrc.c): the cartridge, or a hack on the community's 32-team
