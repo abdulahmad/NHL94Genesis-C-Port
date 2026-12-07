@@ -454,6 +454,7 @@ static uint16_t getscore(uint16_t d0, uint16_t d1)
  * within one goal goes to overtime and asks for a highlight. */
 void SetScore(struct Matchup *a0)
 {
+    if (a0->gsflags & MU_REAL) { season_ticker_score(a0); return; }   /* (season mod: jsr (TickerSetScore).l, a real out-of-town game) */
     if ((int16_t)a0->gsper >= 4) return;
     if (a0->gsper == 3) {
         a0->gsper = 5;                                      /* final */
@@ -617,6 +618,7 @@ static void hl_random_result(struct Matchup *gs)
         gs->gss2 += d0 ^ 1;
     }
     gs->gsper = 5;                                        /* final */
+    season_ticker_real(gs);                               /* (season mod: jsr (TickerFinal).l) */
 }
 
 /* StartHL2's .setteam: refill the energy, personnel and player data of team a2 */
@@ -732,6 +734,7 @@ void StartHL2(struct Matchup *gs, int16_t game)
         p_turnoff();
         a0->gss1 = home->tmscore;
         a0->gss2 = away->tmscore;
+        season_ticker_real(a0);                           /* (season mod: jsr (TickerHLResult).l, a real game's real score) */
         forceblack();
         for (int i = 0; i < 0x10; i++) sortobj(i)->Xpos = 0;
         hl_restore();

@@ -38,6 +38,9 @@ void moves_drop_loose(void) {}
 /* mods/ticker.c: the other games' periods before the pregame. The cartridge's InitScores plays 0-2 (randomd0(3)), so no highlight at the pregame. */
 uint16_t ticker_init_periods(void) { return 3; }
 void ticker_after_init(void) {}
+/* mods/ticker.c: the season mod's real out-of-town games (no season in the cartridge: never MU_REAL). */
+void season_ticker_score(struct Matchup *a0) { (void)a0; }
+void season_ticker_real(struct Matchup *a0) { (void)a0; }
 
 /* mods/anims.c: every frame is a cartridge frame. */
 uint16_t mod_frame(uint16_t fr) { return fr; }
