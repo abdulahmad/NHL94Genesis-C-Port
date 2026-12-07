@@ -225,8 +225,11 @@ static void (*retail_by_addr(uint32_t addr))(void)
     bad("computed call of a cartridge routine not wired", addr);
 }
 
+int (*season_call_hook)(uint32_t *addr);                 /* (native/ext.h ext_season_call: native/main.c sets it) */
 void season_call(uint32_t addr, uint32_t ret)
 {
+    addr &= 0xFFFFFF;
+    if (season_call_hook && season_addr(addr) && season_call_hook(&addr)) return;
     addr &= 0xFFFFFF;
     if (season_addr(addr)) {
         const struct season_entry *e = entry_at(addr);
@@ -389,7 +392,14 @@ void R_orjoy(void)                                        /* (d1 the presses of 
     f_logic(2, acc);
 }
 void R_nodiag(void) { uint16_t d1 = W(1); nodiag(&d1, W(3)); SETW(1, d1); }
-void R_ProcessInputWithRepeat(void) { uint16_t d1 = W(1); ProcessInputWithRepeat(&d1, W(2), W(3)); SETW(1, d1); }
+uint16_t season_press_once;                               /* (mods/season.h) */
+void R_ProcessInputWithRepeat(void)
+{
+    uint16_t d1 = W(1);
+    ProcessInputWithRepeat(&d1, W(2), W(3));
+    d1 |= season_press_once; season_press_once = 0;
+    SETW(1, d1);
+}
 void R_randomd0(void)                                     /* (middle94.asm, to the bit: d0's high word and the flags too) */
 {
     uint16_t range = W(0);

@@ -193,6 +193,10 @@ void ext_season_at(uint32_t routine, int at_return);
  * With Trades .. 11 Release Players): the extension may show its own screens first (a list of seasons) and put another season in save RAM
  * (then mods/season.h season_save_reread). The mode to go on with (the menu's own: mode), or -1 back to the setup menu. The game's thread */
 int ext_season_open(int mode);
+/* a computed call of the season's code (jsr (a0): a menu line's routine, from its jump table) about to be made: *addr the routine's
+ * SX_ address (the league's translation). The extension may change *addr to call another routine, or return 1 when it has done the
+ * call's work itself (the season's flags S.z / S.n set as the routine would leave them); 0 to make the call. The game's thread */
+int ext_season_call(uint32_t *addr);
 /* a human season game's result about to go into save RAM (phase 0: work RAM holds the finished game; SeasonGameOver next) and
  * written (phase 1), on the game's thread */
 void ext_season_over(int phase);

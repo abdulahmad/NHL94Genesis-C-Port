@@ -10,6 +10,9 @@
 void season_enter(uint32_t addr, const season_cpu *in, season_cpu *out);
 /* an extension's places in the season's code (tools/season/season_xlat.py EXT_AT): native/main.c sets it to native/ext.h ext_season_at */
 extern void (*season_ext_hook)(uint32_t routine, int at_return);
+/* buttons the season's next pad read (its ProcessInputWithRepeat) takes as pressed, then 0: an extension's, at one of its places (a pad
+ * wait answered for the player: a screen it does not show) */
+extern uint16_t season_press_once;
 extern int season_league;                             /* (26: the cartridge's teams; 32: a roster set's, the LEAGUE=32 translation) */
 int season_addr(uint32_t a);                          /* (an address of either translation) */
 uint32_t season_sx(uint32_t sx);
