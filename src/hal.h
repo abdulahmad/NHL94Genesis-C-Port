@@ -16,6 +16,7 @@
 #define VSRAM_W       0x40000010u
 #define CRAM_W        0xC0000000u
 uint8_t vdp_hv8(void);       /* move.b (VDP_CNTR).l: V counter */
+void hal_hold_picture(int on);   /* 1: the picture shown stays as it is while a screen is set up with no fade to black (an extension's cut: penalty.c); 0: the new one */
 uint16_t vdp_hv16(void);     /* move.w (VDP_CNTR).l: HV counter word */
 uint16_t crowd_hv16(void);   /* the same read by updatecrowdf's camera flash pick, which needs it anywhere along a line (the host's note) */
 uint16_t vdp_status(void);   /* move.w (VDP_CTRL).l: status word (bit 1 = DMA busy) */

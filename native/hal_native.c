@@ -91,6 +91,12 @@ uint16_t vdp_hv16(void) { return mdrt_vdp_hv16(vdp()); }
  * showed a flash. The counter as that pick reads it is therefore stirred with the game's own state: still a pure function of
  * what both sides of a netplay game and a rollback hold, and a flash as often as the cartridge's (7 in 128 passes). With an HV
  * source set (lockstep, a golden run: the oracle's counter) it is the counter as it is. */
+/* a screen set up in view (an extension's cut to the penalty screen, src/penalty.c: no fade to black): the frames between show the
+ * old screen's planes half replaced, and in 16:9 the rink's sides with them. The picture shown stays the last whole one until the
+ * new screen is ready and its last transfers have landed; never longer than 30 frames (a state loaded, a rollback: the count is
+ * not the game's) */
+int native_picture_hold;
+void hal_hold_picture(int on) { native_picture_hold = on ? 30 : 2; }   /* (off: the screen's last transfers land in the next two frames) */
 int native_hv_given;                                     /* (an HV source is set: lockstep.c, main.c's golden run) */
 uint16_t crowd_hv16(void)
 {
@@ -165,6 +171,7 @@ static void vblank(int wait)
     handshakes++;
     frame_base += mdrt_frame_mclks(native_m);
     t68k = 0;
+    if (native_picture_hold) native_picture_hold--;
     z80_relay_frame();                                    /* (the YM2612's busy grid) */
     if (mdrt_vdp_reg(vdp(), 1) & 0x20) {                    /* the vblank interrupt */
         in_vblank = 1;
@@ -196,6 +203,7 @@ int native_hal_load(const uint8_t *in, size_t size)
         for (int k = 0; k < 8; k++) v[i] |= (uint64_t)in[8 * i + k] << (8 * k);
     frame_base = v[0]; t68k = (uint32_t)v[1]; sr = (uint16_t)v[2]; accesses = (uint32_t)v[3]; frames = (long)v[4];
     in_vblank = 0;
+    native_picture_hold = 0;
     return 0;
 }
 

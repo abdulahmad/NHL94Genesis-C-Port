@@ -933,10 +933,26 @@ static void live_present(void *user, const uint16_t *px, int w, int h, int pitch
     live_vdp = *mdrt_get_vdp(native_m);
     live_w = w; live_h = h; live_have = 1;
 }
+static void ppm_out(const char *path, const uint32_t *src, int pitch, int w, int h)
+{
+    FILE *f = fopen(path, "wb");
+    if (!f) return;
+    fprintf(f, "P6\n%d %d\n255\n", w, h);
+    for (int i = 0; i < h; i++)
+        for (int x = 0; x < w; x++) {
+            uint32_t c = src[i * pitch + x];
+            uint8_t rgb[3] = { (uint8_t)(c >> 16), (uint8_t)(c >> 8), (uint8_t)c };
+            fwrite(rgb, 1, 3, f);
+        }
+    fclose(f);
+}
 static void write_ppm(const char *path)
 {
     static uint16_t px[320 * 240];
     static uint32_t pic[320 * 240], wide[WIDE_MAX_W * 240];
+    static uint32_t kept[WIDE_MAX_W * 240];              /* (the last picture written: shown again while one is held, hal_hold_picture) */
+    static int kept_w, kept_h;
+    if (native_picture_hold && kept_w && path) { ppm_out(path, kept, WIDE_MAX_W, kept_w, kept_h); return; }
     mdrt_vdp *v = mdrt_get_vdp(native_m);
     int w = mdrt_vdp_width(v), h = mdrt_vdp_height(v);
     if (live_shots && live_have) { v = &live_vdp; w = live_w; h = live_h; memcpy(px, live_px, sizeof px); }
@@ -1022,16 +1038,11 @@ static void write_ppm(const char *path)
         }
         fprintf(stderr, "TEST oldspr %s: %d of %d\n", path, old, all);
     }
-    FILE *f = path ? fopen(path, "wb") : NULL;        /* (no path: composed, as the window composes every frame, and not written) */
-    if (!f) return;
-    fprintf(f, "P6\n%d %d\n255\n", w, h);
-    for (int i = 0; i < h; i++)
-        for (int x = 0; x < w; x++) {
-            uint32_t c = src[i * pitch + x];
-            uint8_t rgb[3] = { (uint8_t)(c >> 16), (uint8_t)(c >> 8), (uint8_t)c };
-            fwrite(rgb, 1, 3, f);
-        }
-    fclose(f);
+    if (h <= 240 && w <= WIDE_MAX_W) {
+        for (int i = 0; i < h; i++) memmove(kept + (long)i * WIDE_MAX_W, src + (long)i * pitch, (size_t)w * 4);
+        kept_w = w; kept_h = h;
+    } else kept_w = 0;
+    if (path) ppm_out(path, src, pitch, w, h);           /* (no path: composed, as the window composes every frame, and not written) */
 }
 
 void native_frame_done(long frame, int wait)
