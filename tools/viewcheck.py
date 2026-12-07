@@ -13,7 +13,8 @@ reverse angle the same; in 4:3 and in 16:9. It runs once with every option on, a
 option alone off. Where the two pictures differ is where the option draws. The game says which view each frame is (f*.txt).
 Then, for each option:
 
-  seen      it draws in every view (or its entry says why it has nothing to draw there: "not": {view: reason});
+  seen      it draws in every view (or its entry says why it has nothing to draw there: "not": {view: reason}; a key
+            "view 4:3" or "view 16:9" says it for that shape of picture alone);
   fades     while a view fades in or out it still draws (a frame part way: at least FADE of its steady amount), and what of
             it stands out from the picture beside it still does (something see-through simply not drawn still "differs"
             from the cartridge's solid one, so differing is not enough);
@@ -372,8 +373,9 @@ def judge(feat, s43, s169):
     for asp, s in (('4:3', s43), ('16:9', s169)):
         for w in VIEWS:
             n, top = per(s, w, 'steady'), most(s, w)
-            if w in no:
-                out[asp, w] = ('n/a', no[w]) if not top or top < MIN else ('FAIL', 'drawn (%d px in a frame) where FEATURES says it has nothing to draw: take the "not" out' % top)
+            k = w + ' ' + asp if w + ' ' + asp in no else w   # (a reason for one shape of picture alone: "play 4:3")
+            if k in no:
+                out[asp, w] = ('n/a', no[k]) if not top or top < MIN else ('FAIL', 'drawn (%d px in a frame) where FEATURES says it has nothing to draw: take the "not" out' % top)
                 continue
             if top is None:
                 out[asp, w] = ('FAIL', 'the scripted game never shows this view')
