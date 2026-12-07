@@ -42,6 +42,21 @@ static int32_t rink_xs(const struct SortObj *o, int32_t d)
     return (int32_t)(((int64_t)d * r->xs) >> 8);
 }
 #endif
+/* a shorter rink (src/rules.h rink_size's cut): a move from y0 onto the strip of ice that is not there ends its length further
+ * on, and one onto its far edge from beyond it that much nearer: the two edges are one line on the ice */
+#ifndef NHL94_VANILLA
+int16_t rink_cut(int16_t y0, int16_t y)
+{
+    const struct rink_size *r = rink_size();
+    if (!r || !r->cutd) return y;
+    int16_t a0 = y0 < 0 ? (int16_t)-y0 : y0, a = y < 0 ? (int16_t)-y : y, c = r->cut, e = (int16_t)(c + r->cutd);
+    if ((y0 < 0) != (y < 0) && a0 && a) return y;
+    if (a0 < c && a >= c) a = (int16_t)(a + r->cutd);
+    else if (a0 >= e && a < e) a = (int16_t)(a - r->cutd);
+    else return y;
+    return y < 0 ? (int16_t)-a : a;
+}
+#endif
 #define ADD_POS32(o, P, F, d) do { int32_t p_ = POS32((o)->P, (o)->F) + (d); (o)->P = (int16_t)(p_ >> 16); (o)->F = (uint16_t)p_; } while (0)
 
 /* the puck carrier on pad 3 or 4: run doinput with the pad 1 / 2 variables swapped for the pad 3 / 4 ones */
@@ -335,7 +350,7 @@ void updateplayers(void)
                     }
                 }
                 if (o->Xvel != 0) ADD_POS32(o, Xpos, Xfrac, rink_xs(o, (int32_t)o->Xvel * (int16_t)d4));
-                if (o->Yvel != 0) ADD_POS32(o, Ypos, Yfrac, (int32_t)o->Yvel * (int16_t)d4);
+                if (o->Yvel != 0) { int16_t y0_ = o->Ypos; ADD_POS32(o, Ypos, Yfrac, (int32_t)o->Yvel * (int16_t)d4); o->Ypos = rink_cut(y0_, o->Ypos); }
                 if (o->Zpos >= 0 && (o->Zpos != 0 || o->Zvel != 0)) {   /* in the air: gravity */
                     d4 = (uint16_t)(d4 << 1);
                     o->Zvel = (int16_t)(o->Zvel - d4);
@@ -508,7 +523,7 @@ void checkwindow(void)
         if (d1 != 0) {
             d1 = (int16_t)(d1 >> 4);
             if (d1 == 0) d1 = 1;
-            g.Vpos = (uint16_t)(g.Vpos + d1);
+            g.Vpos = (uint16_t)rink_cut((int16_t)g.Vpos, (int16_t)(g.Vpos + d1));   /* (a shorter rink: the camera over the cut as the men) */
         }
     }
     d0 = (int16_t)(d3 - (int16_t)g.Hpos);
