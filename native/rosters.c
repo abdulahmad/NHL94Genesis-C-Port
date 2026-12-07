@@ -62,6 +62,7 @@
 #include <dirent.h>
 #include <stdarg.h>
 #include <stdatomic.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -186,6 +187,9 @@ struct tables {
     uint32_t *colour_pic;                   /* the photos in colour (art/photos/colour/NAME.png): each one's picture, its 48 x 48 RGB */
     uint8_t (*colour_rgb)[ART_LOGO * ART_LOGO * 3];
     int colours;
+    uint32_t *fullp_pic;                    /* the photos in full colour (art/photos/full/NAME.png, made 48 x 48): the same way */
+    uint8_t (*fullp_rgb)[ART_LOGO * ART_LOGO * 3];
+    int fullps;
     uint32_t (*alt_logo)[ALTS + 1][ART_LOGO * ART_LOGO];   /* each team's alternate jerseys' crests (art/logos/dark/ABBR_alt1.png ..., or
                                                              * art/logos/ABBR_alt1.png), then its logo for black (art/logos/dark/ABBR.png), 0xAARRGGBB: the picture's only */
     uint8_t alt_logo_has[ROSTERS_MAX][ALTS + 1];
@@ -193,7 +197,7 @@ struct tables {
 struct built { uint8_t *art; uint32_t size; struct rosters rosters; struct tables *tables; uint64_t hash; };
 static void built_free(struct built *B)
 {
-    if (B->tables) { free(B->tables->colour_pic); free(B->tables->colour_rgb); free(B->tables->full); free(B->tables->alt_logo); }
+    if (B->tables) { free(B->tables->colour_pic); free(B->tables->colour_rgb); free(B->tables->fullp_pic); free(B->tables->fullp_rgb); free(B->tables->full); free(B->tables->alt_logo); }
     free(B->art);
     free(B->tables);
     B->art = NULL;
@@ -836,29 +840,78 @@ static int find_photo(const char *dir, struct folder *L, const char *name, int *
     return 0;
 }
 
-/* the folder's photos in colour (art/photos/colour/NAME.png, 48 x 48, beside the grey NAME.png the game shows): each one's
- * picture (photo_at) and pixels into T. One that cannot be read is left out (the terminal says why): the grey one is shown */
+/* the card background behind a full-colour photo's transparent parts (tools/photos/photoderive.js's background()), at
+ * (x, y) of an n x n picture: c 0 R, 1 G, 2 B, 0-1 */
+static double photo_bg(int x, int y, int n, int c)
+{
+    double xx = (x + 0.5) / n * 48, yy = (y + 0.5) / n * 48;
+    double Y = 0.17 + 0.09 * exp(-(((xx - 24) / 22) * ((xx - 24) / 22) + ((yy - 18) / 20) * ((yy - 18) / 20)));
+    double R = Y + 1.403 * 0.022, B = Y + 1.773 * -0.016;
+    return c == 0 ? R : c == 2 ? B : (Y - 0.299 * R - 0.114 * B) / 0.587;
+}
+
+/* a square picture (n x n, 0xAARRGGBB) made 48 x 48 RGB into out: each pixel the area average of those it covers (its
+ * transparent parts over the card background), as photoderive.js's down() */
+static void photo_down(const uint32_t *px, int n, uint8_t *out)
+{
+    double step = (double)n / ART_LOGO;
+    for (int oy = 0; oy < ART_LOGO; oy++)
+        for (int ox = 0; ox < ART_LOGO; ox++) {
+            double ax = ox * step, bx = ax + step, ay = oy * step, by = ay + step, acc[3] = { 0, 0, 0 }, wsum = 0;
+            for (int y = (int)floor(ay); y < (int)ceil(by); y++) {
+                double wy = fmin(by, y + 1) - fmax(ay, y);
+                if (wy <= 0) continue;
+                for (int x = (int)floor(ax); x < (int)ceil(bx); x++) {
+                    double wx = fmin(bx, x + 1) - fmax(ax, x);
+                    if (wx <= 0) continue;
+                    uint32_t c = px[y * n + x];
+                    double a = (c >> 24) / 255.0, w = wx * wy;
+                    for (int ch = 0; ch < 3; ch++) acc[ch] += w * ((c >> (16 - 8 * ch) & 0xFF) / 255.0 * a + photo_bg(x, y, n, ch) * (1 - a));
+                    wsum += w;
+                }
+            }
+            for (int ch = 0; ch < 3; ch++) {
+                long v = lround(acc[ch] / wsum * 255);
+                out[3 * (oy * ART_LOGO + ox) + ch] = (uint8_t)(v < 0 ? 0 : v > 255 ? 255 : v);
+            }
+        }
+}
+
+/* the folder's photos in colour, beside the grey NAME.png the game shows: art/photos/colour/NAME.png (48 x 48, the
+ * Genesis colour one) and art/photos/full/NAME.png (square, any size from 48 x 48: the full-colour one, made 48 x 48):
+ * each one's picture (photo_at) and pixels into T. One that cannot be read is left out (the terminal says why) */
 static void colour_photos(const struct folder *L, const uint32_t *photo_at, struct tables *T)
 {
-    for (int k = 0; k < L->photos; k++) {
-        mdrt_png p;
-        int r = art_png(L->dir, "photos/colour", L->photo[k].name, &p, ART_LOGO, ART_LOGO);
-        if (r < 0) fprintf(stderr, "%s: %s (in grey)\n", L->dir, err);
-        if (r <= 0) continue;
-        if (!T->colour_pic) {
-            T->colour_pic = calloc((size_t)L->photos, sizeof *T->colour_pic);
-            T->colour_rgb = calloc((size_t)L->photos, sizeof *T->colour_rgb);
-            if (!T->colour_pic || !T->colour_rgb) { free(T->colour_pic); free(T->colour_rgb); T->colour_pic = NULL; T->colour_rgb = NULL; mdrt_png_free(&p); return; }
+    for (int full = 0; full < 2; full++)
+        for (int k = 0; k < L->photos; k++) {
+            mdrt_png p;
+            int r = art_png(L->dir, full ? "photos/full" : "photos/colour", L->photo[k].name, &p, full ? 0 : ART_LOGO, full ? 0 : ART_LOGO);
+            if (r > 0 && full && (p.width != p.height || p.width < ART_LOGO)) {
+                fprintf(stderr, "%s: art/photos/full/%s.png: a full-colour photo is square, from %d x %d (this one is %d x %d)\n", L->dir, L->photo[k].name, ART_LOGO, ART_LOGO, p.width, p.height);
+                mdrt_png_free(&p);
+                continue;
+            }
+            if (r < 0) fprintf(stderr, "%s: %s (not in colour)\n", L->dir, err);
+            if (r <= 0) continue;
+            uint32_t **pic = full ? &T->fullp_pic : &T->colour_pic;
+            uint8_t (**rgb)[ART_LOGO * ART_LOGO * 3] = full ? &T->fullp_rgb : &T->colour_rgb;
+            int *n = full ? &T->fullps : &T->colours;
+            if (!*pic) {
+                *pic = calloc((size_t)L->photos, sizeof **pic);
+                *rgb = calloc((size_t)L->photos, sizeof **rgb);
+                if (!*pic || !*rgb) { free(*pic); free(*rgb); *pic = NULL; *rgb = NULL; mdrt_png_free(&p); return; }
+            }
+            if (full) photo_down(p.rgba, p.width, (*rgb)[*n]);
+            else
+                for (int i = 0; i < ART_LOGO * ART_LOGO; i++) {
+                    uint32_t c = p.rgba[i];
+                    (*rgb)[*n][3 * i] = (uint8_t)(c >> 16);
+                    (*rgb)[*n][3 * i + 1] = (uint8_t)(c >> 8);
+                    (*rgb)[*n][3 * i + 2] = (uint8_t)c;
+                }
+            (*pic)[(*n)++] = photo_at[k];
+            mdrt_png_free(&p);
         }
-        for (int i = 0; i < ART_LOGO * ART_LOGO; i++) {
-            uint32_t c = p.rgba[i];
-            T->colour_rgb[T->colours][3 * i] = (uint8_t)(c >> 16);
-            T->colour_rgb[T->colours][3 * i + 1] = (uint8_t)(c >> 8);
-            T->colour_rgb[T->colours][3 * i + 2] = (uint8_t)c;
-        }
-        T->colour_pic[T->colours++] = photo_at[k];
-        mdrt_png_free(&p);
-    }
 }
 
 /* the folder's alternate jerseys' crests (art/logos/ABBR_alt1.png ... _alt3.png, 48 x 48, as the logo; a jersey without one
@@ -1813,13 +1866,15 @@ static int pack_files(const char *dir, mdrt_zip_writer *w, int *count);
 static char next_dir[512];
 
 /* the roster set's in play: its teams' alternate jerseys, its photos in colour (use_built) */
-static struct { uint16_t alt[ROSTERS_MAX][ALTS][16]; char alt_name[ROSTERS_MAX][ALTS][ALT_NAME]; int8_t pcj_rec[ROSTERS_MAX][2 + ALTS]; uint8_t pcj[ROSTERS_MAX][2 + ALTS][PCJ_N][3]; uint8_t alts[ROSTERS_MAX]; uint8_t f4[ROSTERS_MAX][3]; struct rosters_full *full; uint64_t full_gen; uint32_t *colour_pic; uint8_t (*colour_rgb)[ART_LOGO * ART_LOGO * 3]; int colours;
+static struct { uint16_t alt[ROSTERS_MAX][ALTS][16]; char alt_name[ROSTERS_MAX][ALTS][ALT_NAME]; int8_t pcj_rec[ROSTERS_MAX][2 + ALTS]; uint8_t pcj[ROSTERS_MAX][2 + ALTS][PCJ_N][3]; uint8_t alts[ROSTERS_MAX]; uint8_t f4[ROSTERS_MAX][3]; struct rosters_full *full; uint64_t full_gen; uint32_t *colour_pic; uint8_t (*colour_rgb)[ART_LOGO * ART_LOGO * 3]; int colours; uint32_t *fullp_pic; uint8_t (*fullp_rgb)[ART_LOGO * ART_LOGO * 3]; int fullps;
                 uint32_t (*alt_logo)[ALTS + 1][ART_LOGO * ART_LOGO]; uint8_t alt_logo_has[ROSTERS_MAX][ALTS + 1]; } extra;
 
 static void extra_free(void)
 {
     free(extra.colour_pic);
     free(extra.colour_rgb);
+    free(extra.fullp_pic);
+    free(extra.fullp_rgb);
     free(extra.full);
     free(extra.alt_logo);
     uint64_t gen = extra.full_gen;
@@ -1879,8 +1934,9 @@ const uint32_t *rosters_alt_logo(uint16_t team, int k)
     if (team >= ROSTERS_MAX || k > ALTS || !extra.alt_logo || !extra.alt_logo_has[team][k]) return NULL;
     return extra.alt_logo[team][k];
 }
-const uint8_t *rosters_colour_photo(uint32_t pic)
+const uint8_t *rosters_colour_photo(uint32_t pic, int full)
 {
+    for (int k = 0; full && k < extra.fullps; k++) if (extra.fullp_pic[k] == pic) return extra.fullp_rgb[k];   /* (full colour first, when asked) */
     for (int k = 0; k < extra.colours; k++) if (extra.colour_pic[k] == pic) return extra.colour_rgb[k];
     return NULL;
 }
@@ -1989,6 +2045,9 @@ static void use_built(struct built *B, const char *dir, const char *name)
     extra.colour_pic = B->tables->colour_pic;
     extra.colour_rgb = B->tables->colour_rgb;
     extra.colours = B->tables->colours;
+    extra.fullp_pic = B->tables->fullp_pic;
+    extra.fullp_rgb = B->tables->fullp_rgb;
+    extra.fullps = B->tables->fullps;
     extra.alt_logo = B->tables->alt_logo;
     memcpy(extra.alt_logo_has, B->tables->alt_logo_has, sizeof extra.alt_logo_has);
     free(B->tables);
