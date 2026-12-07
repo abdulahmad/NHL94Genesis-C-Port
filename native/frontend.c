@@ -377,6 +377,7 @@ static void present(void *user, const uint16_t *px, int w, int h, int pitch)
 {
     (void)user;
     static uint32_t pic[320 * 240];
+    if (native_picture_hold && F.width) return;          /* (a screen being set up in view: the last picture stays, hal_native.c) */
     if (w > 320) w = 320;
     if (h > 240) h = 240;
     const mdrt_vdp *vdp = mdrt_get_vdp(F.m);

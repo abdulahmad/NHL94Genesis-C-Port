@@ -109,6 +109,7 @@ cont:
     g.sflags2 |= HI(sf2drec);
     uint16_t vc = g.Vcount;
     if (!call) forceblack();                              /* (an extension's: a cut, no fade) */
+    else hal_hold_picture(1);                             /* (the cut: the rink stays on the screen until the penalty screen is whole) */
     g.Vcount = vc;
     SetHor();
     DecompressGraphicsPlain(ART(RefMap2) + 8, g.ExtraChars);   /* the horizontal ref tiles */
@@ -125,6 +126,7 @@ cont:
     g.RefCnt = 0x32;
     PushRef(0);
     g.palcount = 0x18;
+    if (call) hal_hold_picture(0);
 }
 
 /* penalty94.asm:PenShotChk. a3 = checker, a2 = player hit, d0 = penalty. If a2 is on a

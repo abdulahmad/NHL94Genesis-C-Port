@@ -92,6 +92,11 @@ static mdrt_vdp *vdp(void) { return mdrt_get_vdp(native_m); }
  * game's own state (the seed, the frame count, the clock) and the read's number in the frame, and shown as the hardware shows
  * that position: as good as chance, as on the console, and still a pure function of what every machine of a netplay game and
  * a rollback hold. With an HV source set (lockstep, a golden run: the oracle's counter) it is the counter as it is. */
+/* a screen set up in view (an extension's cut to the penalty screen, src/penalty.c: no fade to black): the frames between show the
+ * old screen's planes half replaced, and in 16:9 the rink's sides with them. The picture shown stays the last whole one until the
+ * new screen is ready and its last transfers have landed; never longer than 30 frames (a state loaded, a rollback: the count is not the game's) */
+int native_picture_hold;
+void hal_hold_picture(int on) { native_picture_hold = on ? 30 : 2; }   /* (off: the screen's last transfers land in the next two frames) */
 int native_hv_given;                                     /* (an HV source is set: lockstep.c, main.c's golden run) */
 static uint32_t hv_reads;                                 /* the reads so far this frame (0 at each handshake, where states are taken) */
 uint16_t vdp_hv16(void)
@@ -176,6 +181,7 @@ static void vblank(int wait)
     frame_base += mdrt_frame_mclks(native_m);
     t68k = 0;
     hv_reads = 0;
+    if (native_picture_hold) native_picture_hold--;
     z80_relay_frame();                                    /* (the YM2612's busy grid) */
     if (mdrt_vdp_reg(vdp(), 1) & 0x20) {                    /* the vblank interrupt */
         in_vblank = 1;
@@ -208,6 +214,7 @@ int native_hal_load(const uint8_t *in, size_t size)
     frame_base = v[0]; t68k = (uint32_t)v[1]; sr = (uint16_t)v[2]; accesses = (uint32_t)v[3]; frames = (long)v[4];
     in_vblank = 0;
     hv_reads = 0;
+    native_picture_hold = 0;
     return 0;
 }
 
