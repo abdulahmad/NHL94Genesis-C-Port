@@ -1758,7 +1758,7 @@ void assdefo(struct Team *tm, struct SortObj *o)
         if (tm->tmflags & 0x10) { assreplace(adefd, o); return; }
         int16_t d1 = pucky();
         if (!PFLAG(o, pfgoal)) d1 = (int16_t)-d1;
-        if (d1 < 0x5D) { assreplace(adefd, o); return; }  /* puck out of the attack zone */
+        if (d1 < BL(0x5D)) { assreplace(adefd, o); return; }  /* puck out of the attack zone */
         d1 = puckc();
         if (d1 >= 0 && carrier_is_opponent(d1, o)) { assreplace(adefd, o); return; }
     }
@@ -1781,7 +1781,7 @@ void assdefd(struct Team *tm, struct SortObj *o)
         if (!PFLAG(o, pfgoal)) { d1 = (int16_t)-d1; d3 = (int16_t)-d3; }
         if (d3 < 0) d3 = 0;
         d3 = (int16_t)(d3 + d1);
-        if (d3 >= 0x58 && !(tm->tmflags & 0x10)) {
+        if (d3 >= BL(0x58) && !(tm->tmflags & 0x10)) {
             d1 = puckc();
             if (d1 >= 0 && !chkpk(o) && !carrier_is_opponent(d1, o)) {
                 assreplace(adefo, o);
@@ -1890,9 +1890,9 @@ void asswingo(struct Team *tm, struct SortObj *o)
         int16_t d3 = (int16_t)((puckvy() >> 6) + d0);
         if (!PFLAG(o, pfgoal)) { d0 = (int16_t)-d0; d3 = (int16_t)-d3; }
         int16_t zone = 0;                                 /* byte offset into the zone table */
-        if (d3 >= -0x58) {
+        if (d3 >= -BL(0x58)) {
             zone = 8;
-            if (d0 >= 0x58 && !(tm->tmflags & 0x10)) {
+            if (d0 >= BL(0x58) && !(tm->tmflags & 0x10)) {
                 zone = 0x10;
                 if (d3 >= 0x108) zone = 0x18;
             }
@@ -1933,7 +1933,7 @@ void asscenterd(struct Team *tm, struct SortObj *o)
     int16_t d2 = pucky();
     if (!PFLAG(o, pfgoal)) d2 = (int16_t)-d2;
     int16_t d1 = -128;                                    /* own high slot */
-    if (d2 >= -0x58)                                      /* puck not in the defensive zone */
+    if (d2 >= -BL(0x58))                                      /* puck not in the defensive zone */
         d1 = (int16_t)((int16_t)(d1 + pucky()) >> 1);
     if (!PFLAG(o, pfgoal)) d1 = (int16_t)-d1;
     if (CPU_EXT) cpu_ext->defend_to(o, &d0, &d1);         /* (an extension's smarter computer: where he defends) */
@@ -1962,9 +1962,9 @@ void asscentero(struct Team *tm, struct SortObj *o)
         int16_t d0 = pucky();
         if (!PFLAG(o, pfgoal)) d0 = (int16_t)-d0;
         int16_t zone = 0;
-        if (d0 >= -0x58) {
+        if (d0 >= -BL(0x58)) {
             zone = 8;
-            if (d0 >= 0x58 && !(tm->tmflags & 0x10)) {
+            if (d0 >= BL(0x58) && !(tm->tmflags & 0x10)) {
                 zone = 0x10;
                 if (d0 >= 0x108) zone = 0x18;
             }
@@ -2361,8 +2361,8 @@ int BreakawayOffsidesFlagSet(struct SortObj *o)
     if (d1 >= 0x108) return 0;                            /* behind the goal line */
     d1 = o->Ypos;
     int inzone;
-    if (PFLAG(o, pfgoal)) inzone = 0x58 < d1;
-    else inzone = !(-0x58 < d1);
+    if (PFLAG(o, pfgoal)) inzone = BL(0x58) < d1;
+    else inzone = !(-BL(0x58) < d1);
     if (!inzone) {
         o->pflags3 |= 1 << pf3oside;
         return 0;
@@ -2468,7 +2468,7 @@ int chk4lc(struct Team *tm, struct SortObj *o)
     int16_t d0 = pucky();
     if (!PFLAG(o, pfgoal)) d0 = (int16_t)-d0;
     if (d0 < 0) return 0;
-    if (d0 > 0x58) return 0;
+    if (d0 > BL(0x58)) return 0;
     if (vdp_hv16() & 3) return 0;
     if (o->pflags2 & 8) return 0;
     struct Team *a2 = team_struct(0), *a1 = team_struct(1);
@@ -2499,9 +2499,9 @@ int chkpk2(struct SortObj *o)
 int chk4shot(struct SortObj *o)
 {
     if (chkpk(o) && g.threat != 0 && (vdp_hv16() & 3) == 0) {   /* on the power play, pressured */
-        int16_t d0 = 0x58;
+        int16_t d0 = BL(0x58);
         if (PFLAG(o, pfgoal)) {
-            d0 = -0x58;
+            d0 = -BL(0x58);
             if (d0 < o->Ypos) { CompShoot(o); return 1; } /* clear the puck */
         } else if (d0 > o->Ypos) { CompShoot(o); return 1; }
         g.sflags5 |= 8;
@@ -2588,9 +2588,9 @@ int chk4pass(struct SortObj *o)
     int16_t d1 = o->Ypos;
     if (!PFLAG(o, pfgoal)) { d0 = (int16_t)-d0; d1 = (int16_t)-d1; }
     if (g.gmode & (1 << gmoffs)) {
-        if ((int16_t)((int16_t)(d0 - 0x58) ^ (int16_t)(d1 - 0x58)) < 0) return 0;   /* across the blue line */
+        if ((int16_t)((int16_t)(d0 - BL(0x58)) ^ (int16_t)(d1 - BL(0x58))) < 0) return 0;   /* across the blue line */
     }
-    if (!(d0 > 0x58)) {
+    if (!(d0 > BL(0x58))) {
         d0 = (int16_t)(d0 - d1);
         if (d0 < -0xF) return 0;                          /* too far behind him */
     }
@@ -2624,7 +2624,7 @@ uint16_t EvadePC(uint16_t dir, struct SortObj *o)
     if (!(g.gmode & (1 << gmoffs))) return d0;
     d1 = o->Ypos;
     if (!PFLAG(o, pfgoal)) d1 = (int16_t)-d1;
-    d1 = (int16_t)(d1 - 0x58);
+    d1 = (int16_t)(d1 - BL(0x58));
     if (d1 > 0xA) return d0;
     if (d1 < -50) return d0;
     if (o->Xpos > puckx()) return 2;
@@ -2638,7 +2638,7 @@ void checkob(struct SortObj *o)
     if (!(g.gmode & (1 << gmoffs))) return;
     if (g.BA_PS_flags & HI(2)) return;
     const struct SortObj *a0 = teammates(o);
-    int16_t d1 = 0x5C;
+    int16_t d1 = BL(0x5C);
     int over = 0;
     if (!PFLAG(o, pfgoal)) {
         d1 = (int16_t)-d1;
@@ -2786,8 +2786,8 @@ de1:
         d1 = (int16_t)((d1 >> 1) + fy);
     }
     if (tm->tmflags & 4) {
-        if (PFLAG(o, pfgoal)) { if (d1 >= 0x53) d1 = 0x44; }
-        else if (d1 <= -0x53) d1 = -0x44;
+        if (PFLAG(o, pfgoal)) { if (d1 >= BL(0x53)) d1 = BL(0x44); }
+        else if (d1 <= -BL(0x53)) d1 = -BL(0x44);
     }
     if (g.sflags6 & HI(5)) {                              /* the carrier is in the slot: a burst of speed */
         g.TempLegSpd = o->legspd;
@@ -2876,7 +2876,7 @@ void asspassrec(struct Team *tm, struct SortObj *o)
         if (PuckOnAttackHalf(o)) goto ex2;
         int16_t y = o->Ypos;
         if (!PFLAG(o, pfgoal)) y = (int16_t)-y;
-        if (y < 0x58 || y > 0x108) {                      /* outside the attack zone: only sometimes */
+        if (y < BL(0x58) || y > 0x108) {                      /* outside the attack zone: only sometimes */
             if (randomd0(8) != 0) goto ex2;
         }
         g.inputjoy = 0xFFFF;
@@ -3788,7 +3788,7 @@ void ChkOffsides(int16_t d0, struct SortObj *puck)
     ClearOffsidesIfAllPlayers(a2, &d0);
     { struct Team *t = a1; a1 = a2; a2 = t; }
     ClearOffsidesIfAllPlayers(a2, &d0);
-    d0 = 0x54;
+    d0 = BL(0x54);
     if (d0 > puck->Ypos) {                                /* the bottom blue line */
         d0 = (int16_t)-d0;
         if (d0 < puck->Ypos) return;
@@ -3827,7 +3827,7 @@ void ClearOffsidesIfAllPlayers(struct Team *tm, int16_t *d0)
             *d0 = a0->Ypos;
             if (!PFLAG(a0, pfgoal)) *d0 = (int16_t)-*d0;
         }
-        if (*d0 > 0x58) return;
+        if (*d0 > BL(0x58)) return;
         if (--d1 == -1) break;
     }
     tm->tmflags &= (uint8_t)~0x10;
@@ -3840,7 +3840,7 @@ void a2offsides(struct SortObj *pl, struct SortObj *puck)
     if (!(g.gmode & (1 << gmoffs))) return;
     int16_t d0 = pucky();
     if (!PFLAG(pl, pfgoal)) d0 = (int16_t)-d0;
-    if (d0 < 0x68) return;
+    if (d0 < BL(0x68)) return;
     struct Team *a0 = own_team(pl);
     if (!(a0->tmflags & 0x10)) return;
     if (g.gmode & (1 << gmhl)) return;

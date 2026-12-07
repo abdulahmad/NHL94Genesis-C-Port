@@ -366,14 +366,14 @@ void limitfo(void)
     uint8_t *a0 = penbuf();
     do {
         const struct SortObj *pl = sortobj(a0[1] & 0x7F);
-        int16_t d1 = 0x58;
+        int16_t d1 = BL(0x58);
         if (!PFLAG(pl, pfgoal)) {
             d1 = (int16_t)-d1;
             if (d1 < (int16_t)g.foy) goto next;
-            g.foy = (uint16_t)-0x41;
+            g.foy = (uint16_t)-BL(0x41);
         } else {
             if (d1 > (int16_t)g.foy) goto next;
-            g.foy = 0x41;
+            g.foy = BL(0x41);
         }
         g.fox = (uint16_t)((int16_t)g.fox < 0 ? -RINK_DOT : RINK_DOT);
 next:
@@ -611,10 +611,10 @@ void chkatop(void)
 {
     uint16_t d1 = 0;
     int16_t d0 = pucky();
-    if (!(d0 > 0x58)) {
+    if (!(d0 > BL(0x58))) {
         d1 = tmsize;
         d0 = (int16_t)-d0;
-        if (d0 < 0x58) return;
+        if (d0 < BL(0x58)) return;
     }
     if (g.gmode & (1 << gmdir)) d1 ^= tmsize;
     struct Team *tm = team_struct(d1 != 0);

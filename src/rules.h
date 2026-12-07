@@ -426,17 +426,22 @@ extern const struct cpu_ext *const cpu_ext;
 #define PAD_RULES(o) (((o)->pflags & (1 << pfjoycon)) || (CPU_EXT && cpu_ext->padlike(o)))
 /* the rink's size across (an extension's wider rink, a rule of play: both ends of an online game the same): side the side boards'
  * x ($88), dot the face off dots' x ($46), cam the camera's reach either side of the middle ($3C); NULL: the cartridge's rink.
- * Only what is measured from the side boards or the dots moves with it: the nets, the creases and the lines up and down stay */
-struct rink_size { int16_t side, dot, cam; };
+ * Only what is measured from the side boards or the dots moves with it: the nets, the creases and the lines up and down stay,
+ * but for blue: how far the blue lines (and what is measured from them: the offside, the zones, the neutral zone's face off
+ * dots) are moved toward the red line (0: the cartridge's, $55 from it). BL(k): the cartridge's distance k from the red line
+ * of something at or measured from a blue line, on this rink */
+struct rink_size { int16_t side, dot, cam, blue; };
 const struct rink_size *rink_size(void);
 #ifdef NHL94_VANILLA
 #define RINK_SIDE 0x88
 #define RINK_DOT 0x46
 #define RINK_CAM 0x3C
+#define BL(k) (k)
 #else
 #define RINK_SIDE (rink_size() ? rink_size()->side : 0x88)
 #define RINK_DOT (rink_size() ? rink_size()->dot : 0x46)
 #define RINK_CAM (rink_size() ? rink_size()->cam : 0x3C)
+#define BL(k) ((int16_t)(rink_size() ? (k) - rink_size()->blue : (k)))
 #endif
 #ifdef NHL94_VANILLA
 #define LINES_EXT 0
