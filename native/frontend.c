@@ -18,6 +18,15 @@
 #include <stdlib.h>
 #include <string.h>
 #include <SDL.h>
+#ifdef _WIN32
+#include <winsock2.h>
+#include <ws2tcpip.h>
+#else
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
+#include <unistd.h>
+#endif
 #include "mdrt/platform_sdl2.h"
 #include "mdrt/settings.h"
 #include "mdrt/vdp.h"
@@ -768,6 +777,103 @@ static int online_start(const ob_online *o, char *msg, int msg_size)
 }
 static void online_leave(void) { native_net_window_leave(); }
 static int online_status(char *line, int line_size) { return native_net_window_status(line, (size_t)line_size); }
+
+/* ---- linking from the game (native.h native_link_*): an extension's Link screen asks on the game's thread, the window's acts ---- */
+static SDL_atomic_t link_req;                         /* 1 start link_o, 2 leave */
+static SDL_SpinLock link_lock;
+static ob_online link_o;
+static char link_line[200];
+static int link_state;                                /* 0 none, 1 on the way or playing, -1 the last failed */
+int native_link_start(int role, const char *addr, int port, const char *name, char *msg, size_t size)
+{
+    if (!F.m || F.session || native_net_on()) { snprintf(msg, size, "%s", !F.m ? "No window: use --host / --join" : "Already linked"); return -1; }
+    SDL_AtomicLock(&link_lock);
+    link_o = host.online;                             /* (the Online page's delay and players) */
+    link_o.role = role;
+    snprintf(link_o.addr, sizeof link_o.addr, "%s", addr ? addr : "");
+    if (port > 0) link_o.port = port;
+    if (name && name[0]) snprintf(link_o.name, sizeof link_o.name, "%s", name);
+    if (link_o.delay <= 0) link_o.delay = 2;
+    if (link_o.here <= 0) link_o.here = 1;
+    if (link_o.all <= 0) link_o.all = 2;
+    link_state = 1;
+    snprintf(link_line, sizeof link_line, "%s", role ? "Connecting..." : "Waiting for the other computer...");
+    SDL_AtomicUnlock(&link_lock);
+    SDL_AtomicSet(&link_req, 1);
+    msg[0] = 0;
+    return 0;
+}
+int native_link_status(char *line, size_t size)
+{
+    SDL_AtomicLock(&link_lock);
+    int s = link_state;
+    snprintf(line, size, "%s", link_line);
+    SDL_AtomicUnlock(&link_lock);
+    return s;
+}
+void native_link_leave(void) { SDL_AtomicSet(&link_req, 2); }
+void native_link_name(char *name, size_t size, char *addr, size_t asize, int *port)
+{
+    snprintf(name, size, "%s", host.online.name);
+    if (addr) snprintf(addr, asize, "%s", host.online.addr);
+    if (port) *port = host.online.port > 0 ? host.online.port : 41994;
+}
+void native_link_lan(char *out, size_t size)        /* (a UDP socket "connected" to a public address: no packet sent, the route's own address) */
+{
+    out[0] = 0;
+#ifdef _WIN32
+    WSADATA wd;
+    if (WSAStartup(MAKEWORD(2, 2), &wd)) return;
+    SOCKET s = socket(AF_INET, SOCK_DGRAM, 0);
+    if (s == INVALID_SOCKET) { WSACleanup(); return; }
+#else
+    int s = socket(AF_INET, SOCK_DGRAM, 0);
+    if (s < 0) return;
+#endif
+    struct sockaddr_in a, me;
+    memset(&a, 0, sizeof a);
+    a.sin_family = AF_INET;
+    a.sin_port = htons(53);
+    a.sin_addr.s_addr = htonl(0x08080808u);
+    socklen_t n = sizeof me;
+    if (connect(s, (struct sockaddr *)&a, sizeof a) == 0 && getsockname(s, (struct sockaddr *)&me, &n) == 0) {
+        uint32_t ip = ntohl(me.sin_addr.s_addr);
+        if (ip) snprintf(out, size, "%u.%u.%u.%u", ip >> 24, ip >> 16 & 255, ip >> 8 & 255, ip & 255);
+    }
+#ifdef _WIN32
+    closesocket(s);
+    WSACleanup();
+#else
+    close(s);
+#endif
+}
+static void link_tick(void)                           /* (the window's thread, each pass) */
+{
+    int r = SDL_AtomicSet(&link_req, 0);
+    char msg[200] = "";
+    if (r == 2) { online_leave(); SDL_AtomicLock(&link_lock); link_state = 0; link_line[0] = 0; SDL_AtomicUnlock(&link_lock); return; }
+    if (r == 1) {
+        ob_online o;
+        SDL_AtomicLock(&link_lock); o = link_o; SDL_AtomicUnlock(&link_lock);
+        if (o.port > 0) host.online.port = o.port;    /* (kept as the page's: its ini) */
+        if (o.name[0]) snprintf(host.online.name, sizeof host.online.name, "%s", o.name);
+        if (o.role && o.addr[0]) snprintf(host.online.addr, sizeof host.online.addr, "%s", o.addr);
+        if (getenv("NHL94_LINK_TRACE")) fprintf(stderr, "link: start role %d addr '%s' port %d name '%s' delay %d here %d all %d\n", o.role, o.addr, o.port, o.name, o.delay, o.here, o.all);
+        if (online_start(&o, msg, sizeof msg)) {
+            SDL_AtomicLock(&link_lock); link_state = -1; snprintf(link_line, sizeof link_line, "%s", msg); SDL_AtomicUnlock(&link_lock);
+        }
+        return;
+    }
+    if (link_state == 1) {
+        char line[200];
+        int on = online_status(line, sizeof line);
+        SDL_AtomicLock(&link_lock);
+        if (line[0] && strcmp(line, link_line) && getenv("NHL94_LINK_TRACE")) fprintf(stderr, "link: %s\n", line);
+        if (line[0]) snprintf(link_line, sizeof link_line, "%s", line);
+        if (!on && !native_net_on()) link_state = -1;
+        SDL_AtomicUnlock(&link_lock);
+    }
+}
 
 /* test aid: NHL94_ONLINE=host|join arms a session on 127.0.0.1 (NHL94_PORT, default 41994) as the Online page
  * would; NHL94_QUIT_AFTER=SECONDS closes the window then; NHL94_PRESS=1 has the local pads press buttons by
@@ -1804,12 +1910,14 @@ int mdrt_sdl_run(mdrt_config *cfg, const mdrt_sdl_options *o, mdrt_game_fn game,
     test_aid_arm();
     while (!SDL_AtomicGet(&F.quit)) {
         test_aid_tick();
+        link_tick();
         if (native_net_window_poll()) restart_console(1);
         {   int v = SDL_AtomicSet(&roster_menu_req, 0);   /* (the setup menu's Rosters line: as the Game page's row, then straight back to the menu) */
             if (v > 0 && !F.session) { ob_game_set(&host, CD_ROSTERS, v - 1); cd_changed(NULL, CD_ROSTERS, v - 1); if (cd_restart) menuopts_setup_fast(1); }
         }
         if (cd_restart) { cd_restart = 0; if (!F.session) restart_console(0); else menuopts_setup_fast(0); }   /* (the Game page's roster set) */
         menuopts_rosters_line(rosters_menu_on && !native_net_on() && !F.session, rosters_menu_word, rosters_menu_change);
+        menuopts_link_line(ext_link_line() && !native_net_on() && !F.session, ext_link_word, ext_link_change);
         ob_plat_pump();
         ob_pads_tick();
         if (SDL_AtomicSet(&screen_changed, 0)) ob_pads_mouse_fresh();

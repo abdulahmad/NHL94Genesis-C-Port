@@ -42,13 +42,21 @@ void (*setup_rosters_hook)(int16_t d2);
  * screen's start: On or Off for the game (FightOpt, the words the NHL94Genesis fight mod and its season keep: game.h). 0: the
  * cartridge's nine lines */
 uint8_t setup_fight_line;
-#define LAST_LINE (setup_fight_line ? 0x12 : 0x10)
+/* The host's Link line ($14, the menu's last: an extension's, native/ext.h ext_link_*), there while setup_link_want and its hooks are
+ * set, taken at the screen's start: its value setup_link_text's, Left / Right setup_link_hook (the host's screen to link computers).
+ * With it and no Fighting line, $12 is a line not there. 0: none */
+uint8_t setup_link_want, setup_link_line;
+struct Text (*setup_link_text)(void);
+void (*setup_link_hook)(int16_t d2);
+#define LAST_LINE (setup_link_line ? 0x14 : setup_fight_line ? 0x12 : 0x10)
 #define XMODE (setup_extra_mode && !RULE(RULE_SEASON))        /* (the host's sixth play mode: not with the season's modes 5-11) */
 #define SEASONMODE() (RULE(RULE_SEASON) && (int16_t)g.OptPlayMode > 4)   /* (SEASON=1: Game With Trades ... Release Players) */
 /* a line the menu leaves out (d7 2 .. $10; Play Mode and the host's Rosters line are always there) */
 int setup_line_hidden(uint16_t line)
 {
     if ((int16_t)line < 2 || (int16_t)line > LAST_LINE) return 0;
+    if (line == 0x12 && !setup_fight_line) return 1;      /* (the Link line without the Fighting line) */
+    if (line == 0x14) return 0;                           /* (the Link line: in every mode) */
     if (setup_no_players && line == 2) return 1;
     if (!setup_mode_lines) return 0;
     int16_t m = (int16_t)g.OptPlayMode;
@@ -102,6 +110,7 @@ void GameSetUpMenu(void)
 {
     setup_rosters_line = setup_rosters_want && setup_rosters_text && setup_rosters_hook;
     setup_fight_line = (uint8_t)(RULE(RULE_FIGHT) != 0);
+    setup_link_line = setup_link_want && setup_link_text && setup_link_hook;
     if (RULE(RULE_FIGHT) || fight_avail()) fight_avail_set(RULE(RULE_FIGHT) != 0);   /* (the season's SEASON SETUP shows its line by it) */
     int fast = setup_fast && setup_rosters_line;
     setup_fast = 0;
@@ -343,6 +352,10 @@ void ChangeOption(uint16_t line, int16_t d2)
         if (setup_fight_line) fight_opt_set(WrapOption(fight_opt(), d2, 2, 0));
         return;
     }
+    if (line == 0x14) {                                   /* (the host's Link line) */
+        if (setup_link_line && d2 != 0) setup_link_hook(d2);
+        return;
+    }
     if (line == 0 && d2 != 0) {
         int16_t mode = (int16_t)(g.OptPlayMode + d2);
         if (mode < 0) mode = RULE(RULE_SEASON) ? 11 : setup_extra_mode ? 5 : 4;   /* (the host's sixth: the last; SEASON=1: Release Players) */
@@ -440,11 +453,11 @@ void PrintOptionValue(uint16_t line)
     if ((int16_t)g.printy > 0x1B + 2 * (rows() - 6)) return;
     g.printy--;
     g.printx = 0x11;
-    if (setup_rosters_line && line == 1) {                /* (the host's Rosters line: a blank value, then its own) */
+    if ((setup_rosters_line && line == 1) || (setup_link_line && line == 0x14)) {   /* (the host's Rosters or Link line: a blank value, then its own) */
         uint16_t x = g.printx;
         print(SYM_BlankValueTxt);
         g.printx = x;
-        print_p(setup_rosters_text());
+        print_p(line == 1 ? setup_rosters_text() : setup_link_text());
         return;
     }
     if (line == 0 && g.OptPlayMode == 1 && setup_continue_text && setup_continue_text().host) {   /* (the host's tournament saved: its own Continue line) */
@@ -533,7 +546,17 @@ void PrintOptionNames(void)
             }
             g.printy += 2;
         }
-        if (name == 9 && setup_fight_line) {              /* (the Fighting line, after Line Changes) */
+        if (name == 10 && setup_link_line) {              /* (the host's Link line, the last) */
+            if ((int16_t)g.printy < 0xF) continue;
+            if ((int16_t)g.printy > 0x19 + 2 * (rows() - 6)) break;
+            static const uint8_t word[] = { 0, 16, 'L', 'i', 'n', 'k', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', 0, 0 };
+            g.printx = 3;
+            g.printa = 0;
+            g.printm = 0;
+            printsmall_p((struct Text){ word, 0 });
+            continue;
+        }
+        if (name == 9 && (setup_fight_line || setup_link_line)) {   /* (the Fighting line, after Line Changes) */
             if (setup_line_hidden(0x12)) { g.printy -= 2; continue; }
             if ((int16_t)g.printy < 0xF) continue;
             if ((int16_t)g.printy > 0x19 + 2 * (rows() - 6)) break;
@@ -544,7 +567,7 @@ void PrintOptionNames(void)
             printsmall_p((struct Text){ word, 0 });
             continue;
         }
-        if (name > (setup_fight_line ? 9 : 8)) {          /* (fewer lines than rows: the rows under the last blank) */
+        if (name > (setup_link_line ? 10 : setup_fight_line ? 9 : 8)) {          /* (fewer lines than rows: the rows under the last blank) */
             if (!setup_mode_lines) break;
             static const uint8_t blank[] = { 0, 16, ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', 0, 0 };
             for (; (int16_t)g.printy <= 0x19 + 2 * (rows() - 6); g.printy += 2) {

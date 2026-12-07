@@ -207,6 +207,12 @@ void ext_net_use(const uint8_t *b, size_t size);
 uint8_t *ext_net_guest_part(size_t *size);
 void ext_net_host_take(int machine, const uint8_t *b, size_t size);
 int ext_net_room(int open);
+/* The setup menu's Link line (src/optsetup.c, the menu's last): ext_link_line 1 wants it (asked often, on the window's thread; never
+ * shown in a session), ext_link_word its value, ext_link_change (the game's thread, Left / Right on it: d2 -1 or 1) what it does, as
+ * the extension's own Link screen, which links through native_link_start (native.h) */
+int ext_link_line(void);
+const char *ext_link_word(void);
+void ext_link_change(int d2);
 
 /* buttons an extension's screen shows for the mouse (the window's thread, each frame): up to max rectangles in the picture's pixels
  * (224 tall, *w wide: 320 or the wide picture's width, x from its left edge) and the pad buttons a left click on each presses
