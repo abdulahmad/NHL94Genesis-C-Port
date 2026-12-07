@@ -95,6 +95,18 @@ def paused(d, f):
     return state(d, f, 'pz') == '1'
 
 
+def still(d, f):
+    """the camera of shot f is the one the pause keeps (the state is a frame ahead of the picture: a camera on the move
+    when Start is pressed shows its last step in the first paused shot's successor)"""
+    def scroll(k):
+        try:
+            t = open(os.path.join(d, 'f%06d.txt' % k)).read().split()
+            return t[t.index('scroll') + 1:t.index('scroll') + 5]
+        except (OSError, ValueError):
+            return None
+    return scroll(f) == scroll(f + 1)
+
+
 def median(v):
     v = sorted(v)
     return v[len(v) // 2] if v else 0
@@ -195,7 +207,7 @@ def main():
             at, first = lo + i, i                                  # (the rink's fades: out as Start is pressed, back in after the second
             rink = [a for a, p in PAUSES if ((a <= at <= a + 40) if down else (a + p <= at <= a + p + 60))]   #  Start; not the pause screen's)
             if down and rink:                                      # (from the first frame paused, the game still: a box can flip
-                first = next((k for k in range(rink[0] - lo, i) if paused(d, lo + k)), i)   #  before the colours start to go down, #329's)
+                first = next((k for k in range(rink[0] - lo, i) if paused(d, lo + k) and still(d, lo + k)), i)   #  before the colours start to go down, #329's)
                 ref = frames[first]
                 first += 1
             if ref is not None and rink and lum(ref) > 60:
