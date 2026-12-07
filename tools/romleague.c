@@ -1,7 +1,7 @@
 /* A roster set as a cartridge's league: its teams' tables and art in the cartridge's own formats, for a ROM built
  * from the 68000 source with more teams than the cartridge's 28 (the disassembly's expansion build):
  *
- *   romleague ROM SET OUT_DIR
+ *   romleague [--ice turned] ROM SET OUT_DIR   (--ice: the set's art/ice/turned crests where it has them, art/ice's elsewhere)
  *   romleague --export ROM WHAT DIR       (a roster set to start from: nhl94 --export-rosters DIR --from WHAT, docs/ROSTERS.md)
  *
  * ROM is the cartridge (as for make nhl94), SET a roster set's folder. The roster set is built as the game builds it
@@ -243,6 +243,12 @@ int main(int argc, char **argv)
         return 0;
     }
     rosters_banners_always = 1;                                 /* (the expansion's setup screen takes every team's banner from the league) */
+    if (argc >= 3 && !strcmp(argv[1], "--ice")) {             /* (romleague --ice turned ROM SET OUT_DIR: the set's art/ice/turned crests) */
+        static char kind[64];
+        snprintf(kind, sizeof kind, "ice/%s", argv[2]);
+        rosters_ice_kind = kind;
+        argv += 2; argc -= 2;
+    }
     if (argc != 4) { fprintf(stderr, "usage: %s ROM SET OUT_DIR\n       %s --export ROM WHAT DIR (WHAT: cartridge, sega-cd, 1993-94-opening, 1993-94-deadline, a ROM)\n", argv[0], argv[0]); return 2; }
     if (!rom_load(argv[1])) { fprintf(stderr, "cannot load %s\n", argv[1]); return 1; }
     if (rosters_check(argv[2], 0) < 0) { fprintf(stderr, "%s: %s\n", argv[2], rosters_error()); return 1; }

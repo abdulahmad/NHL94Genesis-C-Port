@@ -952,9 +952,14 @@ static int read_art(const char *dir, struct folder *L)
             }
             T->has_banners = 1;
         }
-        if ((r = art_png(dir, "ice", T->abbr, &p, iw, ih)) < 0) return -1;
+        const char *ik = "ice";
+        if (strcmp(rosters_ice_kind, "ice")) {           /* (another crest of the set's, where it has one) */
+            if ((r = art_png(dir, rosters_ice_kind, T->abbr, &p, iw, ih)) < 0) return -1;
+            if (r) { ik = rosters_ice_kind; mdrt_png_free(&p); }
+        }
+        if ((r = art_png(dir, ik, T->abbr, &p, iw, ih)) < 0) return -1;
         if (r) {
-            snprintf(path, sizeof path, "%s/art/ice/%s.png", dir, T->abbr);
+            snprintf(path, sizeof path, "%s/art/%s/%s.png", dir, ik, T->abbr);
             r = art_indexes(path, &p, 0, 0, iw, ih, ice_pal, 16, 0, T->ice);
             mdrt_png_free(&p);
             if (r < 0) return fail("%s", art_error());
@@ -1497,6 +1502,7 @@ static unsigned cell_line(const uint8_t *own, int c)
  * with its banners' tiles and map rows after the cartridge's 28 (plain tiles, as the game loads
  * them for the playoff tree), and every team's TeamBitmaps banner (the setup screen draws them
  * one at a time) */
+const char *rosters_ice_kind = "ice";                   /* (romleague --ice turned: a set's art/ice/turned crests when it has them) */
 int rosters_banners_always;                             /* (romleague: the cartridge's league draws every team's banners one at a time) */
 static void put_banners(struct buf *b, struct folder *L, const uint8_t *c, uint8_t *const own_px[], struct rosters *rs)
 {

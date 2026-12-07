@@ -206,6 +206,7 @@ int rosters_export(const char *dir);     /* the cartridge's roster set as a fold
 /* a roster set as a folder, from: "cartridge", a built-in set ("sega-cd", "1993-94-opening", "1993-94-deadline"), or a ROM
  * file (NHLPA Hockey '93 or NHL '95 for the Genesis, or a hack on the 32-team template): 0, -1 */
 int rosters_export_from(const char *from, const char *dir);
+extern const char *rosters_ice_kind;    /* "ice", or e.g. "ice/turned": the folder under art/ a set's cartridge crests are read from (romleague --ice) */
 extern int rosters_banners_always;       /* 1: a roster set's banners drawn a team at a time even when all are its art teams' (romleague) */
 /* dir's roster set as a package (zip_path: a zip of its files, to send or keep): 0, -1 */
 int rosters_pack(const char *dir, const char *zip_path);
