@@ -147,7 +147,8 @@ def run(tag, wide, flags):
         f.write('# viewcheck\n%s\n' % ','.join(ev))
     with open(os.path.join(d, 's.ini'), 'w') as f:
         f.write(INI)
-    env = dict(os.environ, NHL94_TEST_REPLAYCAM=cams(), NHL94_SHOTS_FROM='2400', NHL94_SHOTS_STATE='1', NHL94_TEST_OLDSPR='1', NHL94_TEST_LAYERS='1', HOLDTEST='pen:%d' % PEN, HOLDPEN='30')
+    env = dict(os.environ, NHL94_TEST_HV='steady', NHL94_TEST_REPLAYCAM=cams(),   # (steady: the HV counter of the game these views were found in, hal_native.c)
+                NHL94_SHOTS_FROM='2400', NHL94_SHOTS_STATE='1', NHL94_TEST_OLDSPR='1', NHL94_TEST_LAYERS='1', HOLDTEST='pen:%d' % PEN, HOLDPEN='30')
     r = subprocess.run([NHL94, '--rom', ROM, '--headless', '--frames', str(last), '--input', os.path.join(d, 'in.txt'),
                         '--shots', d, '--every', '1', '--setup-options', os.path.join(d, 's.ini'),
                         '--sram', os.path.join(d, 's.srm')] + (['--rosters', ROSTERS] if ROSTERS else []) + flags + SQUARE + (['--widescreen'] if wide else []),

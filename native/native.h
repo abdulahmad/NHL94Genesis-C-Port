@@ -236,7 +236,7 @@ int rosters_extract(const struct romsrc *s, const char *dir, const char *name);
  * indexes, PNGs of them, and the game's formats again from PNGs */
 #include "mdrt/png.h"
 extern int native_picture_hold;         /* frames left of a held picture (hal_hold_picture: the window and the shots show the last one again) */
-extern int native_hv_given;              /* 1: the HV counter comes from an oracle (hal_native.c crowd_hv16 leaves it as it is) */
+extern int native_hv_given;              /* 1: the HV counter comes from an oracle (hal_native.c vdp_hv16 leaves it as it is) */
 #define ART_LOGO 48                     /* a logo's and a photo's side */
 #define ART_LOGO_BYTES (8 + 2 + 36 * 32 + 4 + 72)
 /* a team's logo and centre ice in full colour (art/logos/rgba, art/ice/rgba: logocolor.c draws them over the game's own), with the
