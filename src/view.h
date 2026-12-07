@@ -28,6 +28,23 @@ static inline int16_t view_cam(void)
     if (!view_wide()) return h;
     return h > VIEW_HPOS ? VIEW_HPOS : h < -VIEW_HPOS ? (int16_t)-VIEW_HPOS : h;
 }
+/* a shorter rink (rules.h rink_size's cut): how far the picture has the rink's (x, y) nearer the red line than the game does */
+static inline int16_t view_cut(int16_t x, int16_t y)
+{
+#ifdef NHL94_VANILLA
+    (void)x; (void)y; return 0;
+#else
+    const struct rink_size *r = rink_size();
+    if (!r || !r->cutd) return 0;
+    int16_t ax = x < 0 ? (int16_t)-x : x, a = y < 0 ? (int16_t)-y : y;
+    int16_t c = ax <= r->side + 8 ? r->cut : r->cuts;
+    int16_t s = a < c ? 0 : a >= c + r->cutd ? r->cutd : (int16_t)(a - c);
+    return y < 0 ? (int16_t)-s : s;
+#endif
+}
+/* the picture's y of the rink's (x, y), and of the camera (Vpos): what is drawn goes by these; what is played, by Ypos and Vpos */
+static inline int16_t view_y(int16_t x, int16_t y) { return (int16_t)(y - view_cut(x, y)); }
+static inline int16_t view_vpos(void) { return view_y(0, (int16_t)g.Vpos); }
 /* the side view's place in the wide view (SetHor's Hscroll, and its plane B cleared beside it): the 256-wide horizontal rink in the
  * middle of the 40 columns (the penalty screen, and the side view again after a pause), at the left in the pause's 32 columns (sfpz).
  * Not the rink's shift by df32c alone: SetHor sets sfhor first, so the penalty screen after a fight stood at the left of the 320

@@ -438,15 +438,21 @@ extern const struct cpu_ext *const cpu_ext;
  * but for blue: how far the blue lines (and what is measured from them: the offside, the zones, the neutral zone's face off
  * dots) are moved toward the red line (0: the cartridge's, $55 from it). BL(k): the cartridge's distance k from the red line
  * of something at or measured from a blue line, on this rink. xs: the skaters' movement across the rink (x), in 256ths of the
- * cartridge's (0 or 256: as it is), so a wider rink is crossed in the cartridge's time; the goalies and the puck move as they do */
-struct rink_size { int16_t side, dot, cam, blue, xs; };
+ * cartridge's (0 or 256: as it is), so a wider rink is crossed in the cartridge's time; the goalies and the puck move as they do.
+ * cut, cutd: a shorter rink (an arena under 200 feet): cutd of the rink's length is left out each side of the red line, from cut
+ * away from it (0: none). The game plays the cartridge's rink with that strip of ice gone: what moves onto its near edge is at its
+ * far edge (src/logic.c rink_cut), and the picture closes over it (src/view.h view_y, view_vpos). cuts: where the picture leaves
+ * the same length out beside the boards (the benches and the boxes are not cut through) */
+struct rink_size { int16_t side, dot, cam, blue, xs, cut, cutd, cuts; };
 const struct rink_size *rink_size(void);
 #ifdef NHL94_VANILLA
 #define RINK_SIDE 0x88
+#define rink_cut(y0, y) ((void)(y0), (y))
 #define RINK_DOT 0x46
 #define RINK_CAM 0x3C
 #define BL(k) (k)
 #else
+int16_t rink_cut(int16_t y0, int16_t y);   /* (src/logic.c: a move from y0 to y over a shorter rink's cut) */
 #define RINK_SIDE (rink_size() ? rink_size()->side : 0x88)
 #define RINK_DOT (rink_size() ? rink_size()->dot : 0x46)
 #define RINK_CAM (rink_size() ? rink_size()->cam : 0x3C)

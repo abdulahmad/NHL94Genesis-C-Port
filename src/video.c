@@ -102,8 +102,8 @@ static void sso_arrow(const struct RinkObj *a0, struct SpriteHead *a3, uint16_t 
     if (g.sflags & HI(sfhor)) {
         int16_t t = hor_x(d0); d0 = (int16_t)-d1; d1 = (int16_t)(t - 0xC5);
     } else {
+        d1 = (int16_t)(view_y(d0, d1) - view_vpos());     /* (a shorter rink: view.h) */
         d0 = (int16_t)(d0 - view_cam());                  /* (the picture's camera: view.h) */
-        d1 = (int16_t)(d1 - (int16_t)g.Vpos);
     }
     unsigned d2 = 0;
     if (!(d0 < 0x74 + view_more())) d2 |= 8;
@@ -244,7 +244,7 @@ void updatescroll(struct Vid *v)
 {
     if (g.sflags & HI(sfhor)) return;
     g.Hscroll = (uint16_t)(-0x40 - view_cam() + view_shift());   /* (the picture's camera: view.h) */
-    int16_t d1 = (int16_t)g.Vpos;
+    int16_t d1 = view_vpos();
     g.Vscroll = (uint16_t)-d1;
     int16_t d4 = (int16_t)g.Oldrow;
     d1 = (int16_t)(d1 >> 3);
@@ -363,7 +363,7 @@ void showcrowd(struct Vid *v)
 {
     if (g.sflags4 & HI(4)) return;
     const uint8_t *a1 = rom_ptr(ART(CrowdFrameList) + rd32(rom_ptr(ART(CrowdFrameList)) + 4));
-    int16_t d4 = view_cam(), d5 = (int16_t)g.Vpos;   /* (the picture's camera: view.h) */
+    int16_t d4 = view_cam(), d5 = view_vpos();   /* (the picture's camera: view.h) */
     if (g.sflags & HI(sfhor)) { d4 = -0x40; d5 = 0x100; }
     uint8_t pb = (uint8_t)(g.PBnum >> 8);
     int16_t bdx = (g.sflags & HI(sfhor)) ? 0 : (int16_t)crowd_box_dx();   /* (an extension's rink with its boxes elsewhere: their men there) */
@@ -644,8 +644,8 @@ void find3d(int16_t *x, int16_t *y, int16_t z)
     if (g.sflags & HI(sfhor)) {
         int16_t t = hor_x(d0); d0 = (int16_t)-d1; d1 = (int16_t)(t - 0xC5);
     } else {
+        d1 = (int16_t)(view_y(d0, d1) - view_vpos());     /* (a shorter rink: view.h) */
         d0 = (int16_t)(d0 - view_cam());                  /* (the picture's camera: view.h) */
-        d1 = (int16_t)(d1 - (int16_t)g.Vpos);
     }
     if (d0 > 0x90 + view_more() || d0 < -0x90 - view_more()) { *x = d0; *y = 0x4E20; return; }
     d0 = (int16_t)(d0 + 0x100);
