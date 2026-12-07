@@ -120,3 +120,6 @@ void fightrate_report(FILE *out) { (void)out; }
 void rules_next_get(uint8_t *v) { memset(v, 0, RULE_COUNT); }   /* (the next game's rules: the original's) */
 
 
+/* (#476's season menu hooks: the vanilla build has no mods/ and no menu options) */
+int (*season_call_hook)(uint32_t *addr);
+void menuopts_link_line(int want, const char *(*word)(void), void (*change)(int)) { (void)want; (void)word; (void)change; }
