@@ -4,25 +4,25 @@
 //
 // A set's art/photos/ holds, for a photo NAME (pictures.csv's picture):
 //   full/NAME.png    the full-colour master: square, FULL x FULL (96: twice the card), RGB, head and shoulders framed like the
-//                    cartridge's cards, on the cards' dark background. The Full colour player photos setting shows it.
-//   colour/NAME.png  48 x 48, at most 15 colours, each on the Genesis grid (3 bits a component: 0, 36, 73 ... 255).
-//                    The Genesis colour setting shows it; the cartridge colour-card mod builds its palette line from it
-//                    (its k-means gives back these same 15 colours).
+//                    cartridge's cards, on the 1990s studio backdrop (backdrop()). The Full colour player photos setting shows it.
+//   colour/NAME.png  48 x 48: the grey photo's 8 Genesis greys with the full photo's colour on them (as the cartridge's 144
+//                    colour faces). The Genesis colours setting shows it; the cartridge colour-card mod reduces it to 15.
 //   NAME.png         48 x 48, the game's 8 greys: indexed, palette indexes 5 to 12 (the photos' palette, below).
 //
 // The steps (everything is integer or plain double maths, so another copy gives the same bytes):
 //   import  any picture (RGBA) -> full: a square crop (given, or the middle of the picture, top-aligned when taller
-//           than wide), area-averaged to FULL x FULL, transparent parts over the card background (background()).
+//           than wide), area-averaged to FULL x FULL, transparent parts over the studio backdrop (seed: the player's id
+//           picks its clouds and tint; slate mostly, now and then charcoal).
 //   down    full -> 48 x 48: each output pixel the area average of the source pixels it covers (exact coverage weights).
 //   grey    luma Y = .299 R + .587 G + .114 B; stretched so the 1st percentile is black and the 99.5th white (linear
 //           interpolation between sorted values, numpy's default); + a 4 x 4 Bayer offset (x 0.9); rounded to 8 levels.
-//   colour  15 colours by k-means: seeded by the pixels sorted by brightness (R*3 + G*6 + B, stable), the (k + 0.5) / 15
-//           quantiles, 30 rounds, distance .30 dR^2 + .59 dG^2 + .11 dB^2; each snapped to the grid; each pixel, plus the
-//           4 x 4 Bayer offset (x one grid step, the same on R, G and B), the nearest of them (first on ties).
+//   colour  each pixel's grey level G (0, 2/14 ... 14/14) with its Cb = .564 (B - Y) and Cr = .713 (R - Y) put back on:
+//           R = G + 1.403 Cr, B = G + 1.773 Cb, G' = (G - .299 R - .114 B) / .587.
 //
 // Command line:
-//   photoderive.js import PICTURE.png PHOTOS_DIR NAME [x,y,size]   PICTURE -> full/NAME.png, colour/NAME.png, NAME.png
-//   photoderive.js derive PHOTOS_DIR [NAME ...]                     full/NAME.png -> colour/NAME.png, NAME.png (all fulls without names)
+//   photoderive.js import PICTURE.png PHOTOS_DIR NAME [x,y,size] [--seed N] [--full-only]
+//                                       PICTURE -> full/NAME.png (and colour/NAME.png, NAME.png unless --full-only)
+//   photoderive.js derive PHOTOS_DIR [NAME ...]   full/NAME.png -> colour/NAME.png, NAME.png (every full without names)
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -34,7 +34,6 @@ const PAL = [[144, 255, 255], [144, 255, 255], [144, 255, 255], [144, 255, 255],
     [206, 206, 206], [172, 172, 172], [144, 144, 144], [116, 116, 116], [87, 87, 87], [52, 52, 52], [0, 0, 0], [0, 0, 0], [0, 0, 0]];
 const IDX = [6, 12, 11, 10, 9, 8, 7, 5];                     // grey level 0 (black) .. 7 (white): its palette index
 const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
-const DITHER = 255 / 7;                                     // the colour photo's dither: one Genesis step, as the grey one's
 
 // ---- PNG ----
 function crcTable() { const t = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t.push(c >>> 0); } return t; }
@@ -135,10 +134,45 @@ function area(src, sw, sh, ch, x0, y0, size, n) {
     return out;
 }
 
+// the studio backdrop of the 1990s portraits (a mottled painted canvas: lighter up and to the left, darker to the right),
+// S x S RGB (0-1 doubles), the same at any S. seed (an integer: the player's id) picks its clouds and its tint, between
+// slate (cool grey-green) and charcoal (warm purple-grey). Value noise from an integer hash, so every copy makes the same.
+function hash(x, y, s) {
+    let h = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s | 0, 2246822519)) | 0;
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+function noise(x, y, s) {
+    const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+    const a = hash(ix, iy, s), b = hash(ix + 1, iy, s), c = hash(ix, iy + 1, s), d = hash(ix + 1, iy + 1, s);
+    return (a + (b - a) * sx) + ((c + (d - c) * sx) - (a + (b - a) * sx)) * sy;
+}
+function fbm(x, y, s, oct) {
+    let v = 0, amp = 1, tot = 0;
+    for (let o = 0; o < oct; o++) { v += amp * (noise(x, y, s + o * 101) - 0.5); tot += amp; x *= 2.03; y *= 2.03; amp *= 0.55; }
+    return v / tot * 2;                                     // (about -1 .. 1)
+}
+function backdrop(S, seed) {
+    seed = seed | 0;
+    const t = hash(seed, 7, 99) ** 1.6, ox = hash(seed, 1, 5) * 50, oy = hash(seed, 2, 5) * 50;
+    const tint = [0.94 + 0.12 * t, 1.04 - 0.10 * t, 1.03 + 0.04 * t];   // (slate mostly, now and then charcoal)
+    const out = new Float64Array(S * S * 3);
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+        const u = (x + 0.5) / S, v = (y + 0.5) / S;
+        const clouds = fbm(u * 2.4 + ox, v * 2.4 + oy, seed, 5);
+        const crumple = 0.5 - Math.abs(fbm(u * 5 + oy, v * 5 + ox, seed + 17, 4));   // (the canvas's folds: light ridges)
+        const streak = fbm((u + v) * 7 + ox, (u - v) * 2.5 + oy, seed + 31, 3);   // (the brush's diagonal strokes)
+        const light = 0.70 + 0.50 * Math.exp(-(((u - 0.28) / 0.50) ** 2 + ((v - 0.20) / 0.45) ** 2)) - 0.30 * u;
+        const L = (70 * light + 22 * clouds + 16 * crumple + 6 * streak) / 255;
+        for (let c = 0; c < 3; c++) out[3 * (y * S + x) + c] = Math.max(0, Math.min(1, L * tint[c]));
+    }
+    return out;
+}
+
 const to8 = (v) => Math.max(0, Math.min(255, Math.round(v * 255)));
 
 // any picture {w, h, rgba} -> the full-colour master, FULL x FULL RGB bytes. crop: [x, y, size] in the picture's pixels
-function importPicture(pic, crop) {
+function importPicture(pic, crop, seed) {
     const { w, h, rgba } = pic;
     let [x0, y0, size] = crop || (w >= h ? [(w - h) / 2, 0, h] : [0, 0, w]);
     const pm = new Float64Array(w * h * 4);                  // premultiplied, so edges don't pick up hidden colour
@@ -146,7 +180,7 @@ function importPicture(pic, crop) {
         const a = rgba[4 * i + 3] / 255;
         pm[4 * i] = rgba[4 * i] / 255 * a; pm[4 * i + 1] = rgba[4 * i + 1] / 255 * a; pm[4 * i + 2] = rgba[4 * i + 2] / 255 * a; pm[4 * i + 3] = a;
     }
-    const s = area(pm, w, h, 4, x0, y0, size, FULL), bg = background(FULL), out = new Uint8Array(FULL * FULL * 3);
+    const s = area(pm, w, h, 4, x0, y0, size, FULL), bg = backdrop(FULL, seed), out = new Uint8Array(FULL * FULL * 3);
     for (let i = 0; i < FULL * FULL; i++)
         for (let c = 0; c < 3; c++) out[3 * i + c] = to8(s[4 * i + c] + bg[3 * i + c] * (1 - s[4 * i + 3]));
     return out;
@@ -164,48 +198,38 @@ function percentile(sorted, q) {
 }
 
 // 48 x 48 RGB doubles -> the grey photo's palette indexes (Uint8Array, 5..12)
-function grey(c) {
+// 48 x 48 RGB doubles -> each pixel's grey level 0 (black) .. 7 (white): the luma stretched and dithered
+function levels(c) {
     const N = CARD * CARD, Y = new Float64Array(N);
     for (let i = 0; i < N; i++) Y[i] = (0.299 * c[3 * i] + 0.587 * c[3 * i + 1] + 0.114 * c[3 * i + 2]) / 255;
-    const s = Float64Array.from(Y).sort(), lo = percentile(s, 1), hi = percentile(s, 99.5), out = new Uint8Array(N);
+    const s = Float64Array.from(Y).sort(), lo = percentile(s, 1), hi = percentile(s, 99.5), q = new Uint8Array(N);
     for (let y = 0; y < CARD; y++) for (let x = 0; x < CARD; x++) {
         const i = y * CARD + x, n = Math.max(0, Math.min(1, (Y[i] - lo) / (hi - lo + 1e-6)));
-        const q = Math.max(0, Math.min(7, Math.round(n * 7 + (BAYER[y % 4][x % 4] / 16 - 0.47) * 0.9)));
-        out[i] = IDX[q];
+        q[i] = Math.max(0, Math.min(7, Math.round(n * 7 + (BAYER[y % 4][x % 4] / 16 - 0.47) * 0.9)));
     }
-    return out;
+    return { q, Y };
 }
 
-const level = (v) => Math.max(0, Math.min(7, Math.round(v / 255 * 7)));
-const d2 = (a, b) => (a[0] - b[0]) ** 2 * 0.30 + (a[1] - b[1]) ** 2 * 0.59 + (a[2] - b[2]) ** 2 * 0.11;
-// 48 x 48 RGB doubles -> the Genesis colour photo: { rgb: Uint8Array 48*48*3, colours: [[r, g, b] 0-255 ...] (<= 15) }
+// 48 x 48 RGB doubles -> the grey photo's palette indexes (Uint8Array, 5..12)
+function grey(c) { return levels(c).q.map((q) => IDX[q]); }
+
+// 48 x 48 RGB doubles -> the Genesis colour photo (Uint8Array 48*48*3): the grey photo's own 8 Genesis greys (its light,
+// pixel for pixel) with the full photo's colour put on them (its Cb and Cr), the way the cartridge's 144 faces were
+// coloured (Abdul 2026-11-25: "go back to genesis greys"; 2026-12-07: not the 15-colour reduction)
 function colour(c) {
-    const N = CARD * CARD, px = [];
-    for (let i = 0; i < N; i++) px.push([c[3 * i], c[3 * i + 1], c[3 * i + 2]]);   // (as the full one is: no stretch, it ran faces hot)
-    const order = px.map((p, i) => i).sort((a, b) => ((px[a][0] * 3 + px[a][1] * 6 + px[a][2]) - (px[b][0] * 3 + px[b][1] * 6 + px[b][2])) || a - b);
-    let cs = [];
-    for (let k = 0; k < 15; k++) cs.push(px[order[Math.floor((k + 0.5) * N / 15)]].slice());
-    for (let it = 0; it < 30; it++) {
-        const sum = cs.map(() => [0, 0, 0, 0]);
-        for (const p of px) { let bi = 0, bd = Infinity; cs.forEach((q, i) => { const d = d2(p, q); if (d < bd) { bd = d; bi = i; } }); const t = sum[bi]; t[0] += p[0]; t[1] += p[1]; t[2] += p[2]; t[3]++; }
-        cs = cs.map((q, i) => sum[i][3] ? [sum[i][0] / sum[i][3], sum[i][1] / sum[i][3], sum[i][2] / sum[i][3]] : q);
-    }
-    const seen = new Set(), cols = [];
-    for (const q of cs) { const g = q.map(level), k = g.join(); if (!seen.has(k)) { seen.add(k); cols.push(g.map((l) => Math.round(l * 255 / 7))); } }
-    const rgb = new Uint8Array(N * 3);
+    const { q, Y } = levels(c), N = CARD * CARD, rgb = new Uint8Array(N * 3);
     for (let i = 0; i < N; i++) {
-        const o = (BAYER[Math.floor(i / CARD) % 4][i % CARD % 4] / 16 - 0.47) * DITHER, p = [px[i][0] + o, px[i][1] + o, px[i][2] + o];
-        let bi = 0, bd = Infinity;
-        cols.forEach((q, k) => { const d = d2(p, q); if (d < bd) { bd = d; bi = k; } });
-        rgb.set(cols[bi], 3 * i);
+        const G = (2 * q[i]) / 14, cb = (c[3 * i + 2] / 255 - Y[i]) * 0.564, cr = (c[3 * i] / 255 - Y[i]) * 0.713;
+        const R = G + 1.403 * cr, B = G + 1.773 * cb, Gg = (G - 0.299 * R - 0.114 * B) / 0.587;
+        [R, Gg, B].forEach((v, ch) => { rgb[3 * i + ch] = Math.floor(Math.max(0, Math.min(1, v)) * 255 + 0.5); });
     }
-    return { rgb, colours: cols };
+    return rgb;
 }
 
 // the full master (FULL x FULL or any n x n RGB bytes) -> { colour: PNG bytes, grey: PNG bytes }
 function derive(full, n) {
     const c = down(full, n || FULL);
-    return { colour: writePng(CARD, CARD, colour(c).rgb), grey: writePng(CARD, CARD, grey(c), PAL) };
+    return { colour: writePng(CARD, CARD, colour(c)), grey: writePng(CARD, CARD, grey(c), PAL) };
 }
 
 // a full/NAME.png's bytes -> its RGB bytes and size (any square picture; alpha over the background)
@@ -227,16 +251,18 @@ function writeAll(dir, name, full, n) {
     fs.writeFileSync(path.join(dir, name + '.png'), d.grey);
 }
 
-module.exports = { FULL, CARD, PAL, readPng, writePng, background, importPicture, down, grey, colour, derive, readFull };
+module.exports = { FULL, CARD, PAL, readPng, writePng, background, backdrop, importPicture, down, levels, grey, colour, derive, readFull };
 
 if (require.main === module) {
     const [cmd, ...a] = process.argv.slice(2);
+    const flag = (f) => { const i = a.indexOf(f); if (i < 0) return null; const v = a[i + 1]; a.splice(i, f === '--seed' ? 2 : 1); return v === undefined ? '' : v; };
+    const seed = flag('--seed'), fullOnly = flag('--full-only') !== null;
     if (cmd === 'import' && a.length >= 3) {
         const [pic, dir, name, crop] = a;
-        const full = importPicture(readPng(fs.readFileSync(pic)), crop && crop.split(',').map(Number));
+        const full = importPicture(readPng(fs.readFileSync(pic)), crop && crop.split(',').map(Number), seed === null ? 0 : Number(seed));
         fs.mkdirSync(path.join(dir, 'full'), { recursive: true });
         fs.writeFileSync(path.join(dir, 'full', name + '.png'), writePng(FULL, FULL, full));
-        writeAll(dir, name, full, FULL);
+        if (!fullOnly) writeAll(dir, name, full, FULL);
     } else if (cmd === 'derive' && a.length >= 1) {
         const [dir, ...names] = a;
         const list = names.length ? names : fs.readdirSync(path.join(dir, 'full')).filter((f) => /\.png$/i.test(f)).map((f) => f.slice(0, -4)).sort();
@@ -248,7 +274,7 @@ if (require.main === module) {
         }
         console.log(`${n} photos made from full/`);
     } else {
-        console.error('photoderive.js import PICTURE.png PHOTOS_DIR NAME [x,y,size] | derive PHOTOS_DIR [NAME ...]');
+        console.error('photoderive.js import PICTURE.png PHOTOS_DIR NAME [x,y,size] [--seed N] [--full-only] | derive PHOTOS_DIR [NAME ...]');
         process.exit(2);
     }
 }
