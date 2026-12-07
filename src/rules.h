@@ -74,6 +74,14 @@ enum {
     RULE_SPARE_45,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_SPARE_46,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_SPARE_47,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
+    RULE_SPARE_48,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
+    RULE_SPARE_49,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
+    RULE_SPARE_50,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
+    RULE_SPARE_51,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
+    RULE_SPARE_52,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
+    RULE_SPARE_53,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
+    RULE_SPARE_54,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
+    RULE_SPARE_55,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_COUNT
 };
 /* the original's values */
@@ -429,8 +437,9 @@ extern const struct cpu_ext *const cpu_ext;
  * Only what is measured from the side boards or the dots moves with it: the nets, the creases and the lines up and down stay,
  * but for blue: how far the blue lines (and what is measured from them: the offside, the zones, the neutral zone's face off
  * dots) are moved toward the red line (0: the cartridge's, $55 from it). BL(k): the cartridge's distance k from the red line
- * of something at or measured from a blue line, on this rink */
-struct rink_size { int16_t side, dot, cam, blue; };
+ * of something at or measured from a blue line, on this rink. xs: the skaters' movement across the rink (x), in 256ths of the
+ * cartridge's (0 or 256: as it is), so a wider rink is crossed in the cartridge's time; the goalies and the puck move as they do */
+struct rink_size { int16_t side, dot, cam, blue, xs; };
 const struct rink_size *rink_size(void);
 #ifdef NHL94_VANILLA
 #define RINK_SIDE 0x88
