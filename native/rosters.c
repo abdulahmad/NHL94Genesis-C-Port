@@ -1497,6 +1497,7 @@ static unsigned cell_line(const uint8_t *own, int c)
  * with its banners' tiles and map rows after the cartridge's 28 (plain tiles, as the game loads
  * them for the playoff tree), and every team's TeamBitmaps banner (the setup screen draws them
  * one at a time) */
+int rosters_banners_always;                             /* (romleague: the cartridge's league draws every team's banners one at a time) */
 static void put_banners(struct buf *b, struct folder *L, const uint8_t *c, uint8_t *const own_px[], struct rosters *rs)
 {
     static uint8_t tiles[22 * 32];
@@ -1774,7 +1775,7 @@ static int build(struct folder *L, const uint8_t *c, struct built *B)
     uint32_t setup = rs->asset[ART_GameSetUpMap];
     const uint8_t *sb = setup >= ROM_SIZE && !b.bad ? b.b : c;
     int room = (c16(sb, setup + 8) & 0x7FFF) > (c16(c, SYM_GameSetUpMap + 8) & 0x7FFF);
-    if (own || room) put_banners(&b, L, c, own_px, rs);
+    if (own || room || rosters_banners_always) put_banners(&b, L, c, own_px, rs);
     free(photo_at);
     if (b.bad) { free(b.b); free(B->tables); return fail("out of memory"); }
     if (at(&b) > IMAGE_MAX) { free(b.b); free(B->tables); return fail("%u KB past the cartridge: a roster set holds %u KB at most", (unsigned)((at(&b) - ROM_SIZE - (at(&b) > SRAM_END ? SRAM_END - SRAM_START : 0)) >> 10), (IMAGE_MAX - ROM_SIZE - (SRAM_END - SRAM_START)) >> 10); }

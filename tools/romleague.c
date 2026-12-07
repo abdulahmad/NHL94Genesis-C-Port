@@ -242,6 +242,7 @@ int main(int argc, char **argv)
         printf("the roster set from %s is in %s\n", argv[3], argv[4]);
         return 0;
     }
+    rosters_banners_always = 1;                                 /* (the expansion's setup screen takes every team's banner from the league) */
     if (argc != 4) { fprintf(stderr, "usage: %s ROM SET OUT_DIR\n       %s --export ROM WHAT DIR (WHAT: cartridge, sega-cd, 1993-94-opening, 1993-94-deadline, a ROM)\n", argv[0], argv[0]); return 2; }
     if (!rom_load(argv[1])) { fprintf(stderr, "cannot load %s\n", argv[1]); return 1; }
     if (rosters_check(argv[2], 0) < 0) { fprintf(stderr, "%s: %s\n", argv[2], rosters_error()); return 1; }
