@@ -17,8 +17,8 @@ const pic = { w: W, h: H, rgba };
 const sha = (b) => crypto.createHash('sha256').update(b[0] === 0x89 && b[1] === 0x50 ? P.readPng(b).rgba : b).digest('hex').slice(0, 16);   // (a PNG: its pixels, not its compression)
 const full = P.importPicture(pic), fullPng = P.writePng(P.FULL, P.FULL, full);
 const crop = P.importPicture(pic, [10, 20, 100]), seeded = P.importPicture(pic, null, 8479979);
-const d = P.derive(full, P.FULL), back = P.readFull(fullPng), d2 = P.derive(back.rgb, back.n);
-const got = { full: sha(fullPng), crop: sha(Buffer.from(crop)), seeded: sha(Buffer.from(seeded)), colour: sha(d.colour), grey: sha(d.grey), again: sha(d2.colour) + sha(d2.grey) };
+const d = P.derive(full, P.FULL), ds = P.derive(seeded, P.FULL, 8479979), back = P.readFull(fullPng), d2 = P.derive(back.rgb, back.n);
+const got = { full: sha(fullPng), crop: sha(Buffer.from(crop)), seeded: sha(Buffer.from(seeded)), colour: sha(d.colour), grey: sha(d.grey), again: sha(d2.colour) + sha(d2.grey), cart: sha(d.cart), cartSeeded: sha(ds.cart) };
 const want = require('./test.json');
 let bad = 0;
 for (const k of Object.keys(want)) if (got[k] !== want[k]) { console.error(`photoderive: ${k} is ${got[k]}, not ${want[k]}`); bad++; }

@@ -253,7 +253,7 @@ int cardcolor_found(void)
     SDL_MemoryBarrierAcquire();
     return C.have;
 }
-void cardcolor_set(int on) { SDL_AtomicSet(&C.on, on < 0 ? 0 : on > 2 ? 2 : on); }   /* (0 off, 1 Genesis colour, 2 full colour) */
+void cardcolor_set(int on) { SDL_AtomicSet(&C.on, on < 0 ? 0 : on > 3 ? 3 : on); }   /* (0 off, 1 Genesis colour, 2 full colour, 3 cartridge colours) */
 
 /* ---- the game's pictures ------------------------------------------------------------------ */
 
@@ -264,7 +264,7 @@ static int set_of(uint32_t tiles)
     static uint32_t at[NSET];
     static int next;
     if (tiles < 8) return -1;
-    const uint8_t *rgb = rosters_colour_photo(tiles - 8, SDL_AtomicGet(&C.on) == 2);
+    const uint8_t *rgb = rosters_colour_photo(tiles - 8, SDL_AtomicGet(&C.on));
     if (!rgb) return -1;
     int i = 0;
     while (i < NSET && at[i] != tiles) i++;

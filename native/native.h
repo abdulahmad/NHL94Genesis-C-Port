@@ -170,7 +170,7 @@ const char *rosters_jersey_name(uint16_t team, int k);
 int rosters_pc_jersey(uint16_t team, int which, uint8_t rgb[112][3]);   /* jersey which (0 home, 1 away, 2 + k alternate k)'s PC sprite colours
                                                                      * (0x90 ... 0xFF), the record it recolours (0 home, 1 away), or -1 */   /* alternate k's name (colours.csv's name column), or NULL */
 int rosters_jersey(uint16_t team, int k, uint16_t c[16]);
-const uint8_t *rosters_colour_photo(uint32_t pic, int full);   /* (full: the full-colour one before the Genesis colour one) */
+const uint8_t *rosters_colour_photo(uint32_t pic, int kind);   /* (kind 2: the full-colour one, 3: the cartridge-colour one, before the Genesis colour one) */
 const uint32_t *rosters_alt_logo(uint16_t team, int k);  /* alternate jersey k's crest (art/logos/dark/ABBR_alt<k+1>.png, or art/logos/): 48 x 48 0xAARRGGBB,
                                                         * NULL none; k -1: the team's logo for black (art/logos/dark/ABBR.png) */
 /* the jersey team wears on side (0 home, 1 visitors), an extension's choice (native/ext.h ext_jerseys) or its usual one:

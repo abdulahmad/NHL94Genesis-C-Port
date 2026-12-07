@@ -190,6 +190,9 @@ struct tables {
     uint32_t *fullp_pic;                    /* the photos in full colour (art/photos/full/NAME.png, made 48 x 48): the same way */
     uint8_t (*fullp_rgb)[ART_LOGO * ART_LOGO * 3];
     int fullps;
+    uint32_t *cartp_pic;                    /* the photos in a cartridge's 15 colours (art/photos/cart/NAME.png, 48 x 48): the same way */
+    uint8_t (*cartp_rgb)[ART_LOGO * ART_LOGO * 3];
+    int cartps;
     uint32_t (*alt_logo)[ALTS + 1][ART_LOGO * ART_LOGO];   /* each team's alternate jerseys' crests (art/logos/dark/ABBR_alt1.png ..., or
                                                              * art/logos/ABBR_alt1.png), then its logo for black (art/logos/dark/ABBR.png), 0xAARRGGBB: the picture's only */
     uint8_t alt_logo_has[ROSTERS_MAX][ALTS + 1];
@@ -197,7 +200,7 @@ struct tables {
 struct built { uint8_t *art; uint32_t size; struct rosters rosters; struct tables *tables; uint64_t hash; };
 static void built_free(struct built *B)
 {
-    if (B->tables) { free(B->tables->colour_pic); free(B->tables->colour_rgb); free(B->tables->fullp_pic); free(B->tables->fullp_rgb); free(B->tables->full); free(B->tables->alt_logo); }
+    if (B->tables) { free(B->tables->colour_pic); free(B->tables->colour_rgb); free(B->tables->fullp_pic); free(B->tables->fullp_rgb); free(B->tables->cartp_pic); free(B->tables->cartp_rgb); free(B->tables->full); free(B->tables->alt_logo); }
     free(B->art);
     free(B->tables);
     B->art = NULL;
@@ -878,14 +881,17 @@ static void photo_down(const uint32_t *px, int n, uint8_t *out)
 }
 
 /* the folder's photos in colour, beside the grey NAME.png the game shows: art/photos/colour/NAME.png (48 x 48, the
- * Genesis colour one) and art/photos/full/NAME.png (square, any size from 48 x 48: the full-colour one, made 48 x 48):
+ * Genesis colour one), art/photos/full/NAME.png (square, any size from 48 x 48: the full-colour one, made 48 x 48) and
+ * art/photos/cart/NAME.png (48 x 48, the cartridge's 15 colours):
  * each one's picture (photo_at) and pixels into T. One that cannot be read is left out (the terminal says why) */
 static void colour_photos(const struct folder *L, const uint32_t *photo_at, struct tables *T)
 {
-    for (int full = 0; full < 2; full++)
+    static const char *const sub[3] = { "photos/colour", "photos/full", "photos/cart" };
+    for (int kind = 0; kind < 3; kind++)
         for (int k = 0; k < L->photos; k++) {
+            const int full = kind == 1;
             mdrt_png p;
-            int r = art_png(L->dir, full ? "photos/full" : "photos/colour", L->photo[k].name, &p, full ? 0 : ART_LOGO, full ? 0 : ART_LOGO);
+            int r = art_png(L->dir, sub[kind], L->photo[k].name, &p, full ? 0 : ART_LOGO, full ? 0 : ART_LOGO);
             if (r > 0 && full && (p.width != p.height || p.width < ART_LOGO)) {
                 fprintf(stderr, "%s: art/photos/full/%s.png: a full-colour photo is square, from %d x %d (this one is %d x %d)\n", L->dir, L->photo[k].name, ART_LOGO, ART_LOGO, p.width, p.height);
                 mdrt_png_free(&p);
@@ -893,9 +899,9 @@ static void colour_photos(const struct folder *L, const uint32_t *photo_at, stru
             }
             if (r < 0) fprintf(stderr, "%s: %s (not in colour)\n", L->dir, err);
             if (r <= 0) continue;
-            uint32_t **pic = full ? &T->fullp_pic : &T->colour_pic;
-            uint8_t (**rgb)[ART_LOGO * ART_LOGO * 3] = full ? &T->fullp_rgb : &T->colour_rgb;
-            int *n = full ? &T->fullps : &T->colours;
+            uint32_t **pic = kind == 1 ? &T->fullp_pic : kind == 2 ? &T->cartp_pic : &T->colour_pic;
+            uint8_t (**rgb)[ART_LOGO * ART_LOGO * 3] = kind == 1 ? &T->fullp_rgb : kind == 2 ? &T->cartp_rgb : &T->colour_rgb;
+            int *n = kind == 1 ? &T->fullps : kind == 2 ? &T->cartps : &T->colours;
             if (!*pic) {
                 *pic = calloc((size_t)L->photos, sizeof **pic);
                 *rgb = calloc((size_t)L->photos, sizeof **rgb);
@@ -1872,7 +1878,7 @@ static int pack_files(const char *dir, mdrt_zip_writer *w, int *count);
 static char next_dir[512];
 
 /* the roster set's in play: its teams' alternate jerseys, its photos in colour (use_built) */
-static struct { uint16_t alt[ROSTERS_MAX][ALTS][16]; char alt_name[ROSTERS_MAX][ALTS][ALT_NAME]; int8_t pcj_rec[ROSTERS_MAX][2 + ALTS]; uint8_t pcj[ROSTERS_MAX][2 + ALTS][PCJ_N][3]; uint8_t alts[ROSTERS_MAX]; uint8_t f4[ROSTERS_MAX][3]; struct rosters_full *full; uint64_t full_gen; uint32_t *colour_pic; uint8_t (*colour_rgb)[ART_LOGO * ART_LOGO * 3]; int colours; uint32_t *fullp_pic; uint8_t (*fullp_rgb)[ART_LOGO * ART_LOGO * 3]; int fullps;
+static struct { uint16_t alt[ROSTERS_MAX][ALTS][16]; char alt_name[ROSTERS_MAX][ALTS][ALT_NAME]; int8_t pcj_rec[ROSTERS_MAX][2 + ALTS]; uint8_t pcj[ROSTERS_MAX][2 + ALTS][PCJ_N][3]; uint8_t alts[ROSTERS_MAX]; uint8_t f4[ROSTERS_MAX][3]; struct rosters_full *full; uint64_t full_gen; uint32_t *colour_pic; uint8_t (*colour_rgb)[ART_LOGO * ART_LOGO * 3]; int colours; uint32_t *fullp_pic; uint8_t (*fullp_rgb)[ART_LOGO * ART_LOGO * 3]; int fullps; uint32_t *cartp_pic; uint8_t (*cartp_rgb)[ART_LOGO * ART_LOGO * 3]; int cartps;
                 uint32_t (*alt_logo)[ALTS + 1][ART_LOGO * ART_LOGO]; uint8_t alt_logo_has[ROSTERS_MAX][ALTS + 1]; } extra;
 
 static void extra_free(void)
@@ -1881,6 +1887,8 @@ static void extra_free(void)
     free(extra.colour_rgb);
     free(extra.fullp_pic);
     free(extra.fullp_rgb);
+    free(extra.cartp_pic);
+    free(extra.cartp_rgb);
     free(extra.full);
     free(extra.alt_logo);
     uint64_t gen = extra.full_gen;
@@ -1940,9 +1948,10 @@ const uint32_t *rosters_alt_logo(uint16_t team, int k)
     if (team >= ROSTERS_MAX || k > ALTS || !extra.alt_logo || !extra.alt_logo_has[team][k]) return NULL;
     return extra.alt_logo[team][k];
 }
-const uint8_t *rosters_colour_photo(uint32_t pic, int full)
+const uint8_t *rosters_colour_photo(uint32_t pic, int kind)
 {
-    for (int k = 0; full && k < extra.fullps; k++) if (extra.fullp_pic[k] == pic) return extra.fullp_rgb[k];   /* (full colour first, when asked) */
+    for (int k = 0; kind == 2 && k < extra.fullps; k++) if (extra.fullp_pic[k] == pic) return extra.fullp_rgb[k];   /* (full colour first, when asked) */
+    for (int k = 0; kind == 3 && k < extra.cartps; k++) if (extra.cartp_pic[k] == pic) return extra.cartp_rgb[k];   /* (the cartridge's 15 colours first, when asked) */
     for (int k = 0; k < extra.colours; k++) if (extra.colour_pic[k] == pic) return extra.colour_rgb[k];
     return NULL;
 }
@@ -2054,6 +2063,9 @@ static void use_built(struct built *B, const char *dir, const char *name)
     extra.fullp_pic = B->tables->fullp_pic;
     extra.fullp_rgb = B->tables->fullp_rgb;
     extra.fullps = B->tables->fullps;
+    extra.cartp_pic = B->tables->cartp_pic;
+    extra.cartp_rgb = B->tables->cartp_rgb;
+    extra.cartps = B->tables->cartps;
     extra.alt_logo = B->tables->alt_logo;
     memcpy(extra.alt_logo_has, B->tables->alt_logo_has, sizeof extra.alt_logo_has);
     free(B->tables);

@@ -130,6 +130,7 @@ rosters/my-rosters/
     photos/NAME.png     a player's photo
     photos/colour/NAME.png  the same photo in Genesis colours (optional)
     photos/full/NAME.png    the same photo in full colour (optional)
+    photos/cart/NAME.png    the same photo in a cartridge's 15 colours (optional)
     game/NAME.png       art every team shares (NAME.bin beside it: the hack's own bytes)
 ```
 
@@ -308,15 +309,18 @@ over them in any editor.
 | `photos/NAME.png` | 48 x 48 | 8 shades of grey (a picture in colour is turned into them by its brightness) |
 | `photos/colour/NAME.png` | 48 x 48 | any (made: the grey photo's 8 Genesis greys with the full photo's colour on them, as the cartridge's colour faces): shown in place of the grey one with the Game page's **Colour player photos** on *Genesis colours* (no PC files needed); one that cannot be read is left grey |
 | `photos/full/NAME.png` | square, 48 x 48 or more (made: 96 x 96) | any (RGBA: transparent parts over a plain dark background; the tools put the 1990s studio backdrop behind a cut-out player themselves): with **Colour player photos** on *full colour*, made 48 x 48 (each pixel the average of those it covers) and shown in place of the grey one; a photo without one shows its `photos/colour` one |
+| `photos/cart/NAME.png` | 48 x 48 | any (made: at most 15 colours on the Genesis grid, one palette line as a real cartridge shows: 3 for the studio backdrop, 12 for the player, ordered dither): with **Colour player photos** on *cartridge colours*, shown in place of the grey one; a photo without one shows its `photos/colour` one |
 
-The three photos of a player are made from one picture by `tools/photos/photoderive.js` (Node, nothing to install), the
+The photos of a player are made from one picture by `tools/photos/photoderive.js` (Node, nothing to install), the
 one way every tool makes them (the set tools, and a copy in the Studio league editor): `photoderive.js import PICTURE.png
 art/photos NAME [x,y,size] [--seed N]` frames any picture (a square crop: given, or the middle) on the 1990s studio
 backdrop (a mottled slate or charcoal canvas; N, the player's id, picks its clouds) into `full/NAME.png` and makes the
-other two from it; `photoderive.js derive art/photos [NAME ...]` makes `colour/` and the grey ones again from `full/`. The
+others from it; `photoderive.js derive art/photos [NAME ...]` makes `colour/`, `cart/` and the grey ones again from `full/`. The
 grey one is the picture's brightness stretched (1st to 99.5th percentile) and ordered-dithered into the 8 greys; the
 Genesis colour one is those same greys with the full photo's colour put on them (the cartridge colour-card mod then
-reduces it to the 15 colours of a palette line). `tools/photos/test.js` checks it gives the same bytes.
+reduces it to the 15 colours of a palette line); the cartridge one is the full photo in one palette line's 15 colours,
+3 kept for the backdrop (found by comparing with the backdrop it was made on, seeded by the id in `P<id>`) so the face
+gets the other 12. `tools/photos/test.js` checks it gives the same bytes.
 | `game/NAME.png` | the asset's own | the asset's own |
 
 The full-colour pictures show only with their options on (the Game page): **Full-colour logos** for `logos/rgba`
