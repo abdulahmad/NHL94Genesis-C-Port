@@ -983,6 +983,11 @@ extern uint16_t setup_line;
 int setup_line_row(void);
 extern struct Text (*setup_rosters_text)(void);
 extern void (*setup_rosters_hook)(int16_t d2);
+/* The host's Link line (optsetup.c, $14, the menu's last): setup_link_want 1 asks for it (taken at the screen's start into
+ * setup_link_line), setup_link_text its value, setup_link_hook (d2 -1 or 1) what Left / Right do on it */
+extern uint8_t setup_link_want, setup_link_line;
+extern struct Text (*setup_link_text)(void);
+extern void (*setup_link_hook)(int16_t d2);
 /* The host's play mode (optsetup.c): setup_extra_mode 1 adds a sixth Play Mode value, 5 (after Shootout), playing as the new
  * playoffs do (NewPO and new_playoffs_hook), its name setup_extra_mode_text; Team 1 in it steps by setup_extra_team (the team
  * after team by d2; d2 0: team itself if it may be chosen, else the first that may). 0 / NULL: the cartridge's five. */

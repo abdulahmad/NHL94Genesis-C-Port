@@ -1332,6 +1332,7 @@ int main(int argc, char **argv)
         rosters_list(&names, &labels);                    /* (the built-in sets' places on the list) */
         menuopts_rosters_line(1, headless_rosters_word, headless_rosters_change);
     }
+    if (headless) menuopts_link_line(ext_link_line(), ext_link_word, ext_link_change);   /* (an extension's Link line; linking itself needs the window) */
     if (sram) make_parent(sram);                          /* (a copy run outside the repository has no out/) */
     if (state_file) make_parent(state_file);
     int inputs = 0;

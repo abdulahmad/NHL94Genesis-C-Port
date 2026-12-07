@@ -151,6 +151,7 @@ const uint8_t *rom95g_image(uint32_t *size);                /* (the whole NHL 95
 #define ROSTERS_BUILTINS 3
 /* the setup menu's Rosters line (menuopts.c): want it, its value's words, a change (-1, 1) asked for on it */
 void menuopts_rosters_line(int want, const char *(*word)(void), void (*change)(int));
+void menuopts_link_line(int want, const char *(*word)(void), void (*change)(int));   /* (the setup menu's Link line: src/optsetup.c setup_link_*) */
 void menuopts_setup_fast(int on);                        /* (the next power on straight to the setup screen) */                       /* (the roster sets built from the cartridge: the Sega CD's, 1993-94 opening night's and trade deadline's: list entries 1-3) */
 int rosters_next_is_cartridge(void);
 void rosters_power_on(void);             /* (a roster set that will not build: the cartridge's, and why on stderr) */
@@ -336,6 +337,17 @@ int rosters_key_entry(const char *key);      /* its entry in the Rosters list, o
 /* the console powered on again with the Rosters list's entry i, straight to the setup screen (as the setup menu's Rosters line does):
  * 0 asked (the game's thread then plays idle frames until it is stopped; headless: it does not return), -1 not now (online) */
 int native_rosters_play(int i);
+/* Linking from the game (an extension's Link screen, native/ext.h ext_link_*), the window's Online page's session asked from the game's
+ * thread: native_link_start opens one as the page's Host (role 0) or Connect (1) would, with the page's other settings (its delay,
+ * players); 0 asked, -1 no window (headless: --host / --join) or already in one, with why in msg. The window's thread starts it; when
+ * the match begins the console powers on again. native_link_status: 0 none, 1 on the way or playing, -1 the last one failed, with the
+ * page's line (what it does, or why it ended). native_link_leave ends it. native_link_name: the page's name, last address and port (its settings).
+ * native_link_lan: this computer's address on its network ("" not known) */
+int native_link_start(int role, const char *addr, int port, const char *name, char *msg, size_t size);
+int native_link_status(char *line, size_t size);
+void native_link_leave(void);
+void native_link_name(char *name, size_t size, char *addr, size_t asize, int *port);
+void native_link_lan(char *out, size_t size);
 int frontend_rosters_play(int i);           /* (its window half: -1 no window console) */   /* the next game's save RAM file (base: the cartridge's) */
 
 /* team name banners (banner.c): the cartridge's two sets (Teamblocksmap, TeamBitmaps), 88 x 16

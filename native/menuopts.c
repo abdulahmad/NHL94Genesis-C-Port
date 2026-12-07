@@ -183,3 +183,31 @@ void menuopts_rosters_line(int want, const char *(*word)(void), void (*change)(i
     setup_rosters_want = (uint8_t)(want != 0);
 }
 void menuopts_setup_fast(int on) { setup_fast = (uint8_t)(on != 0); }
+
+/* ---- the setup menu's Link line (src/optsetup.c setup_link_*): an extension's (native/ext.h ext_link_*) ---- */
+static const char *(*ll_word)(void);
+static void (*ll_change)(int);
+static struct Text ll_text(void)
+{
+    static uint8_t s[2][32];
+    static int k;
+    const char *w = ll_word ? ll_word() : "";
+    size_t n = strlen(w);
+    if (n > 24) n = 24;
+    k ^= 1;
+    size_t len = (2 + n + 1) & ~(size_t)1;
+    s[k][0] = 0;
+    s[k][1] = (uint8_t)len;
+    memcpy(s[k] + 2, w, n);
+    s[k][2 + n] = 0;
+    return (struct Text){ s[k], 0 };
+}
+static void ll_hook(int16_t d2) { if (ll_change) ll_change(d2); }
+void menuopts_link_line(int want, const char *(*word)(void), void (*change)(int))
+{
+    ll_word = word;
+    ll_change = change;
+    setup_link_text = ll_text;
+    setup_link_hook = ll_hook;
+    setup_link_want = (uint8_t)(want != 0);
+}
