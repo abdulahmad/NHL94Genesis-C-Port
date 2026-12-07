@@ -50,10 +50,10 @@
  *
  * Columns go in any order, named by the first row; others are ignored, and so are empty rows and
  * rows starting with #. Text is plain ASCII, \xNN for another byte. A roster set has 18 to 63 teams
- * (18 to 32 for the cup); a team 2 to 4 goalies, 9 to 15 forwards, 6 to 15 defensemen and 26
+ * (18 to 32 for the cup); a team 1 to 4 goalies, 9 to 15 forwards, 6 to 15 defensemen and 26
  * players at most; names as long as the screens take (LEN_ below). The
- * folder is written from the cartridge (rosters_export) or from a hack made on the community's
- * 32-team template (rosters_extract, romsrc.c: read as data, never run), and may travel as a
+ * folder is written from the cartridge (rosters_export), a built-in set, NHLPA 93 or NHL 95 (rosters_export_from), or
+ * from a hack made on the community's 32-team template (rosters_extract, romsrc.c: read as data, never run), and may travel as a
  * package (rosters_pack: a zip of its files, played as it is from rosters/). The game reads the roster set
  * through the tables of src/rosters.h, so it plays as the cartridge does with whatever teams it
  * has; the cartridge's own roster set, exported and built again, is the cartridge's: its tables as
@@ -1178,7 +1178,7 @@ static int read_rosters(const char *folder, struct folder **out, int art)
         for (int k = T->goalies; k < T->players; k++) if (keep[k].pos == 'D') T->pl[n++] = keep[k];
         int nd = n - T->goalies - T->forwards;
         err_file = T->goalies < 2 || T->goalies > 4 ? "goalies.csv" : "players.csv";
-        if (T->goalies < 2 || T->goalies > 4) { fail("%s has %d goalies: 2 to 4", T->abbr, T->goalies); goto done; }
+        if (T->goalies < 1 || T->goalies > 4) { fail("%s has %d goalies: 1 to 4", T->abbr, T->goalies); goto done; }
         if (T->forwards < 9 || T->forwards > 15) { fail("%s has %d forwards: 9 to 15", T->abbr, T->forwards); goto done; }
         if (nd < 6 || nd > 15) { fail("%s has %d defensemen: 6 to 15", T->abbr, nd); goto done; }
     }
@@ -2995,7 +2995,206 @@ int rosters_export(const char *dir)
     return rosters_extract(&s, dir, "NHL '94 (from the cartridge)");
 }
 
+/* ---- the other Genesis games of the series as roster sets (--export-rosters --from FILE) ------------------------------
+ * NHLPA Hockey '93 and NHL '95 keep their teams as NHL '94 does: TeamList, a long a team (the two All-Star
+ * teams last), each team's record six word offsets from its start (players, palettes, names, lines, scouting bytes, goalie
+ * starts), its players a String and 8 bytes (his number, then 14 ratings a nibble each, in 94's order). What differs:
+ * - NHLPA 93 rates the skills 0 to 15 (94: 0 to 6) and the weight on its own scale, its handed bit is the other way round:
+ *   fit93 (rosters93fit.inc, tools/leagues/fit93.py) puts each on 94's scale as EA moved its players a year later. It has
+ *   7 line sets (94's 8 less the first, no line changes: the first scoring line plays that too), no nicknames or arenas
+ *   (the art team's: Minnesota's are its own), and no logos or photos: the art team's logo shows.
+ * - 95 paints its skaters' 16 colours in another order (its own sprites), so its jerseys are not taken: a team wears its
+ *   art team's. (NHL '96 and '97 keep a TeamList too, but only as a template: their rosters live elsewhere.)
+ * Every team's art (logo, centre ice, banners, colours but 93's jerseys) is its art team's of NHL 94 (by abbreviation:
+ * 93's LI, NY, TBY and MIN show the Islanders, the Rangers, Tampa Bay and Dallas).
+ * The team rating is reckoned as the cartridge's own are: the average overall of its best goalie, its 7 best forwards and
+ * its 2 best defensemen. The ROM is read as data, never run. */
+#include "rosters93fit.inc"
+enum { FROM_94, FROM_93, FROM_95 };
+static const struct { const char *abbr, *art, *conference, *nickname, *arena; } foreign_teams[] = {
+    { "LI", "NYI", "east", NULL, NULL }, { "NY", "NYR", "east", NULL, NULL }, { "TBY", "TB", "west", NULL, NULL },
+    { "MIN", "DAL", "west", "North Stars", "Met Center" },
+    /* NHLPA 93's 1992-93 conferences: Wales east, Campbell west */
+    { "TB", "TB", "west", NULL, NULL }, { "BOS", "BOS", "east", NULL, NULL }, { "BUF", "BUF", "east", NULL, NULL },
+    { "HFD", "HFD", "east", NULL, NULL }, { "MTL", "MTL", "east", NULL, NULL }, { "OTW", "OTW", "east", NULL, NULL },
+    { "QUE", "QUE", "east", NULL, NULL }, { "NJ", "NJ", "east", NULL, NULL }, { "PHI", "PHI", "east", NULL, NULL },
+    { "PIT", "PIT", "east", NULL, NULL }, { "WSH", "WSH", "east", NULL, NULL },
+};
+
+/* the ROM's team table: the first place in its header's room where teams longs each point at a record whose six
+ * offsets look like a record's (as rom95g.c finds 95's) */
+static uint32_t foreign_table(const struct romsrc *s, int teams)
+{
+    for (uint32_t a = 0x200; a < 0x4000; a += 2) {
+        int ok = 1;
+        for (int t = 0; t < teams && ok; t++) {
+            uint32_t p = rs32(s, a + 4u * (uint32_t)t);
+            ok = p && !(p & 1) && p + 16 < s->size;
+            for (int k = 0; k < 6 && ok; k++) ok = rs16(s, p + 2u * (uint32_t)k) >= 8 && rs16(s, p + 2u * (uint32_t)k) < 0x800;
+        }
+        if (ok) return a;
+    }
+    return 0;
+}
+
+/* team t of a foreign ROM s (game FROM_93 or FROM_95), its art the cartridge's team by its abbreviation */
+static void foreign_team(const struct romsrc *s, int game, int t, const struct team cart[CART_TEAMS], struct team *T)
+{
+    uint32_t b = rs32(s, s->table[RS_TeamList] + 4u * (uint32_t)t), sr = b + rs16(s, b + 8), so = rs16(s, b + rs16(s, b + 10));
+    memset(T, 0, sizeof *T);
+    T->offense = rs8(s, sr) >> 4 & 7;
+    T->defense = rs8(s, sr) & 7;
+    T->pk = rs8(s, sr + 1) >> 4;
+    T->pp = rs8(s, sr + 1) & 15;
+    T->home = rs8(s, sr + 2) >> 4;
+    T->away = rs8(s, sr + 2) & 15;
+    T->forwards = rs8(s, sr + 3) >> 4;
+    int lines = game == FROM_93 ? 7 : 8;                 /* (93: no "no line changes" line; its first scoring line plays it) */
+    for (int l = 0; l < lines; l++)
+        for (int k = 0; k < 7; k++) T->line[l + 8 - lines][k] = rs8(s, b + rs16(s, b + 6) + 8u * (uint32_t)l + (uint32_t)k);
+    if (lines == 7) memcpy(T->line[0], T->line[1], sizeof T->line[0]);
+    T->has_lines = 0xFF;
+    uint32_t p = b + rs16(s, b);
+    while (rs16(s, p) != 2 && rs16(s, p) >= 2 && T->players < ROSTER) {
+        struct player *P = &T->pl[T->players];
+        src_string(s, &p, P->name, LEN_NAME);
+        P->number = (uint8_t)((rs8(s, p) >> 4) * 10 + (rs8(s, p) & 15));
+        for (int k = 0; k < 14; k++) P->nib[k] = (uint8_t)(rs8(s, p + 1 + (uint32_t)k / 2) >> (k & 1 ? 0 : 4) & 15);
+        p += 8;
+        T->players++;
+    }
+    uint16_t w = so;
+    do T->pl[T->goalies++].start = (uint8_t)(w >> 12); while ((w = (uint16_t)(w << 4)) != 0 && T->goalies < 4);
+    for (int i = 0; i < T->players; i++) {
+        struct player *P = &T->pl[i];
+        P->pos = i < T->goalies ? 'G' : i < T->goalies + T->forwards ? 'F' : 'D';
+        if (game != FROM_93) continue;
+        int gk = P->pos == 'G';
+        uint8_t v[14];
+        for (int k = 0; k < 14; k++) v[k] = fit93[gk][k][P->nib[k]];
+        if (!gk) v[7] = (uint8_t)(fit93[0][7][P->nib[7] >> 1] << 1 | (~P->nib[7] & 1));   /* (fighting, and the handed bit turned round) */
+        memcpy(P->nib, v, sizeof v);
+    }
+    p += 2;
+    src_string(s, &p, T->city, LEN_CITY);
+    src_string(s, &p, T->abbr, LEN_ABBR);
+    if (game != FROM_93) {
+        src_string(s, &p, T->nickname, LEN_NICK);
+        src_string(s, &p, T->arena, LEN_ARENA);
+    }
+    /* its art team: the cartridge's of its abbreviation (or its alias's) */
+    const char *art = T->abbr, *conf = NULL, *nick = NULL, *arena = NULL;
+    for (size_t k = 0; k < sizeof foreign_teams / sizeof foreign_teams[0]; k++)
+        if (!strcmp(foreign_teams[k].abbr, T->abbr)) {
+            art = foreign_teams[k].art;
+            conf = foreign_teams[k].conference;
+            nick = foreign_teams[k].nickname;
+            arena = foreign_teams[k].arena;
+            break;
+        }
+    T->art = t < CART_TEAMS ? t : 0;
+    for (int c = 0; c < CART_TEAMS; c++) if (!strcmp(cart_abbr[c], art)) T->art = c;
+    const struct team *A = &cart[T->art];
+    if (!T->nickname[0]) snprintf(T->nickname, sizeof T->nickname, "%s", nick ? nick : A->nickname);
+    if (!T->arena[0]) snprintf(T->arena, sizeof T->arena, "%s", arena ? arena : A->arena);
+    snprintf(T->conference, sizeof T->conference, "%s", game == FROM_93 && conf ? conf : A->conference);
+    if (game == FROM_93 && !conf) snprintf(T->conference, sizeof T->conference, "west");   /* (93's other teams: the Campbell's) */
+    memcpy(T->songs, A->songs, sizeof T->songs);
+    memcpy(T->pal, A->pal, sizeof T->pal);
+    for (int k = 0; game == FROM_93 && k < 16; k++) {    /* (93's jerseys: 94's colours in 94's order) */
+        T->pal[PAL_HOME][k] = rs16(s, b + rs16(s, b + 2) + 2u * (uint32_t)k);
+        T->pal[PAL_AWAY][k] = rs16(s, b + rs16(s, b + 2) + 32 + 2u * (uint32_t)k);
+    }
+    for (int k = 0; k < PALS; k++) T->has_pal[k] = 1;
+    /* its rating: the cartridge's reckoning (teamovr: its best goalie, 7 best forwards, 2 best defensemen) */
+    int best[3][7] = { { 0 } }, want[3] = { 1, 7, 2 };
+    for (int i = 0; i < T->players; i++) {
+        int kind = T->pl[i].pos == 'G' ? 0 : T->pl[i].pos == 'F' ? 1 : 2;
+        int r = rating_overall(rom_cart, T->pl[i].nib, T->pl[i].number, kind == 0, NULL);
+        for (int k = 0; k < want[kind]; k++)
+            if (r > best[kind][k]) { for (int j = want[kind] - 1; j > k; j--) best[kind][j] = best[kind][j - 1]; best[kind][k] = r; break; }
+    }
+    int sum = 0;
+    for (int kind = 0; kind < 3; kind++) for (int k = 0; k < want[kind]; k++) sum += best[kind][k];
+    T->rating = (sum + 5) / 10;
+}
+
+static int extract_from(const struct romsrc *s, const struct team *foreign, const char *dir, const char *name);
+static uint8_t (*from_seats)[16];                       /* (extract_from's foreign teams' playoff draws, s->rows of them) */
+static const struct photo *from_photo;                  /* (their photos, a picture's photo >= 0) */
+
+int rosters_export_from(const char *from, const char *dir)
+{
+    err_file = NULL;
+    err_line = 0;
+    if (!rom_cart) return fail("no cartridge");
+    if (!from || !*from || !strcmp(from, "cartridge") || !strcmp(from, "nhl94")) return rosters_export(dir);
+    for (int k = 0; k < ROSTERS_BUILTINS; k++)
+        if (!strcmp(from, builtin[k].list)) {               /* (a built-in roster set: its teams as the game builds them) */
+            static struct folder L;
+            struct romsrc s;
+            if (builtin_folder(&L, k) < 0) { free(L.photo); return -1; }
+            romsrc_cartridge(&s, rom_cart);
+            s.teams = L.teams;
+            s.playoff_teams = L.playoff_teams;
+            s.rows = L.rows;
+            from_seats = L.seats;
+            from_photo = L.photo;
+            int r = extract_from(&s, L.t, dir, builtin[k].name);
+            from_seats = NULL;
+            from_photo = NULL;
+            free(L.photo);
+            L.photo = NULL;
+            return r;
+        }
+    FILE *f = fopen(from, "rb");
+    if (!f) return fail("%s: none (--from takes cartridge, sega-cd, 1993-94-opening, 1993-94-deadline or a ROM file)", from);
+    static uint8_t buf[0x400000];
+    size_t n = fread(buf, 1, sizeof buf, f);
+    fclose(f);
+    char head[0x61] = { 0 };
+    if (n > 0x180) memcpy(head, buf + 0x120, 0x60);
+    for (int i = 0; i < 0x60; i++) head[i] = (char)(head[i] >= 'a' && head[i] <= 'z' ? head[i] - 32 : head[i]);
+    int game = strstr(head, "NHLPA") && strstr(head, "93") ? FROM_93 : strstr(head, "95") ? FROM_95 : FROM_94;
+    if (strstr(head, "96") || strstr(head, "97"))         /* (their TeamList is a template: their rosters live in a database) */
+        return fail("%s: NHL '96 and '97 keep their rosters another way; --from reads NHLPA 93, NHL 94, its hacks and NHL 95", from);
+    if (game == FROM_94) {                                  /* (a hack on the 32-team template, or 94 itself) */
+        struct romsrc s;
+        char why[200];
+        if (romsrc_hack(&s, buf, (uint32_t)n, rom_cart, why, sizeof why) < 0) return fail("%s: %s", from, why);
+        const char *slash = strrchr(from, '/');
+        return rosters_extract(&s, dir, slash ? slash + 1 : from);
+    }
+    struct romsrc s;
+    romsrc_cartridge(&s, rom_cart);
+    s.b = buf;
+    s.size = (uint32_t)n;
+    int teams = game == FROM_93 ? 26 : 28;
+    if (!(s.table[RS_TeamList] = foreign_table(&s, teams))) return fail("%s: its team table is not where the series keeps it", from);
+    static struct team T[CART_TEAMS], cart[CART_TEAMS];
+    for (int t = 0; t < CART_TEAMS; t++) cart_team(rom_cart, t, &cart[t]);
+    int clubs = teams;
+    for (int t = 0; t < teams; t++) {
+        foreign_team(&s, game, t, cart, &T[t]);
+        if (T[t].players < 10 || T[t].goalies < 1) return fail("%s: team %d does not read as a team", from, t + 1);
+        if (!strcmp(T[t].abbr, "ASE") && clubs == teams) clubs = t;
+    }
+    s.teams = teams;
+    s.playoff_teams = clubs;
+    s.rows = 0;
+    const char *what = game == FROM_93 ? "NHLPA Hockey '93" : "NHL '95";
+    char nm[64];
+    snprintf(nm, sizeof nm, "%s (from the cartridge)", what);
+    return extract_from(&s, T, dir, nm);
+}
+
 int rosters_extract(const struct romsrc *s, const char *dir, const char *name)
+{
+    return extract_from(s, NULL, dir, name);
+}
+
+/* s's roster set written as a folder: its teams read from s, or foreign's (another game's: their art the cartridge's) */
+static int extract_from(const struct romsrc *s, const struct team *foreign, const char *dir, const char *name)
 {
     static struct team T[ROSTERS_MAX], cart[CART_TEAMS];
     static uint8_t seats[ROWS_MAX][16];
@@ -3004,18 +3203,23 @@ int rosters_extract(const struct romsrc *s, const char *dir, const char *name)
     if (!rom_cart) return fail("no cartridge");
     for (int t = 0; t < CART_TEAMS; t++) cart_team(rom_cart, t, &cart[t]);
     for (int t = 0; t < s->teams; t++) {
-        src_team(s, t, &T[t]);
+        if (foreign) T[t] = foreign[t];
+        else src_team(s, t, &T[t]);
         if (s->hack) T[t].art = art_of(&T[t], cart);
         for (int k = 0; k < t; k++)
             if (same_word(T[k].abbr, T[t].abbr)) return fail("two teams are %s (the files name teams by their abbreviations)", T[t].abbr);
     }
-    int draws = src_draws(s, T, seats) == 0;
-    if (!draws) printf("  playoffs.csv: its draws are not draws of its playoff teams: left to be made from the conferences\n");
+    int draws = foreign ? s->rows > 0 && from_seats : src_draws(s, T, seats) == 0;
+    if (foreign && draws) memcpy(seats, from_seats, sizeof seats);
+    if (!draws && !foreign) printf("  playoffs.csv: its draws are not draws of its playoff teams: left to be made from the conferences\n");
     if (make_dirs(dir) < 0) return -1;
     FILE *f;
     char cell[64];
     if (!(f = create(dir, "rosters.ini"))) return -1;
-    if (s->hack)
+    if (foreign)
+        fprintf(f, "# %s's roster set: its teams, players, ratings (on NHL 94's scale) and lines, to change as you like.\n"
+                   "# Its art (logos, banners, centre ice) is each team's art team's of NHL 94 (teams.csv's art column; docs/ROSTERS.md)\n", name);
+    else if (s->hack)
         fprintf(f, "# %s's roster set, from the hack: the files beside this one are its teams, players, lines,\n"
                    "# colours and art (art/: logos, banners, centre ice, photos, and in art/game the title screens,\n"
                    "# rinks, sprites and the rest it has of its own), to change as you like (README.md, \"Rosters\")\n", name);
@@ -3098,11 +3302,15 @@ int rosters_extract(const struct romsrc *s, const char *dir, const char *name)
         for (int i = 0; i < T[t].pics; i++) {
             uint32_t pic = T[t].pic[i].pic;
             if (T[t].pic[i].slot >= T[t].players) continue;
+            if (T[t].pic[i].photo >= 0) {                 /* (a photo of a built-in set's own: by its name) */
+                if (!from_photo) continue;
+                pic = 0x80000000u | (uint32_t)T[t].pic[i].photo;
+            }
             int k = 0;
             while (k < nnamed && named[k].pic != pic) k++;
             if (k == nnamed) {
                 char nm[LEN_PHOTO + 1];
-                const char *label = s->hack ? NULL : picture_name(pic);
+                const char *label = pic & 0x80000000u ? from_photo[pic & 0xFFFF].name : s->hack ? NULL : picture_name(pic);
                 if (label) snprintf(nm, sizeof nm, "%s", label);
                 else {
                     int n = snprintf(nm, sizeof nm, "Card");
@@ -3145,11 +3353,17 @@ int rosters_extract(const struct romsrc *s, const char *dir, const char *name)
     for (int t = 0; t < s->teams; t++) {
         int w, h;
         char path[1200];
+        const struct romsrc *as = foreign ? cart_src() : s;   /* (another game's: its art team's art, to draw over) */
+        int at = foreign ? T[t].art : t;
         snprintf(path, sizeof path, "%.900s/art/logos/%.3s.png", dir, T[t].abbr);
-        if (art_logo(s, t, apx, apal) < 0) return fail("%s's logo cannot be read", T[t].abbr);
+        if (art_logo(as, at, apx, apal) < 0) return fail("%s's logo cannot be read", T[t].abbr);
         if (art_save(path, apx, ART_LOGO, ART_LOGO, apal, 16, 1) < 0) return fail("%s", art_error());
+        snprintf(path, sizeof path, "%.900s/art/ice/%.3s.png", dir, T[t].abbr);
+        if (art_ice(as, at, apx, &w, &h, apal) < 0) return fail("%s's centre ice cannot be read", T[t].abbr);
+        if (art_save(path, apx, w, h, apal, 16, 0) < 0) return fail("%s", art_error());
+        if (foreign && !same_word(T[t].city, cart[at].city)) continue;   /* (no banners: the game letters its city on its art team's) */
         snprintf(path, sizeof path, "%.900s/art/banners/%.3s.png", dir, T[t].abbr);
-        if (art_banners(s, t, apx, apal) < 0) return fail("%s's banners cannot be read", T[t].abbr);
+        if (art_banners(as, at, apx, apal) < 0) return fail("%s's banners cannot be read", T[t].abbr);
         if (same) {
             uint8_t label[16][88];
             char text[LEN_CITY + 1], why[120];
@@ -3161,18 +3375,16 @@ int rosters_extract(const struct romsrc *s, const char *dir, const char *name)
             for (int k = 0; k < 16; k++) if (k < 1 || k > 4) apal[ART_BANNER_SETUP + k] = cpal[ART_BANNER_SETUP + k];   /* (1-4: the team's) */
         }
         if (art_save(path, apx, ART_BANNER_W, ART_BANNER_H, apal, ART_BANNER_COLOURS, 0) < 0) return fail("%s", art_error());
-        snprintf(path, sizeof path, "%.900s/art/ice/%.3s.png", dir, T[t].abbr);
-        if (art_ice(s, t, apx, &w, &h, apal) < 0) return fail("%s's centre ice cannot be read", T[t].abbr);
-        if (art_save(path, apx, w, h, apal, 16, 0) < 0) return fail("%s", art_error());
     }
-    if (shared_extract(s, dir) < 0) return -1;
+    if (!foreign && shared_extract(s, dir) < 0) return -1;
     for (int k = 0; k < nnamed; k++) {
         uint8_t px[ART_LOGO * ART_LOGO];
         uint16_t pal[16];
         char path[1200];
         art_photo_palette(s, pal);
         snprintf(path, sizeof path, "%.900s/art/photos/%.40s.png", dir, named[k].name);
-        if (art_photo(s, named[k].pic, px) < 0) return fail("the photo %s cannot be read", named[k].name);
+        if (named[k].pic & 0x80000000u) memcpy(px, from_photo[named[k].pic & 0xFFFF].px, sizeof px);
+        else if (art_photo(s, named[k].pic, px) < 0) return fail("the photo %s cannot be read", named[k].name);
         if (art_save(path, px, ART_LOGO, ART_LOGO, pal, 16, 0) < 0) return fail("%s", art_error());
     }
     char path[1100];

@@ -11,7 +11,7 @@
  *              [--lockstep FILE | --golden FILE] [--record DIR] [--fm-core nuked|ymfm]
  *              [--fm-model ym2612|ym3438] [--watch ADDR,...] [--restart-at FRAME]
  *              [--four-way] [--input2 FILE] [--input3 FILE] [--input4 FILE]
- *              [--rule NAME=VALUE ...] [--rosters DIR] [--check-rosters DIR] [--export-rosters DIR]
+ *              [--rule NAME=VALUE ...] [--rosters DIR] [--check-rosters DIR] [--export-rosters DIR [--from WHAT]]
  *              [--extract-rom HACK DIR] [--pack-rosters DIR FILE.zip] [--art-check | --art-map]
  *              [--hashes FILE] [--host [PORT] | --join ADDR[:PORT] | --peer ADDR[:PORT]] [--port PORT]
  *              [--delay N] [--name NAME] [--here N] [--players N] [--net-sim MS,MS,%,%]
@@ -49,7 +49,8 @@
  * e.g. FFC472) at frame 1 and whenever they change. --rule and --rosters (headless; the window
  * takes them from its menu's Game rules and Rosters pages) set the game's rules (rules.c) and its
  * roster set, a folder of teams (rosters.c: DIR, or a folder of rosters/), whose save RAM is its own
- * (out/nhl94-NAME.srm, in the window). --export-rosters DIR writes the cartridge's roster set into DIR, to change;
+ * (out/nhl94-NAME.srm, in the window). --export-rosters DIR [--from WHAT] writes the cartridge's roster set into DIR, to change
+ * (or WHAT's: sega-cd, 1993-94-opening, 1993-94-deadline, a NHLPA 93 or NHL 95 ROM: rosters_export_from);
  * --extract-rom HACK DIR a hack's, one made on the community's 32-team template (read as data,
  * never run); --check-rosters DIR builds one and says what is wrong with it, or what it holds;
  * --pack-rosters DIR FILE.zip makes a folder a package (its files in a zip: to send, or to keep
@@ -1167,7 +1168,7 @@ int main(int argc, char **argv)
     { char *base = SDL_GetBasePath(); rosters_set_base(base); SDL_free(base); }   /* (rosters/ beside the program when the working folder has none) */
     const char *rom = "NHL 94 (UE) [!].gen", *rom_given = NULL, *sram = "out/nhl94.srm", *rosters_arg = NULL;
     const char *fight_report = NULL;                     /* (--fight-ratings [@sega-cd | DIR]: native/fightrate.c's table, and nothing else) */
-    const char *export_dir = NULL, *check_dir = NULL, *extract_rom = NULL, *extract_dir = NULL, *pack_dir = NULL, *pack_zip = NULL;
+    const char *export_dir = NULL, *export_from = NULL, *check_dir = NULL, *extract_rom = NULL, *extract_dir = NULL, *pack_dir = NULL, *pack_zip = NULL;
     int sram_given = 0, state_given = 0;
     int setup_all = 0;                                    /* (--setup-options: mode and teams kept too) */
     const char *setup_opts = NULL;                       /* --setup-options FILE: the setup screen's options kept there (the window: out/setup.ini beside it) */
@@ -1191,6 +1192,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--sram") && i + 1 < argc) { sram = argv[++i]; sram_given = 1; }
         else if (!strcmp(argv[i], "--rosters") && i + 1 < argc) rosters_arg = rosters_folder(argv[++i]);
         else if (!strcmp(argv[i], "--export-rosters") && i + 1 < argc) export_dir = argv[++i];
+        else if (!strcmp(argv[i], "--from") && i + 1 < argc) export_from = argv[++i];
         else if (!strcmp(argv[i], "--fight-ratings")) fight_report = i + 1 < argc && argv[i + 1][0] != '-' ? argv[++i] : "";
         else if (!strcmp(argv[i], "--check-rosters") && i + 1 < argc) check_dir = rosters_folder(argv[++i]);
         else if (!strcmp(argv[i], "--extract-rom") && i + 2 < argc) { extract_rom = argv[++i]; extract_dir = argv[++i]; }
@@ -1272,7 +1274,7 @@ int main(int argc, char **argv)
                             "       [--restart-at FRAME] [--four-way] [--input2 FILE] [--input3 FILE] [--input4 FILE]\n"
                             "       [--rule NAME=VALUE ...] (the game rules: native/rules.c) [--rosters DIR] (rosters.c)\n"
                             "       [--fight-ratings [@sega-cd | DIR]] (each skater's fight rating: fightrate.c)\n"
-                            "       [--check-rosters DIR] [--export-rosters DIR] [--extract-rom HACK DIR] [--pack-rosters DIR FILE.zip]\n"
+                            "       [--check-rosters DIR] [--export-rosters DIR [--from WHAT]] [--extract-rom HACK DIR] [--pack-rosters DIR FILE.zip]\n"
                             "       [--art-check | --art-map] (the art map: art.c) [--hashes FILE] [--play-hashes FILE]\n"
                             "       [--smooth | --original | --speed smooth|original] (Original: the cartridge's slowdown)\n"
                             "       %s (netplay: net.c)\n", argv[0], MDRT_NET_USAGE);
@@ -1291,8 +1293,8 @@ int main(int argc, char **argv)
     if (export_dir || check_dir || extract_rom || pack_dir) {   /* (and nothing else) */
         if (pack_dir && rosters_pack(pack_dir, pack_zip) < 0) { fprintf(stderr, "--pack-rosters %s: %s\n", pack_dir, rosters_error()); return 1; }
         if (extract_rom && extract_rosters(extract_rom, extract_dir) < 0) return 1;
-        if (export_dir && rosters_export(export_dir) < 0) { fprintf(stderr, "--export-rosters %s: %s\n", export_dir, rosters_error()); return 1; }
-        if (export_dir) printf("the cartridge's roster set is in %s: its files are yours to change (README.md, \"Rosters\")\n", export_dir);
+        if (export_dir && rosters_export_from(export_from, export_dir) < 0) { fprintf(stderr, "--export-rosters %s: %s\n", export_dir, rosters_error()); return 1; }
+        if (export_dir) printf("the roster set%s%s is in %s: its files are yours to change (docs/ROSTERS.md)\n", export_from ? " from " : "", export_from ? export_from : "", export_dir);
         if (check_dir && rosters_check(check_dir, 1) < 0) { fprintf(stderr, "%s: %s\n", check_dir, rosters_error()); return 1; }
         return 0;
     }
