@@ -183,7 +183,7 @@ $(OBJ)/native/%.o: native/%.c $(wildcard $(OVERBAR_DIR)/include/overbar/*.h) $(H
 	$(CC) $(NFLAGS) -c $< -o $@
 $(OBJ)/native/clock.o: native/costs.inc
 ifdef EXTENSION
-EXT_HDR := $(shell find $(EXTENSION) -name '*.h' -not -path '*/port/*' 2>/dev/null)
+EXT_HDR := $(shell find $(EXTENSION) \( -name '*.h' -o -name '*.inc' \) -not -path '*/port/*' 2>/dev/null)   # (.inc: built-in data, e.g. art)
 $(EXT_GAME:%.c=$(OBJ)/extension/%.o): $(OBJ)/extension/%.o: $(EXTENSION)/%.c $(HDR) $(EXT_HDR) $(MDRTHDR)
 	@mkdir -p $(dir $@)
 	$(CC) $(NFLAGS) $(EXT_FLAGS) -finstrument-functions -c $< -o $@
