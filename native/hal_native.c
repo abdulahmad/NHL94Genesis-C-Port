@@ -7,7 +7,6 @@
  * end of a command) the relay runs on meanwhile, as it would beside a real 68k. The vblank
  * interrupt starts each frame; the relay runs the rest of it through the runtime's sound tick. */
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 #include "game.h"
 #include "hal.h"
@@ -84,39 +83,31 @@ void native_hal_start(mdrt *m, uint64_t start)
 }
 
 static mdrt_vdp *vdp(void) { return mdrt_get_vdp(native_m); }
-/* The HV counter, the game's chance: the seed at the title, the CPU's "now and then" choices (src/logic.c), a puck's bounce,
- * the crowd's camera flashes (src/hockey.c updatecrowdf: low seven bits 13h to 19h). On the console a read lands anywhere in
- * the frame, the code before it taking as long as it takes. Here no time passes in the game's code, so the counter stood at the
- * same few places every frame: twelve values in a whole game, their low seven bits never 0 and never 13h to 19h, and what waits
- * on those never came (no flash; the CPU never took its one pass in 128). The beam position read is therefore stirred with the
- * game's own state (the seed, the frame count, the clock) and the read's number in the frame, and shown as the hardware shows
- * that position: as good as chance, as on the console, and still a pure function of what every machine of a netplay game and
- * a rollback hold. With an HV source set (lockstep, a golden run: the oracle's counter) it is the counter as it is. */
+uint8_t vdp_hv8(void) { return mdrt_vdp_hv8(vdp(), 0); }
+uint16_t vdp_hv16(void) { return mdrt_vdp_hv16(vdp()); }
+/* The crowd's camera flashes (src/hockey.c updatecrowdf): a loud crowd gets one when the HV counter's low seven bits read 13h to
+ * 19h, which on the console is as good as chance, the pass reaching that line anywhere along a scan line. Here a pass runs at
+ * the same few points of the line every time (twelve values in a whole game, none of them one of the seven), so the port never
+ * showed a flash. The counter as that pick reads it is therefore stirred with the game's own state: still a pure function of
+ * what both sides of a netplay game and a rollback hold, and a flash as often as the cartridge's (7 in 128 passes). With an HV
+ * source set (lockstep, a golden run: the oracle's counter) it is the counter as it is. */
 /* a screen set up in view (an extension's cut to the penalty screen, src/penalty.c: no fade to black): the frames between show the
  * old screen's planes half replaced, and in 16:9 the rink's sides with them. The picture shown stays the last whole one until the
- * new screen is ready and its last transfers have landed; never longer than 30 frames (a state loaded, a rollback: the count is not the game's) */
+ * new screen is ready and its last transfers have landed; never longer than 30 frames (a state loaded, a rollback: the count is
+ * not the game's) */
 int native_picture_hold;
 void hal_hold_picture(int on) { native_picture_hold = on ? 30 : 2; }   /* (off: the screen's last transfers land in the next two frames) */
 int native_hv_given;                                     /* (an HV source is set: lockstep.c, main.c's golden run) */
-static uint32_t hv_reads;                                 /* the reads so far this frame (0 at each handshake, where states are taken) */
-uint16_t vdp_hv16(void)
+uint16_t crowd_hv16(void)
 {
-    static int steady = -1;                              /* NHL94_TEST_HV=steady: the counter as it stood (the few places), for the picture
-                                                          * checks' one scripted game, whose views were found with it (tools/viewcheck.py) */
-    if (steady < 0) steady = getenv("NHL94_TEST_HV") && !strcmp(getenv("NHL94_TEST_HV"), "steady");
-    if (native_hv_given || steady) return mdrt_vdp_hv16(vdp());
-    uint32_t x = ++hv_reads * 97u + g.seed * 2654435761u + (uint32_t)g.Vcount * 40503u + (uint32_t)g.gameclock * 9973u;
+    uint16_t hv = vdp_hv16();
+    if (native_hv_given) return hv;
+    uint32_t x = hv + g.seed * 2654435761u + (uint32_t)g.Crowdlevel * 40503u + (uint32_t)g.gameclock * 9973u + (uint32_t)g.Crowdcnt * 131u;
     x ^= x >> 15;
     x *= 0x2C1B3C6Du;
     x ^= x >> 12;
-    x *= 0x297A2D39u;
-    x ^= x >> 15;
-    /* (the counters of the game's own picture, 320 wide on an NTSC console, whatever this machine shows: 16:9 plays the same
-     * game. V: lines 0 to EAh, then E5h to FFh; H: 0 to B6h, then E4h to FFh) */
-    uint32_t line = (x >> 16) % 262, h = (x & 0xFFFF) % 211;
-    return (uint16_t)((line <= 0xEA ? line : line - 6) << 8 | (h <= 0xB6 ? h : h + 0x2D));
+    return (uint16_t)x;
 }
-uint8_t vdp_hv8(void) { return native_hv_given ? mdrt_vdp_hv8(vdp(), 0) : (uint8_t)(vdp_hv16() >> 8); }   /* (the V counter) */
 uint16_t vdp_status(void) { return mdrt_vdp_status(vdp()); }
 uint16_t vdp_read(void) { return mdrt_vdp_read16(vdp()); }
 /* each of the game's own port accesses whose number does not depend on timing (VDP writes, the
@@ -180,7 +171,6 @@ static void vblank(int wait)
     handshakes++;
     frame_base += mdrt_frame_mclks(native_m);
     t68k = 0;
-    hv_reads = 0;
     if (native_picture_hold) native_picture_hold--;
     z80_relay_frame();                                    /* (the YM2612's busy grid) */
     if (mdrt_vdp_reg(vdp(), 1) & 0x20) {                    /* the vblank interrupt */
@@ -213,7 +203,6 @@ int native_hal_load(const uint8_t *in, size_t size)
         for (int k = 0; k < 8; k++) v[i] |= (uint64_t)in[8 * i + k] << (8 * k);
     frame_base = v[0]; t68k = (uint32_t)v[1]; sr = (uint16_t)v[2]; accesses = (uint32_t)v[3]; frames = (long)v[4];
     in_vblank = 0;
-    hv_reads = 0;
     native_picture_hold = 0;
     return 0;
 }
@@ -226,7 +215,6 @@ void native_idle_frame(void)
     handshakes++;
     frame_base += mdrt_frame_mclks(native_m);
     t68k = 0;
-    hv_reads = 0;
     z80_relay_frame();
     in_vblank = 1;
     p_music_vblank();

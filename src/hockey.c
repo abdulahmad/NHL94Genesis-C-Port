@@ -308,7 +308,7 @@ void updatecrowdf(void)
     }
     g.Crowdframe &= 0xFF;
     if (g.Crowdlevel <= 0x118) return;
-    uint16_t d0 = (uint16_t)(vdp_hv16() & 0x7F);        /* (move.w (HVcount).l: hal.h) */
+    uint16_t d0 = (uint16_t)(crowd_hv16() & 0x7F);        /* (move.w (HVcount).l: hal.h) */
     if ((int16_t)d0 < 0x13 || (int16_t)d0 > 0x19) return;
     g.Crowdframe = (uint16_t)((d0 << 8) | (g.Crowdframe & 0xFF));   /* a random extra frame when loud */
 }

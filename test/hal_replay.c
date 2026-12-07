@@ -4,6 +4,7 @@
 uint8_t vdp_hv8(void) { return (uint8_t)replay_io_read(VDP_HV_PORT, 1); }
 void hal_hold_picture(int on) { (void)on; }
 uint16_t vdp_hv16(void) { return (uint16_t)replay_io_read(VDP_HV_PORT, 2); }
+uint16_t crowd_hv16(void) { return vdp_hv16(); }
 uint16_t vdp_status(void) { return (uint16_t)replay_io_read(VDP_CTRL_PORT, 2); }
 uint16_t vdp_read(void) { return (uint16_t)replay_io_read(VDP_DATA_PORT, 2); }
 uint8_t z80_busack(void) { return (uint8_t)replay_io_read(Z80_BUSREQ, 1); }
