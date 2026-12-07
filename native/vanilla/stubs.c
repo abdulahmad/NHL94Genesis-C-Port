@@ -34,6 +34,8 @@ void rosters_power_on(void) { rom_art = NULL; rom_limit = ROM_SIZE; rosters_reta
 const char *rosters_sram(const char *base) { return base; }
 int rosters_check(const char *dir, int describe) { (void)dir; (void)describe; return -1; }
 int rosters_export(const char *dir) { (void)dir; return -1; }
+int rosters_export_from(const char *from, const char *dir) { (void)from; (void)dir; return -1; }
+int rosters_banners_always;
 int rosters_pack(const char *dir, const char *zip_path) { (void)dir; (void)zip_path; return -1; }
 int rosters_extract(const struct romsrc *s, const char *dir, const char *name) { (void)s; (void)dir; (void)name; return -1; }
 int romsrc_hack(struct romsrc *s, const uint8_t *rom, uint32_t size, const uint8_t *cart, char *why, size_t why_size)

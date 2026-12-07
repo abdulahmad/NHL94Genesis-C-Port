@@ -2,6 +2,7 @@
  * from the 68000 source with more teams than the cartridge's 28 (the disassembly's expansion build):
  *
  *   romleague ROM SET OUT_DIR
+ *   romleague --export ROM WHAT DIR       (a roster set to start from: nhl94 --export-rosters DIR --from WHAT, docs/ROSTERS.md)
  *
  * ROM is the cartridge (as for make nhl94), SET a roster set's folder. The roster set is built as the game builds it
  * (native/rosters.c: its own art past the cartridge's 1 MB, at the addresses the game reads it by), then the tables the
@@ -234,7 +235,15 @@ static int season(void)                                         /* (0 written; -
 
 int main(int argc, char **argv)
 {
-    if (argc != 4) { fprintf(stderr, "usage: %s ROM SET OUT_DIR\n", argv[0]); return 2; }
+    if (argc == 5 && !strcmp(argv[1], "--export")) {        /* (romleague --export ROM WHAT DIR: nhl94 --export-rosters DIR --from WHAT,
+                                                              * with no window to build: the disassembly's npm run league:new) */
+        if (!rom_load(argv[2])) { fprintf(stderr, "cannot load %s\n", argv[2]); return 1; }
+        if (rosters_export_from(argv[3], argv[4]) < 0) { fprintf(stderr, "%s: %s\n", argv[3], rosters_error()); return 1; }
+        printf("the roster set from %s is in %s\n", argv[3], argv[4]);
+        return 0;
+    }
+    rosters_banners_always = 1;                                 /* (the expansion's setup screen takes every team's banner from the league) */
+    if (argc != 4) { fprintf(stderr, "usage: %s ROM SET OUT_DIR\n       %s --export ROM WHAT DIR (WHAT: cartridge, sega-cd, 1993-94-opening, 1993-94-deadline, a ROM)\n", argv[0], argv[0]); return 2; }
     if (!rom_load(argv[1])) { fprintf(stderr, "cannot load %s\n", argv[1]); return 1; }
     if (rosters_check(argv[2], 0) < 0) { fprintf(stderr, "%s: %s\n", argv[2], rosters_error()); return 1; }
     rosters_next(argv[2]);
