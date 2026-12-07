@@ -7,6 +7,7 @@
  * end of a command) the relay runs on meanwhile, as it would beside a real 68k. The vblank
  * interrupt starts each frame; the relay runs the rest of it through the runtime's sound tick. */
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "game.h"
 #include "hal.h"
@@ -95,7 +96,10 @@ int native_hv_given;                                     /* (an HV source is set
 static uint32_t hv_reads;                                 /* the reads so far this frame (0 at each handshake, where states are taken) */
 uint16_t vdp_hv16(void)
 {
-    if (native_hv_given) return mdrt_vdp_hv16(vdp());
+    static int steady = -1;                              /* NHL94_TEST_HV=steady: the counter as it stood (the few places), for the picture
+                                                          * checks' one scripted game, whose views were found with it (tools/viewcheck.py) */
+    if (steady < 0) steady = getenv("NHL94_TEST_HV") && !strcmp(getenv("NHL94_TEST_HV"), "steady");
+    if (native_hv_given || steady) return mdrt_vdp_hv16(vdp());
     uint32_t x = ++hv_reads * 97u + g.seed * 2654435761u + (uint32_t)g.Vcount * 40503u + (uint32_t)g.gameclock * 9973u;
     x ^= x >> 15;
     x *= 0x2C1B3C6Du;

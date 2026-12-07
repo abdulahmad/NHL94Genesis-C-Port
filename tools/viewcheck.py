@@ -85,8 +85,8 @@ NOT_PICTURE = {
 }
 
 # ---- the game ---------------------------------------------------------------------------------------------------------------
-PEN = 240                        # HOLDTEST pen: a penalty this many vblanks into play (the penalty screen, then play again)
-T = 3400                         # the pause (the pause menu's side view), then its Instant Replay, stopped
+PEN = 300                        # HOLDTEST pen: a penalty this many vblanks into play (the penalty screen, then play again)
+T = 3420                         # the pause (the pause menu's side view), then its Instant Replay, stopped
 HOLD = 8                         # frames at each camera place
 CAMS = [(x, y) for k, y in enumerate(range(-208, 265, 59)) for x in ((-64, -32, 0, 32, 64) if k % 2 == 0 else (64, 32, 0, -32, -64))]
 PLAYED = 200                     # replay passes before the camera is moved: the replay played to its end by then
@@ -146,7 +146,8 @@ def run(tag, wide, flags):
         f.write('# viewcheck\n%s\n' % ','.join(ev))
     with open(os.path.join(d, 's.ini'), 'w') as f:
         f.write(INI)
-    env = dict(os.environ, NHL94_TEST_REPLAYCAM=cams(), NHL94_SHOTS_FROM='2400', NHL94_SHOTS_STATE='1', NHL94_TEST_OLDSPR='1', NHL94_TEST_LAYERS='1', HOLDTEST='pen:%d' % PEN, HOLDPEN='30')
+    env = dict(os.environ, NHL94_TEST_HV='steady', NHL94_TEST_REPLAYCAM=cams(),   # (steady: the HV counter of the game these views were found in, hal_native.c)
+                NHL94_SHOTS_FROM='2400', NHL94_SHOTS_STATE='1', NHL94_TEST_OLDSPR='1', NHL94_TEST_LAYERS='1', HOLDTEST='pen:%d' % PEN, HOLDPEN='30')
     r = subprocess.run([NHL94, '--rom', ROM, '--headless', '--frames', str(last), '--input', os.path.join(d, 'in.txt'),
                         '--shots', d, '--every', '1', '--setup-options', os.path.join(d, 's.ini'),
                         '--sram', os.path.join(d, 's.srm')] + (['--rosters', ROSTERS] if ROSTERS else []) + flags + SQUARE + (['--widescreen'] if wide else []),
