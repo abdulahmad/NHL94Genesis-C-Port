@@ -1230,6 +1230,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--segacd-photos")) { segacd_on = 1; segacd_set_photos(1); }
         else if (!strcmp(argv[i], "--pc-photos")) { pc_photos = 1; cardcolor_set(1); }
         else if (!strcmp(argv[i], "--full-photos")) { pc_photos = 1; cardcolor_set(2); }   /* (the full-colour ones: art/photos/full) */
+        else if (!strcmp(argv[i], "--cart-photos")) { pc_photos = 1; cardcolor_set(3); }   /* (the cartridge-colour ones: art/photos/cart) */
         else if (!strcmp(argv[i], "--segacd-sfx")) segacd_on = segacd_sfx_flag = 1;
         else if (!strcmp(argv[i], "--all-sounds")) sfxall_cli = 1;
         else if (!strcmp(argv[i], "--headless")) headless = 1;

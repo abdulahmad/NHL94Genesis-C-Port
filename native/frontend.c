@@ -1386,12 +1386,12 @@ static void game_page_init(void)
     cd_opts[CD_WHITEICE] = (ob_game_opt){ "white_ice", "White ice", cd_off_on, 2, 0, 0, 4 };   /* (the PC games' white rink in place of the cartridge's pale cyan) */
     static const char *const shape[2] = { "4:3", "16:9" };
     cd_opts[CD_WIDESCREEN] = (ob_game_opt){ "widescreen", "Widescreen", shape, 2, host.widescreen ? 1 : 0, 0, 4 };   /* (each machine its own: wide.c) */
-    static const char *const photo_kinds[3] = { "off", "Genesis colours", "full colour" };
-    cd_opts[CD_PCPHOTOS] = (ob_game_opt){ "pc_photos", "Colour player photos", photo_kinds, 3, 1, 0, 4 };
+    static const char *const photo_kinds[4] = { "off", "Genesis colours", "full colour", "cartridge colours" };
+    cd_opts[CD_PCPHOTOS] = (ob_game_opt){ "pc_photos", "Colour player photos", photo_kinds, 4, 1, 0, 4 };
         game_help[CD_FIGHTCHEAT] = "A debug aid: with this on, type a code on the keyboard during a game. FIGHT: the next check between two skaters starts a fight (Fighting must be on). HOMEGOAL / AWAYGOAL: a goal for that team. PSHOT: a penalty shot. PENALTY: a random minor penalty. INJURY: a random injury. Each happens once, then waits to be typed again. Off in online play.";
         game_help[CD_DEBUGPER] = "A debug aid: with this on, the setup menu's Per. Length also offers 30 Seconds and 5 Seconds. Off in online play.";
         game_help[CD_WHITEICE] = "The PC games' white rink instead of the pale cyan one.";
-        game_help[CD_PCPHOTOS] = "Player photos in colour. Genesis colours: as a Genesis could show them (the Genesis greys in colour, as the cartridge's colour faces). Full colour: a roster set's full-colour photos where it has them (art/photos/full), else the Genesis colour ones.";
+        game_help[CD_PCPHOTOS] = "Player photos in colour. Genesis colours: as a Genesis could show them (the Genesis greys in colour, as the cartridge's colour faces). Full colour: a roster set's full-colour photos where it has them (art/photos/full), else the Genesis colour ones. Cartridge colours: what one Genesis palette line can show (15 colours: 12 for the player, 3 for the backdrop, dithered), from a roster set's art/photos/cart, else the Genesis colour ones.";
     cd_opts[CD_BOX] = (ob_game_opt){ "box_intro", "Box at start (experimental)", ob_box_show_names, 3, 1, 0, 4 };
     game_help[CD_BOX] = "The game's retail box in 3D as the program starts (experimental, from your own scans in box-art): take out the manual and the cartridge and put it in the console. First launch: once, then only from View Manual & Materials. Every launch: each time. Off: straight to the game.";
     segacd_start();

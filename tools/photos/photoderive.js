@@ -7,6 +7,8 @@
 //                    cartridge's cards, on the 1990s studio backdrop (backdrop()). The Full colour player photos setting shows it.
 //   colour/NAME.png  48 x 48: the grey photo's 8 Genesis greys with the full photo's colour on them (as the cartridge's 144
 //                    colour faces). The Genesis colours setting shows it; the cartridge colour-card mod reduces it to 15.
+//   cart/NAME.png    48 x 48, at most 15 colours on the 9-bit Genesis grid (one palette line, as a real cartridge shows):
+//                    3 for the backdrop, 12 for the player, ordered dither. The Cartridge colours setting shows it.
 //   NAME.png         48 x 48, the game's 8 greys: indexed, palette indexes 5 to 12 (the photos' palette, below).
 //
 // The steps (everything is integer or plain double maths, so another copy gives the same bytes):
@@ -18,11 +20,17 @@
 //           interpolation between sorted values, numpy's default); + a 4 x 4 Bayer offset (x 0.9); rounded to 8 levels.
 //   colour  each pixel's grey level G (0, 2/14 ... 14/14) with its Cb = .564 (B - Y) and Cr = .713 (R - Y) put back on:
 //           R = G + 1.403 Cr, B = G + 1.773 Cb, G' = (G - .299 R - .114 B) / .587.
+//   cart    backdrop pixels = full pixels within 12 (summed |R|+|G|+|B|) of backdrop(n, seed), seed = the id in P<id>;
+//           a 48 x 48 pixel is backdrop when over half of it is. Backdrop 8% or more of the photo: k-means 3 colours on
+//           the backdrop, then 15 minus those on the player; else 15 on the whole photo. k-means: start colours = the
+//           pixels at (i + .5) / k along the order by 3R + 6G + B, 30 rounds, distance weights .30 .59 .11, then each
+//           colour rounded to the grid (round(v / 255 * 7) * 255 / 7) and repeats dropped. Each pixel + the Bayer
+//           offset (b / 16 - .47) * 255 / 7 on all three channels takes the nearest colour of its own part.
 //
 // Command line:
 //   photoderive.js import PICTURE.png PHOTOS_DIR NAME [x,y,size] [--seed N] [--full-only]
-//                                       PICTURE -> full/NAME.png (and colour/NAME.png, NAME.png unless --full-only)
-//   photoderive.js derive PHOTOS_DIR [NAME ...]   full/NAME.png -> colour/NAME.png, NAME.png (every full without names)
+//                                       PICTURE -> full/NAME.png (and colour/, cart/, NAME.png unless --full-only)
+//   photoderive.js derive PHOTOS_DIR [NAME ...]   full/NAME.png -> colour/, cart/NAME.png, NAME.png (every full without names)
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -226,10 +234,60 @@ function colour(c) {
     return rgb;
 }
 
-// the full master (FULL x FULL or any n x n RGB bytes) -> { colour: PNG bytes, grey: PNG bytes }
-function derive(full, n) {
+
+// ---- the cartridge photo: what one Genesis palette line can really show (15 colours + transparent) ----
+// Abdul 2026-12-07 picked this one: 12 colours for the player and 3 for the studio backdrop (so the backdrop stays flat and
+// the face gets the colours), ordered dither, each on the 9-bit Genesis grid. The backdrop is found by comparing the full
+// photo with the backdrop it was made on (backdrop(n, seed), seed = the player id); an action shot that hides it gets all 15.
+const W8 = [0.30, 0.59, 0.11];
+const grid = (v) => Math.round(Math.max(0, Math.min(255, v)) / 255 * 7) * 255 / 7;
+function dist(a, i, c) { let d = 0; for (let ch = 0; ch < 3; ch++) d += (a[3 * i + ch] - c[ch]) ** 2 * W8[ch]; return d; }
+function kmeans(px, idx, k) {                              // px: RGB doubles; idx: the pixels to use -> up to k grid colours
+    const order = idx.slice().sort((a, b) => (3 * px[3 * a] + 6 * px[3 * a + 1] + px[3 * a + 2]) - (3 * px[3 * b] + 6 * px[3 * b + 1] + px[3 * b + 2]) || a - b);
+    const cs = []; for (let i = 0; i < k; i++) { const j = order[Math.floor((i + 0.5) * order.length / k)]; cs.push([px[3 * j], px[3 * j + 1], px[3 * j + 2]]); }
+    for (let r = 0; r < 30; r++) {
+        const sum = cs.map(() => [0, 0, 0, 0]);
+        for (const i of idx) {
+            let b = 0, bd = Infinity;
+            for (let c = 0; c < k; c++) { const d = dist(px, i, cs[c]); if (d < bd) { bd = d; b = c; } }
+            sum[b][0] += px[3 * i]; sum[b][1] += px[3 * i + 1]; sum[b][2] += px[3 * i + 2]; sum[b][3]++;
+        }
+        for (let c = 0; c < k; c++) if (sum[c][3]) cs[c] = [sum[c][0] / sum[c][3], sum[c][1] / sum[c][3], sum[c][2] / sum[c][3]];
+    }
+    const seen = new Set(), out = [];
+    for (const c of cs.map((c) => c.map(grid))) { const key = c.join(); if (!seen.has(key)) { seen.add(key); out.push(c); } }
+    return out;
+}
+// the full master (n x n RGB bytes) and its backdrop seed -> 48 x 48 RGB bytes, at most 15 colours
+function cart(full, n, seed) {
+    n = n || FULL;
+    const c = down(full, n), N = CARD * CARD, bd = backdrop(n, seed), m = new Float64Array(n * n);
+    for (let i = 0; i < n * n; i++) {
+        let d = 0; for (let ch = 0; ch < 3; ch++) d += Math.abs(full[3 * i + ch] - bd[3 * i + ch] * 255);
+        m[i] = d < 12 ? 1 : 0;
+    }
+    const share = n === CARD ? m : area(m, n, n, 1, 0, 0, n, CARD), bg = [], pl = [];
+    for (let i = 0; i < N; i++) (share[i] > 0.5 ? bg : pl).push(i);
+    const parts = bg.length >= N * 0.08 ? [bg, pl] : [[], bg.concat(pl)];
+    const rgb = new Uint8Array(N * 3);
+    let left = 15;
+    parts.forEach((idx, p) => {
+        if (!idx.length) return;
+        const cs = kmeans(c, idx, p === 0 ? 3 : left); if (p === 0) left -= cs.length;
+        for (const i of idx) {
+            const o = (BAYER[Math.floor(i / CARD) % 4][i % 4] / 16 - 0.47) * 255 / 7, q = [c[3 * i] + o, c[3 * i + 1] + o, c[3 * i + 2] + o];
+            let b = 0, bdist = Infinity;
+            for (let k = 0; k < cs.length; k++) { const d = dist(q, 0, cs[k]); if (d < bdist) { bdist = d; b = k; } }
+            for (let ch = 0; ch < 3; ch++) rgb[3 * i + ch] = Math.round(cs[b][ch]);
+        }
+    });
+    return rgb;
+}
+
+// the full master (FULL x FULL or any n x n RGB bytes) and its backdrop seed -> { colour, grey, cart: PNG bytes }
+function derive(full, n, seed) {
     const c = down(full, n || FULL);
-    return { colour: writePng(CARD, CARD, colour(c)), grey: writePng(CARD, CARD, grey(c), PAL) };
+    return { colour: writePng(CARD, CARD, colour(c)), grey: writePng(CARD, CARD, grey(c), PAL), cart: writePng(CARD, CARD, cart(full, n || FULL, seed | 0)) };
 }
 
 // a full/NAME.png's bytes -> its RGB bytes and size (any square picture; alpha over the background)
@@ -244,14 +302,18 @@ function readFull(buf) {
     return { rgb, n: p.w };
 }
 
-function writeAll(dir, name, full, n) {
-    fs.mkdirSync(path.join(dir, 'colour'), { recursive: true });
-    const d = derive(full, n);
+// a photo's backdrop seed: the given one, else the player id in its name (P1234 -> 1234), else 0
+const seedOf = (name, seed) => (seed !== null && seed !== undefined ? Number(seed) : /^P\d+$/.test(name) ? Number(name.slice(1)) : 0);
+
+function writeAll(dir, name, full, n, seed) {
+    for (const d of ['colour', 'cart']) fs.mkdirSync(path.join(dir, d), { recursive: true });
+    const d = derive(full, n, seedOf(name, seed));
     fs.writeFileSync(path.join(dir, 'colour', name + '.png'), d.colour);
+    fs.writeFileSync(path.join(dir, 'cart', name + '.png'), d.cart);
     fs.writeFileSync(path.join(dir, name + '.png'), d.grey);
 }
 
-module.exports = { FULL, CARD, PAL, readPng, writePng, background, backdrop, importPicture, down, levels, grey, colour, derive, readFull };
+module.exports = { FULL, CARD, PAL, readPng, writePng, background, backdrop, importPicture, down, levels, grey, colour, cart, derive, readFull, seedOf };
 
 if (require.main === module) {
     const [cmd, ...a] = process.argv.slice(2);
@@ -262,14 +324,14 @@ if (require.main === module) {
         const full = importPicture(readPng(fs.readFileSync(pic)), crop && crop.split(',').map(Number), seed === null ? 0 : Number(seed));
         fs.mkdirSync(path.join(dir, 'full'), { recursive: true });
         fs.writeFileSync(path.join(dir, 'full', name + '.png'), writePng(FULL, FULL, full));
-        if (!fullOnly) writeAll(dir, name, full, FULL);
+        if (!fullOnly) writeAll(dir, name, full, FULL, seed);
     } else if (cmd === 'derive' && a.length >= 1) {
         const [dir, ...names] = a;
         const list = names.length ? names : fs.readdirSync(path.join(dir, 'full')).filter((f) => /\.png$/i.test(f)).map((f) => f.slice(0, -4)).sort();
         let n = 0;
         for (const name of list) {
             const f = readFull(fs.readFileSync(path.join(dir, 'full', name + '.png')));
-            writeAll(dir, name, f.rgb, f.n);
+            writeAll(dir, name, f.rgb, f.n, seed);
             if (++n % 100 === 0) console.log(`${n} / ${list.length}`);
         }
         console.log(`${n} photos made from full/`);
