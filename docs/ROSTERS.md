@@ -306,16 +306,17 @@ over them in any editor.
 | `ice/text/ABBR.png` | as `ice/rgba` | any (RGBA): the arena's name and the marks round the centre ice, over `ice/rgba` with **Centre ice arena text** on |
 | `ice/line/ABBR.png` | up to 256 x 6 | any (RGBA): the centre red line along the rink, centred on the centre dot, its top row the benches' side (the game's 4 rows and its dithered row each side, all replaced); with **Centre red line** on Realistic, in place of the game's own from the boards to the boards and through the logo |
 | `photos/NAME.png` | 48 x 48 | 8 shades of grey (a picture in colour is turned into them by its brightness) |
-| `photos/colour/NAME.png` | 48 x 48 | any (made: at most 15 colours on the Genesis grid, as a real Genesis could show them): shown in place of the grey one with the Game page's **Colour player photos** on *Genesis colours* (no PC files needed); one that cannot be read is left grey |
-| `photos/full/NAME.png` | square, 48 x 48 or more (made: 96 x 96) | any (RGBA: transparent parts over the cards' dark background): with **Colour player photos** on *full colour*, made 48 x 48 (each pixel the average of those it covers) and shown in place of the grey one; a photo without one shows its `photos/colour` one |
+| `photos/colour/NAME.png` | 48 x 48 | any (made: the grey photo's 8 Genesis greys with the full photo's colour on them, as the cartridge's colour faces): shown in place of the grey one with the Game page's **Colour player photos** on *Genesis colours* (no PC files needed); one that cannot be read is left grey |
+| `photos/full/NAME.png` | square, 48 x 48 or more (made: 96 x 96) | any (RGBA: transparent parts over a plain dark background; the tools put the 1990s studio backdrop behind a cut-out player themselves): with **Colour player photos** on *full colour*, made 48 x 48 (each pixel the average of those it covers) and shown in place of the grey one; a photo without one shows its `photos/colour` one |
 
 The three photos of a player are made from one picture by `tools/photos/photoderive.js` (Node, nothing to install), the
 one way every tool makes them (the set tools, and a copy in the Studio league editor): `photoderive.js import PICTURE.png
-art/photos NAME [x,y,size]` frames any picture (a square crop: given, or the middle) into `full/NAME.png` and makes the
+art/photos NAME [x,y,size] [--seed N]` frames any picture (a square crop: given, or the middle) on the 1990s studio
+backdrop (a mottled slate or charcoal canvas; N, the player's id, picks its clouds) into `full/NAME.png` and makes the
 other two from it; `photoderive.js derive art/photos [NAME ...]` makes `colour/` and the grey ones again from `full/`. The
 grey one is the picture's brightness stretched (1st to 99.5th percentile) and ordered-dithered into the 8 greys; the
-Genesis colour one is 15 colours found by k-means, each snapped to the Genesis grid, every pixel the nearest of them (the
-cartridge colour-card mod builds its palette line from the same file). `tools/photos/test.js` checks it gives the same bytes.
+Genesis colour one is those same greys with the full photo's colour put on them (the cartridge colour-card mod then
+reduces it to the 15 colours of a palette line). `tools/photos/test.js` checks it gives the same bytes.
 | `game/NAME.png` | the asset's own | the asset's own |
 
 The full-colour pictures show only with their options on (the Game page): **Full-colour logos** for `logos/rgba`
