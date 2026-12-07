@@ -23,6 +23,8 @@
 
 uint16_t (*overall_shown_hook)(uint16_t v, int team);          /* (src/scout.c's: none in this test) */
 void ext_rosters_used(void) {}                          /* (an extension's: native/ext.h, none in this test) */
+int (*anthem_skip_hook)(uint16_t home, uint16_t away);         /* (the game's: none in this test) */
+int (*scout_city_skip)(uint16_t team);
 
 static int checks, failed;
 #define CHECK(c, ...) do { checks++; if (!(c)) { failed++; printf("FAIL %s:%d: ", __FILE__, __LINE__); printf(__VA_ARGS__); printf("\n"); } } while (0)

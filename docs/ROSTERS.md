@@ -36,6 +36,11 @@ cartridge: `--rom FILE`, or your dump in that folder as `NHL 94 (UE) [!].gen`.
 # start from the cartridge's own rosters, to change as you like
 ./build/nhl94 --rom "NHL 94.gen" --export-rosters rosters/my-rosters
 
+# or from another game's (below: "Starting from a game")
+./build/nhl94 --rom "NHL 94.gen" --export-rosters rosters/sega-cd --from sega-cd
+./build/nhl94 --rom "NHL 94.gen" --export-rosters rosters/nhlpa93 --from "NHLPA Hockey 93.bin"
+./build/nhl94 --rom "NHL 94.gen" --export-rosters rosters/nhl95 --from "NHL 95.bin"
+
 # or take a hack's rosters (read as data, never run)
 ./build/nhl94 --rom "NHL 94.gen" --extract-rom "NHL 2026 - 94 Edition v5.0S.bin" rosters/nhl2026
 
@@ -48,6 +53,40 @@ cartridge: `--rom FILE`, or your dump in that folder as `NHL 94 (UE) [!].gen`.
 
 Then start the game, press **Esc**, open **Rosters**, pick it with Left / Right and choose **Reset**.
 A change of rosters takes effect at the next power on, so a game in progress is never changed under you.
+
+## Starting from a game
+
+A roster set is easiest to make from one that plays already. `--export-rosters DIR --from WHAT` writes one as a folder,
+every file and picture of it, to change as you like:
+
+| `--from` | The roster set |
+|---|---|
+| (none) or `cartridge` | NHL '94's own, from your cartridge |
+| `sega-cd` | NHL '94 on the Sega CD: 31 players fewer, its lines, goalie and forward counts (the built-in set) |
+| `1993-94-opening`, `1993-94-deadline` | the built-in 1993-94 sets |
+| a NHLPA Hockey '93 ROM | its 24 teams and two All-Star teams, their players, lines and jerseys |
+| a NHL '95 ROM | its 26 teams and two All-Star teams, their players, nicknames, arenas and lines |
+| a hack ROM on the 32-team template | as `--extract-rom` |
+
+The ROM after `--from` is read as data, never run, and only what this page lists comes out of it. A set from a built-in set
+builds to that set exactly (the same checksum). Another game's is changed only where NHL '94 needs it:
+
+- **NHLPA 93** rates the skills 0 to 15 where NHL '94 rates them 0 to 6, and its weights and fighting on scales of its own.
+  Each rating is put on NHL '94's scale the way EA moved its players a year later: for every player on both cartridges,
+  the NHL '94 rating most of them got for that NHLPA 93 rating (tools/leagues/fit93.py, `native/rosters93fit.inc`). Its
+  handed bit is turned round (NHLPA 93's 1 is left). It has 7 line sets, 94's 8 less the first (no line changes: its
+  first scoring line plays it). It has no logos, nicknames or arenas: a team shows its art team's (Long Island the
+  Islanders', New York the Rangers', Tampa Bay's, Minnesota Dallas's logo with its own name, North Stars, and arena,
+  Met Center). Ottawa has one goalie, as in NHLPA 93.
+- **NHL 95** paints its players in another order of colours (its own sprites), so a team wears its art team's NHL '94
+  jerseys. Its players' NHL 95 ratings are on NHL '94's scale already.
+- The team ratings (the cards', the matchups') are reckoned as the cartridge's own are: the average overall of a team's best
+  goalie, its 7 best forwards and its 2 best defensemen (each of the cartridge's teams comes out within a point or so of
+  its own).
+- NHL '96 and '97 keep their rosters another way and are not read.
+
+The same folders build a cartridge ROM with more teams: NHL94Genesis's expansion mod (its `npm run league:new` writes these
+with this tool, and `npm run league:check` lists every rule a set breaks for a cartridge).
 
 ## Where rosters live
 
@@ -77,6 +116,8 @@ rosters/my-rosters/
   pcjerseys.csv       the jerseys' colours for NHL 95 PC's sprites (optional: the art teams')
   pictures.csv        which player cards have photos (optional)
   playoffs.csv        the playoff draws (optional: made from the conferences)
+  divisions.csv       the divisions (optional: a 32-team season's standings)
+  schedule.csv        the regular season's games (optional: a 32-team season)
   art/                pictures of the rosters' own (all optional)
     logos/ABBR.png      a team's logo
     logos/rgba/ABBR.png its logo in full colour (the main menu)
@@ -180,7 +221,7 @@ The 14 ratings, 0 to 15 each, named as the game's roster screen labels them:
 | `pass_accuracy` | `glove_right` |
 | `aggressiveness` | `glove_left` |
 
-A team has 2 to 4 goalies, 9 to 15 forwards, 6 to 15 defensemen, and 26 players at most. The
+A team has 1 to 4 goalies (NHLPA 93's Ottawa has one), 9 to 15 forwards, 6 to 15 defensemen, and 26 players at most. The
 game's overall rating for a player (on his card, and the Rosters page's) is worked out from these
 the way the cartridge does.
 
@@ -230,6 +271,13 @@ The draws a playoff starts from, a row of 16 team abbreviations each: the first 
 bracket, the last 8 the other. Give a power of two rows (1, 2, 4 ... 32); the game picks one.
 Without the file, draws are made from the playoff teams' conferences (two of them, 8 or more
 teams each; else from all of them).
+
+### divisions.csv and schedule.csv
+
+A 32-team season's (the game's season mode, and the cartridge's expansion build with its season): `divisions.csv` a row a
+team, `team`, `division`, `conference`; the divisions `Pacific` and `Central` (the west), `Atlantic` and `Metropolitan`
+(the east), 8 teams each. `schedule.csv` a row a game in date order, `date` (YYYY-MM-DD), `away`, `home`, each one of the
+32 playoff teams. Without them a season uses the game's own.
 
 ### National teams
 

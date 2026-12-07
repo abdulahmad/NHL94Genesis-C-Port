@@ -16,6 +16,9 @@
      the 32-team one's checked again from its zip), and damaged packages refused.
   6. The ratings' columns named as the game's roster screen names them, and a hack's ratings as its
      authors' own sheets beside it say (when it has them: the 2025 edition does).
+  7. --export-rosters --from: the built-in roster sets (sega-cd, 1993-94-opening, 1993-94-deadline) written as folders
+     must build to the built-in sets' own checksums (without NHL 95's photos); NHLPA 93's and NHL 95's (NHLPA93_ROM, NHL95G_ROM, when set) must
+     build and play a game.
 
 tools/golden.py plays games with the first two (make golden-check). The files come from the
 user's ROM, so they stay in out/ (never committed).
@@ -201,7 +204,7 @@ BROKEN = [
     ('team twice', edit('teams.csv', lambda t: t.insert(3, list(t[1]))), 'teams.csv, line 4: team ANH twice'),
     ('no such team', edit('players.csv', lambda t: cell(t, 5, 'team', 'XYZ')), 'players.csv, line 6: no team XYZ'),
     ('a line names nobody', edit('lines.csv', lambda t: cell(t, 1, 'C', '98')), 'lines.csv, line 2: ANH C: no number 98'),
-    ('one goalie', edit('goalies.csv', lambda t: t.pop(2)), 'goalies.csv: ANH has 1 goalies: 2 to 4'),
+    ('no goalie', edit('goalies.csv', lambda t: (t.pop(2), t.pop(1))), 'goalies.csv: ANH has 0 goalies: 1 to 4'),
     ('a long name', edit('players.csv', lambda t: cell(t, 1, 'name', 'Steven King Of The North Pole')), 'longer than 24 characters'),
     ('not ASCII', edit('players.csv', lambda t: cell(t, 1, 'name', 'Teemu Selänne')), 'only plain letters'),
     ('a rating', edit('players.csv', lambda t: cell(t, 1, 'speed', '16')), 'players.csv, line 2: speed: 16 is not from 0 to 15'),
@@ -420,10 +423,34 @@ def sixty_three(src=THIRTY_TWO, dst=SIXTY_THREE):
     print('  %s: a game of 16000 frames %s' % (os.path.relpath(dst, ROOT), 'played' if r3.returncode == 0 else 'FAILED: ' + r3.stderr.strip()[-300:]))
     return r2.returncode != 0 and r3.returncode == 0
 
+def export_from():
+    """--export-rosters --from: built-in sets round trip to their checksums; other games' ROMs build and play"""
+    plain = {k: v for k, v in os.environ.items() if k != 'NHL95G_ROM'}   # (NHL 95's photos: the folder lists them in another order)
+    def checksum(d):
+        r = subprocess.run([NHL94, '--rom', ROM, '--check-rosters', d], capture_output=True, text=True, env=plain)
+        return r.stdout.strip().split('checksum ')[-1] if r.returncode == 0 else 'FAIL: ' + r.stderr.strip()[-200:]
+    for b in ('sega-cd', '1993-94-opening', '1993-94-deadline'):
+        dst = os.path.join(ROOT, 'out', 'rosters', 'from-' + b)
+        subprocess.run([NHL94, '--rom', ROM, '--export-rosters', dst, '--from', b], capture_output=True, env=plain)
+        mine, theirs = checksum(dst), checksum('@' + b)
+        print('  --from %s: %s' % (b, 'the built-in set, checksum %s' % mine if mine == theirs else 'FAIL: %s, built in %s' % (mine, theirs)))
+    for env, name in (('NHLPA93_ROM', 'nhlpa93'), ('NHL95G_ROM', 'nhl95')):
+        if not os.environ.get(env):
+            print('  --from %s: skipped (%s not set)' % (name, env))
+            continue
+        dst = os.path.join(ROOT, 'out', 'rosters', 'from-' + name)
+        r = subprocess.run([NHL94, '--rom', ROM, '--export-rosters', dst, '--from', os.environ[env]], capture_output=True, text=True)
+        c = checksum(dst) if r.returncode == 0 else 'FAIL: ' + r.stderr.strip()[-200:]
+        r3 = subprocess.run([NHL94, '--rom', ROM, '--headless', '--frames', '16000', '--rosters', dst, '--input',
+                             os.path.join(ROOT, 'tools', 'oracle', 'scripts', 'full_game_30s.txt')], capture_output=True, text=True)
+        print('  --from %s: %s, a game of 16000 frames %s' % (name, c if c.startswith('FAIL') else 'built, checksum ' + c,
+                                                             'played' if r3.returncode == 0 else 'FAILED'))
+
 def main():
     if not os.path.exists(ROM):
         sys.exit('no %s here (link the ROM into the repository)' % os.path.basename(ROM))
     export()
+    export_from()
     thirty_two()
     many = sixty_three()
     hacks = extract_hacks()
