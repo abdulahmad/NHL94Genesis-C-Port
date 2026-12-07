@@ -30,6 +30,18 @@
 #define TIMER_SET(w, pad, v) ((w) = (pad) ? (uint16_t)(((w) & 0xFF00) | (uint8_t)(v)) : (uint16_t)(((uint16_t)(uint8_t)(v) << 8) | ((w) & 0xFF)))
 
 /* add.l d,pos: a 16.16 position update */
+/* a skater's move across the rink on an extension's wider rink (src/rules.h rink_size's xs): the goalies (position 0) and the
+ * puck and its shadow as they are */
+#ifdef NHL94_VANILLA
+#define rink_xs(o, d) (d)
+#else
+static int32_t rink_xs(const struct SortObj *o, int32_t d)
+{
+    const struct rink_size *r = rink_size();
+    if (!r || !r->xs || r->xs == 256 || o->SCnum >= puckscnum || o->position == 0) return d;   /* (14 the puck, 15 its shadow) */
+    return (int32_t)(((int64_t)d * r->xs) >> 8);
+}
+#endif
 #define ADD_POS32(o, P, F, d) do { int32_t p_ = POS32((o)->P, (o)->F) + (d); (o)->P = (int16_t)(p_ >> 16); (o)->F = (uint16_t)p_; } while (0)
 
 /* the puck carrier on pad 3 or 4: run doinput with the pad 1 / 2 variables swapped for the pad 3 / 4 ones */
@@ -322,7 +334,7 @@ void updateplayers(void)
                         o->Yvel = (int16_t)(o->Yvel - d0);
                     }
                 }
-                if (o->Xvel != 0) ADD_POS32(o, Xpos, Xfrac, (int32_t)o->Xvel * (int16_t)d4);
+                if (o->Xvel != 0) ADD_POS32(o, Xpos, Xfrac, rink_xs(o, (int32_t)o->Xvel * (int16_t)d4));
                 if (o->Yvel != 0) ADD_POS32(o, Ypos, Yfrac, (int32_t)o->Yvel * (int16_t)d4);
                 if (o->Zpos >= 0 && (o->Zpos != 0 || o->Zvel != 0)) {   /* in the air: gravity */
                     d4 = (uint16_t)(d4 << 1);
