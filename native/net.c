@@ -398,6 +398,7 @@ static void pad_source(void *user, uint16_t b[MDRT_PADS])
 {
     (void)user;
     uint32_t f = (uint32_t)mdrt_frame_count(console);
+    native_test_poke((long)f);                            /* (test aid: main.c, the same frame on every machine) */
     for (int p = 0; p < MDRT_PADS; p++) b[p] = latched_step == f ? latched[p] : 0;
 }
 

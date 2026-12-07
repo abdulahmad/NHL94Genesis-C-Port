@@ -773,10 +773,10 @@ static void testcam_pass(unsigned entries)
     replaycam_pass(entries);
 }
 
-static void script_source(void *user, uint16_t b[MDRT_PADS])
+/* (test aid: NHL94_TEST_POKE=FRAME:ADDR:BYTE[,..] writes a work RAM byte, as a debugger would; netplay's pads too: native/net.c) */
+void native_test_poke(long frame)
 {
-    long frame = (long)mdrt_frame_count(user);
-    {   /* (test aid: NHL94_TEST_POKE=FRAME:ADDR:BYTE[,..] writes a work RAM byte, as a debugger would) */
+    {
         const char *d = getenv("NHL94_TEST_POKE");
         for (; d && *d; d = strchr(d, ',') ? strchr(d, ',') + 1 : NULL) {
             long at = atol(d);
@@ -787,6 +787,11 @@ static void script_source(void *user, uint16_t b[MDRT_PADS])
             if (*e == ':') w8(ram_at(0xFF0000u | (ad & 0xFFFF)), 0, (uint8_t)strtoul(e + 1, NULL, 16));
         }
     }
+}
+static void script_source(void *user, uint16_t b[MDRT_PADS])
+{
+    long frame = (long)mdrt_frame_count(user);
+    native_test_poke(frame);
     {   /* (test aid: NHL94_TEST_CROWD=LEVEL[:FRAME] keeps the crowd that loud (from that frame): 300 and up, its camera flashes) */
         const char *d = getenv("NHL94_TEST_CROWD");
         if (d && (!strchr(d, ':') || frame >= atol(strchr(d, ':') + 1))) g.Crowdlevel = (uint16_t)atoi(d);
@@ -1174,6 +1179,7 @@ int main(int argc, char **argv)
     ext_init();                                           /* (an extension's hooks into the game: native/ext.h) */
     { extern void (*season_ext_hook)(uint32_t, int); season_ext_hook = ext_season_at; }
     { extern int (*season_open_hook)(int); season_open_hook = ext_season_open; }
+    { extern int (*season_call_hook)(uint32_t *); season_call_hook = ext_season_call; }   /* (a menu line's routine: an extension may call another) */
     { extern void (*season_over_hook)(int); season_over_hook = ext_season_over; }       /* (a season game's result: an extension's league keeps it) */                           /* (a season mode chosen: its own screens first) */                      /* (its places in season mode's code: tools/season/season_xlat.py EXT_AT) */
     mdrt_sdl_home("ninety-four");                         /* (macOS: the app from the Finder keeps its files in Application Support) */
     { char *base = SDL_GetBasePath(); rosters_set_base(base); SDL_free(base); }   /* (rosters/ beside the program when the working folder has none) */
