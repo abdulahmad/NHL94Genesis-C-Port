@@ -169,7 +169,7 @@ const char *rosters_jersey_name(uint16_t team, int k);
 int rosters_pc_jersey(uint16_t team, int which, uint8_t rgb[112][3]);   /* jersey which (0 home, 1 away, 2 + k alternate k)'s PC sprite colours
                                                                      * (0x90 ... 0xFF), the record it recolours (0 home, 1 away), or -1 */   /* alternate k's name (colours.csv's name column), or NULL */
 int rosters_jersey(uint16_t team, int k, uint16_t c[16]);
-const uint8_t *rosters_colour_photo(uint32_t pic);
+const uint8_t *rosters_colour_photo(uint32_t pic, int full);   /* (full: the full-colour one before the Genesis colour one) */
 const uint32_t *rosters_alt_logo(uint16_t team, int k);  /* alternate jersey k's crest (art/logos/dark/ABBR_alt<k+1>.png, or art/logos/): 48 x 48 0xAARRGGBB,
                                                         * NULL none; k -1: the team's logo for black (art/logos/dark/ABBR.png) */
 /* the jersey team wears on side (0 home, 1 visitors), an extension's choice (native/ext.h ext_jerseys) or its usual one:
@@ -207,6 +207,7 @@ int rosters_export(const char *dir);     /* the cartridge's roster set as a fold
 /* a roster set as a folder, from: "cartridge", a built-in set ("sega-cd", "1993-94-opening", "1993-94-deadline"), or a ROM
  * file (NHLPA Hockey '93 or NHL '95 for the Genesis, or a hack on the 32-team template): 0, -1 */
 int rosters_export_from(const char *from, const char *dir);
+extern const char *rosters_ice_kind;    /* "ice", or e.g. "ice/turned": the folder under art/ a set's cartridge crests are read from (romleague --ice) */
 extern int rosters_banners_always;       /* 1: a roster set's banners drawn a team at a time even when all are its art teams' (romleague) */
 /* dir's roster set as a package (zip_path: a zip of its files, to send or keep): 0, -1 */
 int rosters_pack(const char *dir, const char *zip_path);
