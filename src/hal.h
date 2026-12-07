@@ -17,7 +17,6 @@
 #define CRAM_W        0xC0000000u
 uint8_t vdp_hv8(void);       /* move.b (VDP_CNTR).l: V counter */
 uint16_t vdp_hv16(void);     /* move.w (VDP_CNTR).l: HV counter word */
-uint16_t crowd_hv16(void);   /* the same read by updatecrowdf's camera flash pick, which needs it anywhere along a line (the host's note) */
 uint16_t vdp_status(void);   /* move.w (VDP_CTRL).l: status word (bit 1 = DMA busy) */
 uint16_t vdp_read(void);     /* move.w (VDP_DATA).l: read at the current address */
 void hal_wait_vblank(void);  /* spin until Vcount changes */

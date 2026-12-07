@@ -85,8 +85,8 @@ NOT_PICTURE = {
 }
 
 # ---- the game ---------------------------------------------------------------------------------------------------------------
-PEN = 300                        # HOLDTEST pen: a penalty this many vblanks into play (the penalty screen, then play again)
-T = 3420                         # the pause (the pause menu's side view), then its Instant Replay, stopped
+PEN = 240                        # HOLDTEST pen: a penalty this many vblanks into play (the penalty screen, then play again)
+T = 3400                         # the pause (the pause menu's side view), then its Instant Replay, stopped
 HOLD = 8                         # frames at each camera place
 CAMS = [(x, y) for k, y in enumerate(range(-208, 265, 59)) for x in ((-64, -32, 0, 32, 64) if k % 2 == 0 else (64, 32, 0, -32, -64))]
 PLAYED = 200                     # replay passes before the camera is moved: the replay played to its end by then

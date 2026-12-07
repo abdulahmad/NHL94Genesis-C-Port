@@ -6,7 +6,6 @@
 static uint16_t sr = 0x2700;
 uint8_t vdp_hv8(void) { return 0; }
 uint16_t vdp_hv16(void) { return 0; }
-uint16_t crowd_hv16(void) { return vdp_hv16(); }
 uint16_t vdp_status(void) { return 0; }
 uint16_t vdp_read(void) { return 0; }
 void hal_wait_vblank(void) {}
