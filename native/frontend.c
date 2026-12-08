@@ -1633,7 +1633,12 @@ static void game_page_init(void)
            S_N4W_CHECKING, S_N4W_PENALTIES, S_N4W_SKATING, S_N4W_TEAMS, S_N4W_SOUND, S_N4W_LEAGUE, S_RINK, S_RINK_ICE,
            S_RINK_PLAYERS, S_RINK_SCREEN, S_SCOREBOARD, S_SOUND, S_SOUND_MUSIC, S_SOUND_EFFECTS, S_SOUND_CROWD, S_SOUND_VOICE,
            S_SEGACD, S_SEGACD_PLAY, S_SEGACD_LOOK, S_SEGACD_SOUND, S_SEGACD_MOVIE, S_SEGACD_FIXES, S_DEBUG, S_COUNT };
-    static const ob_game_section secs[S_COUNT] = {
+    static const char *const sec_ids[S_COUNT] = {     /* (NHL94Genesis mods/sections.json's ids; referee, debug: the page's own) */
+        "rosters", "gameplay", "moves", "lines", "fighting", "computer", "referee", "fixes", "cartbugs", "nose4web", "n4w-scoring",
+        "n4w-checking", "n4w-penalties", "n4w-skating", "n4w-teams", "n4w-sound", "n4w-league", "rink", "rink-ice", "rink-players",
+        "rink-screen", "scoreboard", "sound", "sound-music", "sound-effects", "sound-crowd", "sound-voice", "segacd", "segacd-play",
+        "segacd-look", "segacd-sound", "segacd-movie", "segacd-fixes", "developer" };
+    static const ob_game_section port_secs[S_COUNT] = {
         [S_ROSTERS] = { "Rosters and season", -1, "Which players, and the season mode." },
         [S_GAMEPLAY] = { "Gameplay", -1, "Moves, lines and controls, fighting and the computer player." },
         [S_MOVES] = { "Moves", S_GAMEPLAY, "Moves from the later games: fake shot, drop pass, shot blocking." },
@@ -1669,6 +1674,21 @@ static void game_page_init(void)
         [S_SEGACD_FIXES] = { "Fixes", S_SEGACD, NULL },
         [S_DEBUG] = { "Debug", -1, "Tools for testing." },
     };
+    /* the extension's own sections after the game's (ext_sections), their parents by id */
+    enum { EXT_SECTIONS_MAX = OB_GAME_SECTIONS_MAX - S_COUNT };
+    static ob_game_section secs[OB_GAME_SECTIONS_MAX];
+    static const char *ids[OB_GAME_SECTIONS_MAX];
+    int nsecs = S_COUNT;
+    memcpy(secs, port_secs, sizeof port_secs);
+    memcpy(ids, sec_ids, sizeof sec_ids);
+    const ext_section *es = NULL;
+    int nes = ext_sections(&es);
+    #define SEC_FIND(id) ({ int f_ = -1; for (int q_ = 0; (id) && q_ < nsecs; q_++) if (!strcmp(ids[q_], (id))) { f_ = q_; break; } f_; })
+    for (int e = 0; e < nes && nsecs < OB_GAME_SECTIONS_MAX; e++) {
+        secs[nsecs] = (ob_game_section){ es[e].title, es[e].parent ? SEC_FIND(es[e].parent) : -1, es[e].help };
+        ids[nsecs++] = es[e].id;
+    }
+    if (nes > EXT_SECTIONS_MAX) fprintf(stderr, "Game page: %d of the extension's %d sections shown\n", EXT_SECTIONS_MAX, nes);
     /* an extension's group (ext.h EXT_GROUP_...): the section its rows go to when they follow no row of the game's */
     static const int group_sec[EXT_GROUPS] = { S_ROSTERS, S_GAMEPLAY, S_REFEREE, S_RINK, S_SCOREBOARD, S_SOUND, S_SEGACD, S_DEBUG };
     static const struct { int row, group, sec; } layout[] = {
@@ -1732,8 +1752,14 @@ static void game_page_init(void)
             if (!placed[x] && ext_r[x].group == g) { order[norder++] = CD_OPTS + x; placed[x] = 1; cd_opts[CD_OPTS + x].group = group_sec[g]; }
     }
     for (int x = 0; x < ext_n; x++) if (!placed[x]) { order[norder++] = CD_OPTS + x; cd_opts[CD_OPTS + x].group = -1; }   /* (a group past the page's: on the first page) */
+    for (int x = 0; x < ext_n; x++) {                     /* (a row that names its section: there, in the order above) */
+        int f = ext_r[x].section ? SEC_FIND(ext_r[x].section) : -1;
+        if (f >= 0) cd_opts[CD_OPTS + x].group = f;
+        else if (ext_r[x].section) fprintf(stderr, "Game page: row %s names an unknown section %s\n", ext_r[x].key, ext_r[x].section);
+    }
+    #undef SEC_FIND
     ob_game_set_order(order, norder);
-    ob_game_set_sections(secs, S_COUNT);
+    ob_game_set_sections(secs, nsecs);
     page_cartridge = pv[0];
     ob_game_set_counted(page_counted);
     ob_game_ops ops = { NULL, cd_opts, CD_OPTS + ext_n, cd_changed, NULL, presets, 3 };

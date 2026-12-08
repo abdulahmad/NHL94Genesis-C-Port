@@ -24,6 +24,7 @@ int ext_jersey(int team, int away, int k, uint16_t c[16]) { (void)team; (void)k;
 void ext_jerseys_picked(int side, int team, int k) { (void)side; (void)team; (void)k; }
 
 int ext_rows(ext_row **rows) { *rows = 0; return 0; }
+int ext_sections(const ext_section **sections) { *sections = 0; return 0; }
 void ext_row_changed(int row, int value, int setting_up) { (void)row; (void)value; (void)setting_up; }
 int ext_rules(struct mdrt_sdl_option *slots, int count) { (void)slots; (void)count; return 0; }
 void ext_rules_now(uint8_t *now, const uint8_t *next) { (void)now; (void)next; }
