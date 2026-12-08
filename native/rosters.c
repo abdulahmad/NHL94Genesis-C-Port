@@ -1315,7 +1315,7 @@ static void src_team(const struct romsrc *s, int t, struct team *T)
     uint16_t w = so;
     do T->pl[T->goalies++].start = (uint8_t)(w >> 12); while ((w = (uint16_t)(w << 4)) != 0);
     for (int i = 0; i < T->players; i++) T->pl[i].pos = i < T->goalies ? 'G' : i < T->goalies + T->forwards ? 'F' : 'D';
-    p += 2;
+    p = b + rs16(s, b + 4);                               /* (its names: right after the players, or after its palettes as tools/romleague.c writes them) */
     src_string(s, &p, T->city, LEN_CITY);
     src_string(s, &p, T->abbr, LEN_ABBR);
     src_string(s, &p, T->nickname, LEN_NICK);
@@ -3200,6 +3200,93 @@ static void foreign_team(const struct romsrc *s, int game, int t, const struct t
 static int extract_from(const struct romsrc *s, const struct team *foreign, const char *dir, const char *name);
 static uint8_t (*from_seats)[16];                       /* (extract_from's foreign teams' playoff draws, s->rows of them) */
 static const struct photo *from_photo;                  /* (their photos, a picture's photo >= 0) */
+static const struct league_dir *from_league;            /* (a league built into the ROM: its directory, romsrc_league) */
+
+/* ---- a league built into a ROM: the folder's own text files kept beside it (the disassembly's tools/league/files.js) --- */
+#define LEAGUE_FILES_MAGIC "NHL94LEAGUEFILES"
+#define LEAGUE_FILES_VERSION 1
+
+/* "TEAM,player,picture" rows of a pictures.csv: each row's first two cells (its key) and its picture's name */
+static int picture_rows(const char *text, char (*key)[48], char (*name)[LEN_PHOTO + 1], int max)
+{
+    int n = 0;
+    for (const char *l = text; l && *l && n < max; l = strchr(l, '\n') ? strchr(l, '\n') + 1 : NULL) {
+        const char *c1 = strchr(l, ','), *e = strchr(l, '\n');
+        if (!e) e = l + strlen(l);
+        const char *c2 = c1 && c1 < e ? memchr(c1 + 1, ',', (size_t)(e - c1 - 1)) : NULL;
+        if (!c2 || c2 - l >= 48 || l[0] == '#' || !strncmp(l, "team,", 5)) continue;
+        memcpy(key[n], l, (size_t)(c2 - l)); key[n][c2 - l] = 0;
+        size_t k = 0;
+        for (const char *q = c2 + 1; q < e && *q != '\r' && k < LEN_PHOTO; q++) name[n][k++] = *q;
+        name[n][k] = 0;
+        if (k) n++;
+    }
+    return n;
+}
+
+/* rom's league files (if it keeps them) over the folder dir just written from its tables: its own text files as they
+ * were, and each photo under the name its pictures.csv gives it. 0 (none kept too), -1 */
+static int league_files(const uint8_t *rom, uint32_t size, const char *dir)
+{
+    const size_t ml = sizeof LEAGUE_FILES_MAGIC - 1;
+    uint32_t at = 0;
+    for (uint32_t p = ROM_SIZE; p + ml + 6 <= size; p += 2)
+        if (rom[p] == 'N' && !memcmp(rom + p, LEAGUE_FILES_MAGIC, ml)) { at = p; break; }
+    if (!at) { printf("  the ROM keeps no league files (built with LEAGUE_FILES=none, or before they were kept): names, positions, conferences and PC jerseys are what its tables say\n"); return 0; }
+    unsigned version = (unsigned)rom[at + ml] << 8 | rom[at + ml + 1];
+    uint32_t len = (uint32_t)rom[at + ml + 2] << 24 | (uint32_t)rom[at + ml + 3] << 16 | (uint32_t)rom[at + ml + 4] << 8 | rom[at + ml + 5];
+    if (!len) { printf("  the ROM keeps no league files (built with LEAGUE_FILES=none)\n"); return 0; }
+    if (version > LEAGUE_FILES_VERSION) { printf("  its league files are a newer version (%u; this reads up to %d): left out, update the tools\n", version, LEAGUE_FILES_VERSION); return 0; }
+    if (at + ml + 6 + len > size) return fail("its league files are cut short");
+    mdrt_zip z;
+    char why[200], path[1300];
+    if (mdrt_zip_open(&z, rom + at + ml + 6, len, why, sizeof why) < 0) return fail("its league files: %s", why);
+    int r = 0, files = 0;
+    static char gk[PHOTOS_MAX * 2][48], gn[PHOTOS_MAX * 2][LEN_PHOTO + 1], zk[PHOTOS_MAX * 2][48], zn[PHOTOS_MAX * 2][LEN_PHOTO + 1];
+    for (int i = 0; i < z.count && !r; i++) {
+        const char *nm = z.entry[i].name;
+        size_t l = strlen(nm);
+        if (strchr(nm, '/') || (strcmp(nm, "rosters.ini") && (l < 5 || strcmp(nm + l - 4, ".csv")))) continue;
+        uint8_t *b;
+        long n = mdrt_zip_read(&z, i, &b);
+        if (n < 0) { r = fail("its league files: %s does not read", nm); break; }
+        if (!strcmp(nm, "pictures.csv")) {               /* (the photos as its own names call them) */
+            snprintf(path, sizeof path, "%.1000s/pictures.csv", dir);
+            uint8_t *was = NULL;
+            long wn = file_bytes(path, &was, 4 << 20);
+            int ng = wn > 0 ? picture_rows((const char *)was, gk, gn, PHOTOS_MAX * 2) : 0, nz = picture_rows((const char *)b, zk, zn, PHOTOS_MAX * 2);
+            free(was);
+            for (int a = 0; a < nz; a++)
+                for (int j = 0; j < ng; j++) {
+                    if (strcmp(zk[a], gk[j]) || !strcmp(zn[a], gn[j])) continue;
+                    char from[1300], to[1300];
+                    uint8_t *px;
+                    snprintf(from, sizeof from, "%.1000s/art/photos/%.40s.png", dir, gn[j]);
+                    snprintf(to, sizeof to, "%.1000s/art/photos/%.40s.png", dir, zn[a]);
+                    long pn = file_bytes(from, &px, 1 << 20);
+                    if (pn > 0 && px) { FILE *f = fopen(to, "wb"); if (f) { fwrite(px, 1, (size_t)pn, f); fclose(f); } }
+                    free(px);
+                    break;
+                }
+            for (int j = 0; j < ng; j++) {                /* (the names it gave them: gone where the files name them otherwise) */
+                int kept = 0;
+                for (int a = 0; a < nz && !kept; a++) kept = !strcmp(zn[a], gn[j]);
+                snprintf(path, sizeof path, "%.1000s/art/photos/%.40s.png", dir, gn[j]);
+                if (!kept) remove(path);
+            }
+        }
+        snprintf(path, sizeof path, "%.1000s/%s", dir, nm);
+        FILE *f = fopen(path, "wb");
+        if (!f || fwrite(b, 1, (size_t)n, f) != (size_t)n) r = fail("cannot write %s", path);
+        if (f && fclose(f)) r = fail("cannot write %s", path);
+        free(b);
+        files++;
+    }
+    if (!r && mdrt_zip_find(&z, "playoffs.csv") < 0) { snprintf(path, sizeof path, "%.1000s/playoffs.csv", dir); remove(path); }
+    mdrt_zip_close(&z);
+    if (!r) printf("  %d of the league's own files, as it was built from\n", files);
+    return r;
+}
 
 int rosters_export_from(const char *from, const char *dir)
 {
@@ -3239,6 +3326,16 @@ int rosters_export_from(const char *from, const char *dir)
     if (game == FROM_94) {                                  /* (a hack on the 32-team template, or 94 itself) */
         struct romsrc s;
         char why[200];
+        static struct league_dir d;
+        int lg = romsrc_league(&s, &d, buf, (uint32_t)n, why, sizeof why);
+        if (lg < 0) return fail("%s: %s", from, why);
+        if (lg) {                                           /* (the mod builder's: its league, as it was built) */
+            from_league = &d;
+            int r = rosters_extract(&s, dir, d.name[0] ? d.name : from);
+            from_league = NULL;
+            if (!r) r = league_files(buf, (uint32_t)n, dir);
+            return r;
+        }
         if (romsrc_hack(&s, buf, (uint32_t)n, rom_cart, why, sizeof why) < 0) return fail("%s: %s", from, why);
         const char *slash = strrchr(from, '/');
         return rosters_extract(&s, dir, slash ? slash + 1 : from);
@@ -3283,7 +3380,8 @@ static int extract_from(const struct romsrc *s, const struct team *foreign, cons
     for (int t = 0; t < s->teams; t++) {
         if (foreign) T[t] = foreign[t];
         else src_team(s, t, &T[t]);
-        if (s->hack) T[t].art = art_of(&T[t], cart);
+        if (from_league) T[t].art = rs8(s, from_league->artteam + (uint32_t)t) < CART_TEAMS ? rs8(s, from_league->artteam + (uint32_t)t) : 0;
+        else if (s->hack) T[t].art = art_of(&T[t], cart);
         for (int k = 0; k < t; k++)
             if (same_word(T[k].abbr, T[t].abbr)) return fail("two teams are %s (the files name teams by their abbreviations)", T[t].abbr);
     }
@@ -3423,7 +3521,7 @@ static int extract_from(const struct romsrc *s, const struct team *foreign, cons
      * banner for gets */
     static uint8_t first[ART_BANNER_H * ART_BANNER_W], apx[ICE_MAX];
     uint16_t apal[ART_BANNER_COLOURS], cpal[ART_BANNER_COLOURS];
-    int same = s->hack && art_banners(s, 0, first, apal) == 0;
+    int same = s->hack && !from_league && art_banners(s, 0, first, apal) == 0;
     for (int t = 1; t < s->teams && same; t++)
         same = art_banners(s, t, apx, apal) == 0 && !memcmp(apx + 16 * ART_BANNER_W, first + 16 * ART_BANNER_W, 16 * ART_BANNER_W);
     if (same && banner_prepare(rom_cart) < 0) return fail("the cartridge's team banners cannot be read");
@@ -3441,7 +3539,17 @@ static int extract_from(const struct romsrc *s, const struct team *foreign, cons
         if (art_save(path, apx, w, h, apal, 16, 0) < 0) return fail("%s", art_error());
         if (foreign && !same_word(T[t].city, cart[at].city)) continue;   /* (no banners: the game letters its city on its art team's) */
         snprintf(path, sizeof path, "%.900s/art/banners/%.3s.png", dir, T[t].abbr);
-        if (art_banners(as, at, apx, apal) < 0) return fail("%s's banners cannot be read", T[t].abbr);
+        if (from_league) {                                /* (the mod builder's: the top bar's row pair of its own, the setup screen's 22 tiles) */
+            if (art_banners(s, rs8(s, from_league->blockrow + (uint32_t)t), apx, apal) < 0) return fail("%s's banners cannot be read", T[t].abbr);
+            uint32_t tiles = rs32(s, from_league->bannertiles + 4u * (uint32_t)t), tp = s->table[RS_TeamPalettes] + 64u * (uint32_t)t;
+            for (int y = 0; tiles && y < 16; y++)
+                for (int x = 0; x < ART_BANNER_W; x++) {
+                    uint8_t b = rs8(s, tiles + 32u * (uint32_t)(y / 8 * 11 + x / 8) + 4u * (uint32_t)(y % 8) + (uint32_t)(x % 8 / 2));
+                    apx[(16 + y) * ART_BANNER_W + x] = (uint8_t)(ART_BANNER_SETUP + (x & 1 ? b & 15 : b >> 4));
+                }
+            apal[ART_BANNER_SETUP + 1] = rs16(s, tp + 2); apal[ART_BANNER_SETUP + 2] = rs16(s, tp + 4);
+            apal[ART_BANNER_SETUP + 3] = rs16(s, tp + 0x26); apal[ART_BANNER_SETUP + 4] = rs16(s, tp + 0x28);
+        } else if (art_banners(as, at, apx, apal) < 0) return fail("%s's banners cannot be read", T[t].abbr);
         if (same) {
             uint8_t label[16][88];
             char text[LEN_CITY + 1], why[120];

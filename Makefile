@@ -71,7 +71,7 @@ build/romleague: native/rom95g.c native/rosters9394.inc native/rosters93fit.inc 
 	@mkdir -p build
 	$(CC) $(CFLAGS) -DROM95G_NO_SDL -Isrc -Inative -I$(MDRT)/include -o $@ native/rosters.c native/rom95g.c native/banner.c native/romsrc.c native/art.c native/ratings.c src/rosters.c src/rom.c \
 	    tools/romleague.c $(MDRT)/$(MDRTB)/libmdrt.a -lm $(CXXLIB)
-rosterstest: build/rosterstest build/nhl94$(EXE)
+rosterstest: build/rosterstest build/romleague build/nhl94$(EXE)
 	$(PY) tools/rosterstest.py
 
 # the Sega CD's scouting report: Ron Barr's paragraphs paced by his clips on a made-up disc (tools/scouttest.py)
