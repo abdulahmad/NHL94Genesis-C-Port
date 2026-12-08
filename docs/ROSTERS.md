@@ -138,8 +138,9 @@ rosters/my-rosters/
   pcjerseys.csv       the jerseys' colours for NHL 95 PC's sprites (optional: the art teams')
   pictures.csv        which player cards have photos (optional)
   playoffs.csv        the playoff draws (optional: made from the conferences)
-  divisions.csv       the divisions (optional: a 32-team season's standings)
-  schedule.csv        the regular season's games (optional: a 32-team season)
+  divisions.csv       each team's division (optional: a season of the set's teams)
+  format.ini          the season and playoff format (optional: today's NHL)
+  schedule.csv        the regular season's games (optional: a season of the set's teams)
   art/                pictures of the rosters' own (all optional)
     logos/ABBR.png      a team's logo
     logos/rgba/ABBR.png its logo in full colour (the main menu)
@@ -296,12 +297,42 @@ bracket, the last 8 the other. Give a power of two rows (1, 2, 4 ... 32); the ga
 Without the file, draws are made from the playoff teams' conferences (two of them, 8 or more
 teams each; else from all of them).
 
-### divisions.csv and schedule.csv
+### divisions.csv, format.ini and schedule.csv
 
-A 32-team season's (the game's season mode, and the cartridge's expansion build with its season): `divisions.csv` a row a
-team, `team`, `division`, `conference`; the divisions `Pacific` and `Central` (the west), `Atlantic` and `Metropolitan`
-(the east), 8 teams each. `schedule.csv` a row a game in date order, `date` (YYYY-MM-DD), `away`, `home`, each one of the
-32 playoff teams. Without them a season uses the game's own.
+The league's own season (season mode, and the cartridge's expansion build with its season): any number of teams from 2 to 32
+(the first `playoff_teams`), in its own divisions and conferences, its own number of games and its own playoff format. A set
+without them plays today's NHL (32 teams, 2 conferences of 2 divisions, top 3 and 2 wild cards). `--export-rosters` writes
+them for NHLPA 93's (1992-93) and NHL 94's (1993-94) leagues; the Studio's League editor (Format, Divisions and Schedule
+tabs) makes them for any league.
+
+`divisions.csv`: a row a team, `team`, `division`, `conference` (`west` / `east` read as Western / Eastern).
+
+`format.ini`:
+
+```ini
+[season]
+name = 1993-94 NHL
+games = 84                 ; each team's games (schedule.csv's, said if they differ)
+overtime = tie             ; tie (ties), tie-otl (and an overtime loss point), shootout
+
+[conferences]              ; each conference's divisions in the standings' order (1 or 2 conferences, 1 to 3 divisions)
+Eastern = Northeast, Atlantic
+Western = Central, Pacific
+
+[playoffs]
+teams = 16                 ; the cartridge plays 16
+division_spots = 1         ; places each division is sure of
+seeding = conference       ; conference: top 8 a conference; division: each division's bracket (top 3 + wild cards, or top 4);
+                           ; league: the top 16 overall
+division_winners_first = yes   ; the division winners take the top seeds (seeding conference)
+bracket = reseed           ; reseed: the best left plays the worst left after each round; fixed
+series = 7,7,7,7           ; each round's best of 1, 3, 5 or 7 (the final 7 or 1)
+```
+
+The limits are the cartridge's: 2 to 8 teams a division, at most 6 divisions, division names up to 14 letters and
+conference names up to 20. `--check-rosters` and the build (`npm run league:check`) say which rule a league breaks.
+
+`schedule.csv`: a row a game in date order, `date` (YYYY-MM-DD), `away`, `home`, each one of the season's teams.
 
 ### National teams
 
