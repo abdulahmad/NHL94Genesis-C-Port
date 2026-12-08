@@ -36,7 +36,7 @@ game's headers directly.
 | `ext_compose` | its pictures, at each stage of the game's own layers (`EXT_COMPOSE_BEGIN`, before anything is drawn, then `EXT_COMPOSE_FIRST` ... `EXT_COMPOSE_LAST`) |
 | `ext_layers_begin`, `ext_layers` | its layers drawn through the game's fades (native/layers.c): at the start of each picture (it may give another VDP to draw from), then under and over the white ice, on the picture as it would be unfaded, which the fade then darkens |
 | `ext_sides` | its layers in the 16:9 sides (the live rink's and the instant replay's), as it draws them in the middle |
-| `ext_rink_drawn` | 1 while it draws a rink picture of its own, with its own benches and floors: the Bench/box floor row then leaves the rink alone |
+| `ext_rink_drawn` | 1 while it draws a rink picture of its own, with its own benches and floors: the Bench/box floor and Rink lines rows then leave the rink alone |
 | `ext_skater` | the select-sides screen's skater picture for a team, in place of the cartridge's (-1: the cartridge's) |
 | `ext_present` | the whole picture as it is about to show (the 16:9 sides in): drawn over, or a screen of the extension's own in its place, of its own width (the same shape) |
 | `ext_shot`, `ext_shot_state` | a headless run's pictures as they are written (its own checks), and its words on each picture's state line (`NHL94_SHOTS_STATE`) |

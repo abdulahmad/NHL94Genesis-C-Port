@@ -71,6 +71,7 @@ SIDE = 'the rink side on has none'
 FEATURES = [
     {'name': 'white ice', 'on': ['--white-ice'], 'keys': ['white_ice']},
     {'name': 'bench floor', 'on': ['--pc-bench-floor'], 'keys': ['bench_floor'], 'not': {'pause': SIDE, 'penalty': SIDE}},
+    {'name': 'rink lines', 'on': ['--rink-lines', '2'], 'keys': ['rink_lines'], 'not': {'pause': SIDE, 'penalty': SIDE}},
 ]
 # the Game page's other rows, each with why it is not here (no layer over the rink's picture, or its own check)
 SOUND, MOVIE, MENU = 'sound only', "the Sega CD's movie and screens, not the rink", 'a menu, a choice or a debug aid, not a layer'
