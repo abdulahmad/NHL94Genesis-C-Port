@@ -234,6 +234,8 @@ void ReadJoy4(uint16_t *d0, uint16_t *d1, uint16_t *d2, uint16_t *d3);
 
 /* ---- sound94.asm: the 68k half of the sound driver; the Z80 relay (z80.c) ---- */
 void p_turnoff(void);
+void organ_keep(void);                  /* (FIX_ORGAN: the song kept over a pause's p_turnoff, and back after it) */
+void organ_back(void);
 void rtsfx(void);
 void rtscmd10(void);
 void play_sfx_or_music_track(uint16_t n);  /* d0 */
@@ -530,6 +532,7 @@ void ChkOffsides(int16_t d0, struct SortObj *puck);
 void ClearOffsidesIfAllPlayers(struct Team *tm, int16_t *d0);
 void a2offsides(struct SortObj *pl, struct SortObj *puck);
 void a2touchpuck(struct SortObj *pl, struct SortObj *puck);
+void touch_list(struct Team *a0, uint16_t d0);   /* (a2touchpuck's touch list; onetimershot's with FIX_ONETIMERASSIST) */
 int16_t PuckIChk(int16_t d0);                          /* d0 passes through unless the goal line is set */
 void puckunflip(struct SortObj *puck);
 void puckflip(int16_t d0, struct SortObj *puck);       /* d0 bit 0 flips the facing */

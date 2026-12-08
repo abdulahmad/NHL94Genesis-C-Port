@@ -432,6 +432,7 @@ void Pausemode(void)
     forceblack();
     uint16_t v = g.Vcount;
     while (g.Vcount == v) hal_wait_vblank();
+    if (FIX(FIX_ORGAN)) organ_keep();                     /* (FIX_ORGAN: the organ's song carries on after the pause) */
     p_turnoff();
     uint16_t saved = g.sflags;
     struct Team *tm = seta2();
@@ -466,6 +467,7 @@ void Pausemode(void)
     setvideo();
     g.palcount = 0x18;
     while ((int16_t)g.palcount >= 0) hal_wait_vblank();
+    if (FIX(FIX_ORGAN)) organ_back();
     g.OldVcount = g.Vcount;
 }
 

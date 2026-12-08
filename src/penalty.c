@@ -136,6 +136,8 @@ uint16_t PenShotChk(uint16_t pen, struct SortObj *hit, struct SortObj *o)
 {
     if (!(hit->pflags3 & (1 << pf3break)) || (g.BA_PS_flags & HI(3))) return pen;
     int16_t d1 = (int16_t)rd16(rom_ptr(SYM_PenShotPenalties) + pen);
+    if (FIX(FIX_PSTABLE))                                /* (FIX_PSTABLE: each foul's own penalty shot; the cartridge's entries sit one word early) */
+        d1 = pen >= 0x16 && pen <= 0x22 ? (int16_t)rd16(rom_ptr(SYM_PenShotPenalties) + pen - 2) : -1;
     if (d1 < 0) return pen;
     if (getBAplayerInfo((uint16_t)hit->SCnum, o) & CCR_N) {
         g.BA_PS_flags &= (uint16_t)~HI(3);
@@ -346,6 +348,17 @@ void Stop4Pen(uint32_t a0, struct SortObj *o)
         if (d0 <= -dot) d0 = (int16_t)-dot;
         if (d1 >= 0xA6) { d1 = 0xCE; d0 = x0 < 0 ? (int16_t)-dot : dot; }
         if (d1 <= -0xA6) { d1 = -0xCE; d0 = x0 < 0 ? (int16_t)-dot : dot; }
+        if (FIX(FIX_FODOTS) && pen != 0xE) {              /* (FIX_FODOTS, a league rule: one of the nine dots; a goal: centre ice, as before) */
+            if (pen >= 0x16 && pen <= 0x2C) {             /* a penalty: the penalised player's own end */
+                const struct SortObj *pl = sortobj((int8_t)m8(a0 - 1));
+                d1 = PFLAG(pl, pfgoal) ? -0xCE : 0xCE;
+            } else {                                      /* else the nearest: the neutral zone's or the end zone's */
+                int16_t ay = d1 < 0 ? (int16_t)-d1 : d1, nz = BL(0x41);
+                int16_t y = ay < (int16_t)((nz + 0xCE) / 2) ? nz : 0xCE;
+                d1 = d1 < 0 ? (int16_t)-y : y;
+            }
+            d0 = d0 < 0 ? (int16_t)-dot : dot;            /* the dot on the puck's side */
+        }
         g.fox = (uint16_t)d0;
         g.foy = (uint16_t)d1;
         limitfo();                                        /* keeps d0 */
@@ -626,6 +639,8 @@ void chkatop(void)
  * importance (priolist, after the goalie when there is one). */
 void releasepl(struct Team *tm, uint16_t d0)
 {
+    if (FIX(FIX_SHORTHANDED) && (int16_t)tm->tmap >= 6)
+        return;                                            /* (FIX_SHORTHANDED: six on the ice already, no one is let out) */
     struct SortObj *a3 = sortobj_at(tm->tmsort);
     while (a3->position >= 0) a3++;
     uint16_t d3 = d0 >> 1;

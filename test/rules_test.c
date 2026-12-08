@@ -49,6 +49,38 @@ static void weights(void)
     classic_rules();
 }
 
+/* the NOSE4Web fixes (src/rules.h FIX_x): a bit each in RULE_FIXES_1-3; the touch list's (touch_list) give and go and puck won back */
+static void touches(struct Team *tm, const int *who, int n) { for (int k = 0; k < n; k++) touch_list(tm, (uint16_t)who[k]); }
+static void nose4web(void)
+{
+    classic_rules();
+    for (int f = 0; f < FIX_COUNT; f++) CHECK(!FIX(f));
+    rules[RULE_FIXES_3] = 1 << (FIX_INSTIGATOR - 16);
+    CHECK(FIX(FIX_INSTIGATOR) && !FIX(FIX_HYBRIDICING) && !FIX(FIX_COMEBACK));
+    classic_rules();
+    struct Team tm;
+    static const int gg[] = { 3, 2, 1, 2, 1 };             /* C to B to A to B to A */
+    memset(&tm, 0, sizeof tm);
+    tm.tmtouch1 = tm.tmtouch2 = tm.tmtouch3 = 0xFFFF;
+    touches(&tm, gg, 5);
+    CHECK(tm.tmtouch1 == 1 && tm.tmtouch2 == 2 && (int16_t)tm.tmtouch3 < 0);   /* the cartridge: C's assist lost (st: the high byte) */
+    rules[RULE_FIXES_2] = 1 << (FIX_ASSIST2 - 8);
+    memset(&tm, 0, sizeof tm);
+    tm.tmtouch1 = tm.tmtouch2 = tm.tmtouch3 = 0xFFFF;
+    touches(&tm, gg, 5);
+    CHECK(tm.tmtouch1 == 1 && tm.tmtouch2 == 2 && tm.tmtouch3 == 3);
+    classic_rules();
+    for (int fix = 0; fix < 2; fix++) {                    /* 5 wins the puck back (the last touch already), passes to 6 */
+        rules[RULE_FIXES_2] = (uint8_t)(fix << (FIX_REGAINASSIST - 8));
+        memset(&tm, 0, sizeof tm);
+        tm.tmtouch1 = 5; tm.tmtouch2 = 7; tm.tmtouch3 = 0xFFFF; tm.tmflags = 8;
+        touch_list(&tm, 5);
+        touch_list(&tm, 6);
+        CHECK(tm.tmtouch1 == 6 && tm.tmtouch2 == (fix ? 5 : 7));
+    }
+    classic_rules();
+}
+
 /* the Rosters page's overall ratings (native/ratings.c, reckoned without the game's RAM) as the
  * cards show them (CalcAttrib with the overall weights, no streak, x 100 / its divisor,
  * AttribAdjust): every player of the cartridge */
@@ -502,6 +534,7 @@ int main(void)
     defaults();
     wide_view();
     extra_buttons();
+    nose4web();
     printf("rulestest: %d checks, %d failed\n", checks, fails);
     return fails != 0;
 }

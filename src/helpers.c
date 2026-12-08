@@ -39,6 +39,7 @@ uint8_t ReadGoaliePulled(struct SortObj *o)
 void EndOneTimer(struct SortObj *o)
 {
     o->pflags3 &= (uint8_t)~(1 << pf3onetimer);
+    if (FIX(FIX_RUNAWAY)) o->pflags &= (uint8_t)~(1 << pfdoff);   /* (FIX_RUNAWAY: a one-timer that missed the puck stops gliding) */
     o->pflags &= (uint8_t)~0x20;
     o->pflags2 &= (uint8_t)~2;
     g.onetimerflags = 0;

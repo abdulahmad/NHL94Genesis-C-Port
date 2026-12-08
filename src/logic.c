@@ -97,13 +97,16 @@ static int assignment_prologue(struct SortObj *o)
 /* a decision timer's next wait: the cartridge's v (from aioff / aidef), or an extension's smarter computer's (src/rules.h cpu_ext) */
 static inline int8_t ai_wait(const struct SortObj *o, uint8_t v) { return (int8_t)(CPU_EXT ? cpu_ext->reload(o, v) : v); }
 /* the timer reload from aidef, one less while the crowd record is broken; 1 when it ran out */
-static int aidef_timer(struct SortObj *o)
+static int ai_timer(struct SortObj *o, uint8_t v)
 {
     if (TICK_HIB(o->temp1) >= 0) return 0;
-    SET_HIB(o->temp1, ai_wait(o, o->aidef));
+    SET_HIB(o->temp1, ai_wait(o, v));
     if ((g.sflags7 & 0x40) && HIB(o->temp1) != 0) SET_HIB(o->temp1, HIB(o->temp1) - 1);
     return 1;
 }
+static int aidef_timer(struct SortObj *o) { return ai_timer(o, o->aidef); }
+/* asswingo's and asscentero's: aidef, or (FIX_AWARENESS) aioff, as every other offence job */
+static int aioffence_timer(struct SortObj *o) { return ai_timer(o, FIX(FIX_AWARENESS) ? o->aioff : o->aidef); }
 
 /* the new player takes over the object: position from newpos, his first assignment */
 static void take_new_position(struct SortObj *o)
@@ -453,6 +456,8 @@ void updateanim(struct SortObj *o)
                 o->SPAnum = 0;
                 o->pflags &= (uint8_t)~(1 << pfalock);
                 o->pflags2 &= (uint8_t)~(1 << pf2aip);
+                if (FIX(FIX_RUNAWAY) && (o->pflags3 & (1 << pf3fall)))
+                    o->pflags &= (uint8_t)~(1 << pfdoff);         /* (FIX_RUNAWAY: the slide after a fall is over) */
                 o->pflags3 &= (uint8_t)~(1 << pf3fall);
                 if (!(d1 & 1)) o->SPA = 0;
             }
@@ -1134,6 +1139,21 @@ void passto(struct SortObj *rcv, struct SortObj *o)
 /* logic94.asm:passtoa0. Pass the puck to player a0: he gets apassrec; the puck's velocity
  * is solved so that it meets him where he will be (passspeed pixels per second, his speed
  * per quarter second), with a hop timed to the meeting. */
+/* (FIX_ROCKETPASS, the ROM's nose4webrocketpass, our own code) passtoa0's time to the receiver in 1/64 s, not in whole eighths cut
+ * down (a pass due in 1.9 eighths went in 1, at nearly twice its speed): r the discriminant's square root, j, div = k / 4 (not 0).
+ * The first root (+r, then -r) whose time is positive; 8 to 192 (1/8 s to 3 s, the cartridge's limits), 192 when neither is. */
+static int16_t pass_time64(int16_t r, int16_t j, int16_t div)
+{
+    for (int k = 0; k < 2; k++, r = (int16_t)-r) {
+        int16_t d = (int16_t)(r - j);
+        if (d == 0) return 8;
+        if ((d ^ div) < 0) continue;                      /* (a negative time) */
+        int32_t q = (int32_t)d * 8 / div;
+        return (int16_t)(q < 8 ? 8 : q > 192 ? 192 : q);
+    }
+    return 192;
+}
+
 void passtoa0(struct SortObj *rcv, struct SortObj *o)
 {
     if (pass_toa0(rcv, o)) return;                        /* (an extension's: NHL 95 PC's passtoa0) */
@@ -1159,7 +1179,9 @@ void passtoa0(struct SortObj *rcv, struct SortObj *o)
     int16_t div = (int16_t)((int16_t)k >> 2);
     if (div == 0) div = 1;                                /* no divide by zero */
     int16_t t = 0, d0 = r;
-    int zero = 0;
+    int zero = 0, fix = FIX(FIX_ROCKETPASS);             /* (FIX_ROCKETPASS: the time in 1/64 s, pass_time64) */
+    if (fix) t = pass_time64(r, j, div);
+    else {
     for (int d3c = 1; ; ) {
         int32_t q = m68k_divs((int32_t)(int16_t)(d0 - j), div);
         t = (int16_t)q;
@@ -1170,21 +1192,23 @@ void passtoa0(struct SortObj *rcv, struct SortObj *o)
     }
     if (zero) t = (int16_t)(t + 1);                       /* can't be zero */
     if ((uint16_t)t > 0x18) t = 0x18;                     /* at most 3 seconds, in eighths */
+    }
     int drop = moves_drop_time(&t);                       /* (RULE_DROPPASS 1: 95G's drop pass, 4 times as long) */
-    g.puckvz[0] = (uint16_t)(((uint8_t)t << 8) | (g.puckvz[0] & 0xFF));
-    if (t >= 0xC) g.puckvz[0] = (uint16_t)((0xC << 8) | (g.puckvz[0] & 0xFF));
-    if (drop && t >= 0xC) g.puckvz[0] = 0;
-    int16_t w = (int16_t)((t << 3) - 0xA);
+    int16_t t8 = fix ? (int16_t)((uint16_t)t >> 3) : t;   /* (puckvz: eighths, as before) */
+    g.puckvz[0] = (uint16_t)(((uint8_t)t8 << 8) | (g.puckvz[0] & 0xFF));
+    if (t8 >= 0xC) g.puckvz[0] = (uint16_t)((0xC << 8) | (g.puckvz[0] & 0xFF));
+    if (drop && t8 >= 0xC) g.puckvz[0] = 0;
+    int16_t w = (int16_t)((fix ? t : t << 3) - 0xA);
     rcv->temp1 = (int16_t)(((uint16_t)(uint8_t)w << 8) | ((uint16_t)rcv->temp1 & 0xFF));
     w = (int16_t)(w - 6);
     g.puckx_nopuck = (uint8_t)w;
-    int32_t px = ((int32_t)vx * t) >> 1;
+    int32_t px = ((int32_t)vx * t) >> (fix ? 4 : 1);
     px = (int32_t)((px & 0xFFFF0000u) | (uint16_t)((int16_t)px + dx));
     rcv->temp3 = (int16_t)(puckx() + (int16_t)px);
-    int32_t py = ((int32_t)vy * t) >> 1;
+    int32_t py = ((int32_t)vy * t) >> (fix ? 4 : 1);
     py = (int32_t)((py & 0xFFFF0000u) | (uint16_t)((int16_t)py + dy));
     rcv->temp4 = (int16_t)(pucky() + (int16_t)py);
-    int16_t tt = (int16_t)(t * 0x78);
+    int16_t tt = (int16_t)(t * (fix ? 0xF : 0x78));      /* (60*2 a second; 60*2/8 in 1/64 s) */
     uint32_t sw = ((uint32_t)(uint16_t)px << 16) | ((uint32_t)px >> 16);
     g.puckvx = (uint16_t)m68k_divs((int32_t)sw, tt);
     sw = ((uint32_t)(uint16_t)py << 16) | ((uint32_t)py >> 16);
@@ -1496,6 +1520,10 @@ void assbench(struct Team *tm, struct SortObj *o)
         a0->tmpdst[(int8_t)o->pnum] = 0xFFFE;               /* he is on the bench */
         uint8_t d3 = o->newpnum;
         take_new_position(o);
+        if (FIX(FIX_BENCHHOP) && (int8_t)d3 < 0) {        /* (FIX_BENCHHOP: no one to bring on, a penalty cleared newpnum: he stays off) */
+            o->pnum = d3;
+            return;
+        }
         setplayer(d3, o);
         return;
     }
@@ -1909,7 +1937,7 @@ void asswingo(struct Team *tm, struct SortObj *o)
         o->temp1 = 0;
         o->temp2 = 8;
     }
-    if (aidef_timer(o)) {
+    if (aioffence_timer(o)) {
         int16_t d1 = puckc();
         if (d1 >= 0 && (int16_t)((d1 - 6) ^ (o->SCnum - 6)) < 0) {   /* the other team has the puck */
             assreplace(awingd, o);
@@ -1982,7 +2010,7 @@ void asscentero(struct Team *tm, struct SortObj *o)
         o->temp1 = 0;
         o->temp2 = 8;
     }
-    if (aidef_timer(o)) {
+    if (aioffence_timer(o)) {
         int16_t d1 = puckc();
         if (d1 >= 0 && (int16_t)((d1 - 6) ^ (o->SCnum - 6)) < 0) {
             assreplace(acenterd, o);
@@ -2887,7 +2915,11 @@ void asspassrec(struct Team *tm, struct SortObj *o)
     if (asspassrec_pc(o)) return;                         /* (an extension's: NHL 95 PC's asspassrec) */
     if (PFLAG(o, pfalock)) return;
     if (g.gmode & (1 << gmclock)) { donothing(o); return; }
-    if (PFLAG(o, pfjoycon)) { assexit(o); return; }
+    if (PFLAG(o, pfjoycon)) {
+        if (FIX(FIX_RUNAWAY)) o->pflags &= (uint8_t)~(1 << pfdoff);   /* (FIX_RUNAWAY: a pad player taking over the receiver stops gliding) */
+        assexit(o);
+        return;
+    }
     if (PFLAG(o, pfna)) {
         o->pflags &= (uint8_t)~(1 << pfna);
         o->pflags |= 1 << pfdoff;                         /* no deceleration */
@@ -2959,7 +2991,7 @@ void puckshootout(struct Team *tm, struct SortObj *o)
             struct Team *t = team_struct(g.BA_Team != 0);
             t->tmPenShots++;
         }
-        g.BA_PS_flags &= (uint16_t)~(HI(2) | HI(4) | HI(5) | HI(6));
+        g.BA_PS_flags &= (uint16_t)~(HI(2) | HI(4) | HI(5) | HI(6) | (FIX(FIX_PENALTYSHOT) ? HI(3) : 0));   /* (FIX_PENALTYSHOT: bit 3, pending, too: no retake after an outside whistle) */
         g.sflags6 |= HI(1);
         if (g.gmode & 8) { Stop4Pen(SYM_puckshootout, o); return; }            /* a0 = this routine */
         o->pflags &= (uint8_t)~(1 << pfna);
@@ -3876,6 +3908,27 @@ void a2offsides(struct SortObj *pl, struct SortObj *puck)
     AddPenalty(0x10, pl);
 }
 
+/* a2touchpuck's touch list, the scorer and his assists (team a0, roster offset d0): a new last touch moves the others down,
+ * except the first after a change of possession (tmflast), which only replaces it. The NOSE4Web assist fixes (the ROM's
+ * nose4webtouch, our own code): FIX_REGAINASSIST, the last touch again clears tmflast (his touch stands); FIX_ASSIST2, the
+ * first assist taking it back (a give and go) keeps the second assist. onetimershot's too, with FIX_ONETIMERASSIST. */
+void touch_list(struct Team *a0, uint16_t d0)
+{
+    if (d0 == a0->tmtouch1) {
+        if (FIX(FIX_REGAINASSIST)) a0->tmflags &= (uint8_t)~8;
+        return;
+    }
+    int was = a0->tmflags & 8;
+    a0->tmflags &= (uint8_t)~8;
+    if (!was) {
+        if (!(FIX(FIX_ASSIST2) && d0 == a0->tmtouch2))
+            a0->tmtouch3 = a0->tmtouch2;
+        a0->tmtouch2 = a0->tmtouch1;
+    }
+    a0->tmtouch1 = d0;
+    if (d0 == a0->tmtouch3) ST_W(a0->tmtouch3);               /* no assist to himself */
+}
+
 /* logic94.asm:a2touchpuck. Player a2 touches the puck: remember him for the scoring, look for
  * offsides and icing. */
 void a2touchpuck(struct SortObj *pl, struct SortObj *puck)
@@ -3886,16 +3939,7 @@ void a2touchpuck(struct SortObj *pl, struct SortObj *puck)
     struct Team *a0 = own_team(pl);
     uint16_t d0 = pl->pnum;
     if (pl->pflags3 & (1 << pf3onetimer)) g.sflags8 |= 0x80;
-    if (d0 != a0->tmtouch1) {
-        int was = a0->tmflags & 8;
-        a0->tmflags &= (uint8_t)~8;
-        if (!was) {
-            a0->tmtouch3 = a0->tmtouch2;
-            a0->tmtouch2 = a0->tmtouch1;
-        }
-        a0->tmtouch1 = d0;
-        if (d0 == a0->tmtouch3) ST_W(a0->tmtouch3);               /* no assist to himself */
-    }
+    touch_list(a0, d0);
     g.sflags2 &= (uint16_t)~HI(sf2shot);
     a2offsides(pl, puck);
     if ((g.iflags & 4) && (g.iflags & 1) && pl->position != 0) {
@@ -3919,6 +3963,27 @@ void a2touchpuck(struct SortObj *pl, struct SortObj *puck)
     g.iflags |= 4;
 }
 
+/* (FIX_HYBRIDICING, the ROM's nose4webhybridicing, our own code) hybrid icing: as the iced puck crosses the goal line, a
+ * skater of the team that iced it nearer the end zone dot on the puck's side than every skater of the other team waves it
+ * off; else (a tie too) it is called. Goalies and players off the ice are not in the race. Either way it is decided (ifok off). */
+static void hybrid_icing(void)
+{
+    int16_t dx = puckx() < 0 ? (int16_t)-RINK_DOT : RINK_DOT, dy = pucky() < 0 ? -0xCE : 0xCE;
+    const struct SortObj *iced = sortobj(g.icingPlayer);
+    uint32_t mine = 0xFFFFFFFFu, theirs = 0xFFFFFFFFu;
+    for (int i = 0; i < 12; i++) {
+        const struct SortObj *p = sortobj(i);
+        if (p->position <= 0) continue;
+        int32_t x = (int16_t)(p->Xpos - dx), y = (int16_t)(p->Ypos - dy);
+        uint32_t d = (uint32_t)(x * x + y * y);
+        if (!((p->pflags ^ iced->pflags) & (1 << pfteam))) { if (d < mine) mine = d; }
+        else if (d < theirs) theirs = d;
+    }
+    if (mine >= theirs)
+        AddPenalty(0xC, sortobj(g.icingPlayer));          /* PenIcing on the player who shot it */
+    g.iflags &= (uint8_t)~4;
+}
+
 /* logic94.asm:PuckIChk. Check for icing of the puck: a loose puck crossing the far goal line
  * outside the crease sets ifcgl. d0 is the goal line on that path, else unchanged. */
 int16_t PuckIChk(int16_t d0)
@@ -3933,6 +3998,7 @@ int16_t PuckIChk(int16_t d0)
     } else if (d0 > pucky())
         return d0;
     if (puckx() > 0x2C || puckx() < -0x2C) {
+        if (FIX(FIX_HYBRIDICING)) { hybrid_icing(); return d0; }   /* (FIX_HYBRIDICING, a league rule: called or waved off at the goal line) */
         g.iflags |= 1;
         return d0;
     }

@@ -220,7 +220,7 @@ void checkcheck(struct SortObj *a2, struct SortObj *a3, int16_t impact)
  * light pad player wraps round to a small number, and falls easily), or in full by the rules */
 uint16_t CheckWeightOdds(uint16_t d0, const struct SortObj *a2, const struct SortObj *a3)
 {
-    if (RULE(RULE_WEIGHT_FIX)) return (uint16_t)(d0 - a3->weight + a2->weight);
+    if (RULE(RULE_WEIGHT_FIX) == 1) return (uint16_t)(d0 - a3->weight + a2->weight);
     return (uint16_t)((d0 & 0xFF00) | (uint8_t)((uint8_t)d0 - a3->weight + a2->weight));
 }
 
@@ -248,7 +248,7 @@ void CCStart(struct SortObj *a2, struct SortObj *a3, int16_t impact)
     if (impact < 0x14)
         return;
     uint16_t d0 = 0x78;
-    if (PAD_RULES(a3))
+    if (PAD_RULES(a3) && RULE(RULE_WEIGHT_FIX) != 2)       /* (2: NOSE4Web's weight fix, the ROM's nose4webweightfix: every check from 120, so the byte sum never wraps) */
         d0 <<= 1;
     d0 = CheckWeightOdds(d0, a2, a3);
     d0 >>= 1;
@@ -354,7 +354,7 @@ void Bcheck(struct SortObj *a2, struct SortObj *a3)
         return;
     if (a3->pflags2 & (1 << pf2fight))
         return;
-    if (g.OptPen == 0 && (a2->pflags & (1 << pfjoycon))) {
+    if (g.OptPen == 0 && !FIX(FIX_BCHECK) && (a2->pflags & (1 << pfjoycon))) {   /* (FIX_BCHECK: penalties off plays as on) */
         uint8_t range = (uint8_t)(0x20 + a2->checking - a3->legstr);
         if ((g.sflags8 & (1 << 1)) || (g.sflags7 & (1 << 6)))
             range -= 2;
@@ -384,7 +384,8 @@ void FallDown(struct SortObj *a2, struct SortObj *a3)
     uint16_t s = a2->SPA;
     if (s == SPAinjuryfall || s == SPAinjury1 || s == SPAstumble || s == SPAfallfwd || s == SPAfallback || s == SPAflip)
         return;
-    if (g.PlayerChked == rp_addr(obj_place(a2)) && g.PlayerChking == rp_addr(obj_place(a3)))
+    if (g.PlayerChked == rp_addr(obj_place(a2)) && g.PlayerChking == rp_addr(obj_place(a3))
+        && (!FIX(FIX_REPEATCHECK) || (a2->nopuck[0] | a2->nopuck[1]) != 0))     /* (FIX_REPEATCHECK: only while the man hit is still down or wobbling) */
         return;
     g.PlayerChked = rp_addr(obj_place(a2));
     g.PlayerChking = rp_addr(obj_place(a3));
@@ -1101,6 +1102,15 @@ void puckstick(struct SortObj *p, struct SortObj *puck, uint32_t dsq)
         g.lastplayer = (uint16_t)car->SCnum;
         g.sflags &= (uint16_t)~(HI(sfspdir) | HI(sfssdir));
         { PCS(PCS_STDEF, 6, 0, 0, 0); sfx(6); }                                            /* SFXstdef */
+        if (FIX(FIX_STICKSHOTS) && p->position == 0 && (g.sflags2 & HI(sf2shot))) {   /* (FIX_STICKSHOTS: a shot off the goalie's stick is a shot; */
+            uint16_t level = g.Crowdlevel, excite = g.CwdExciteLvl;                    /* the crowd left as it was: stats only) */
+            void (*hook)(int, int) = pccrowd_hook;
+            pccrowd_hook = NULL;                                                         /* (nor an extension's crowd) */
+            ChkShotStat();
+            pccrowd_hook = hook;
+            g.Crowdlevel = level;
+            g.CwdExciteLvl = excite;
+        }
         a2touchpuck(p, puck);
         deflect(puck);
         return;
@@ -1376,6 +1386,15 @@ void setpersonel(struct Team *team)
         d5--;
         int d3 = 5;
         struct SortObj *a3 = o - 1, *a0 = NULL;
+        if (FIX(FIX_SHORTHANDED)) {                         /* (FIX_SHORTHANDED: the first object with no requested player and a position; the count can't wrap) */
+            for (int k = 0; k < 6; k++) {
+                if ((int8_t)o[k].newpnum >= 0)
+                    continue;
+                a0 = &o[k];
+                if (o[k].position >= 0)
+                    break;
+            }
+        } else
         for (int guard = 0; guard < 16; guard++) {
             a3++;
             int mi = (int8_t)a3->newpnum < 0;
@@ -1461,6 +1480,8 @@ int TryAddPlayerToList(struct Team *team, uint16_t player, int slot)
  * other player is made unavailable with the wait assignment. */
 void SetupPenaltyShot(struct Team *team)
 {
+    if (FIX(FIX_PENALTYSHOT))
+        sortobj(puckscnum)->pflags &= (uint8_t)~(1 << pfnc);   /* (FIX_PENALTYSHOT: the puck collides again, no ghost puck) */
     struct SortObj *o = sortobj_at(team->tmsort);
     for (int i = 0; i < 6; i++, o++) {
         uint16_t n = (uint16_t)o->SCnum;
@@ -1581,10 +1602,13 @@ void setplayer(uint16_t roster, struct SortObj *o)
     g.PPBonus = g.PKBonus = g.ThirdPBonus = g.HmAwBonus = 0;
     if (o->position != 0) {
         if (g.sflags2 & HI(sf2pwrplay)) {
+            /* (FIX_POWERPLAY, the ROM's nose4webpowerplay: the cartridge's teams' byte read as its rosters were written, the
+             * high half the power play and the low half the penalty kill; a roster set keeps its own columns) */
+            int swap = FIX(FIX_POWERPLAY) && rosters.table == rosters_cartridge.table;
             if (!chkpk2(o))
-                g.PPBonus = T->pp;
+                g.PPBonus = swap ? T->pk : T->pp;
             else
-                g.PKBonus = (uint8_t)-T->pk;
+                g.PKBonus = (uint8_t)-(swap ? T->pp : T->pk);
         }
         uint8_t ha = (uint8_t)-T->away;
         if (!(o->pflags & (1 << pfteam)))
@@ -1592,8 +1616,9 @@ void setplayer(uint16_t roster, struct SortObj *o)
         g.HmAwBonus = ha;
         if ((int16_t)g.gsp >= 2) {
             int lead = 1;
-            if (g.gsp == 2 && (int16_t)(GetPeriodTime() >> 1) > (int16_t)g.gameclock)
-                lead = 0;                                  /* first half of the third period */
+            int16_t half = (int16_t)(GetPeriodTime() >> 1);
+            if (g.gsp == 2 && (FIX(FIX_COMEBACK) ? half < (int16_t)g.gameclock : half > (int16_t)g.gameclock))
+                lead = 0;                                  /* first half of the third period (the cartridge's compare the wrong way: the second half; FIX_COMEBACK the first) */
             if (lead) {
                 int16_t diff = (int16_t)(g.teams[0].tmscore - g.teams[1].tmscore);
                 int behind = 1;
@@ -1644,7 +1669,7 @@ void setplayer(uint16_t roster, struct SortObj *o)
     o->passacc = ClampNibble((uint8_t)(d3 + g.PPBonus + g.HmAwBonus));
     o->aggress = roster_attr(P, 7);                           /* (pass accuracy and aggressiveness, a moment) */
     g.TempWord2 = 0xF; d3 = AttributeCalc(o->aggress & 0xF, o);
-    o->aggress = d3 & 0xF;
+    o->aggress = FIX(FIX_AGGRESSION) ? (uint8_t)(ClampNibble(d3) >> 1) : (uint8_t)(d3 & 0xF);   /* (FIX_AGGRESSION: rises with the rating, no wrap at 16) */
 }
 
 /* collide94.asm:ClampNibble. Clamp byte d3 to 0-$1E. */

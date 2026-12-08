@@ -203,9 +203,21 @@ A few things the cartridge never offered, for every player and the whole game. T
 before a game starts (a change made during one shows from the next Reset), and a saved state
 keeps its game's rules. Off, the game is the original exactly.
 
-- **Weight bug fix** (Game page row, Gameplay; off in Cartridge and Sega CD, on in Recommended): the
+- **Weight bug fix** (Game page row, Gameplay; off in Cartridge and Sega CD, *NOSE4Web* in Recommended): the
   original sums a check's weights in a byte that wraps, so a heavy skater checked by a lighter player
-  falls easily. On, the weights are summed in full.
+  falls easily. *On*, the weights are summed in full. *NOSE4Web*, a pad player's check counts from 120 as the
+  computer's does (the cartridge doubles it for him), so the byte never wraps: the NHL 94 Genesis ROM's
+  `nose4webweightfix` mod.
+- **NOSE4Web fixes** (Game page row, Gameplay; *Recommended* in Recommended, off in Cartridge and Sega CD): bug fixes found by
+  the NHL94 Match Viewer project and brought to NHL 94 ROMs by NOSE4Web (Tickenest), the NHL 94 Genesis ROM's `nose4web` mods,
+  written here from their descriptions (our own code: NHL94Genesis `docs/NOSE4WEB.md`). *Recommended* turns on all but the
+  runaway speed fix (a fun bug), the two league rules (faceoffs on the dots, hybrid icing) and the instigator's minor; *All*
+  every one; *Custom* shows a row for each: comeback bonus, aggression rating, power play ratings (the cartridge's rosters),
+  sweep checks with penalties off, penalty shot calls, forwards' awareness, runaway speed, penalty shot retakes and the ghost
+  puck, repeated checks, the line change freeze, the give and go assist, the puck won back assist, one-timer assists, stick
+  saves as shots, three skaters at least, the rocket pass, the organ after a pause, faceoffs on the dots, hybrid icing and the
+  instigator serving his own minor. Game rules (online, the host's), kept in saved games as three bytes, a bit a fix
+  (`rules.fixes_1` to `rules.fixes_3`, src/rules.h `FIX_x`).
 - **Shot blocking** (Game page row, Gameplay; NHL 95 PC in Recommended, off in Cartridge and Sega CD): NHL 95's shot blocks.
   *NHL 95 PC*: A with nobody in reach as a shot comes dives, slides or kneels in front of it, and defenders do it themselves (by their
   defence rating). *NHL 95 Genesis*: A while a shooter winds up (or just after the shot) kneels to block, and computer defenders in the
@@ -509,6 +521,11 @@ This port is built on the community's byte-matching disassembly **NHL94Genesis**
 **abdulahmad** (https://github.com/abdulahmad/NHL94Genesis): every routine, RAM and file name here comes from it. Thanks to
 **chaos**, **StaticEck**, **McMarkis (Mhopkinsinc)** and **Drezz** for their help with that
 disassembly, with special thanks to **smozoma** and **kingraph**. The C, its runtime (pulseman) and its verification tools are by **1nput** ([ninety-four](https://github.com/1nputs/ninety-four), MIT).
+
+The NOSE4Web fixes (Game page) were found by the **NHL94 Match Viewer** project
+(https://github.com/nhl94dotcom/NHL94MatchViewer) and brought to NHL 94 ROMs by **NOSE4Web** by **Tickenest**
+(https://github.com/nhl94dotcom/NOSE4Web). NOSE4Web is GPL-3.0: none of its code is used here; each fix is written from its
+description.
 
 Anyone building on this repository (a mod, hack, port, fork or release) must carry this credit,
 near the top of their README and in the notes of every release and any text file shipped in a

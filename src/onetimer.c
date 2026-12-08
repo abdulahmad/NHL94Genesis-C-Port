@@ -242,9 +242,13 @@ void onetimershot(struct SortObj *a2, struct SortObj *o)
     doshot(o);
     struct Team *tm = team_struct(PFLAG(o, pfteam));
     uint16_t d0 = o->pnum;
-    tm->tmtouch3 = tm->tmtouch2;
-    tm->tmtouch2 = tm->tmtouch1;
-    tm->tmtouch1 = d0;
+    if (FIX(FIX_ONETIMERASSIST))
+        touch_list(tm, d0);                                             /* (FIX_ONETIMERASSIST: as any other touch) */
+    else {
+        tm->tmtouch3 = tm->tmtouch2;
+        tm->tmtouch2 = tm->tmtouch1;
+        tm->tmtouch1 = d0;
+    }
     g.sflags8 |= 0x80;
     g.Crowdlevel += 0x96;
     g.CwdExciteLvl += 0xA;
