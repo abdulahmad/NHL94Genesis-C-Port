@@ -152,7 +152,8 @@ rosters/my-rosters/
     ice/ABBR.png        a team's centre ice
     photos/NAME.png     a player's photo
     photos/colour/NAME.png  the same photo in Genesis colours (optional)
-    photos/full/NAME.png    the same photo in full colour (optional)
+    photos/full/NAME.png    the same photo in full colour (optional): the master the others are made from
+    photos/full48/NAME.png  the master at the game's size, 48 x 48, every colour kept (optional; made by photoderive)
     photos/cart/NAME.png    the same photo in a cartridge's 15 colours (optional)
     game/NAME.png       art every team shares (NAME.bin beside it: the hack's own bytes)
 ```
@@ -390,6 +391,7 @@ over them in any editor.
 | `ice/line/ABBR.png` | up to 256 x 6 | any (RGBA): the centre red line along the rink, centred on the centre dot, its top row the benches' side (the game's 4 rows and its dithered row each side, all replaced); with **Centre red line** on Realistic, in place of the game's own from the boards to the boards and through the logo |
 | `photos/NAME.png` | 48 x 48 | 8 shades of grey (a picture in colour is turned into them by its brightness) |
 | `photos/colour/NAME.png` | 48 x 48 | any (made: the grey photo's 8 Genesis greys with the full photo's colour on them, as the cartridge's colour faces): shown in place of the grey one with the Game page's **Colour player photos** on *Genesis colours* (no PC files needed); one that cannot be read is left grey |
+| `photos/full48/NAME.png` | 48 x 48 | any: the full-colour photo at the game's size, as `tools/photos/photoderive.js` makes it from `photos/full` (each pixel the average of those it covers). Shown with **Colour player photos** on *full colour*; read in place of `photos/full` when there |
 | `photos/full/NAME.png` | square, 48 x 48 or more (made: 96 x 96) | any (RGBA: transparent parts over a plain dark background; the tools put the 1990s studio backdrop behind a cut-out player themselves): with **Colour player photos** on *full colour*, made 48 x 48 (each pixel the average of those it covers) and shown in place of the grey one; a photo without one shows its `photos/colour` one |
 | `photos/cart/NAME.png` | 48 x 48 | any (made: at most 15 colours on the Genesis grid, one palette line as a real cartridge shows: 3 for the studio backdrop, 12 for the player, ordered dither): with **Colour player photos** on *cartridge colours*, shown in place of the grey one; a photo without one shows its `photos/colour` one |
 

@@ -5,6 +5,8 @@
 // A set's art/photos/ holds, for a photo NAME (pictures.csv's picture):
 //   full/NAME.png    the full-colour master: square, FULL x FULL (96: twice the card), RGB, head and shoulders framed like the
 //                    cartridge's cards, on the 1990s studio backdrop (backdrop()). The Full colour player photos setting shows it.
+//   full48/NAME.png  48 x 48: the full-colour master at the game's size (down, below), every colour kept: what the Full colour
+//                    setting shows, ready made.
 //   colour/NAME.png  48 x 48: the grey photo's 8 Genesis greys with the full photo's colour on them (as the cartridge's 144
 //                    colour faces). The Genesis colours setting shows it; the cartridge colour-card mod reduces it to 15.
 //   cart/NAME.png    48 x 48, at most 15 colours on the 9-bit Genesis grid (one palette line, as a real cartridge shows):
@@ -29,8 +31,8 @@
 //
 // Command line:
 //   photoderive.js import PICTURE.png PHOTOS_DIR NAME [x,y,size] [--seed N] [--full-only]
-//                                       PICTURE -> full/NAME.png (and colour/, cart/, NAME.png unless --full-only)
-//   photoderive.js derive PHOTOS_DIR [NAME ...]   full/NAME.png -> colour/, cart/NAME.png, NAME.png (every full without names)
+//                                       PICTURE -> full/NAME.png (and full48/, colour/, cart/, NAME.png unless --full-only)
+//   photoderive.js derive PHOTOS_DIR [NAME ...]   full/NAME.png -> full48/, colour/, cart/NAME.png, NAME.png (every full without names)
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -284,10 +286,11 @@ function cart(full, n, seed) {
     return rgb;
 }
 
-// the full master (FULL x FULL or any n x n RGB bytes) and its backdrop seed -> { colour, grey, cart: PNG bytes }
+// the full master (FULL x FULL or any n x n RGB bytes) and its backdrop seed -> { full48, colour, grey, cart: PNG bytes }
 function derive(full, n, seed) {
     const c = down(full, n || FULL);
-    return { colour: writePng(CARD, CARD, colour(c)), grey: writePng(CARD, CARD, grey(c), PAL), cart: writePng(CARD, CARD, cart(full, n || FULL, seed | 0)) };
+    return { full48: writePng(CARD, CARD, Uint8Array.from(c, (v) => Math.max(0, Math.min(255, Math.round(v))))), colour: writePng(CARD, CARD, colour(c)),
+        grey: writePng(CARD, CARD, grey(c), PAL), cart: writePng(CARD, CARD, cart(full, n || FULL, seed | 0)) };
 }
 
 // a full/NAME.png's bytes -> its RGB bytes and size (any square picture; alpha over the background)
@@ -306,8 +309,9 @@ function readFull(buf) {
 const seedOf = (name, seed) => (seed !== null && seed !== undefined ? Number(seed) : /^P\d+$/.test(name) ? Number(name.slice(1)) : 0);
 
 function writeAll(dir, name, full, n, seed) {
-    for (const d of ['colour', 'cart']) fs.mkdirSync(path.join(dir, d), { recursive: true });
+    for (const d of ['full48', 'colour', 'cart']) fs.mkdirSync(path.join(dir, d), { recursive: true });
     const d = derive(full, n, seedOf(name, seed));
+    fs.writeFileSync(path.join(dir, 'full48', name + '.png'), d.full48);
     fs.writeFileSync(path.join(dir, 'colour', name + '.png'), d.colour);
     fs.writeFileSync(path.join(dir, 'cart', name + '.png'), d.cart);
     fs.writeFileSync(path.join(dir, name + '.png'), d.grey);
