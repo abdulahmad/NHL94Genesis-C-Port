@@ -158,6 +158,7 @@ int rosters_next_is_cartridge(void);
 void rosters_power_on(void);             /* (a roster set that will not build: the cartridge's, and why on stderr) */
 uint64_t rosters_hash(void);             /* this game's roster set: its checksum (0 the cartridge's) */
 const char *rosters_dir(void);           /* its folder ("" the cartridge's) */
+void pcsprites_start(void);                  /* RULE_PCSPRITES: its data folders and bus window (native/pcsprites.c) */
 const char *rosters_name(void);
 int rosters_use(const char *dir, uint64_t hash);   /* a state's roster set (dir's, when its checksum is hash): 0, -1 */
 int rosters_check(const char *dir, int describe);   /* it builds (described on stdout): 0, -1 */

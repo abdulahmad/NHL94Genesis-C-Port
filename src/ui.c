@@ -59,7 +59,7 @@ void UnpackPicture(uint32_t pic)
 uint16_t LoadHomeTeamGfx(uint16_t start)
 {
     uint32_t gfx = rosters_team(g.HomeTeam)->ice + 8;
-    return DecompressGraphicsPlain(gfx, (uint16_t)(start - 0x18));
+    return pcs_load_home(gfx, (uint16_t)(start - 0x18));   /* (RULE_PCSPRITES: in the home template's slots; else DecompressGraphicsPlain) */
 }
 
 /* ui94.asm:PrintPlayerAssists. d0 = player, a2 = team: " (assists)", next row. */

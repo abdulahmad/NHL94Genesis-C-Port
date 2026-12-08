@@ -1,0 +1,505 @@
+/* RULE_PCSPRITES: the players in NHL 95 PC's pictures, as the NHL 94 Genesis ROM's pcsprites mod draws them (NHL94Genesis
+ * mods/pcsprites, src/pcsprites/pcs94.asm): the same data, the same choices, here in C.
+ *
+ * The ROM's data (its build's output/pcs/ files, made by the jersey-templates scripts from NHL 95 PC's pictures and the cartridge's
+ * own sprites) is never in this repository: it is read at run time from a folder the host names (pcs_dir_hook: native/pcsprites.c,
+ * the roster set's pcs/ folder, then pcs/ beside the program). Its files and their layout are the ROM's (its docs/README.md):
+ *
+ *   pcsnum.inc     PcsNumBase (base templates: the 4 MB cartridge's), PcsNumTeams
+ *   pcsgeom.bin    the base templates' one frame table (the cartridge's format); tile word 16 x the piece's place, $C000 + a crest map
+ *   pcslst.bin     per base template a pool tile number per piece;  pcspool.bin the pool's tiles
+ *   pcsbanks.bin   the SSF2 templates, 512 KB each: 'PCSB', bank word, 8, a full frame table, tiles counted from the bank's start
+ *   pcsteams.bin   per jersey (teams x home, away, then every team's alternates) 68 bytes: SSF2 template (-1 none), 16 colours,
+ *                  base template, 16 colours
+ *   pcsalts.bin, pcsjname.bin, pcsalut.bin, pcsanthem.bin   the jersey selector's alternates, names, skater and its slot tables
+ *   pcstpl.bin     per template its bank (0 base);  pcslut.bin per jersey stock slot -> template slot (SSF2 16, base 16)
+ *   pcsfolut.bin   home x visitors x 4: the face off's (and the benches') joint 8 byte nibble table
+ *   pcsclut.bin, pcscrest.bin   crest cell tables (SSF2 32, base 32 a jersey) and 8 x 8 crest maps
+ *   pcsbox.bin, pcsboxc.bin, pcscrowd.bin   the penalty box men (14 chars a template), the front view's crest map, their frame table
+ *
+ * The cartridge pages a template's bank into its SSF2 window ($300000 home, $380000 visitors); here each side has a window on the
+ * 68k bus the VDP's DMA reads (PCS_WIN, pcs_far: rom.c's far bytes): the SSF2 bank's 512 KB, or the base template's pool tiles laid
+ * out once at load. The rule's 1 is the 4 MB cartridge (base templates only), 2 the SSF2 cartridge (each jersey's own template where
+ * it has one), as the ROM's boot check finds them.
+ *
+ * Hooks (src/): addframe2 (pcs_frames, pcs_piece_src: PcsFrameTable, PcsTileFix), setplayercolors (pcs_colours: PcsSetColors and
+ * PcsBoxLoad), LoadHomeTeamGfx (pcs_load_home: PcsHomeGfx, PcsBenchFix), the face off's tiles (pcs_load_fo: PcsFoLoad),
+ * ReloadCrowdTiles (pcs_crowd_reloaded), showcrowd (pcs_crowd_frames: PcsCrowdFr, PcsCrowdTile). The jersey choice is the
+ * select-sides screen's (the ROM's controller setup selector: pcs_jerseys). */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "game.h"
+#include "hal.h"
+#include "rom.h"
+#include "rosters.h"
+#include "rules.h"
+#include "symbols_gen.h"
+#include "anim_gen.h"
+
+#define PCS_WIN 0xC00000u          /* the two sides' windows, 512 KB each (home, visitors): nothing else is there on the bus (the season's
+                                    * images end below 0xC00000, mods/arenas.c's maps are 0xD00000-0xD5FFFF, NHL 93's fight frames 0xD80000 up) */
+#define PCS_WIN_SIZE 0x80000u
+#define PCS_MISC 0xD70000u         /* each player's crest tile (12 x 32 bytes), then the remap tables */
+#define MISC_NIB 0x200u            /* the home jersey's nibble table (centre ice) */
+#define MISC_PAIR 0x208u           /* the pair's joint table (face off, benches) */
+#define JREC 68
+#define NEXTRA 12                  /* the SSF2 templates (PcsNumExtra) */
+
+const char *(*pcs_dir_hook)(int k);
+
+static struct {
+    int tried, ok;
+    char dir[600], why[200];
+    int nbase, nteams, njerseys, npieces, ntpl, nbanks;   /* nbanks: SSF2 banks found in pcsbanks.bin */
+    uint8_t *teams, *alts, *jname, *alut, *anthem, *tpl, *lut, *folut, *clut, *crest, *box, *boxc, *crowd, *geom, *lst, *pool, *banks;
+    size_t nteams_b, nalts_b, njname_b, nalut_b, nanthem_b, ntpl_b, nlut_b, nfolut_b, nclut_b, ncrest_b, nbox_b, nboxc_b, ncrowd_b,
+           ngeom_b, nlst_b, npool_b, nbanks_b;
+    uint8_t **img;                 /* per base template: its tiles laid out (the window), and per piece where its tiles start */
+    uint32_t *imgn, **off;
+} D;
+
+static uint8_t misc[0x400];
+static const uint8_t zero[4];
+
+static unsigned be16(const uint8_t *p) { return (unsigned)(p[0] << 8 | p[1]); }
+
+/* ---- the data ---- */
+
+static uint8_t *slurp(const char *dir, const char *name, size_t *n)
+{
+    char p[800];
+    snprintf(p, sizeof p, "%s/%s", dir, name);
+    FILE *f = fopen(p, "rb");
+    if (!f) return NULL;
+    fseek(f, 0, SEEK_END);
+    long len = ftell(f);
+    fseek(f, 0, SEEK_SET);
+    uint8_t *b = len > 0 ? malloc((size_t)len) : NULL;
+    if (b && fread(b, 1, (size_t)len, f) != (size_t)len) { free(b); b = NULL; }
+    fclose(f);
+    *n = b ? (size_t)len : 0;
+    return b;
+}
+
+static int inc_value(const char *dir, const char *name)
+{
+    size_t n;
+    char *t = (char *)slurp(dir, "pcsnum.inc", &n);
+    if (!t) return -1;
+    char *s = realloc(t, n + 1);
+    if (!s) { free(t); return -1; }
+    s[n] = 0;
+    int v = -1;
+    for (char *p = strstr(s, name); p; p = strstr(p + 1, name)) {
+        char *q = p + strlen(name);
+        while (*q == ' ' || *q == '\t') q++;
+        if (strncmp(q, "equ", 3)) continue;
+        v = atoi(q + 3);
+        break;
+    }
+    free(s);
+    return v;
+}
+
+static void unload(void)
+{
+    uint8_t **all[] = { &D.teams, &D.alts, &D.jname, &D.alut, &D.anthem, &D.tpl, &D.lut, &D.folut, &D.clut, &D.crest, &D.box, &D.boxc,
+                        &D.crowd, &D.geom, &D.lst, &D.pool, &D.banks };
+    for (unsigned i = 0; i < sizeof all / sizeof all[0]; i++) { free(*all[i]); *all[i] = NULL; }
+    if (D.img) for (int t = 0; t < D.nbase; t++) { free(D.img[t]); free(D.off[t]); }
+    free(D.img); free(D.off); free(D.imgn);
+    D.img = NULL; D.off = NULL; D.imgn = NULL;
+    D.ok = 0;
+}
+
+static int fail(const char *dir, const char *why)
+{
+    snprintf(D.why, sizeof D.why, "%s: %s", dir, why);
+    unload();
+    return 0;
+}
+
+/* a piece's tiles (the cartridge's sizetab: its size byte) */
+static unsigned piece_tiles(const uint8_t *p) { return rom_ptr(SYM_sizetab)[p[7]]; }
+
+static int load(const char *dir)
+{
+    unload();
+    D.nbase = inc_value(dir, "PcsNumBase");
+    D.nteams = inc_value(dir, "PcsNumTeams");
+    if (D.nbase <= 0 || D.nteams <= 0) return fail(dir, "no pcsnum.inc (PcsNumBase, PcsNumTeams)");
+    struct { const char *name; uint8_t **b; size_t *n; int need; } f[] = {
+        { "pcsteams.bin", &D.teams, &D.nteams_b, 1 }, { "pcsalts.bin", &D.alts, &D.nalts_b, 1 }, { "pcsjname.bin", &D.jname, &D.njname_b, 1 },
+        { "pcsalut.bin", &D.alut, &D.nalut_b, 1 }, { "pcsanthem.bin", &D.anthem, &D.nanthem_b, 1 }, { "pcstpl.bin", &D.tpl, &D.ntpl_b, 1 },
+        { "pcslut.bin", &D.lut, &D.nlut_b, 1 }, { "pcsfolut.bin", &D.folut, &D.nfolut_b, 1 }, { "pcsclut.bin", &D.clut, &D.nclut_b, 1 },
+        { "pcscrest.bin", &D.crest, &D.ncrest_b, 1 }, { "pcsbox.bin", &D.box, &D.nbox_b, 1 }, { "pcsboxc.bin", &D.boxc, &D.nboxc_b, 1 },
+        { "pcscrowd.bin", &D.crowd, &D.ncrowd_b, 1 }, { "pcsgeom.bin", &D.geom, &D.ngeom_b, 1 }, { "pcslst.bin", &D.lst, &D.nlst_b, 1 },
+        { "pcspool.bin", &D.pool, &D.npool_b, 1 }, { "pcsbanks.bin", &D.banks, &D.nbanks_b, 0 },
+    };
+    for (unsigned i = 0; i < sizeof f / sizeof f[0]; i++) {
+        *f[i].b = slurp(dir, f[i].name, f[i].n);
+        if (!*f[i].b && f[i].need) { char w[80]; snprintf(w, sizeof w, "no %s", f[i].name); return fail(dir, w); }
+    }
+    /* every size checked against the others before anything is read through it */
+    D.njerseys = (int)(D.nteams_b / JREC);
+    D.ntpl = (int)(D.ntpl_b / 2);
+    if (D.nteams_b % JREC || D.njerseys < 2 * D.nteams) return fail(dir, "pcsteams.bin is not 68 bytes a jersey");
+    if (D.nalts_b < (size_t)D.nteams * 4) return fail(dir, "pcsalts.bin is short");
+    if (D.njname_b < (size_t)D.njerseys * 16 || D.nalut_b < (size_t)D.njerseys * 32 || D.nlut_b < (size_t)D.njerseys * 32 ||
+        D.nclut_b < (size_t)D.njerseys * 64) return fail(dir, "a jersey table is short");
+    if (D.nfolut_b < (size_t)D.nteams * D.nteams * 32) return fail(dir, "pcsfolut.bin is short");
+    if (D.nanthem_b < 15 * 32 || D.nboxc_b < 6 * 64 || D.ntpl < D.nbase || D.nbox_b < (size_t)D.ntpl * 14 * 32) return fail(dir, "a table is short");
+    if (D.ngeom_b < 4 || be16(D.geom) < 4 || be16(D.geom) > D.ngeom_b || (D.ngeom_b - be16(D.geom)) % 8) return fail(dir, "pcsgeom.bin is not a frame table");
+    D.npieces = (int)((D.ngeom_b - be16(D.geom)) / 8);
+    if (D.nlst_b < (size_t)D.npieces * 2 * D.nbase) return fail(dir, "pcslst.bin is short");
+    for (unsigned fr = 0; fr + 1 < be16(D.geom) / 2; fr++)   /* (each frame's pieces inside the table) */
+        if (be16(D.geom + 2 * fr) > be16(D.geom + 2 * fr + 2) || be16(D.geom + 2 * fr + 2) > D.ngeom_b) return fail(dir, "pcsgeom.bin's offsets");
+    if (D.ncrowd_b < 0x40 * 2 + 2) return fail(dir, "pcscrowd.bin is short");
+    for (int j = 0; j < D.njerseys; j++) {
+        const uint8_t *r = D.teams + j * JREC;
+        int s = (int16_t)be16(r), b = (int)be16(r + 34);
+        if (s >= D.ntpl || s < -1 || b >= D.nbase) return fail(dir, "pcsteams.bin names a template it has not");
+    }
+    for (int t = 0; t < D.nteams; t++)
+        if ((int)be16(D.alts + 4 * t) + (int)be16(D.alts + 4 * t + 2) > D.njerseys) return fail(dir, "pcsalts.bin names a jersey it has not");
+    /* the SSF2 banks in order: 'PCSB' and its number from 8 */
+    D.nbanks = 0;
+    while (D.banks && (size_t)(D.nbanks + 1) * PCS_WIN_SIZE <= D.nbanks_b) {
+        const uint8_t *k = D.banks + (size_t)D.nbanks * PCS_WIN_SIZE;
+        if (memcmp(k, "PCSB", 4) || (int)be16(k + 4) != 8 + D.nbanks || be16(k + 8) < 4) break;
+        D.nbanks++;
+    }
+    /* each base template's window: its pool tiles, a piece's run once (as the pool shares it) */
+    D.img = calloc((size_t)D.nbase, sizeof *D.img);
+    D.off = calloc((size_t)D.nbase, sizeof *D.off);
+    D.imgn = calloc((size_t)D.nbase, sizeof *D.imgn);
+    if (!D.img || !D.off || !D.imgn) return fail(dir, "out of memory");
+    const uint8_t *pieces = D.geom + be16(D.geom);
+    uint32_t *seen = malloc(D.npool_b / 32 * sizeof *seen + 4);
+    if (!seen) return fail(dir, "out of memory");
+    for (int t = 0; t < D.nbase; t++) {
+        D.img[t] = malloc(PCS_WIN_SIZE);
+        D.off[t] = calloc((size_t)D.npieces, sizeof **D.off);
+        if (!D.img[t] || !D.off[t]) { free(seen); return fail(dir, "out of memory"); }
+        memset(seen, 0xFF, D.npool_b / 32 * sizeof *seen);
+        uint32_t at = 0;
+        const uint8_t *lst = D.lst + (size_t)t * D.npieces * 2;
+        for (int i = 0; i < D.npieces; i++) {
+            unsigned tile = be16(lst + 2 * i), n = piece_tiles(pieces + 8 * i);
+            if (be16(pieces + 8 * i + 4) >= 0xC000) continue;      /* (a crest: built per player) */
+            if ((size_t)(tile + n) * 32 > D.npool_b) { free(seen); return fail(dir, "pcslst.bin points past the pool"); }
+            if (seen[tile] != 0xFFFFFFFFu) { D.off[t][i] = seen[tile]; continue; }
+            if (at + n * 32 > PCS_WIN_SIZE) { free(seen); return fail(dir, "a base template's tiles pass 512 KB"); }
+            memcpy(D.img[t] + at, D.pool + (size_t)tile * 32, n * 32);
+            seen[tile] = D.off[t][i] = at;
+            at += n * 32;
+        }
+        D.imgn[t] = at;
+    }
+    free(seen);
+    snprintf(D.dir, sizeof D.dir, "%s", dir);
+    snprintf(D.why, sizeof D.why, "%s: %d teams, %d base templates, %d SSF2 templates", dir, D.nteams, D.nbase, D.nbanks < NEXTRA ? D.nbanks : NEXTRA);
+    D.ok = 1;
+    return 1;
+}
+
+/* the data for the roster set in use (looked for once a set; the host's folders in order) */
+static int have(void)
+{
+    static char for_set[600];                             /* (the first folder asked: the roster set's) */
+    const char *first = pcs_dir_hook ? pcs_dir_hook(0) : NULL;
+    if (!first) first = "";
+    if (D.tried && !strcmp(for_set, first)) return D.ok && D.nteams == rosters.teams;
+    D.tried = 1;
+    snprintf(for_set, sizeof for_set, "%s", first);
+    snprintf(D.why, sizeof D.why, "no data (the ROM build's output/pcs files) in the roster set's pcs folder or in pcs beside the program");
+    for (int k = 0; pcs_dir_hook; k++) {
+        const char *d = pcs_dir_hook(k);
+        if (!d) break;
+        if (!*d) continue;
+        char t[800];
+        snprintf(t, sizeof t, "%s/pcsnum.inc", d);
+        FILE *f = fopen(t, "rb");
+        if (!f) continue;
+        fclose(f);
+        if (load(d)) break;
+    }
+    if (D.ok) fprintf(stderr, "PC player sprites: %s\n", D.why);
+    else fprintf(stderr, "PC player sprites: %s\n", D.why);
+    if (D.ok && D.nteams != rosters.teams) fprintf(stderr, "PC player sprites: the data has %d teams, the roster set %d: off\n", D.nteams, rosters.teams);
+    return D.ok && D.nteams == rosters.teams;
+}
+
+const char *pcs_status(void) { have(); return D.why; }
+
+static int on(void) { return RULE(RULE_PCSPRITES) && have(); }
+
+/* ---- a team's jersey (PcsJersey, PcsPick) ---- */
+
+static volatile int pick_team[2], pick_sel[2];      /* (the select-sides screen's choice: team + 1, 0 home / 1 away / 2 + n alternate n) */
+
+static int jersey_of(int team, int side)
+{
+    int j = team * 2 + side;
+    if (pick_team[side] != team + 1) return j;
+    int sel = pick_sel[side];
+    if (sel < 2) return team * 2 + sel;
+    int k = sel - 2;
+    if (k >= (int)be16(D.alts + 4 * team + 2)) return j;   /* (past its alternates: its own jersey) */
+    return (int)be16(D.alts + 4 * team) + k;
+}
+
+struct side { int team, jersey, bank, tpl; const uint8_t *colours, *table, *lst, *clut, *lut; };
+
+static int banks_reached(void) { return RULE(RULE_PCSPRITES) >= 2 ? D.nbanks : 0; }
+
+static void pick_of(int team, int side, int j, struct side *s)
+{
+    const uint8_t *r = D.teams + j * JREC;
+    s->team = team;
+    s->jersey = j;
+    int t = (int16_t)be16(r), bank = t >= 0 ? (int)be16(D.tpl + 2 * t) : 0;
+    if (t >= 0 && bank >= 8 && bank - 8 < banks_reached()) {
+        s->bank = bank;
+        s->tpl = t;
+        s->colours = r + 2;
+        s->table = D.banks + (size_t)(bank - 8) * PCS_WIN_SIZE + 8;
+        s->lst = NULL;
+        s->clut = D.clut + j * 64;
+        s->lut = D.lut + j * 32;
+    } else {
+        s->bank = 0;
+        s->tpl = (int)be16(r + 34);
+        s->colours = r + 36;
+        s->table = D.geom;
+        s->lst = D.lst + (size_t)s->tpl * D.npieces * 2;
+        s->clut = D.clut + j * 64 + 32;
+        s->lut = D.lut + j * 32 + 16;
+    }
+    (void)side;
+}
+
+/* side 0 home, 1 visitors as the game has them now: 0 when that team has no jersey in the data */
+static int side_now(int side, struct side *s)
+{
+    int team = side ? g.VisTeam : g.HomeTeam;
+    if (team < 0 || team >= D.nteams) return 0;
+    pick_of(team, side, jersey_of(team, side), s);
+    return 1;
+}
+
+/* ---- the bus (rom.c rom_far): the windows, the crest tiles, the remap tables ---- */
+
+const uint8_t *pcs_far(uint32_t addr)
+{
+    if (addr >= PCS_MISC && addr < PCS_MISC + sizeof misc) return misc + (addr - PCS_MISC);
+    if (addr < PCS_WIN || addr >= PCS_WIN + 2 * PCS_WIN_SIZE) return NULL;
+    if (!D.ok) return zero;
+    struct side s;
+    if (!side_now((int)((addr - PCS_WIN) / PCS_WIN_SIZE), &s)) return zero;
+    uint32_t o = (addr - PCS_WIN) % PCS_WIN_SIZE;
+    if (s.bank) return D.banks + (size_t)(s.bank - 8) * PCS_WIN_SIZE + o;
+    return o < D.imgn[s.tpl] ? D.img[s.tpl] + o : zero;
+}
+
+/* ---- addframe2 ---- */
+
+const uint8_t *pcs_frames(int sc, uint16_t fr, uint16_t art_fr, uint16_t *pfr)
+{
+    if (sc < 0 || sc >= 12 || !on()) return NULL;
+    struct side s;
+    if (!side_now(sc >= 6, &s)) return NULL;
+    if (art_fr >= FIGHT_BLEED_ART && art_fr < FIGHT_BLEED_ART + 12) *pfr = (uint16_t)(845 + art_fr - FIGHT_BLEED_ART);   /* (NHLPA 93's bleeding) */
+    else if (is_mod_frame(fr)) {
+        int pc = mod_frame_pc(fr);
+        *pfr = pc >= 1072 && pc <= 1127 ? (uint16_t)(857 + pc - 1072) : mod_frame(fr);   /* (NHL 95 PC's shot blocks; another: its cartridge frame) */
+    } else *pfr = fr;                                     /* (the cartridge's 1-844, the fights' 354-376 in the PC's style) */
+    return s.table;
+}
+
+uint32_t pcs_piece_src(int sc, const uint8_t *piece)
+{
+    struct side s;
+    int side = sc >= 6;
+    unsigned tile = be16(piece + 4);
+    if (!side_now(side, &s)) return PCS_MISC;
+    if (tile >= 0xC000) {                                 /* a crest: the frame's crest map through the jersey's cell table */
+        unsigned map = tile & 0x3FFF;
+        uint8_t *out = misc + sc * 32;
+        if ((size_t)(map + 1) * 64 > D.ncrest_b) { memset(out, 0, 32); return PCS_MISC + (uint32_t)sc * 32; }
+        const uint8_t *m = D.crest + map * 64;
+        for (int i = 0; i < 32; i++) {
+            uint8_t a = m[2 * i] < 32 ? s.clut[m[2 * i]] : 0, b = m[2 * i + 1] < 32 ? s.clut[m[2 * i + 1]] : 0;
+            out[i] = (uint8_t)((a & 15) << 4 | (b & 15));
+        }
+        return PCS_MISC + (uint32_t)sc * 32;
+    }
+    uint32_t win = PCS_WIN + (uint32_t)side * PCS_WIN_SIZE;
+    if (s.bank) return win + (uint32_t)tile * 32;
+    long i = (piece - (D.geom + be16(D.geom))) / 8;
+    if (i < 0 || i >= D.npieces) return win;
+    return win + D.off[s.tpl][i];
+}
+
+/* ---- colours, box men, the rink's team tiles ---- */
+
+/* the penalty box men in both templates at PCS_BOX_VRAM (PcsBoxLoad): home first, the visitors 14 chars later */
+static void box_load(void)
+{
+    uint16_t saved = g.disflags;
+    g.disflags |= HI(dfng);
+    Vmaddr(PCS_BOX_VRAM * 32);
+    for (int side = 0; side < 2; side++) {
+        struct side s;
+        if (!side_now(side, &s)) {                        /* (a team with no jersey here: clear) */
+            for (int i = 0; i < 14 * 16; i++) vdp_data(0);
+            continue;
+        }
+        const uint8_t *b = D.box + (size_t)s.tpl * 14 * 32;
+        for (int i = 0; i < 8 * 16; i++) vdp_data((uint16_t)be16(b + 2 * i));   /* side view: 8 chars as they are */
+        b += 8 * 32;
+        const uint8_t *c = D.boxc;
+        for (int i = 0; i < 6 * 16; i++) {                /* front view: the crest's pixels through the jersey's table */
+            uint16_t w = (uint16_t)be16(b + 2 * i), out = 0;
+            for (int p = 0; p < 4; p++) {
+                int v = (w >> (12 - 4 * p)) & 15, m = *c++;
+                if (m && m < 32) v = s.clut[m] & 15;
+                out = (uint16_t)(out | v << (12 - 4 * p));
+            }
+            vdp_data(out);
+        }
+    }
+    g.disflags = saved;
+}
+
+void pcs_colours(void)
+{
+    if (!on()) return;
+    for (int side = 0; side < 2; side++) {
+        struct side s;
+        if (!side_now(side, &s)) continue;
+        uint16_t c[16];
+        for (int i = 0; i < 16; i++) c[i] = (uint16_t)be16(s.colours + 2 * i);
+        pal_load_w(0x20 + 0x10 * side, c, 16);
+    }
+    box_load();
+}
+
+void pcs_crowd_reloaded(void) { if (on()) box_load(); }
+
+/* the pair's joint table (PcsFoTab): home x visitors x (visitors on base: bit 0, home on base: bit 1) */
+static int pair_table(void)
+{
+    struct side h, v;
+    if (!side_now(0, &h) || !side_now(1, &v)) return 0;
+    size_t at = (((size_t)h.team * D.nteams + v.team) * 4 + (v.bank ? 0 : 1) + (h.bank ? 0 : 2)) * 8;
+    memcpy(misc + MISC_PAIR, D.folut + at, 8);
+    return 1;
+}
+
+/* the team-line rink tiles (benches, box doors, bench ends: one copy drawn in line 2 for the home bench, line 3 for the visitors')
+ * through the pair's joint table (PcsBenchFix): the cartridge's rink tiles, in place in VRAM */
+static void bench_fix(void)
+{
+    static const uint16_t normal[] = { 257, 258, 259, 260, 261, 262, 263, 267, 268, 269, 270, 271, 274 };
+    static const uint16_t rev[] = { 257, 258, 259, 260, 261, 262, 263, 267, 268, 269, 270, 271, 277 };
+    int reverse = (g.sflags4 & HI(4)) != 0;
+    uint32_t tiles = reverse ? ART(RevRinkTiles) : ART(Rinktiles);
+    unsigned n = m16(tiles);
+    if (n & 0x8000) return;                               /* (packed: not the cartridge's plain tiles) */
+    const uint16_t *l = reverse ? rev : normal;
+    for (unsigned k = 0; k < sizeof normal / sizeof normal[0]; k++) {
+        if (l[k] >= n) continue;
+        remap(tiles + 2 + (uint32_t)l[k] * 32, PCS_MISC + MISC_PAIR, 16, (uint16_t)((g.rinkvrcset + l[k]) << 5));
+    }
+}
+
+uint16_t pcs_load_home(uint32_t gfx, uint16_t start)
+{
+    struct side h;
+    if (!on() || !side_now(0, &h)) return DecompressGraphicsPlain(gfx, start);
+    if (pair_table()) bench_fix();
+    for (int i = 0; i < 8; i++) misc[MISC_NIB + i] = (uint8_t)((h.lut[2 * i] & 15) << 4 | (h.lut[2 * i + 1] & 15));
+    uint16_t c = DecompressGraphicsWithRemap(gfx, start, PCS_MISC + MISC_NIB);
+    g.remapTablePtr = 0;
+    return c;
+}
+
+uint16_t pcs_load_fo(uint32_t tiles, uint16_t start)
+{
+    if (!on() || !pair_table()) return DecompressGraphicsPlain(tiles, start);
+    uint16_t c = DecompressGraphicsWithRemap(tiles, start, PCS_MISC + MISC_PAIR);
+    g.remapTablePtr = 0;
+    return c;
+}
+
+/* showcrowd: the box men's frames (1Ah-1Fh, 39h-3Eh) from the data's table, whose pieces' tile words with bit 15 are box chars */
+const uint8_t *pcs_crowd_frames(int16_t fr)
+{
+    if (!((fr >= 0x1A && fr <= 0x1F) || (fr >= 0x39 && fr <= 0x3E)) || !on()) return NULL;
+    if ((size_t)fr * 2 + 4 > D.ncrowd_b || be16(D.crowd + fr * 2 + 2) > D.ncrowd_b) return NULL;
+    return D.crowd;
+}
+
+/* ---- the jersey selector (the ROM's controller setup PcsJsStart / PcsJsStep, here the select-sides screen) ---- */
+
+/* choice k of a side -> the jersey: its own, its alternates, the other one (NHL Classic's order, as the ROM's) */
+static int choice_jersey(int team, int away, int k, int *sel)
+{
+    int nalt = (int)be16(D.alts + 4 * team + 2);
+    if (k <= 0 || k > nalt + 1) { *sel = away; return team * 2 + away; }
+    if (k == nalt + 1) { *sel = !away; return team * 2 + !away; }
+    *sel = 2 + k - 1;
+    return (int)be16(D.alts + 4 * team) + k - 1;
+}
+
+int pcs_jerseys(int team, int away, const char **names, int max)
+{
+    static char nm[2][16][16];
+    if (!on() || team < 0 || team >= D.nteams) return 0;
+    int n = (int)be16(D.alts + 4 * team + 2) + 2;
+    if (n > max) n = max;
+    if (n > 16) n = 16;
+    for (int k = 0; k < n; k++) {
+        int sel, j = choice_jersey(team, away, k, &sel);
+        const uint8_t *s = D.jname + j * 16;
+        int len = s[0] > 15 ? 15 : s[0];
+        char *o = nm[away & 1][k];
+        for (int i = 0; i < len; i++) o[i] = (char)s[1 + i];
+        o[len] = 0;
+        names[k] = o;
+    }
+    return n;
+}
+
+int pcs_jersey_skater(int team, int away, int k, uint32_t *out, int ow, int oh, uint32_t (*rgb)(uint16_t))
+{
+    if (!on() || team < 0 || team >= D.nteams || ow < 24 || oh < 40) return -1;
+    int sel, j = choice_jersey(team, away, k, &sel);
+    struct side s;
+    pick_of(team, away, j, &s);
+    const uint8_t *alut = D.alut + j * 32 + (s.bank ? 0 : 16);
+    memset(out, 0, sizeof(uint32_t) * (size_t)ow * (size_t)oh);
+    int bx = (ow - 24) / 2, by = oh - 40;
+    for (int y = 0; y < 40; y++)
+        for (int x = 0; x < 24; x++) {
+            int col = x >> 3, tile = y < 32 ? col * 4 + (y >> 3) : 12 + col;   /* (3 x 4 tiles, then 3 x 1: column order) */
+            const uint8_t *t = D.anthem + tile * 32 + (y & 7) * 4 + ((x & 7) >> 1);
+            int v = x & 1 ? *t & 15 : *t >> 4;
+            if (!v) continue;
+            int slot = alut[v] & 15;
+            out[(by + y) * ow + bx + x] = 0xFF000000u | rgb((uint16_t)be16(s.colours + 2 * slot));
+        }
+    return 0;
+}
+
+void pcs_jersey_picked(int side, int team, int k)
+{
+    side &= 1;
+    if (team < 0 || !D.ok || team >= D.nteams) { pick_team[side] = 0; return; }
+    int sel;
+    choice_jersey(team, side, k, &sel);
+    pick_sel[side] = sel;
+    pick_team[side] = team + 1;
+}

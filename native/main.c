@@ -1180,6 +1180,7 @@ static void make_parent(const char *path)
 int main(int argc, char **argv)
 {
     ext_init();                                           /* (an extension's hooks into the game: native/ext.h) */
+    pcsprites_start();                                    /* (RULE_PCSPRITES's data folders and bus window: native/pcsprites.c) */
     { extern void (*season_ext_hook)(uint32_t, int); season_ext_hook = ext_season_at; }
     { extern int (*season_open_hook)(int); season_open_hook = ext_season_open; }
     { extern int (*season_call_hook)(uint32_t *); season_call_hook = ext_season_call; }   /* (a menu line's routine: an extension may call another) */
