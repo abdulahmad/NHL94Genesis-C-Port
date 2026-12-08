@@ -83,6 +83,10 @@ The sound questions are the window's too (`native/ext_game.c`): whether a voice 
 sound effects the extension plays in its own place (`pcsfx_mutes`, `pcsfx_takes`), and the Sega CD scouting report's own clips for a
 player (`voiceclips_on`, `voiceclips_scout_*`); `anthem_rule` (`mods/cartridge.c`) says whether the anthems play before the first face off.
 
+Online play's build check: peers compare the build's identity, which with an extension is this repository's commit and the
+extension folder's (`<commit>+<extension commit>`, each with `-dirty` for changes not committed; `$(OBJ)/build_id/build_id.h`),
+so builds with different extension code don't play each other.
+
 Rules: every rule, the extension's too, is in `rules[]` and in the state, and an online session plays by the host's. A
 row with a rule sets it the way the page's own rows do (kept in settings.ini as `rules.<key>`, the next game's, and offline
 this game's from the next frame).
