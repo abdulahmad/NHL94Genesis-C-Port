@@ -35,6 +35,7 @@
 #include "overbar/plat_pads.h"
 #include "overbar/net.h"
 #include "native.h"
+#include "../mods/leaguefmt.h"
 #include "replaymouse.h"
 #include "rules.h"
 #include "overbar/postfx.h"
@@ -1147,17 +1148,27 @@ static const struct { const char *key, *label; int recommended; const char *help
     [FIX_SHORTHANDED] = { "fix_short_handed", "Three skaters at least", 1, "A team always keeps at least three skaters, however many of its players go to the box." },
     [FIX_ROCKETPASS] = { "fix_rocket_pass", "Rocket pass", 1, "Passes travel at their proper speed: the time to the receiver is worked out in 1/64 s, not in whole eighths cut down (which sent some passes at nearly twice their speed)." },
     [FIX_ORGAN] = { "fix_organ_after_pause", "Organ after a pause", 1, "The organ carries on with its song after a pause, from where it was." },
-    [FIX_FODOTS] = { "fix_faceoff_dots", "Faceoffs on the dots", 0, "Every faceoff on one of the nine dots, as today: centre ice after a goal, the penalised team's end after a penalty, else the nearest dot. A league rule (a league's format.ini faceoff_dots)." },
-    [FIX_HYBRIDICING] = { "fix_hybrid_icing", "Hybrid icing", 0, "Icing decided as the puck crosses the goal line, by who is nearer the end zone dot. A league rule (a league's format.ini icing = hybrid)." },
+    [FIX_FODOTS] = { "faceoff_dots", "Faceoffs on the dots", 0, "Every faceoff on one of the nine dots, as today: centre ice after a goal, the penalised team's end after a penalty, else the nearest dot. A league rule. League's: as the roster set's format.ini says (faceoff_dots; the cartridge's rosters: off); Off or On whatever the set says." },
+    [FIX_HYBRIDICING] = { "icing", "Icing", 0, "Touch: the cartridge's icing, called when a defender touches the puck. Hybrid: decided as the puck crosses the goal line, by who is nearer the end zone dot. A league rule. League's: as the roster set's format.ini says (icing; the cartridge's rosters: touch)." },
     [FIX_INSTIGATOR] = { "fix_instigator", "Instigator serves his minor", 0, "With Fighting on: the instigator's minor goes to the player who started the fight, not to a teammate." },
 };
 _Static_assert(FIX_COUNT == 20, "the Game page's layout lists 20 fix rows");
 static const char *const nose_names[4] = { "off", "recommended", "all", "custom" };
 /* the fix rows' values into the rule bytes (settings.ini rules.fixes_1-3, and this game's rules from now on) */
+static int league_row(int f) { return f == FIX_FODOTS || f == FIX_HYBRIDICING; }   /* (league's / off / on: not a bit) */
 static void fixes_from_rows(void)
 {
     uint8_t b[3] = { 0, 0, 0 };
-    for (int f = 0; f < FIX_COUNT; f++) if (ob_game_get(&host, CD_FIX0 + f)) b[f / 8] |= (uint8_t)(1 << (f % 8));
+    int dots, hybrid;                                     /* (the league rules: "league's" plays the next game's roster set's format.ini) */
+    char dir[600] = "";
+    int ri = F.opt_values ? option_index("rules.rosters") : -1;   /* (the Rosters row's set: the next game's) */
+    if (ri >= 0) rosters_list_dir(F.opt_values[ri], dir, sizeof dir);
+    league_rules(ri >= 0 ? dir : rosters_next_dir(), &dots, &hybrid);
+    for (int f = 0; f < FIX_COUNT; f++) {
+        int v = ob_game_get(&host, CD_FIX0 + f);
+        if (league_row(f)) v = v == 2 || (v == 0 && (f == FIX_FODOTS ? dots : hybrid));
+        if (v) b[f / 8] |= (uint8_t)(1 << (f % 8));
+    }
     if (!F.opt_values) return;
     int changed = 0;
     for (int k = 0; k < 3; k++) {
@@ -1180,7 +1191,7 @@ static void nose_row(int value)
 {
     for (int f = 0; f < FIX_COUNT; f++) {
         if (value < 3) {
-            int v = value == 2 || (value == 1 && fix_rows[f].recommended);
+            int v = league_row(f) ? (value == 2 ? 2 : 0) : value == 2 || (value == 1 && fix_rows[f].recommended);
             if (ob_game_get(&host, CD_FIX0 + f) != v) ob_game_set(&host, CD_FIX0 + f, v);
         }
     }
@@ -1194,6 +1205,7 @@ static void cd_changed(void *ctx, int index, int value)
         int off = 1, all = 1, rec = 1;
         for (int f = 0; f < FIX_COUNT; f++) {
             int v = ob_game_get(&host, CD_FIX0 + f);
+            if (league_row(f)) { off &= v == 0; rec &= v == 0; all &= v == 2; continue; }   /* (the league's: as Off and Recommended leave it) */
             off &= !v; all &= v; rec &= v == fix_rows[f].recommended;
         }
         int n = off ? 0 : rec ? 1 : all ? 2 : 3;
@@ -1235,6 +1247,7 @@ static void cd_changed(void *ctx, int index, int value)
         settings_write();
         if (F.session) return;
         if (F.o->options_use) F.o->options_use(F.opt_values, F.user);
+        fixes_from_rows();                                /* (the league rules follow the new set's format.ini) */
         cd_restart = F.thread != NULL;
         return;
     }
@@ -1499,6 +1512,9 @@ static void game_page_init(void)
     static const char *const shape[2] = { "4:3", "16:9" };
     cd_opts[CD_NOSE] = (ob_game_opt){ "nose4web", "NOSE4Web fixes", nose_names, 4, 0, 1, 1 };   /* (the fixes: their rows' values make the rule bytes) */
     for (int f = 0; f < FIX_COUNT; f++) cd_opts[CD_FIX0 + f] = (ob_game_opt){ fix_rows[f].key, fix_rows[f].label, cd_off_on, 2, 0, 1, 1 };   /* (on the NOSE4Web pages) */
+    static const char *const dots_names[3] = { "league's", "off", "on" }, *const icing_names[3] = { "league's", "touch", "hybrid" };
+    cd_opts[CD_FIX0 + FIX_FODOTS].choices = dots_names; cd_opts[CD_FIX0 + FIX_FODOTS].nchoices = 3;      /* (the league rules: the roster set's */
+    cd_opts[CD_FIX0 + FIX_HYBRIDICING].choices = icing_names; cd_opts[CD_FIX0 + FIX_HYBRIDICING].nchoices = 3;   /* format.ini [rules] unless set) */
     cd_opts[CD_WIDESCREEN] = (ob_game_opt){ "widescreen", "Widescreen", shape, 2, host.widescreen ? 1 : 0, 0, 4 };   /* (each machine its own: wide.c) */
     static const char *const photo_kinds[4] = { "off", "Genesis colours", "full colour", "cartridge colours" };
     cd_opts[CD_PCPHOTOS] = (ob_game_opt){ "pc_photos", "Colour player photos", photo_kinds, 4, 1, 0, 4 };
@@ -1580,6 +1596,7 @@ static void game_page_init(void)
     pv[0][CD_CPU] = pv[1][CD_CPU] = pv[2][CD_CPU] = 0;            /* (the cartridge's computer player in every preset) */
     pv[0][CD_NOSE] = pv[1][CD_NOSE] = 0; pv[2][CD_NOSE] = 1;      /* (the NOSE4Web fixes: the recommended ones in Recommended, none in the originals) */
     for (int f = 0; f < FIX_COUNT; f++) { pv[0][CD_FIX0 + f] = pv[1][CD_FIX0 + f] = 0; pv[2][CD_FIX0 + f] = (signed char)fix_rows[f].recommended; }
+    pv[2][CD_FIX0 + FIX_FODOTS] = pv[2][CD_FIX0 + FIX_HYBRIDICING] = 0;   /* (the league rules: the league's in every preset) */
     pv[1][CD_WHITEICE] = 0;                                                    /* (the PC games' look: not the Sega CD's; off in Recommended too, it is a taste) */
     pv[2][CD_PCPHOTOS] = 1;
     pv[0][CD_BOX] = pv[1][CD_BOX] = 0; pv[2][CD_BOX] = 1;                     /* (Box at start: off as the originals, first launch in Recommended) */
@@ -1766,6 +1783,7 @@ static void game_page_init(void)
     page_setting_up = 1;
     ob_game_set_ops(&host, &ops);
     page_setting_up = 0;
+    fixes_from_rows();                                    /* (the league rules at start: the set's format.ini, as it may have changed since) */
     ob_box_set_show(ob_game_get(&host, CD_BOX));          /* (the row's value at start, an ini's or its default: before ob_box_init) */
 }
 

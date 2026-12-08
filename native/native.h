@@ -135,6 +135,7 @@ int rules_state_rosters(const uint8_t *in, size_t size, uint64_t *hash);   /* a 
 /* roster sets (rosters.c; src/rosters.h): a folder of text files (teams.csv, players.csv ...), made the
  * game's tables at power on (its art past the cartridge); the cartridge's own when none */
 const char *rosters_error(void);         /* why the last call failed */
+const char *rosters_next_dir(void);     /* the next game's set's folder ("": the cartridge's) */
 void rosters_next(const char *dir);      /* the next game's (NULL or "": the cartridge's) */
 /* the next game's roster set as a package's bytes (*out malloc'd: the caller's; a folder's files
  * packed, a package's as they are): their size, 0 (*out NULL) for the cartridge's, -1 */

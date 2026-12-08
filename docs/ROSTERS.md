@@ -357,7 +357,8 @@ game straight after (the season saves it as the home team's win until it is over
 shootout at random. The shootout's goal counts in the score and the standings, not in the players' or goalies' stats.
 
 `[rules]` switches game mods that belong to a league: a ROM build from the league ticks the matching mods (NHL94Genesis
-`tools/league/rules.js` reads them), and the 2013-today format has hybrid icing.
+`tools/league/rules.js` reads them), and the 2013-today format has both. The port's Game page rows *Faceoffs on the
+dots* and *Icing* (Fixes > NOSE4Web) are *League's* in every preset: the roster set playing says.
 
 The limits are the cartridge's: 2 to 8 teams a division, at most 6 divisions, division names up to 14 letters and
 conference names up to 20. `--check-rosters` and the build (`npm run league:check`) say which rule a league breaks.
