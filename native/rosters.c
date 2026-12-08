@@ -1318,6 +1318,9 @@ static void src_team(const struct romsrc *s, int t, struct team *T)
     for (int k = 0; k < 6; k++) T->songs[k] = rs8(s, s->table[RS_TeamSongs] + 6u * (uint32_t)t + (uint32_t)k);
     for (int l = 0; l < 8; l++)
         for (int k = 0; k < 7; k++) T->line[l][k] = rs8(s, b + rs16(s, b + 6) + 8u * (uint32_t)l + (uint32_t)k);
+    for (int k = 0; k < 3; k++)                           /* (a fourth line a league ROM keeps in the spare 8th bytes of SC1 SC2 CHK) */
+        T->f4[k] = rs8(s, b + rs16(s, b + 6) + 8u * (uint32_t)(1 + k) + 7u);
+    if (!T->f4[0] || !T->f4[1] || !T->f4[2] || T->f4[0] > ROSTER || T->f4[1] > ROSTER || T->f4[2] > ROSTER) memset(T->f4, 0, sizeof T->f4);
     T->has_lines = 0xFF;
     uint32_t p = b + rs16(s, b);
     while (rs16(s, p) != 2 && T->players < ROSTER) {
@@ -1473,6 +1476,8 @@ static void roster_team_of(const struct folder *L, int t, const uint32_t *photo_
     uint16_t w = G->starts;                               /* (as the game counts them) */
     do G->goalies++; while ((w = (uint16_t)(w << 4)) != 0);
     for (int l = 0; l < 8; l++) memcpy(G->lines[l], T->line[l], 7);
+    if (T->f4[0] && T->f4[1] && T->f4[2])               /* (a whole fourth line in the spare 8th bytes of SC1 SC2 CHK: LW C RW, the ROM's fourlines mod plays it) */
+        for (int k = 0; k < 3; k++) G->lines[1 + k][7] = T->f4[k];
     G->players = (uint8_t)T->players;
     for (int i = 0; i < T->players; i++) {
         const struct player *P = &T->pl[i];
