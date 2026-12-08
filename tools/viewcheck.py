@@ -79,6 +79,7 @@ NOT_PICTURE = {
     'widescreen': 'the aspect itself: every option here is run in both',
     'pc_photos': 'the player cards, not the rink',
     'box_intro': 'its own screen before the game (Overbar box), not the rink',
+    'nose4web': 'game rules (the NOSE4Web fixes, RULE_FIXES_1-3): play only, none draws; its fix rows are hidden rows of it',
     'rosters': MENU, 'rosters_menu': MENU,
     'debug_fight_cheat': MENU, 'debug_period_lengths': MENU,
     'cd_music': SOUND, 'crowd_cart': SOUND, 'crowd_cart_vol': SOUND, 'crowd_cd': SOUND, 'crowd_cd_vol': SOUND,
