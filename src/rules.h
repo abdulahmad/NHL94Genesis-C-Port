@@ -78,7 +78,7 @@ enum {
     RULE_CPU_HABITS,            /* Custom: 1 reads how you attack */
     RULE_CPU_PAD,               /* Custom: 1 the pad player's rule values */
     RULE_SPARE_48,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
-    RULE_SPARE_49,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
+    RULE_SCORE92,               /* 1: NHL 92's score box, each team's logo over its score (mods/scorebox92.c); 0 the cartridge's names */
     RULE_SPARE_50,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_SPARE_51,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_SPARE_52,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
@@ -459,6 +459,11 @@ size_t cpu_state_save(uint8_t *out);
 void cpu_state_load(const uint8_t *in);
 extern int cpu_bench_team, cpu_bench_seed;
 void pass_cpu_drop(struct SortObj *q);           /* (an extension's NHL 95 PC drop pass to q for the computer: dopass then passes to him) */
+/* RULE_SCORE92 (mods/scorebox92.c): setupice's tiles from c (the two logos, 8 tiles) -> the next free tile; printscores1's box
+ * inside its frame. score92_logo (native/scorebox92.c): team's logo, 16 x 16 RGB over black; -1 none (black) */
+uint16_t sb92_load(uint16_t c);
+void sb92_draw(void);
+int score92_logo(uint16_t team, uint8_t rgb[16 * 16 * 3]);
 #ifdef NHL94_VANILLA
 #define CPU_EXT 0
 #else
