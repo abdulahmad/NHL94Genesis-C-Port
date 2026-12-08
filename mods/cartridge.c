@@ -12,7 +12,6 @@
 const struct lines_ext *const lines_ext = &lines4_ext;    /* (src/rules.h: the Lines row's 4 lines, mods/lines4.c; on() 0 the cartridge's;
                                                            *  the VANILLA build's never asked, native/vanilla/mods.c) */
 const struct anims_ext *const anims_ext = 0;              /* (src/rules.h: no animations but the game's, mods/anims.c) */
-const struct cpu_ext *const cpu_ext = 0;                  /* (src/rules.h: the cartridge's computer players) */
 const struct rink_size *NI rink_size(void) { return arena_rink(); }   /* (src/rules.h: the cartridge's rink, or an old arena's shorter one) */
 
 /* the rules an extension may play by (src/rules.h): none here */
@@ -94,6 +93,7 @@ int32_t pen_goal_keep(const struct Team *tm, uint8_t box, uint16_t st) { (void)t
 int moves_fake_pc(uint16_t d1, struct SortObj *o) { (void)d1; (void)o; return 0; }
 int moves_scatter(struct SortObj *o, struct SortObj *rcv) { (void)o; (void)rcv; return 0; }
 int moves_pass_lane(const struct SortObj *p, const struct SortObj *o) { (void)p; (void)o; return 0; }
+void pass_cpu_drop(struct SortObj *q) { (void)q; }   /* (src/rules.h: no NHL 95 PC drop pass here) */
 void moves_scatter_pass(struct SortObj *o, struct SortObj *rcv) { (void)o; (void)rcv; }
 
 /* NHL 95 PC's three stars. The cartridge has its "Stars of the Game" box at the final horn and nothing after. */
