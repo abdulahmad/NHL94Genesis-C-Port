@@ -175,15 +175,29 @@ static void make_schedule(void)
  * SeasonFormat: the teams in the season, its divisions and their standings titles, the playoff format. Without them, or
  * when they break a rule (said on stderr): the build's own, today's NHL. */
 static uint8_t format[SF_BYTES];
+static struct league_names format_names;
 static int format_ok;
 static void make_divisions(void)
 {
     format_ok = 0;
     if (!rosters_dir || !rosters_dir() || !rosters_dir()[0]) return;
     char why[300];
-    int r = league_format(rosters_dir(), rosters.playoff_teams < 32 ? rosters.playoff_teams : 32, team_of, format, why, sizeof why);
+    int r = league_format_names(rosters_dir(), rosters.playoff_teams < 32 ? rosters.playoff_teams : 32, team_of, format, &format_names,
+                                why, sizeof why);
     if (r < 0) fprintf(stderr, "season: %s: %s (the season plays today's NHL format)\n", rosters_dir(), why);
     format_ok = r > 0;
+}
+/* the names of the season's conference c and division (standings group) g, as the league spells them (NULL: the season's
+ * own format, no league's) */
+const char *season_conf_name(int c)
+{
+    if (!made) make();
+    return format_ok && c >= 0 && c < 2 && format_names.conf[c][0] ? format_names.conf[c] : NULL;
+}
+const char *season_div_name(int g)
+{
+    if (!made) make();
+    return format_ok && g >= 0 && g < SF_MAX_DIVISIONS && format_names.div[g][0] ? format_names.div[g] : NULL;
 }
 /* the roster set's season format reads (the LEAGUE=32 season, any team count up to 32, plays it) */
 int season_format_ok(void)

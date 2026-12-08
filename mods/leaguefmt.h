@@ -29,4 +29,10 @@
  * divisions.csv (the season's own, today's NHL, then); -1 it breaks a rule (why says which). */
 int league_format(const char *dir, int teams, int (*team_of)(const char *ab), uint8_t out[SF_BYTES], char *why, size_t why_size);
 
+/* the names as format.ini or divisions.csv spells them, in SeasonFormat's order: conf[c] (conferences, 1 or 2), div[g] and
+ * the conference div_conf[g] it is in (the standings' groups) */
+struct league_names { char conf[2][24]; char div[SF_MAX_DIVISIONS][16]; uint8_t div_conf[SF_MAX_DIVISIONS]; };
+int league_format_names(const char *dir, int teams, int (*team_of)(const char *ab), uint8_t out[SF_BYTES],
+                        struct league_names *names, char *why, size_t why_size);
+
 #endif

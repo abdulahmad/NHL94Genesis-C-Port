@@ -68,6 +68,12 @@ static unsigned title(uint8_t *o, const char *conf, const char *div)
 
 int league_format(const char *dir, int teams, int (*team_of)(const char *ab), uint8_t out[SF_BYTES], char *why, size_t why_size)
 {
+    return league_format_names(dir, teams, team_of, out, NULL, why, why_size);
+}
+
+int league_format_names(const char *dir, int teams, int (*team_of)(const char *ab), uint8_t out[SF_BYTES],
+                        struct league_names *names, char *why, size_t why_size)
+{
     struct fmt F;
     memset(&F, 0, sizeof F);
     F.games = 82; F.spots = 3; F.seeding = 1; F.winners_first = 1; F.reseed = 0;
@@ -191,6 +197,10 @@ int league_format(const char *dir, int teams, int (*team_of)(const char *ab), ui
     }
     /* SeasonFormat: the first conference's divisions, then the second's */
     memset(out, 0, SF_BYTES);
+    if (names) {
+        memset(names, 0, sizeof *names);
+        for (int c = 0; c < F.confs; c++) snprintf(names->conf[c], sizeof names->conf[c], "%s", F.conf[c]);
+    }
     out[SF_TEAMS] = (uint8_t)teams; out[SF_LAST] = (uint8_t)(teams - 1);
     out[SF_DIVISIONS] = (uint8_t)F.divs; out[SF_CONFDIVS] = (uint8_t)per[0];
     out[SF_SEEDING] = (uint8_t)F.seeding; out[SF_SPOTS] = (uint8_t)F.spots; out[SF_WINNERS_FIRST] = (uint8_t)(F.winners_first != 0);
@@ -204,6 +214,7 @@ int league_format(const char *dir, int teams, int (*team_of)(const char *ab), ui
             o[0] = (uint8_t)F.div[d].n;
             memcpy(o + 1, F.div[d].team, (size_t)F.div[d].n);
             title(out + SF_TITLES + SF_TITLE_ROOM * g, F.conf[c], F.div[d].name);
+            if (names) { snprintf(names->div[g], sizeof names->div[g], "%s", F.div[d].name); names->div_conf[g] = (uint8_t)c; }
             g++;
         }
     return 1;
