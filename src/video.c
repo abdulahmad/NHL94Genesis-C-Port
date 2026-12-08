@@ -254,6 +254,7 @@ void updatescroll(struct Vid *v)
     uint32_t map = (g.sflags4 & HI(4)) ? ART(RevRinkTilelist) : ART(Rinktilelist);
     map += rd32(rom_ptr(map) + 4);                        /* the map header: chars per row, then the rows */
     uint16_t perrow = rd16(rom_ptr(map));
+    map = rink_map(map);                                  /* (a shorter rink's own map: rules.h) */
     int up = d1 < d4;
     for (int d3 = 0x1F; d3 >= 0; d3--) {                  /* dbeq: stop at the old row */
         int16_t d0 = (int16_t)(((-d1 + (up ? 0x1D : 0x1E)) & 0x1F) << 7);

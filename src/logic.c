@@ -49,10 +49,11 @@ int16_t rink_cut(int16_t y0, int16_t y)
 {
     const struct rink_size *r = rink_size();
     if (!r || !r->cutd) return y;
-    int16_t a0 = y0 < 0 ? (int16_t)-y0 : y0, a = y < 0 ? (int16_t)-y : y, c = r->cut, e = (int16_t)(c + r->cutd);
+    int16_t d = y < 0 && r->cutdn ? r->cutdn : r->cutd;   /* (the near side's strip: rules.h cutdn) */
+    int16_t a0 = y0 < 0 ? (int16_t)-y0 : y0, a = y < 0 ? (int16_t)-y : y, c = r->cut, e = (int16_t)(c + d);
     if ((y0 < 0) != (y < 0) && a0 && a) return y;
-    if (a0 < c && a >= c) a = (int16_t)(a + r->cutd);
-    else if (a0 >= e && a < e) a = (int16_t)(a - r->cutd);
+    if (a0 < c && a >= c) a = (int16_t)(a + d);
+    else if (a0 >= e && a < e) a = (int16_t)(a - d);
     else return y;
     return y < 0 ? (int16_t)-a : a;
 }

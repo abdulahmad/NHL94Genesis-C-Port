@@ -38,7 +38,9 @@ static inline int16_t view_cut(int16_t x, int16_t y)
     if (!r || !r->cutd) return 0;
     int16_t ax = x < 0 ? (int16_t)-x : x, a = y < 0 ? (int16_t)-y : y;
     int16_t c = ax <= r->side + 8 ? r->cut : r->cuts;
-    int16_t s = a < c ? 0 : a >= c + r->cutd ? r->cutd : (int16_t)(a - c);
+    /* (the near side's length below the red line; the reverse angle has y and the camera turned: its near side is the far one) */
+    int16_t d = r->cutdn && (y < 0) != ((g.sflags4 & HI(4)) != 0) ? r->cutdn : r->cutd;
+    int16_t s = a < c ? 0 : a >= c + d ? d : (int16_t)(a - c);
     return y < 0 ? (int16_t)-s : s;
 #endif
 }

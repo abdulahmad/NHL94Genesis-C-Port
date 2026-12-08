@@ -168,6 +168,11 @@ on or off, and each machine in an online game can set it for itself. Nothing of 
   face-off dots, the trapezoid behind the net and the crease cut straight at the posts (the cartridge rink keeps its size). The same
   redrawing as the NHL 94 Genesis ROM's rink-solid and rink-modern mods, done on the finished picture in 4:3, the wide rink, the
   instant replay and its 16:9 sides and the reverse angle; play is unchanged. *Cartridge* in every preset. Headless: `--rink-lines 1|2`.
+- **Arena rinks**: the old arenas' shorter rinks, as the NHL 94 Genesis ROM's arenas mod has them. When the home team plays in
+  Boston Garden (191 ft: rows of the end zones left out, 8 ft), Buffalo's Memorial Auditorium (196 ft: 5 ft of the neutral zone) or
+  Chicago Stadium (188 ft: 11 ft of the neutral zone), whole tile rows of the rink are left out (the side stands lose as many, clear
+  of the benches and boxes) and play skips over them, so no tile, line or constant moves. Keyed on the home team's arena, so today's
+  teams keep the cartridge's rink. A game rule (online, the host's); off in every preset. Headless: `--rule arena_rinks=1`.
 - **Fighting**: fights in the style of NHL '93, ported from its code. The row has four choices. *NHL 93*: a hard check between two players with
   fighting ratings starts a fight (the 93 odds: fighting ratings, checks taken, how long since the last fight). *NHL 92*: the 92 roll, the two
   players' aggression plus how hard the hit was, so any hard hit between aggressive players can start one. *Hybrid*: 92's aggression roll, but only

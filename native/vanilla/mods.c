@@ -70,3 +70,7 @@ void season_league_power_on(void) {}
 uint32_t season_save_bytes(void) { return 0x8000u; }
 uint32_t season_linedata(void) { return 0x7EF6u; }
 void crowd_ice_fix(const uint8_t *from, const uint8_t *to) { (void)from; (void)to; }   /* (the cartridge's line 2) */
+
+/* (mods/arenas.c: the cartridge's rink) */
+const struct rink_size *arena_rink(void) { return 0; }
+int arenas_bus(uint32_t addr, uint8_t *v) { (void)addr; (void)v; return 0; }
