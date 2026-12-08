@@ -554,11 +554,14 @@ int wide_frame(const mdrt_vdp *v, const uint32_t *pic, int w, int h, int pitch, 
         for (int x = 0; x < M; x++) { o[x] = wide_rgb(v, idx[x]); o[w + M + x] = wide_rgb(v, idx[w + M + x]); }
     }
     whiteice_sides(v, out, ow, h, opitch, M);                /* (white ice's starbursts in the sides as in the middle) */
+    if (replay) {                                            /* (the rink's lines past the edges, before an extension's layers, as in the
+                                                              *  middle: its ice effects and shadows go over the lines) */
+        rinklines_cols(v, out + M, opitch, -M, 0, h, 0, pclayers_rgb, pclayers_faded);
+        rinklines_cols(v, out + M, opitch, w, w + M, h, 0, pclayers_rgb, pclayers_faded);
+    }
     if (replay) ext_sides(1, v, out, opitch, M, w, h);     /* (an extension's layers past the edges: native/ext.h) */
     if (replay) {                                            /* (the benches' and boxes' floors past the edges too, over an extension's men:
                                                               *  the reverse angle's as well, benchfloor.c turns its rectangles) */
-        rinklines_cols(v, out + M, opitch, -M, 0, h, 0, pclayers_rgb, pclayers_faded);   /* (the rink's lines too, under the floors) */
-        rinklines_cols(v, out + M, opitch, w, w + M, h, 0, pclayers_rgb, pclayers_faded);
         benchfloor_cols(v, out + M, opitch, -M, 0, h, 0, pclayers_rgb, pclayers_faded);
         benchfloor_cols(v, out + M, opitch, w, w + M, h, 0, pclayers_rgb, pclayers_faded);
     }
