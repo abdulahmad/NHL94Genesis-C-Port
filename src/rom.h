@@ -15,6 +15,7 @@ __attribute__((noreturn, cold)) void rom_bad_address(uint32_t addr);
 /* past rom_limit: what the season code reads there (mods/season_rt.c season_far: its own data and NHL 95's pictures,
  * src/rules.h RULE_SEASON), else a stray pointer */
 extern const uint8_t *(*rom_far_hook)(uint32_t addr);
+extern const uint8_t *(*rom_far_hook2)(uint32_t addr);   /* (asked when the first has no byte there) */
 __attribute__((cold)) const uint8_t *rom_far(uint32_t addr);
 /* the byte at 68k address addr: the cartridge's, or a roster set's art past it (below rom_limit:
  * anything else is a stray pointer) */

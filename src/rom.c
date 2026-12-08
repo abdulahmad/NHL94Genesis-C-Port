@@ -26,9 +26,11 @@ void rom_bad_address(uint32_t addr)
 }
 
 const uint8_t *(*rom_far_hook)(uint32_t addr);
+const uint8_t *(*rom_far_hook2)(uint32_t addr);
 const uint8_t *rom_far(uint32_t addr)
 {
     const uint8_t *p = rom_far_hook ? rom_far_hook(addr) : NULL;
+    if (!p && rom_far_hook2) p = rom_far_hook2(addr);     /* (a second: RULE_PCSPRITES's windows, mods/pcsprites.c pcs_far) */
     if (!p) rom_bad_address(addr);
     return p;
 }

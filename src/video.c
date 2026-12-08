@@ -46,6 +46,8 @@ static void crowd_frame(int16_t d0, const uint8_t *a1, int16_t d4, int16_t d5, s
     if (d0 == 0) return;
     if (g.sflags & HI(sfhor)) d0 = (int16_t)(d0 + 0x1F);
     if ((int16_t)v->link >= SAT_MAX) return;
+    const uint8_t *box = pcs_crowd_frames(d0);          /* (RULE_PCSPRITES: the box men in their templates, mods/pcsprites.c) */
+    if (box) a1 = box;
     unsigned idx = (unsigned)d0 * 2;
     int16_t n = (int16_t)(((rd16(a1 + idx + 2) - rd16(a1 + idx)) >> 3) - 1);
     const uint8_t *a0 = a1 + rd16(a1 + idx);
@@ -54,7 +56,8 @@ static void crowd_frame(int16_t d0, const uint8_t *a1, int16_t d4, int16_t d5, s
     for (; n >= 0; n--, a0 += 8) {
         int16_t sx = (int16_t)rd16(a0), sy = (int16_t)rd16(a0 + 2);
         if (y0 > sy || y1 < sy || x0 - view_more() > sx || x1 + view_more() < sx) continue;
-        uint16_t tile = (uint16_t)((rd16(a0 + 6) & 0xF800) + rd16(a0 + 4) + g.crowdvrcset);
+        uint16_t tw = (uint16_t)rd16(a0 + 4);
+        uint16_t tile = (uint16_t)((rd16(a0 + 6) & 0xF800) + (box && (tw & 0x8000) ? (tw & 0x7FF) + PCS_BOX_VRAM : tw + g.crowdvrcset));
         sat_entry(v, (uint16_t)(sy + 0x70 - y0), a0[7], tile, (uint16_t)(sx + 0x70 - x0));
         if (v->link == SAT_MAX) return;
     }
@@ -579,7 +582,14 @@ void addframe2(int16_t x, int16_t y, struct SpriteHead *o, struct Vid *v)
     int16_t d5;
     uint16_t art_fr = fr;                                     /* (a player lying bleeding: NHLPA 93's injured frames, fight.c) */
     if (spr_sc >= 0 && spr_sc < 12 && fr >= SYM_SPFinjury1 && fr < SYM_SPFinjury1 + 12 && fight_bleeding(sortobj((uint16_t)spr_sc))) art_fr = (uint16_t)(FIGHT_BLEED_ART + fr - SYM_SPFinjury1);
-    if (spr_art_hook && spr_art_hook(art_fr, &own, &own_n, &tiles) && own_n > 0 && own_n <= 8) { a2 = own; d5 = (int16_t)(own_n - 1); }   /* (the host's art: NHL 93's fight frames) */
+    uint16_t pfr;
+    const uint8_t *pcs = pcs_frames(spr_sc, fr, art_fr, &pfr);   /* (RULE_PCSPRITES: his team's jersey template, mods/pcsprites.c) */
+    if (pcs) {
+        unsigned idx = pfr * 2u;
+        if (!((int16_t)idx < (int16_t)rd16(pcs + 2))) { o->attribute = attr_saved; return; }
+        d5 = (int16_t)(((rd16(pcs + idx + 2) - rd16(pcs + idx)) >> 3) - 1);
+        a2 = pcs + rd16(pcs + idx);
+    } else if (spr_art_hook && spr_art_hook(art_fr, &own, &own_n, &tiles) && own_n > 0 && own_n <= 8) { a2 = own; d5 = (int16_t)(own_n - 1); }   /* (the host's art: NHL 93's fight frames) */
     else {
         tiles = ART(Spritetiles);
         unsigned idx = mod_frame(spr_sc >= 0 && spr_sc < 12 ? fight_frame_shown(fr, sortobj((uint16_t)spr_sc)->facedir) : fr) * 2u;   /* (a fighter: the cartridge has no fight art, fight.c; a mod frame: its cartridge frame, mods/anims.c) */
@@ -600,7 +610,7 @@ void addframe2(int16_t x, int16_t y, struct SpriteHead *o, struct Vid *v)
             }
             if (!dup) {
                 d3 = (uint16_t)(d3 + prev_count);
-                uint32_t src = tiles + ((int32_t)(int16_t)tile << 5);
+                uint32_t src = pcs ? pcs_piece_src(spr_sc, a2) : tiles + ((int32_t)(int16_t)tile << 5);
                 dma_entry(v, src, (uint16_t)(count << 4), (uint16_t)((d3 + o->VRchar) << 5));
             }
             prev_tile = tile;

@@ -225,7 +225,12 @@ uint16_t setupEASportsMap(void)
 uint16_t ReloadEnergyBarTiles(void) { return DecompressGraphicsPlain(ART(EnergyBarMap) + 8, g.energybarchars); }
 
 /* setup94.asm:ReloadCrowdTiles. -> d4 = the char after them */
-uint16_t ReloadCrowdTiles(void) { return DecompressGraphicsPlain(ART(CrowdFrameList) + 8, g.crowdvrcset); }
+uint16_t ReloadCrowdTiles(void)
+{
+    uint16_t c = DecompressGraphicsPlain(ART(CrowdFrameList) + 8, g.crowdvrcset);
+    pcs_crowd_reloaded();                                 /* (RULE_PCSPRITES: the box men's chars again) */
+    return c;
+}
 
 /* setup94.asm:ReloadRefHorTiles. The horizontal referee tiles at ExtraChars -> d4. */
 uint16_t ReloadRefHorTiles(void) { return DecompressGraphicsPlain(ART(RefMap2) + 8, g.ExtraChars); }
@@ -233,7 +238,7 @@ uint16_t ReloadRefHorTiles(void) { return DecompressGraphicsPlain(ART(RefMap2) +
 /* setup94.asm:ReloadRefTiles. The referee tiles (RefsMap) at ExtraChars -> d4. */
 uint16_t ReloadRefTiles(void) { return DecompressGraphicsPlain(ART(RefsMap) + 8, g.ExtraChars); }
 /* setup94.asm:ReloadFaceOffTiles. The faceoff sprite tiles at faceoffvrcset -> d4. */
-uint16_t ReloadFaceOffTiles(void) { return DecompressGraphicsPlain(ART(FaceOffSprites) + 8, g.faceoffvrcset); }
+uint16_t ReloadFaceOffTiles(void) { return pcs_load_fo(ART(FaceOffSprites) + 8, g.faceoffvrcset); }   /* (RULE_PCSPRITES: in the pair's colours) */
 /* setup94.asm:ReloadFaceOffMap. The faceoff map tiles at ExtraChars -> d4. */
 uint16_t ReloadFaceOffMap(void) { return DecompressGraphicsPlain(ART(FaceOffMap) + 8, g.ExtraChars); }
 
@@ -470,6 +475,7 @@ void setplayercolors(void)
         if (jersey_colours_hook) jersey_colours_hook(team, away, c);           /* (the host's: an alternate jersey) */
         pal_load_w(0x20 + 0x10 * away, c, 0x10);
     }
+    pcs_colours();                                        /* (RULE_PCSPRITES: the jersey templates' colours, the box men) */
 }
 
 /* setup94.asm:PeriodOver. The period is over: count it (gsp) and flip the ends; after the third

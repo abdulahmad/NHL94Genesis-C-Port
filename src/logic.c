@@ -3654,7 +3654,7 @@ void puckfaceoff2(struct Team *tm, struct SortObj *o)
     hold_skate_place();                                      /* (an extension's: shown where they are, not at the spots) */
     uint16_t d4 = DecompressGraphicsPlain(ART(FaceOffMap) + 8, g.ExtraChars);
     g.faceoffvrcset = d4;
-    DecompressGraphicsPlain(ART(FaceOffSprites) + 8, d4);
+    pcs_load_fo(ART(FaceOffSprites) + 8, d4);            /* (RULE_PCSPRITES: in the pair's joint colours; else DecompressGraphicsPlain) */
     g.arenaanim = 0xFFFF;
     if ((g.sflags7 & 1) && (int16_t)g.faceoffanim[0] >= 0)
         StartArenaAnim(g.faceoffanim[0]);
