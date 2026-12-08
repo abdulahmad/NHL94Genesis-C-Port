@@ -41,6 +41,7 @@ EXT_AT = [('PickSeasonStartDay', 0), ('ReadDayGames', 1), ('SeasonGameStart', 0)
 SUBST = ['Teamblocksmap', 'CalOpponentMap', 'CalMonthMap']   # (0 1 2: season_subst's)
 SUBST_ALIAS = {'SeasonTeamblocks': 'Teamblocksmap'}
 NATIVE = {'SeasonSetupMenu': 'GameSetUpMenu'}   # (season labels the port runs natively: a call goes to R_<the port's name>)
+SKIP_RANGE = ('BootInfo', 'ModsRomEnd')   # (not translated: the bootinfo mod's boot pages, the cartridge's start; the port has its own)
 NATIVE_RANGE = ('SeasonSetupMenu', 'SeasonTicker')   # (not translated: setupmenu94.asm, the menu with each Play Mode's lines; src/optsetup.c hides them)   # (the season mod's own names for the same art: equ Teamblocksmap)
 EXT_DATA = ['SeasonSchedule', 'SeasonScheduleEndAt', 'StandingsGroup0', 'StandingsGroup1', 'StandingsGroup2', 'StandingsGroup3',
             'SeasonDayBase', 'CalendarFirstXTbl', 'CalendarFirstDayTbl', 'CalMonthFrames', 'CalMonthMap', 'CalOpponentMap']   # (SeasonScheduleEndAt: LEAGUE=32 only)
@@ -65,6 +66,9 @@ def main(season_lst, season_bin, retail_lst, out_c, out_h, variant=''):
     C = scan.code_lines(L, LO, hi)
     if all(n in lab for n in NATIVE_RANGE):                  # (the season mod's own setup menu: the port has its own, run natively)
         s0, e0 = (lab[n] for n in NATIVE_RANGE)
+        C = [c for c in C if not s0 <= c[0] < e0]
+    if all(n in lab for n in SKIP_RANGE):                    # (the bootinfo mod's boot pages, past the season's code: never called from it)
+        s0, e0 = (lab[n] for n in SKIP_RANGE)
         C = [c for c in C if not s0 <= c[0] < e0]
     INS = {a: m68k.decode(rom, a) for a, _, _ in C}
     TEXT = {a: t for a, t, _ in C}
