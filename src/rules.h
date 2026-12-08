@@ -82,7 +82,9 @@ enum {
     RULE_SPARE_52,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_SPARE_53,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_SPARE_54,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
-    RULE_SPARE_55,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
+    RULE_ARENAS,                /* 1: the old arenas' shorter rinks (mods/arenas.c, the NHL 94 Genesis ROM's arenas mod): with Boston Garden,
+                                 * Buffalo's Memorial Auditorium or Chicago Stadium as the home team's arena, whole tile rows of ice are left
+                                 * out (rink_size's cut), so the rink is shorter; every other arena the cartridge's */
     RULE_COUNT
 };
 /* the original's values */
@@ -451,10 +453,17 @@ extern const struct cpu_ext *const cpu_ext;
  * cut, cutd: a shorter rink (an arena under 200 feet): cutd of the rink's length is left out each side of the red line, from cut
  * away from it (0: none). The game plays the cartridge's rink with that strip of ice gone: what moves onto its near edge is at its
  * far edge (src/logic.c rink_cut), and the picture closes over it (src/view.h view_y, view_vpos). cuts: where the picture leaves
- * the same length out beside the boards (the benches and the boxes are not cut through) */
-struct rink_size { int16_t side, dot, cam, blue, xs, cut, cutd, cuts; };
+ * the same length out beside the boards (the benches and the boxes are not cut through). cutdn: the strip's length on the near
+ * side (y below the red line; 0: cutd), where a rink of whole tile rows leaves out more on one side (mods/arenas.c) */
+struct rink_size { int16_t side, dot, cam, blue, xs, cut, cutd, cuts, cutdn; };
 const struct rink_size *rink_size(void);
+/* the rink map updatescroll queues rows from (the cartridge's Rinktilelist or RevRinkTilelist map, past its header offset): a
+ * shorter rink's own (mods/arenas.c, served to the VDP's DMA on the 68k bus: arenas_bus), else map */
+uint32_t rink_map(uint32_t map);
+int arenas_bus(uint32_t addr, uint8_t *v);   /* (native/main.c read68k: a byte of a shorter rink's map, 1 if addr is one) */
+const struct rink_size *arena_rink(void);    /* (mods/arenas.c: RULE_ARENAS's rink for the home team's arena, NULL the cartridge's) */
 #ifdef NHL94_VANILLA
+#define rink_map(map) (map)
 #define RINK_SIDE 0x88
 #define rink_cut(y0, y) ((void)(y0), (y))
 #define RINK_DOT 0x46

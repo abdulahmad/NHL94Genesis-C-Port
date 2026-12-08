@@ -11,7 +11,7 @@
 const struct lines_ext *const lines_ext = 0;              /* (src/rules.h: the cartridge's lines) */
 const struct anims_ext *const anims_ext = 0;              /* (src/rules.h: no animations but the game's, mods/anims.c) */
 const struct cpu_ext *const cpu_ext = 0;                  /* (src/rules.h: the cartridge's computer players) */
-const struct rink_size *NI rink_size(void) { return NULL; }   /* (src/rules.h: the cartridge's rink) */
+const struct rink_size *NI rink_size(void) { return arena_rink(); }   /* (src/rules.h: the cartridge's rink, or an old arena's shorter one) */
 
 /* the rules an extension may play by (src/rules.h): none here */
 int NI referee_on(void) { return 0; }

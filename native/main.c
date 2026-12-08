@@ -252,6 +252,7 @@ static uint8_t read68k(void *user, uint32_t addr)
         }
     }
     { uint8_t v; if (fight93_bus(addr, &v)) return v; }   /* (NHL 93's fight frames' tiles: fight93.c) */
+    { uint8_t v; if (arenas_bus(addr, &v)) return v; }    /* (an old arena's shorter rink map: mods/arenas.c) */
     return m8(addr);
 }
 
