@@ -79,7 +79,8 @@ enum {
     RULE_CPU_PAD,               /* Custom: 1 the pad player's rule values */
     RULE_SPARE_48,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_SCORE92,               /* 1: NHL 92's score box, each team's logo over its score (mods/scorebox92.c); 0 the cartridge's names */
-    RULE_SPARE_50,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
+    RULE_PCSPRITES,             /* the players in NHL 95 PC's pictures, as the NHL 94 Genesis ROM's pcsprites mod draws them (mods/pcsprites.c):
+                                 * 1 the 4 MB cartridge's base templates, 2 the SSF2 cartridge's (every template); 0 the cartridge's sprites */
     RULE_SPARE_51,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_SPARE_52,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_SPARE_53,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
@@ -464,6 +465,31 @@ void pass_cpu_drop(struct SortObj *q);           /* (an extension's NHL 95 PC dr
 uint16_t sb92_load(uint16_t c);
 void sb92_draw(void);
 int score92_logo(uint16_t team, uint8_t rgb[16 * 16 * 3]);
+/* RULE_PCSPRITES (mods/pcsprites.c, the ROM's mods/pcsprites in C): the jersey templates' data (the ROM build's output/pcs files,
+ * read at run time from the folder pcs_dir_hook names: never in the repository). pcs_frames: sort object sc's frame fr (art_fr:
+ * video.c's art frame) in its team's template -> the template's frame table and *pfr the frame there; NULL the cartridge's.
+ * pcs_piece_src: the 68k bus address of a piece's tiles (crest pieces built per player). pcs_colours: after setplayercolors (the
+ * templates' palettes, the box men). pcs_load_home: LoadHomeTeamGfx (the bench tiles and centre ice in the template's slots).
+ * pcs_load_fo: the face off's close-up tiles through the pair's joint slot table. pcs_crowd_frames: the box men's frame table
+ * (Crowd.anim's shape) for crowd frame fr, NULL the cartridge's. pcs_far: a byte the VDP's DMA or remap reads on the bus (rom.c) */
+const uint8_t *pcs_frames(int sc, uint16_t fr, uint16_t art_fr, uint16_t *pfr);
+uint32_t pcs_piece_src(int sc, const uint8_t *piece);
+void pcs_colours(void);
+uint16_t pcs_load_home(uint32_t gfx, uint16_t start);
+uint16_t pcs_load_fo(uint32_t tiles, uint16_t start);
+void pcs_crowd_reloaded(void);
+const uint8_t *pcs_crowd_frames(int16_t fr);
+#define PCS_BOX_VRAM 0x680                       /* (the box men's chars: VRAM $D000-$D37F, free on the rink screens) */
+const uint8_t *pcs_far(uint32_t addr);
+extern const char *(*pcs_dir_hook)(int k);      /* (the host: the k-th folder to look for the data in, NULL past the last) */
+/* the select-sides screen's jersey selector (native/frontend.c): team's choices on side away (0 home, 1 visitors), their names;
+ * 0 when the row is off or there is no data. pcs_jersey_skater: choice k's skater (NHL 95 PC's anthem frame in the jersey's
+ * template colours) into out (ow x oh, 0xAARRGGBB with rgb() the host's colour of a Genesis word); 0 drawn. pcs_jersey_picked:
+ * side's team (-1: a new screen) and the choice */
+int pcs_jerseys(int team, int away, const char **names, int max);
+int pcs_jersey_skater(int team, int away, int k, uint32_t *out, int ow, int oh, uint32_t (*rgb)(uint16_t));
+void pcs_jersey_picked(int side, int team, int k);
+const char *pcs_status(void);                    /* (what the data's load found: the Game page's help, the log) */
 #ifdef NHL94_VANILLA
 #define CPU_EXT 0
 #else

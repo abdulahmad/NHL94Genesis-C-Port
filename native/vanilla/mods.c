@@ -87,3 +87,18 @@ void cpu_state_load(const uint8_t *in) { (void)in; }
 uint16_t sb92_load(uint16_t c) { return c; }
 void sb92_draw(void) {}
 int score92_logo(uint16_t team, uint8_t rgb[16 * 16 * 3]) { (void)team; memset(rgb, 0, 16 * 16 * 3); return -1; }
+
+/* mods/pcsprites.c (RULE_PCSPRITES): the NHL 94 Genesis ROM's pcsprites mod. The cartridge's sprites, colours and tiles. */
+const char *(*pcs_dir_hook)(int k);
+const uint8_t *pcs_frames(int sc, uint16_t fr, uint16_t art_fr, uint16_t *pfr) { (void)sc; (void)fr; (void)art_fr; (void)pfr; return NULL; }
+uint32_t pcs_piece_src(int sc, const uint8_t *piece) { (void)sc; (void)piece; return 0; }
+void pcs_colours(void) {}
+uint16_t pcs_load_home(uint32_t gfx, uint16_t start) { return DecompressGraphicsPlain(gfx, start); }
+uint16_t pcs_load_fo(uint32_t tiles, uint16_t start) { return DecompressGraphicsPlain(tiles, start); }
+void pcs_crowd_reloaded(void) {}
+const uint8_t *pcs_crowd_frames(int16_t fr) { (void)fr; return NULL; }
+const uint8_t *pcs_far(uint32_t addr) { (void)addr; return NULL; }
+int pcs_jerseys(int team, int away, const char **names, int max) { (void)team; (void)away; (void)names; (void)max; return 0; }
+int pcs_jersey_skater(int team, int away, int k, uint32_t *out, int ow, int oh, uint32_t (*rgb)(uint16_t)) { (void)team; (void)away; (void)k; (void)out; (void)ow; (void)oh; (void)rgb; return -1; }
+void pcs_jersey_picked(int side, int team, int k) { (void)side; (void)team; (void)k; }
+const char *pcs_status(void) { return "not in this build"; }
