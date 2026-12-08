@@ -27,7 +27,14 @@
  * the order the game makes them, and plays them when the frame is heard: the frames a rollback plays again
  * (quiet) are not played twice, and after a state is loaded the copy takes the game's slots and voices as they are.
  * SFXALL_CHECK=1 (testing) runs the copy with the cartridge's limits and checks it against the game's driver
- * every frame (its slots, channels and voices); SFXALL_LOG=1 says at the end what was cut or refused. */
+ * every frame (its slots, channels and voices); SFXALL_LOG=1 says at the end what was cut or refused.
+ *
+ * The Rink organ row's "Genesis, Hammond" plays through the copy too (with the cartridge's limits, unless All sounds is
+ * on): the NHL 94 Genesis ROM's organ mod (mods/organ/organEcho.js there). FM patch 11, the arena organ every in-game tune
+ * $30-$77 plays, is a Hammond-style patch, and each of those tunes gets an echo: every organ note again 18 frames later at
+ * 45% velocity on midi channel 6, only where one of the 5 FM voices is free, cut when a real note needs its voice. The
+ * tunes' new streams are made here from the ROM's at the first song, at addresses of their own (HAM_BASE: sm8 reads
+ * them). The game's own driver plays the cartridge's tunes as always, so the game is the same with it on or off. */
 #include <SDL.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -85,6 +92,8 @@ static struct {
     uint16_t freq[NCH];
     uint8_t bits[NCH];                          /* the command buffer: 1 key off, 2 key on, 4 volume, 8 frequency, 16 patch */
     int needs;
+    int ham;                                    /* the Rink organ's Genesis, Hammond: the organ tunes' new streams, patch 11 the Hammond */
+    int mute;                                   /* the game's chip plays no notes or samples (the copy's are heard) */
     uint16_t divider;
     struct pcm pcm[NPCM];
     /* the chips */
@@ -108,7 +117,192 @@ static struct {
     long check_frames, check_bad;
 } X;
 
-static SDL_atomic_t want, check;
+static SDL_atomic_t want, check, hammond;
+
+/* ---- the Hammond organ's tunes (the ROM's organ mod) ---- */
+#define HAM_BASE 0x00E00000u                    /* (the copy's addresses of the new streams: past the cartridge, after its songs) */
+#define ORGAN_PATCH 11
+#define ECHO_DELAY 18
+#define ECHO_CH 6
+#define FM_VOICES 5
+static const uint8_t hammond_patch[30] = { 0x06, 0x11, 0x02, 0x53, 0x00, 0x00, 0x00, 0x00, 0x5F, 0x1F, 0x1F, 0x1F, 0x11, 0x1F, 0x80, 0x9F,
+                                           0x00, 0x00, 0x00, 0x00, 0xF8, 0x18, 0x08, 0x18, 0x00, 0x00, 0x00, 0x00, 0x2F, 0xD3 };
+static struct {
+    int built;
+    uint8_t *buf;
+    uint32_t len, cap;
+    uint32_t from[0x48], from_end[0x48], at[0x48];   /* tune $30 + k: its ROM stream (start, end), its new one's offset */
+    uint32_t *map[0x48];                            /* the new record each of the ROM stream's records goes to */
+    int nmap[0x48];
+} H;
+
+static uint8_t sm8(uint32_t a) { return a >= HAM_BASE && a - HAM_BASE < H.len ? H.buf[a - HAM_BASE] : m8(a); }
+static uint16_t sm16(uint32_t a) { return (uint16_t)(sm8(a) << 8 | sm8(a + 1)); }
+static uint32_t sm32(uint32_t a) { return (uint32_t)sm16(a) << 16 | sm16(a + 2); }
+
+struct hev { int32_t t; uint8_t st, a, b; int8_t pri; int i; int rec; };   /* (rec: the ROM stream's record it was, -1 an echo's) */
+struct hnote { int32_t s, e; uint8_t p, v; };
+
+static uint8_t rb(uint32_t a) { return rom_ptr(a & 0xFFFFF)[0]; }
+static void put8(uint8_t v)
+{
+    if (H.len == H.cap) { H.cap = H.cap ? H.cap * 2 : 0x10000; H.buf = realloc(H.buf, H.cap); }
+    H.buf[H.len++] = v;
+}
+static int hev_order(const void *x, const void *y)
+{
+    const struct hev *a = x, *b = y;
+    return a->t != b->t ? (a->t < b->t ? -1 : 1) : a->pri != b->pri ? a->pri - b->pri : a->i - b->i;
+}
+static int is_on(const struct hev *e) { return (e->st & 0xF0) == 0x90 && e->b > 0; }
+static int is_off(const struct hev *e) { return (e->st & 0xF0) == 0x80 || ((e->st & 0xF0) == 0x90 && e->b == 0); }
+
+/* tune $30 + k's stream with the echo (organEcho.js addEcho and write, step for step) */
+static void ham_tune(int k)
+{
+    uint32_t from = rd32(rom_ptr(SYM_SoundStreamTable + (uint16_t)((0x30 + k) << 2)));
+    H.from[k] = from;
+    H.at[k] = H.len;
+    /* parse: absolute frame times, the filler ($FF) records dropped */
+    int n = 0, cap = 64, nrec = 0;
+    struct hev *ev = malloc(sizeof *ev * (size_t)cap);
+    int32_t t = rb(from), end_delay = 0;
+    uint32_t r = from + 1;
+    for (;; r += 4, nrec++) {
+        uint8_t st = rb(r), a = rb(r + 1), b = rb(r + 2), d = rb(r + 3);
+        if (st == 0) break;
+        if (st != 0xFF) {
+            if (n == cap) { cap *= 2; ev = realloc(ev, sizeof *ev * (size_t)cap); }
+            ev[n++] = (struct hev){ t, st, a, b, 1, 0, nrec };
+            end_delay = d;                                   /* (endDelayOf: the last real record's delay) */
+        }
+        t += d;
+    }
+    H.from_end[k] = r;
+    /* the organ's channels: those given patch 11; their notes (a key on again before its key off starts it again) */
+    int organ[16] = { 0 };
+    for (int i = 0; i < n; i++) if ((ev[i].st & 0xF0) == 0xC0 && ev[i].a == ORGAN_PATCH) organ[ev[i].st & 15] = 1;
+    struct hnote *notes = malloc(sizeof *notes * (size_t)(n + 1));
+    int nn = 0, open[16][128];
+    for (int c = 0; c < 16; c++) for (int p = 0; p < 128; p++) open[c][p] = -1;
+    for (int i = 0; i < n; i++) {
+        int c = ev[i].st & 15, p = ev[i].a & 127;
+        if (!organ[c]) continue;
+        if (is_on(&ev[i])) open[c][p] = i;
+        else if (is_off(&ev[i]) && open[c][p] >= 0) { const struct hev *o = &ev[open[c][p]]; notes[nn++] = (struct hnote){ o->t, ev[i].t, ev[i].a, o->b }; open[c][p] = -1; }
+    }
+    int32_t last = n ? ev[n - 1].t : 0;
+    struct hnote *echo = malloc(sizeof *echo * (size_t)(nn + 1));
+    int ne = 0;
+    for (int i = 0; i < nn; i++) {
+        int v = notes[i].v * 45 / 100;                       /* (Math.floor(v * 0.45)) */
+        struct hnote e = { notes[i].s + ECHO_DELAY, notes[i].e + ECHO_DELAY, notes[i].p, (uint8_t)(v < 8 ? 8 : v) };
+        if (e.e <= last + ECHO_DELAY * 4) echo[ne++] = e;
+    }
+    /* the voices, at each note's start and end: an echo only where a voice is free and its pitch not sounding as an echo; a
+     * real note starting takes the voice of the oldest echo */
+    int32_t *times = malloc(sizeof *times * (size_t)(2 * (nn + ne) + 1));
+    int nt = 0;
+    for (int i = 0; i < nn; i++) { times[nt++] = notes[i].s; times[nt++] = notes[i].e; }
+    for (int i = 0; i < ne; i++) { times[nt++] = echo[i].s; times[nt++] = echo[i].e; }
+    for (int i = 1; i < nt; i++) for (int j = i; j > 0 && times[j - 1] > times[j]; j--) { int32_t x = times[j]; times[j] = times[j - 1]; times[j - 1] = x; }
+    struct hnote *kept = malloc(sizeof *kept * (size_t)(ne + 1));
+    struct hnote **active = malloc(sizeof *active * (size_t)(ne + 1));
+    int nk = 0, na = 0;
+    for (int ti = 0; ti < nt; ti++) {
+        int32_t now = times[ti];
+        if (ti && times[ti - 1] == now) continue;
+        for (int i = na - 1; i >= 0; i--) if (active[i]->e <= now) { memmove(&active[i], &active[i + 1], sizeof *active * (size_t)(na - 1 - i)); na--; }
+        int real = 0;
+        for (int i = 0; i < nn; i++) real += notes[i].s <= now && notes[i].e > now;
+        while (real + na > FM_VOICES && na) {
+            for (int i = 1; i < na; i++)                     /* (by start, equal starts in their order: a stable sort) */
+                for (int j = i; j > 0 && active[j - 1]->s > active[j]->s; j--) { struct hnote *x = active[j]; active[j] = active[j - 1]; active[j - 1] = x; }
+            active[0]->e = now;
+            memmove(&active[0], &active[1], sizeof *active * (size_t)(na - 1));
+            na--;
+        }
+        for (int i = 0; i < ne; i++) {
+            if (echo[i].s != now || real + na >= FM_VOICES) continue;
+            int same = 0;
+            for (int j = 0; j < na; j++) same |= active[j]->p == echo[i].p;
+            if (same) continue;
+            kept[nk] = echo[i];
+            active[na++] = &kept[nk++];
+        }
+    }
+    /* the stream: the tune's events, a program change to patch 11 on channel 6 at the first, the echo's key ons and offs */
+    struct hev *out = malloc(sizeof *out * (size_t)(n + 1 + 2 * nk));
+    int no = 0;
+    for (int i = 0; i < n; i++) out[no++] = ev[i];
+    out[no++] = (struct hev){ n ? ev[0].t : 0, 0xC0 | ECHO_CH, ORGAN_PATCH, 0, -1, 0, -1 };
+    for (int i = 0; i < nk; i++) {
+        if (kept[i].e <= kept[i].s) continue;
+        out[no++] = (struct hev){ kept[i].s, 0x90 | ECHO_CH, kept[i].p, kept[i].v, 2, 0, -1 };
+        out[no++] = (struct hev){ kept[i].e, 0x80 | ECHO_CH, kept[i].p, 0x40, 0, 0, -1 };
+    }
+    for (int i = 0; i < no; i++) out[i].i = i;
+    qsort(out, (size_t)no, sizeof *out, hev_order);
+    /* write: the first delay, then each record (a delay past 255 frames goes on in filler records), then the end */
+    H.map[k] = malloc(sizeof *H.map[k] * (size_t)(nrec + 1));
+    H.nmap[k] = nrec + 1;
+    for (int i = 0; i <= nrec; i++) H.map[k][i] = UINT32_MAX;
+    put8((uint8_t)(no && out[0].t < 255 ? out[0].t : 255));
+    uint32_t rec = 0;
+    for (int i = 0; i < no; i++) {
+        if (out[i].rec >= 0) H.map[k][out[i].rec] = rec;
+        int32_t d = i + 1 < no ? out[i + 1].t - out[i].t : end_delay;
+        put8(out[i].st); put8(out[i].a & 0x7F); put8(out[i].b & 0x7F);
+        rec++;
+        while (d > 255) { put8(255); put8(0xFF); put8(0xFF); put8(0xFF); rec++; d -= 255; }
+        put8((uint8_t)d);
+    }
+    put8(0); put8(0xFF); put8(0xFF); put8(0);
+    H.map[k][nrec] = rec;                                    /* (the end) */
+    for (int i = nrec - 1; i >= 0; i--) if (H.map[k][i] == UINT32_MAX) H.map[k][i] = H.map[k][i + 1];   /* (a filler record: the next real one) */
+    free(ev); free(notes); free(echo); free(times); free(kept); free(active); free(out);
+}
+
+static void ham_build(void)
+{
+    if (H.built) return;
+    H.built = 1;
+    for (int k = 0; k < 0x48; k++) ham_tune(k);
+    const char *dir = SDL_getenv("SFXALL_HAMDUMP");          /* (testing: each tune's new stream, as organEcho.js writes it) */
+    for (int k = 0; dir && k < 0x48; k++) {
+        char path[512];
+        snprintf(path, sizeof path, "%s/fmtune_id_%X_cmdstream.bin", dir, 0x30 + k);
+        FILE *f = fopen(path, "wb");
+        if (!f) continue;
+        fwrite(H.buf + H.at[k], 1, (k + 1 < 0x48 ? H.at[k + 1] : H.len) - H.at[k], f);
+        fclose(f);
+    }
+}
+
+/* the new stream of tune n, 0 for any other sound */
+static uint32_t ham_stream(uint16_t n) { return n >= 0x30 && n <= 0x77 ? HAM_BASE + H.at[n - 0x30] : 0; }
+
+/* a ROM stream address inside an organ tune (the game's slot, a state loaded) to the same place in its new stream */
+static uint32_t ham_place(uint32_t a)
+{
+    for (int k = 0; k < 0x48; k++) {
+        if (a < H.from[k] || a > H.from_end[k]) continue;
+        uint32_t i = (a - H.from[k]) / 4;                    /* (the slot points at the delay before record i) */
+        if ((int)i >= H.nmap[k]) i = (uint32_t)H.nmap[k] - 1;
+        return HAM_BASE + H.at[k] + 4 * H.map[k][i];
+    }
+    return a;
+}
+
+/* FM patch p's bytes, the Hammond's for the organ's patch */
+static const uint8_t *patch_of(uint8_t p, uint8_t buf[32])
+{
+    const uint8_t *r = rom_ptr(SYM_fm_instrument_patches + ((uint32_t)p << 5));
+    if (p != ORGAN_PATCH || !X.ham) return r;
+    memcpy(buf, r, 32);
+    memcpy(buf, hammond_patch, sizeof hammond_patch);
+    return buf;
+}
 static void (*prev_hook)(int ev, uint16_t n);
 static int logging;
 
@@ -236,8 +430,8 @@ static void pcm_start(struct chan *c)
 /* handle_command_00: key off the first channel (from the last) playing the key and note that is on */
 static void cmd_00(uint32_t e, int track)
 {
-    uint16_t key = vkey(m8(e + 1), track);
-    uint8_t note = m8(e + 2);
+    uint16_t key = vkey(sm8(e + 1), track);
+    uint8_t note = sm8(e + 2);
     for (int k = X.nfm + X.npcm - 1; k >= 0; k--) {
         struct chan *c = &X.ch[k];
         if (c->key == key && c->note == note && (c->flags & 1)) { release(c); return; }
@@ -250,8 +444,8 @@ static int pcm_busy(const struct chan *c) { return (c->flags & 1) && !(X.all && 
 /* handle_command_10 */
 static void cmd_10(uint32_t e, int track)
 {
-    if (m8(e + 3) == 0) { cmd_00(e, track); return; }
-    uint16_t key = vkey(m8(e + 1), track);
+    if (sm8(e + 3) == 0) { cmd_00(e, track); return; }
+    uint16_t key = vkey(sm8(e + 1), track);
     uint8_t patch = voice_of(key)->patch;
     if ((int8_t)patch >= 0x60) {                              /* PCM */
         struct chan *c = &X.ch[X.nfm];
@@ -269,8 +463,8 @@ static void cmd_10(uint32_t e, int track)
         c->patch = patch;
         c->age = 0;
         c->key = key;
-        c->note = m8(e + 2);
-        c->volume = m8(e + 3);
+        c->note = sm8(e + 2);
+        c->volume = sm8(e + 3);
         pcm_start(c);
         set_volume(c);
         set_frequency(c);
@@ -317,8 +511,8 @@ static void cmd_10(uint32_t e, int track)
     c->age = 0;
     c->flags |= 1;
     c->key = key;
-    c->note = m8(e + 2);
-    c->volume = m8(e + 3);
+    c->note = sm8(e + 2);
+    c->volume = sm8(e + 3);
     X.bits[c - X.ch] |= 1 | 2;
     set_volume(c);
     set_frequency(c);
@@ -327,19 +521,19 @@ static void cmd_10(uint32_t e, int track)
 /* handle_command_30: controller 7, the volume */
 static void cmd_30(uint32_t e, int track)
 {
-    if (m8(e + 2) != 7) return;
-    uint16_t key = vkey(m8(e + 1), track);
+    if (sm8(e + 2) != 7) return;
+    uint16_t key = vkey(sm8(e + 1), track);
     struct voice *v = voice_of(key);
-    v->volume = (uint16_t)((v->volume & 0xFF00) | m8(e + 3));
+    v->volume = (uint16_t)((v->volume & 0xFF00) | sm8(e + 3));
     for (int k = 0; k < X.nfm + X.npcm; k++) if (X.ch[k].key == key) set_volume(&X.ch[k]);
 }
 /* handle_command_40: the key's patch */
-static void cmd_40(uint32_t e, int track) { voice_of(vkey(m8(e + 1), track))->patch = m8(e + 2); }
+static void cmd_40(uint32_t e, int track) { voice_of(vkey(sm8(e + 1), track))->patch = sm8(e + 2); }
 /* handle_command_60: the key's pitch bend */
 static void cmd_60(uint32_t e, int track)
 {
-    uint16_t key = vkey(m8(e + 1), track);
-    voice_of(key)->bend = (int16_t)(m16(e + 2) - 0x2000);
+    uint16_t key = vkey(sm8(e + 1), track);
+    voice_of(key)->bend = (int16_t)(sm16(e + 2) - 0x2000);
     for (int k = 0; k < X.nfm + X.npcm; k++) if (X.ch[k].key == key) set_frequency(&X.ch[k]);
 }
 
@@ -355,13 +549,13 @@ static void run_track(struct slot *s, int track)
             if ((int32_t)s->stream < 0) return;
             ev = s->stream;
             s->stream = ev + 4;
-            s->delay = m8(ev + 4);
-            if (m8(ev + 1) != 0) break;
+            s->delay = sm8(ev + 4);
+            if (sm8(ev + 1) != 0) break;
             s->stream |= 0xFF000000;
-            if ((int16_t)m16(ev + 2) < 0) return;
-            s->stream = m32(ev + 2);
+            if ((int16_t)sm16(ev + 2) < 0) return;
+            s->stream = sm32(ev + 2);
         }
-        switch ((m8(ev + 1) & 0x70) >> 4) {
+        switch ((sm8(ev + 1) & 0x70) >> 4) {
         case 0: cmd_00(ev, track); break;
         case 1: cmd_10(ev, track); break;
         case 3: cmd_30(ev, track); break;
@@ -404,7 +598,8 @@ static void flush(void)
     for (int k = 0; k < X.nfm; k++) if (X.bits[k] & 1) ym(X.ch[k].chip, 0, 0x28, X.ch[k].out);
     for (int k = 0; k < X.nfm; k++) if (X.bits[k] & 16) {
         int part = X.ch[k].out >= 4, n = X.ch[k].out & 3;
-        const uint8_t *p = rom_ptr(SYM_fm_instrument_patches + ((uint32_t)X.patch_tab[k] << 5));
+        uint8_t pb[32];
+        const uint8_t *p = patch_of(X.patch_tab[k], pb);
         uint8_t r = (uint8_t)(0x30 + n);
         for (int i = 0; i < 30; i++) {
             ym(X.ch[k].chip, part, r, p[i]);
@@ -419,7 +614,8 @@ static void flush(void)
     }
     for (int k = 0; k < X.nfm; k++) if (X.bits[k] & 4) {
         int part = X.ch[k].out >= 4, n = X.ch[k].out & 3;
-        uint8_t alg = rom_ptr(SYM_fm_instrument_patches + ((uint32_t)X.patch_tab[k] << 5))[0x1C] & 7;
+        uint8_t pb[32];
+        uint8_t alg = patch_of(X.patch_tab[k], pb)[0x1C] & 7;
         int carriers = alg < 4 ? 1 : alg < 5 ? 2 : alg < 7 ? 3 : 4;
         for (int i = 0; i < carriers; i++) ym(X.ch[k].chip, part, (uint8_t)(0x4C - 4 * i + n), X.att[k]);
     }
@@ -457,8 +653,10 @@ static void play(uint16_t n)
     struct slot *s = &X.slot[best];
     if ((int32_t)s->stream >= 0) { X.n_noslot++; if (logging > 1) fprintf(stderr, "sfxall: frame %ld sound %02X: no track slot\n", X.frame, n); return; }
     uint32_t stream = rd32(rom_ptr(SYM_SoundStreamTable + (uint16_t)(n << 2)));
+    if (X.ham && ham_stream(n)) stream = ham_stream(n);      /* (an organ tune: the Hammond's, with its echo) */
+    if (logging > 1 && n >= 0x30) fprintf(stderr, "sfxall: frame %ld song %02X%s\n", X.frame, n, X.ham && ham_stream(n) ? " (Hammond)" : "");
     s->stream = stream;
-    s->delay = m8(stream);
+    s->delay = sm8(stream);
     for (int i = 0; i < 8; i++) {
         struct voice *v = &X.voice[(i << X.tb) | track];
         v->bend = 0;
@@ -514,13 +712,14 @@ static void layout(int all)
 
 /* the copy from the game's driver as it is (a state loaded, the row turned on): its slots and voices; the channels
  * start free (the notes sounding go on from their next key on) */
-static void sync_from_game(void)
+static void sync_from_game(int all, int ham)
 {
-    int all = !SDL_AtomicGet(&check);
     layout(all);
+    X.ham = ham;
+    if (ham) ham_build();
     for (int i = 0; i < 8; i++) {
         int t = 7 - i;
-        X.slot[slot_of_track(t)].stream = g.fm_slots[i].stream;
+        X.slot[slot_of_track(t)].stream = ham && (int32_t)g.fm_slots[i].stream >= 0 ? ham_place(g.fm_slots[i].stream) : g.fm_slots[i].stream;
         X.slot[slot_of_track(t)].delay = g.fm_slots[i].delay;
         for (int m = 0; m < 8; m++) {
             const struct Voice *v = &g.fm_voices[m << 3 | t];
@@ -563,14 +762,14 @@ static void check_game(void)
     X.check_frames++;
     if (!why[0]) return;
     if (X.check_bad++ < 10) fprintf(stderr, "sfxall check: frame %ld: %s\n", X.frame, why);
-    sync_from_game();
+    sync_from_game(0, 0);
 }
 
 /* ---- the game's events ---- */
 static void event(int ev, uint16_t n)
 {
     if (ev != CD_EV_VBLANK && prev_hook) prev_hook(ev, n);
-    if (!SDL_AtomicGet(&want) && !SDL_AtomicGet(&check)) return;
+    if (!SDL_AtomicGet(&want) && !SDL_AtomicGet(&hammond) && !SDL_AtomicGet(&check)) return;
     int kind = ev == CD_EV_SFX ? Q_SFX : ev == CD_EV_SONG ? Q_SONG : ev == CD_EV_STOP ? Q_STOP : ev == CD_EV_TURNOFF ? Q_OFF : ev == CD_EV_VBLANK ? Q_TICK : -1;
     if (kind < 0) return;
     if (X.nq == QMAX) { X.overflow = 1; return; }
@@ -592,11 +791,12 @@ void sfxall_start(void)
 void sfxall_set(int on) { SDL_AtomicSet(&want, on ? 1 : 0); }
 int sfxall_get(void) { return SDL_AtomicGet(&want); }
 void sfxall_set_check(int on) { SDL_AtomicSet(&check, on ? 1 : 0); }
+void sfxall_set_hammond(int on) { SDL_AtomicSet(&hammond, on ? 1 : 0); }
 
 /* the game's chip: with all sounds, the notes and the samples are the copy's (the PSG's crowd is the game's) */
 uint8_t sfxall_ym(int port, uint8_t v)
 {
-    if (!X.synced || !X.all || !SDL_AtomicGet(&want)) return v;
+    if (!X.synced || !X.mute) return v;
     int part = port >> 1;
     if (!(port & 1)) { X.ym_addr[part] = v; return v; }
     if (part == 0 && X.ym_addr[0] == 0x28) return (uint8_t)(v & 0x07);   /* key on: kept off */
@@ -721,11 +921,12 @@ static void run_events(void)
 {
     long now = native_frames();
     int checking = SDL_AtomicGet(&check);
-    int on = SDL_AtomicGet(&want) || checking;
-    if (!on) { X.nq = 0; X.overflow = 0; X.synced = 0; X.heard = now; return; }
-    int all = !checking;
-    if (!X.synced || X.all != all || X.overflow || now - 1 < X.heard) {   /* (turned on, a state loaded, or events lost) */
-        sync_from_game();
+    int on = SDL_AtomicGet(&want) || SDL_AtomicGet(&hammond) || checking;
+    if (!on) { X.nq = 0; X.overflow = 0; X.synced = 0; X.mute = 0; X.heard = now; return; }
+    int all = !checking && SDL_AtomicGet(&want), ham = !checking && SDL_AtomicGet(&hammond);   /* (the check: the cartridge's limits, its tunes) */
+    X.mute = all || ham;
+    if (!X.synced || X.all != all || X.ham != ham || X.overflow || now - 1 < X.heard) {   /* (turned on, a state loaded, or events lost) */
+        sync_from_game(all, ham);
         X.nq = 0;
         X.overflow = 0;
         X.heard = now - 1;
@@ -749,7 +950,7 @@ static void run_events(void)
 void sfxall_mix(int32_t *out, int frames, unsigned rate)
 {
     X.frame++;
-    if (rate && (SDL_AtomicGet(&want) || SDL_AtomicGet(&check)) && (!X.fm[0] || X.rate != rate)) { chips_open(rate); X.synced = 0; }
+    if (rate && (SDL_AtomicGet(&want) || SDL_AtomicGet(&hammond) || SDL_AtomicGet(&check)) && (!X.fm[0] || X.rate != rate)) { chips_open(rate); X.synced = 0; }
     run_events();
     if (!X.synced || !rate) return;
     render();
@@ -765,8 +966,8 @@ void sfxall_mix(int32_t *out, int frames, unsigned rate)
 void sfxall_report(void)
 {
     if (!logging) return;
-    fprintf(stderr, "sfxall: %s: %ld sound effects, %ld with no track slot, %ld PCM samples refused, %ld PCM samples cut, %ld FM notes cut",
-            X.all ? "all sounds" : "cartridge limits", X.n_sfx, X.n_noslot, X.n_pcm_refused, X.n_pcm_cut, X.n_fm_cut);
+    fprintf(stderr, "sfxall: %s%s: %ld sound effects, %ld with no track slot, %ld PCM samples refused, %ld PCM samples cut, %ld FM notes cut",
+            X.all ? "all sounds" : "cartridge limits", X.ham ? ", the Hammond organ" : "", X.n_sfx, X.n_noslot, X.n_pcm_refused, X.n_pcm_cut, X.n_fm_cut);
     if (X.check_frames) fprintf(stderr, "; checked %ld frames against the game's driver, %ld differed", X.check_frames, X.check_bad);
     fprintf(stderr, "\n");
 }
