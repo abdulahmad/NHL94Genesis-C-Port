@@ -68,7 +68,7 @@ int main(void)
     { const char *n[] = { "Pacific", "Central", "Atlantic", "Metropolitan" }, *c[] = { "west", "west", "east", "east" }; int s[] = { 8, 8, 8, 8 }; divisions(n, c, s, 4); }
     assert(league_format(dir, 32, team_of, b, why, sizeof why) == 1);
     assert(b[SF_SEEDING] == 1 && b[SF_SPOTS] == 3 && b[SF_GAMES] == 82 && b[SF_DIVISIONS] == 4 && b[SF_GROUPS + 27] == 8);
-    assert(!memcmp(b + SF_TITLES + 5, "WEST CONFERENCE", 15) && !memcmp(b + SF_TITLES + SF_TITLE_ROOM * 3 + 28, "METROPOLITAN  ", 14));
+    assert(!memcmp(b + SF_TITLES + 5, "WESTERN CONFERENCE", 18) && !memcmp(b + SF_TITLES + SF_TITLE_ROOM * 3 + 28, "METROPOLITAN  ", 14));
 
     /* rules: 9 in a division, a team in none, a division of 1 */
     { const char *n[] = { "A", "B", "C", "D" }, *c[] = { "E", "E", "W", "W" }; int s[] = { 9, 7, 8, 8 }; divisions(n, c, s, 4); }

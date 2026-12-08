@@ -43,8 +43,10 @@ static void make(void)
     for (unsigned t = 0; t < TEAMS; t++) {
         uint32_t at = SEASON_TEAMS_AT + REC * t;
         list[4 * t] = (uint8_t)(at >> 24); list[4 * t + 1] = (uint8_t)(at >> 16); list[4 * t + 2] = (uint8_t)(at >> 8); list[4 * t + 3] = (uint8_t)at;
-        if (t >= rosters.teams || t >= ROSTERS_MAX) continue;
-        const struct RosterTeam *T = &roster_team[t];
+        /* (a team past the set's, in a league of fewer than 32: a record with no players, as the season reads every
+         * team's 34 records at a new season) */
+        static const struct RosterTeam none;
+        const struct RosterTeam *T = t < rosters.teams && t < ROSTERS_MAX ? &roster_team[t] : &none;
         uint8_t *r = recs[t];
         unsigned o = 12;
         w16(r, o);                                       /* +0 the players: name, number, 7 rating bytes; a word 2 after */

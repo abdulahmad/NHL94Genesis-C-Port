@@ -160,7 +160,9 @@ int league_format_names(const char *dir, int teams, int (*team_of)(const char *a
         if (d < 0) {
             if (named) { fclose(fd); BAD("divisions.csv: %s: division %s is not in format.ini's [conferences]", cell[kt], cell[kd]); }
             if (F.divs == SF_MAX_DIVISIONS) { fclose(fd); BAD("divisions.csv: more than %d divisions", SF_MAX_DIVISIONS); }
-            int c = conf_of(&F, kc >= 0 && kc < nc && cell[kc][0] ? cell[kc] : "League");
+            const char *cn = kc >= 0 && kc < nc && cell[kc][0] ? cell[kc] : "League";
+            if (same(cn, "west")) cn = "Western"; else if (same(cn, "east")) cn = "Eastern";   /* (the sets' own words before format.ini) */
+            int c = conf_of(&F, cn);
             if (c < 0) { fclose(fd); BAD("divisions.csv: more than %d conferences", MAX_CONF); }
             d = F.divs++;
             snprintf(F.div[d].name, NAME, "%s", cell[kd]);
