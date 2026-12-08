@@ -388,7 +388,7 @@ const uint8_t *pc_timing_table(uint16_t spa);   /* (an extension's timing of a c
 int anims_mf(int pc, int cart);
 int anims_mf_of(int pc);
 /* an extension's animations (mods/cartridge.c: none): table(n) the SPAlist-format table of mods/anims.h number n that the game
- * leaves to it (NULL: none) */
+ * leaves to it (NULL: none); table(-1) once the game's own frames are given, NULL (an extension gives its mod frames there, anims_mf) */
 struct anims_ext {
     const uint8_t *(*table)(int n);
 };

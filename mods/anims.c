@@ -92,6 +92,8 @@ static void anims_init(void)
         dir(d); add(mf(f0[d], SPFduck + d), 4); add(mf(f1[d], SPFduck + d), 4); add(mf(k1[d], SPFduck + d), 40);
         add(SPFfallfwd + 4 * up_dir[d] + 3, 8); add(SPFduck + d, -8);
     }
+    if (anims_ext) anims_ext->table(-1);                  /* (an extension's frames now, after these: each frame has its number before
+                                                           *  any is asked for, whichever is asked first, a state's or a replay's) */
 }
 
 int anims_mf(int pc, int cart)
