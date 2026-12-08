@@ -9,6 +9,8 @@
 #include "ext.h"
 
 static const char *const off_on[2] = { "off", "on" };
+static const char *const weight_names[3] = { "off", "on", "NOSE4Web" };   /* (RULE_WEIGHT_FIX: summed in full, or NOSE4Web's every check from 120) */
+static const char *const weight_labels[3] = { "Off", "Sum in full", "From 120 (NOSE4Web)" };
 static const char *const fight_names[4] = { "off", "NHL 93", "NHL 92", "hybrid" };   /* (fighting: mods/fight.c) */
 static const char *const view_names[2] = { "classic", "wide" };   /* (src/view.h: wide the picture alone, which 16:9 gives) */
 static const char *const view_labels[2] = { "256 wide", "320 wide (the picture)" };
@@ -23,7 +25,7 @@ static const char *const ticker_names[2] = { "cartridge", "from the pregame" }; 
 
 /* the rules (the numbers src/rules.h leaves free: an extension's, native/ext.h ext_rules) */
 mdrt_sdl_option rule_options[RULE_COUNT] = {
-    [RULE_WEIGHT_FIX] = { "rules.weight_fix", "Weight bug fix", 2, off_on, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_WEIGHT_FIX] = { "rules.weight_fix", "Weight bug fix", 3, weight_names, weight_labels, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_VIEW] = { "rules.view", "Rink view", 2, view_names, view_labels, 0, 0, 0, 0, NULL, NULL, NULL },
     /* the Sega CD's changes (the overlay's Game page: native/frontend.c) */
     [RULE_CD_SKATING] = { "rules.cd_skating", "Sega CD skating", 2, off_on, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
@@ -47,6 +49,10 @@ mdrt_sdl_option rule_options[RULE_COUNT] = {
     [RULE_SCORE92] = { "rules.score_box", "Score box", 2, score92_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_PCSPRITES] = { "rules.pc_sprites", "PC player sprites", 2, pcsprites_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_CPU] = { "rules.cpu_opponent", "CPU opponent", 3, cpu_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    /* the NOSE4Web fixes (src/rules.h FIX_x): one bit a fix, a number 0-255 a byte in settings.ini */
+    [RULE_FIXES_1] = { "rules.fixes_1", "Fixes 1", 0, NULL, NULL, 0, 255, 1, 0, NULL, NULL, NULL },
+    [RULE_FIXES_2] = { "rules.fixes_2", "Fixes 2", 0, NULL, NULL, 0, 255, 1, 0, NULL, NULL, NULL },
+    [RULE_FIXES_3] = { "rules.fixes_3", "Fixes 3", 0, NULL, NULL, 0, 255, 1, 0, NULL, NULL, NULL },
     [RULE_ARENAS] = { "rules.arena_rinks", "Arena rinks", 2, off_on, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
 };
 
@@ -68,7 +74,7 @@ static int valid(int rule, long v)
     catalogue();
     const mdrt_sdl_option *op = &rule_options[rule];
     if (!op->key) return v == 0 ? 0 : -1;                 /* (a free slot: the original's 0 only) */
-    if (op->numbers) return v >= op->min && v <= op->max ? (int)v : -1;
+    if (op->numbers || !op->count) return v >= op->min && v <= op->max ? (int)v : -1;   /* (count 0: a number, the fixes' bytes) */
     return v >= 0 && v < op->count ? (int)v : -1;
 }
 
@@ -217,7 +223,8 @@ const char *rules_arg(const char *arg)
         long v = strtol(eq + 1, &end, 10);
         if (end != eq + 1 && !*end && valid(i, v) >= 0) { next[i] = (uint8_t)v; return NULL; }
         joined(list, sizeof list, op->names, op->count);
-        if (op->numbers) snprintf(why, sizeof why, "%s takes %s, or %d to %d%s", bare, list, op->min, op->max, op->unit);
+        if (!op->count) snprintf(why, sizeof why, "%s takes %d to %d", bare, op->min, op->max);
+        else if (op->numbers) snprintf(why, sizeof why, "%s takes %s, or %d to %d%s", bare, list, op->min, op->max, op->unit);
         else snprintf(why, sizeof why, "%s takes %s (or 0 to %d)", bare, list, op->count - 1);
         return why;
     }

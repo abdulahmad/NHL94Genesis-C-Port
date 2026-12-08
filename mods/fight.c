@@ -377,6 +377,7 @@ static void SetInst(uint16_t need, struct SortObj *a2, struct SortObj *a3)
     a3->pflags2 |= 1 << pf2fight;
     if (g.OptPen == 0) return;
     if ((vdp_hv8() & 3) != 0) return;
+    if (FIX(FIX_INSTIGATOR)) { AddPenalty2(PenInstigator, a3); return; }   /* (FIX_INSTIGATOR: the instigator serves his own minor) */
     struct SortObj *p = sortobj((a3->pflags & (1 << pfteam)) ? 6 : 0);
     for (int i = 0; i < 6; i++, p++) {
         if (p == a3) continue;
@@ -411,6 +412,7 @@ static void start_fight(struct SortObj *a2, struct SortObj *a3)   /* .sf: a3 aga
 static void inst92(struct SortObj *a3)
 {
     if (a3->SPA != SPAshoulderchkl && a3->SPA != SPAshoulderchkr) return;
+    if (FIX(FIX_INSTIGATOR)) { AddPenalty2(PenInstigator, a3); return; }   /* (FIX_INSTIGATOR) */
     struct SortObj *p = sortobj((a3->pflags & (1 << pfteam)) ? 6 : 0);
     for (int i = 0; i < 6; i++, p++) {
         if (p == a3) continue;

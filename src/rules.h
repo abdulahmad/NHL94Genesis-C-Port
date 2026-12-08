@@ -82,15 +82,42 @@ enum {
                                  * extension's (native/ext.h ext_rules may add choices after the game's: the cartridge's box drawn here) */
     RULE_PCSPRITES,             /* the players in NHL 95 PC's pictures, as the NHL 94 Genesis ROM's pcsprites mod draws them (mods/pcsprites.c):
                                  * 1 on (each jersey in its own template where the data has one, else its nearest base template); 0 the cartridge's sprites */
-    RULE_SPARE_51,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
-    RULE_SPARE_52,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
-    RULE_SPARE_53,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
+    RULE_FIXES_1,               /* the NOSE4Web fixes (the NHL 94 Genesis ROM's nose4web mods, our own code): one bit a fix, FIX_x below; */
+    RULE_FIXES_2,               /* bit f of the three bytes together (FIX(f)) on plays by the fix, off by the cartridge. */
+    RULE_FIXES_3,
     RULE_SPARE_54,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_ARENAS,                /* 1: the old arenas' shorter rinks (mods/arenas.c, the NHL 94 Genesis ROM's arenas mod): with Boston Garden,
                                  * Buffalo's Memorial Auditorium or Chicago Stadium as the home team's arena, whole tile rows of ice are left
                                  * out (rink_size's cut), so the rink is shorter; every other arena the cartridge's */
     RULE_COUNT
 };
+/* The NOSE4Web fixes (NHL94Genesis docs/NOSE4WEB.md: found by the NHL94 Match Viewer project, brought to NHL 94 ROMs by
+ * NOSE4Web, Tickenest; written here from the descriptions, our own code), each the ROM's nose4web<name> mod. */
+enum {
+    FIX_COMEBACK,       /* setplayer's comeback bonus only in the second half of the third (the cartridge's compare the wrong way) */
+    FIX_AGGRESSION,     /* setplayer's Agr clamped to 0-$1E and halved, not wrapped at 16 */
+    FIX_POWERPLAY,      /* the cartridge's rosters: the power play and penalty kill ratings EA gave them (its byte's halves swapped) */
+    FIX_BCHECK,         /* penalties off: a pad player's check plays as with penalties on (no extra knock down roll) */
+    FIX_PSTABLE,        /* each foul's own penalty shot (PenShotPenalties one word early) */
+    FIX_AWARENESS,      /* computer wingers and centres time their decisions by Offensive Awareness (not Defensive) */
+    FIX_RUNAWAY,        /* pfdoff cleared after a fall, a pad player's pass reception and a missed one-timer */
+    FIX_PENALTYSHOT,    /* no retake after an outside whistle, no ghost puck */
+    FIX_REPEATCHECK,    /* the same pair's check ignored only while the man hit is still down */
+    FIX_BENCHHOP,       /* a line change with no one to come on leaves the skater off (no freeze) */
+    FIX_ASSIST2,        /* a give and go keeps the second assist */
+    FIX_REGAINASSIST,   /* a player who wins the puck back keeps his touch */
+    FIX_ONETIMERASSIST, /* a one-timer's touch list as any other touch */
+    FIX_STICKSHOTS,     /* a shot off the goalie's stick counts as a shot */
+    FIX_SHORTHANDED,    /* setpersonel's and releasepl's searches stop where they should (at least three skaters) */
+    FIX_ROCKETPASS,     /* the pass time in 1/64 s, not whole eighths cut down */
+    FIX_ORGAN,          /* the organ's song carries on after a pause */
+    FIX_FODOTS,         /* every faceoff on one of the nine dots (a league rule) */
+    FIX_HYBRIDICING,    /* icing decided at the goal line by who is nearer the dot (a league rule) */
+    FIX_INSTIGATOR,     /* fighting: the instigator serves his own minor */
+    FIX_COUNT
+};
+#define FIX(f) ((RULE(RULE_FIXES_1 + (f) / 8) >> ((f) % 8)) & 1)
+
 /* the original's values */
 #define RULES_CLASSIC { 0 }
 extern const uint8_t rule_classic[RULE_COUNT];
