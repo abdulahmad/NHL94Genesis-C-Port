@@ -28,6 +28,7 @@
 #include "ext.h"
 #include "cardcolor.h"
 #include "overbar/cdimage.h"
+#include "sfxall.h"
 
 #define SONG_GAIN 0.70f                     /* the disc's tracks against the FM chip's mix */
 #define BED_GAIN (SONG_GAIN * 0x300 / 0x400)
@@ -528,7 +529,7 @@ void segacd_fm_song(uint16_t n) { S.fm_song = n + 1; }
 /* the Rink organ row's Genesis with the disc's music on: the cartridge's own FM song at each in-game song's moment (pccrowd_hook
  * PCC_SONG, before its song(); a rollback's frames too). An extension's hook set after this one calls it first */
 static SDL_atomic_t organ_fm;
-void segacd_set_organ(int v) { SDL_AtomicSet(&organ_fm, v == 0); }
+void segacd_set_organ(int v) { SDL_AtomicSet(&organ_fm, v == 0 || v == 2); sfxall_set_hammond(v == 2); }   /* (0 Genesis, 1 Sega CD, 2 Genesis, Hammond) */
 static void organ_moment(int ev, int arg)
 {
     (void)arg;

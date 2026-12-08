@@ -1320,8 +1320,8 @@ static void game_page_init(void)
     cd_opts[CD_CROWD_CARTVOL] = (ob_game_opt){ "crowd_cart_vol", "Cartridge crowd volume", (const char *const *)vols, CROWD_VOLS, CROWD_VOL_100, 0, 3 };
     cd_opts[CD_CROWD_CD] = (ob_game_opt){ "crowd_cd", "Sega CD crowd bed", cd_off_on, 2, 0, 0, 3 };     /* (the disc's track 2) */
     cd_opts[CD_CROWD_CDVOL] = (ob_game_opt){ "crowd_cd_vol", "Sega CD crowd volume", (const char *const *)vols, CROWD_VOLS, CROWD_VOL_100, 0, 3 };
-    static const char *const organ[2] = { "Genesis", "Sega CD" };
-    cd_opts[CD_ORGAN] = (ob_game_opt){ "rink_organ", "Rink organ", organ, 2, 1, 0, 4 };         /* (an extension may give more choices: ext_more_rows) */
+    static const char *const organ[3] = { "Genesis", "Sega CD", "Genesis, Hammond" };   /* (Genesis, Hammond: the ROM's organ mod, native/sfxall.c) */
+    cd_opts[CD_ORGAN] = (ob_game_opt){ "rink_organ", "Rink organ", organ, 3, 1, 0, 4 };         /* (an extension may give more choices: ext_more_rows) */
     static const char *const voice[3] = { "off", "speech only", "speech and music" };   /* (speech only: Ron Barr alone as on the disc) */
     cd_opts[CD_VOICE] = (ob_game_opt){ "cd_voice", "Ron Barr scouting voice", voice, 3, 0, 0, 3 };
     cd_opts[CD_SCREENS] = (ob_game_opt){ "cd_screens", "Opening screens", music, 2, 0, 0, 3 };
@@ -1366,7 +1366,7 @@ static void game_page_init(void)
         game_help[CD_CROWD_CARTVOL] = "How loud the cartridge's crowd is.";
         game_help[CD_CROWD_CD] = "The Sega CD disc's crowd bed (track 2).";
         game_help[CD_CROWD_CDVOL] = "How loud the Sega CD crowd is.";
-        game_help[CD_ORGAN] = "Which music plays for the rink organ during a game. Genesis: the cartridge's FM songs, even with the Sega CD's music on. Sega CD: the disc's tracks of the same songs (the cartridge's where the disc has none).";
+        game_help[CD_ORGAN] = "Which music plays for the rink organ during a game. Genesis: the cartridge's FM songs, even with the Sega CD's music on. Sega CD: the disc's tracks of the same songs (the cartridge's where the disc has none). Genesis, Hammond: the cartridge's songs on a Hammond-style organ with an echo (each note again a third of a second later, softer, where the chip has a voice free), as the NHL 94 Genesis ROM's organ mod plays them.";
         game_help[CD_VOICE] = "Ron Barr's scouting lines from the disc; speech and music plays them over the scouting song.";
         game_help[CD_SCREENS] = "The opening screens: the cartridge's or the disc's.";
         game_help[CD_TITLE] = "The title page: the cartridge's or the disc's.";
