@@ -69,3 +69,4 @@ int season_running(void) { return 0; }                            /* (a season g
 void season_league_power_on(void) {}
 uint32_t season_save_bytes(void) { return 0x8000u; }
 uint32_t season_linedata(void) { return 0x7EF6u; }
+void crowd_ice_fix(const uint8_t *from, const uint8_t *to) { (void)from; (void)to; }   /* (the cartridge's line 2) */

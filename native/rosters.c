@@ -150,7 +150,7 @@ struct team {
     /* its art from the folder (art/): its logo (and the logo's colours), its banners, its centre ice */
     uint8_t logo[ART_LOGO * ART_LOGO], banners[ART_BANNER_H * ART_BANNER_W], ice[ICE_MAX];
     uint16_t logo_pal[16];
-    int has_logo, has_banners, has_ice;
+    int has_logo, has_banners, has_ice, ice_crowd;   /* (ice_crowd: its centre ice in the crowd's colours, art_ice_crowd) */
     /* its logo and centre ice in full colour (art/logos/rgba/ABBR.png 48 x 48, art/ice/rgba/ABBR.png up to 128 x 128, centred on the
      * game's centre ice): drawn over the game's own, pixel for pixel, blended into what is behind them (logocolor.c) */
     uint32_t logo_rgba[ART_LOGO * ART_LOGO], ice_rgba[ICE_MAX];
@@ -1020,6 +1020,7 @@ static int read_art(const char *dir, struct folder *L)
         if (r) {
             snprintf(path, sizeof path, "%s/art/%s/%s.png", dir, ik, T->abbr);
             r = art_indexes(path, &p, 0, 0, iw, ih, ice_pal, 16, 0, T->ice);
+            T->ice_crowd = r == 0 && art_ice_crowd(cs, &p);
             mdrt_png_free(&p);
             if (r < 0) return fail("%s", art_error());
             T->has_ice = 1;
@@ -1801,6 +1802,7 @@ static int build(struct folder *L, const uint8_t *c, struct built *B)
                 free(b.b);
                 return fail("%s: %s", T->abbr, art_error());
             }
+            if (T->ice_crowd) asset[0] = ART_ICE_CROWD;
             if (memcmp(asset, c + ice_at[t], ART_ICE_BYTES)) {
                 dma_align(&b, ART_ICE_BYTES);
                 ice_at[t] = at(&b);
