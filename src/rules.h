@@ -67,14 +67,15 @@ enum {
     RULE_SEASON,                /* 1: NHL 95's season mode (mods/season_*.c, NHL94Genesis src/season): Play Mode gains Game With Trades,
                                  * New / Continue Season, Trade, Create, Sign and Release Players; a 32 KB season save of its own */
     RULE_SPARE_39,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
-    RULE_SPARE_40,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
-    RULE_SPARE_41,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
-    RULE_SPARE_42,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
-    RULE_SPARE_43,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
-    RULE_SPARE_44,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
-    RULE_SPARE_45,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
-    RULE_SPARE_46,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
-    RULE_SPARE_47,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
+    RULE_CPU,                   /* the CPU opponent (mods/cpu.c, the NHL 94 Genesis ROM's cpu mod): 0 the cartridge's computer, 1 Sharp, 2
+                                 * Human-like (an extension may add 3, Custom: the next seven are its choices) */
+    RULE_CPU_REACT,             /* Custom: 0 the cartridge's decision times, 1 twice as fast, 2 a human's (an extension's row, 0 here) */
+    RULE_CPU_ATTACK,            /* Custom: 1 takes the good shots, fakes, drop passes when pressed */
+    RULE_CPU_DEFEND,            /* Custom: 1 in the shot's lane and blocks, leans to the lane you use */
+    RULE_CPU_FACEOFF,           /* Custom: 1 never jumps the drop, 2 and aimed back */
+    RULE_CPU_PULL,              /* Custom: 1 pulls the goalie 1 down late */
+    RULE_CPU_HABITS,            /* Custom: 1 reads how you attack */
+    RULE_CPU_PAD,               /* Custom: 1 the pad player's rule values */
     RULE_SPARE_48,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_SPARE_49,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_SPARE_50,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
@@ -436,6 +437,14 @@ struct cpu_ext {
     int (*padlike)(const struct SortObj *o);                        /* 1: the rules treat o as a pad player (pfjoycon's values) */
 };
 extern const struct cpu_ext *const cpu_ext;
+/* the CPU opponent's state (mods/cpu.c: what it has read of your habits, a fake to come), CPU_STATE_SIZE bytes in every state
+ * (native/rules.c); cpu_state_load(NULL) starts it afresh. cpu_bench_team: --cpu-bench T (1 or 2 the team that plays the row's
+ * level, 3 both; both teams the computer's), cpu_bench_seed its dice */
+#define CPU_STATE_SIZE 24
+size_t cpu_state_save(uint8_t *out);
+void cpu_state_load(const uint8_t *in);
+extern int cpu_bench_team, cpu_bench_seed;
+void pass_cpu_drop(struct SortObj *q);           /* (an extension's NHL 95 PC drop pass to q for the computer: dopass then passes to him) */
 #ifdef NHL94_VANILLA
 #define CPU_EXT 0
 #else

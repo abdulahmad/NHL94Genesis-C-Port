@@ -3,6 +3,7 @@
  * cartridge's own behaviour there (the 94 cartridge's assfight, assfwatch and checkfight are a bare rts, it has no
  * fight input and no referee on the ice), checked by make lockstep-vanilla against the cartridge. mods/cartridge.c has the answers an extension may give
  * otherwise. */
+#include <string.h>
 #include "game.h"
 #include "rom.h"
 #include "rules.h"
@@ -74,3 +75,9 @@ void crowd_ice_fix(const uint8_t *from, const uint8_t *to) { (void)from; (void)t
 /* (mods/arenas.c: the cartridge's rink) */
 const struct rink_size *arena_rink(void) { return 0; }
 int arenas_bus(uint32_t addr, uint8_t *v) { (void)addr; (void)v; return 0; }
+
+/* (mods/cpu.c: the cartridge's computer players) */
+const struct cpu_ext *const cpu_ext = 0;
+int cpu_bench_team, cpu_bench_seed;
+size_t cpu_state_save(uint8_t *out) { memset(out, 0, CPU_STATE_SIZE); return CPU_STATE_SIZE; }
+void cpu_state_load(const uint8_t *in) { (void)in; }

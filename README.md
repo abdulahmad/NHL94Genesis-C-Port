@@ -173,6 +173,12 @@ on or off, and each machine in an online game can set it for itself. Nothing of 
   Chicago Stadium (188 ft: 11 ft of the neutral zone), whole tile rows of the rink are left out (the side stands lose as many, clear
   of the benches and boxes) and play skips over them, so no tile, line or constant moves. Keyed on the home team's arena, so today's
   teams keep the cartridge's rink. A game rule (online, the host's); off in every preset. Headless: `--rule arena_rinks=1`.
+- **CPU opponent**: how the computer plays, as the NHL 94 Genesis ROM's cpu mod has it (mods/cpu.c). *Original*: the cartridge's computer.
+  *Sharp*: it thinks twice as fast, takes the good shots at once (the open side, a goalie down or moving across), gets in the shot's
+  lane, never jumps a face off and pulls its goalie late. *Human-like*: it thinks at a human's pace (2 to 4 frames), also aims its face
+  offs back to a defenceman, leans its defence to the side you shoot from most, and plays its puck carrier and goalie by the pad
+  player's rule values. Skating, shots, hits, saves and ratings stay the cartridge's; a team with a pad on it keeps the cartridge's
+  computer for its team-mates. A game rule (online, the host's); *Original* in every preset. Headless: `--rule cpu_opponent=2`.
 - **Fighting**: fights in the style of NHL '93, ported from its code. The row has four choices. *NHL 93*: a hard check between two players with
   fighting ratings starts a fight (the 93 odds: fighting ratings, checks taken, how long since the last fight). *NHL 92*: the 92 roll, the two
   players' aggression plus how hard the hit was, so any hard hit between aggressive players can start one. *Hybrid*: 92's aggression roll, but only
