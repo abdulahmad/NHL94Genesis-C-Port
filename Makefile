@@ -198,6 +198,9 @@ endif
 BUILD_ID_H := $(if $(EXTENSION),$(OBJ)/build_id/build_id.h,build/build_id.h)
 $(OBJ)/native/net.o: $(BUILD_ID_H)
 NFLAGS += -I$(dir $(BUILD_ID_H)) $(OVERBAR_DEFS)
+ifdef EXTENSION
+NFLAGS += -DNHL94_EXTENSION                              # (the host knows it is an extension's build: Video > Blend is this port's own)
+endif
 $(BUILD_ID_H): FORCE
 	@mkdir -p $(dir $@)
 	@c=$$(git rev-parse HEAD 2>/dev/null | cut -c1-12); git diff --quiet HEAD 2>/dev/null || c="$$c-dirty"; c=$${c:-unknown}; \
