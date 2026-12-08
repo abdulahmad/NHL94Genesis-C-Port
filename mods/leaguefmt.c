@@ -17,7 +17,7 @@ struct fmt {
     int confs;
     struct div div[SF_MAX_DIVISIONS];
     int divs;
-    int games, spots, seeding, winners_first, reseed, series[4];
+    int games, overtime, spots, seeding, winners_first, reseed, series[4];
 };
 
 static void trim(char *s)
@@ -76,7 +76,7 @@ int league_format_names(const char *dir, int teams, int (*team_of)(const char *a
 {
     struct fmt F;
     memset(&F, 0, sizeof F);
-    F.games = 82; F.spots = 3; F.seeding = 1; F.winners_first = 1; F.reseed = 0;
+    F.games = 82; F.overtime = 0; F.spots = 3; F.seeding = 1; F.winners_first = 1; F.reseed = 0;
     for (int r = 0; r < 4; r++) F.series[r] = 7;
     char path[1200], line[512];
     if (why_size) why[0] = 0;
@@ -103,6 +103,10 @@ int league_format_names(const char *dir, int teams, int (*team_of)(const char *a
             trim(k); trim(v);
             if (same(sec, "season")) {
                 if (same(k, "games")) { F.games = atoi(v); if (F.games < 1 || F.games > 120) { fclose(fi); if (fd) fclose(fd); BAD("format.ini: games %s: 1 to 120", v); } }
+                else if (same(k, "overtime")) {
+                    F.overtime = same(v, "tie") ? 0 : same(v, "shootout") ? 2 : -1;
+                    if (F.overtime < 0) { fclose(fi); if (fd) fclose(fd); BAD("format.ini: overtime %s: tie or shootout", v); }
+                }
             } else if (same(sec, "playoffs")) {
                 if (same(k, "teams") && atoi(v) != 16) { fclose(fi); if (fd) fclose(fd); BAD("format.ini: playoffs teams %s: 16", v); }
                 else if (same(k, "division_spots")) F.spots = atoi(v);
@@ -207,6 +211,7 @@ int league_format_names(const char *dir, int teams, int (*team_of)(const char *a
     out[SF_DIVISIONS] = (uint8_t)F.divs; out[SF_CONFDIVS] = (uint8_t)per[0];
     out[SF_SEEDING] = (uint8_t)F.seeding; out[SF_SPOTS] = (uint8_t)F.spots; out[SF_WINNERS_FIRST] = (uint8_t)(F.winners_first != 0);
     out[SF_RESEED] = (uint8_t)F.reseed; out[SF_GAMES] = (uint8_t)F.games; out[SF_CONFERENCES] = (uint8_t)F.confs;
+    out[SF_OVERTIME] = (uint8_t)F.overtime;
     for (int r = 0; r < 4; r++) out[SF_WINS + r] = (uint8_t)((F.series[r] + 1) / 2);
     int g = 0;
     for (int c = 0; c < F.confs; c++)

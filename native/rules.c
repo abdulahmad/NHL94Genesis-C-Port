@@ -18,6 +18,7 @@ static const char *const fight_rating_names[2] = { "cartridge", "NHLPA 93 + NHL 
 static const char *const move95_names[2] = { "off", "NHL 95 Genesis" };   /* (NHL 95 Genesis's moves: mods/moves.c; an extension may add choices) */
 static const char *const shotblock_names[3] = { "off", "NHL 95 PC", "NHL 95 Genesis" };   /* (NHL 95's shot blocks: mods/moves.c) */
 static const char *const lines_names[2] = { "3 lines", "4 lines" };   /* (RULE_LINES: mods/lines4.c) */
+static const char *const score92_names[2] = { "cartridge", "NHL 92" };   /* (RULE_SCORE92: mods/scorebox92.c) */
 static const char *const cpu_names[3] = { "Original", "Sharp", "Human-like" };   /* (RULE_CPU: mods/cpu.c; an extension may add a choice) */
 static const char *const ticker_names[2] = { "cartridge", "from the pregame" };   /* (RULE_TICKER_HL: mods/ticker.c) */
 
@@ -44,6 +45,7 @@ mdrt_sdl_option rule_options[RULE_COUNT] = {
     [RULE_TICKER_HL] = { "rules.ticker_highlights", "Ticker highlights", 2, ticker_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_PAD_EXTRA] = { "rules.extra_buttons", "Extra buttons", 2, off_on, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_SEASON] = { "rules.season_mode", "Season mode", 2, off_on, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_SCORE92] = { "rules.score_box", "Score box", 2, score92_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_CPU] = { "rules.cpu_opponent", "CPU opponent", 3, cpu_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     /* the NOSE4Web fixes (src/rules.h FIX_x): one bit a fix, a number 0-255 a byte in settings.ini */
     [RULE_FIXES_1] = { "rules.fixes_1", "Fixes 1", 0, NULL, NULL, 0, 255, 1, 0, NULL, NULL, NULL },

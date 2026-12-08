@@ -102,7 +102,10 @@ void restoreteams(void)
 void ResetClock(void)
 {
     uint16_t d0 = GetPeriodTime();
-    if ((int16_t)g.gsp >= 3 && g.OptPlayMode == 0) d0 = 10 * 60;   /* overtime is always 10:00 */
+    if ((int16_t)g.gsp >= 3 && g.OptPlayMode == 0) {
+        d0 = 10 * 60;                                     /* overtime is always 10:00 */
+        if (RULE(RULE_SEASON)) d0 = season_ot_clock(d0);  /* (SEASON=1, LEAGUE=32: a shootout league's 5:00) */
+    }
     g.gameclock = d0;
     g.PerTimeTotal = d0;
     g.periodendtime = d0;

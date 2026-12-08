@@ -78,7 +78,8 @@ enum {
     RULE_CPU_HABITS,            /* Custom: 1 reads how you attack */
     RULE_CPU_PAD,               /* Custom: 1 the pad player's rule values */
     RULE_SPARE_48,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
-    RULE_SPARE_49,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
+    RULE_SCORE92,               /* 1: NHL 92's score box, each team's logo over its score (mods/scorebox92.c); 0 the cartridge's names; 2 and on an
+                                 * extension's (native/ext.h ext_rules may add choices after the game's: the cartridge's box drawn here) */
     RULE_FIXES_1,               /* the NOSE4Web fixes (the NHL 94 Genesis ROM's nose4web mods, our own code): one bit a fix, FIX_x below; */
     RULE_FIXES_2,               /* bit f of the three bytes together (FIX(f)) on plays by the fix, off by the cartridge. */
     RULE_FIXES_3,
@@ -306,6 +307,9 @@ int season_saved_rosters(void);                         /* the saved rosters are
 int season_running(void);                               /* the season's code is running (its screens are up) */
 int season_game(void);                                   /* a season game is on (GameFlags bit 3) */
 int season_keep_hotcold(void);                          /* scout94.asm: a season game keeps its hot / cold tables */
+uint16_t season_ot_clock(uint16_t d0);                  /* hockey94.asm ResetClock: SeasonOTClock, the overtime's length (10:00, a league's 5:00) */
+int season_shoot_rounds(void);                          /* shootout94.asm CountShootoutGoals: SeasonShootRound (5, a season shootout's 3) */
+int season_overtime(void);                              /* the league's format.ini overtime (SeasonFormat+SFOvertime): 0 a tie, 2 a shootout */
 const uint8_t *season_starters(struct Team *tm);         /* crowd94.asm SeasonStarterListPtr (NULL: the team data's) */
 int season_team_lines(struct Team *tm);                 /* setup94.asm InitTeamStructure: LoadTeamLines, 1 done */
 void season_roster_team(uint16_t team);                 /* the saved roster in roster_team while it plays */
@@ -486,6 +490,11 @@ size_t cpu_state_save(uint8_t *out);
 void cpu_state_load(const uint8_t *in);
 extern int cpu_bench_team, cpu_bench_seed;
 void pass_cpu_drop(struct SortObj *q);           /* (an extension's NHL 95 PC drop pass to q for the computer: dopass then passes to him) */
+/* RULE_SCORE92 (mods/scorebox92.c): setupice's tiles from c (the two logos, 8 tiles) -> the next free tile; printscores1's box
+ * inside its frame. score92_logo (native/scorebox92.c): team's logo, 16 x 16 RGB over black; -1 none (black) */
+uint16_t sb92_load(uint16_t c);
+void sb92_draw(void);
+int score92_logo(uint16_t team, uint8_t rgb[16 * 16 * 3]);
 #ifdef NHL94_VANILLA
 #define CPU_EXT 0
 #else

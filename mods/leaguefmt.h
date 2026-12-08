@@ -21,7 +21,8 @@
 #define SF_GROUPS 0x0E                /* 6 x (count, 8 teams) */
 #define SF_TITLES 0x44                /* 6 Strings, SF_TITLE_ROOM bytes each */
 #define SF_TITLE_ROOM 44
-#define SF_BYTES (SF_TITLES + 6 * SF_TITLE_ROOM)
+#define SF_OVERTIME (SF_TITLES + 6 * SF_TITLE_ROOM)   /* [season] overtime: 0 tie (the cartridge's 10:00), 2 shootout (5:00, then 3 rounds) */
+#define SF_BYTES (SF_OVERTIME + 2)                  /* (and a spare byte) */
 #define SF_MAX_DIVISIONS 6
 
 /* The format of the league in dir for its first `teams` teams (the season's: rosters.ini playoff_teams), each named by

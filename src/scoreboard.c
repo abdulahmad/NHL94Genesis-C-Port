@@ -126,6 +126,7 @@ void printscores1(void)
     if (g.sflags3 & (1 << sf3llcs)) return;               /* the lower line change box is up */
     printz(str_printscores1_3, sizeof str_printscores1_3);
     Framer(8, 5);
+    if (RULE(RULE_SCORE92) == 1) { sb92_draw(); return; }   /* (rules: NHL 92's score box, the logos and the scores: mods/scorebox92.c; 2 and on an extension's) */
     printz(str_printscores1_4, sizeof str_printscores1_4);
     printscores1_ps(team_struct(0));
     printz(str_printscores1_5, sizeof str_printscores1_5);

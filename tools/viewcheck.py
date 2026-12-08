@@ -72,6 +72,8 @@ FEATURES = [
     {'name': 'white ice', 'on': ['--white-ice'], 'keys': ['white_ice']},
     {'name': 'bench floor', 'on': ['--pc-bench-floor'], 'keys': ['bench_floor'], 'not': {'pause': SIDE, 'penalty': SIDE}},
     {'name': 'rink lines', 'on': ['--rink-lines', '2'], 'keys': ['rink_lines'], 'not': {'pause': SIDE, 'penalty': SIDE}},
+    {'name': 'score box 92', 'on': ['--rule', 'score_box=1'], 'keys': ['score_box'],   # (the game's own tiles, in its score box)
+     'not': {v: "the cartridge shows no score box there (it comes back with play)" for v in ('penalty', 'pause', 'replay', 'reverse')}},
 ]
 # the Game page's other rows, each with why it is not here (no layer over the rink's picture, or its own check)
 SOUND, MOVIE, MENU = 'sound only', "the Sega CD's movie and screens, not the rink", 'a menu, a choice or a debug aid, not a layer'

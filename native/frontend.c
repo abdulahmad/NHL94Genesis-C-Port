@@ -953,6 +953,7 @@ static const struct { int rule; const char *key; int group; } cd_rows[] = {
     { RULE_ARENAS, "arena_rinks", 4 },                   /* (the old arenas' shorter rinks: mods/arenas.c) */
     { RULE_LINES, "lines", 4 },                          /* (3 lines, or NHL 95 PC's 4: mods/lines4.c) */
     { RULE_CPU, "cpu_opponent", 4 },                     /* (how the computer plays: mods/cpu.c; an extension may add choices) */
+    { RULE_SCORE92, "score_box", 4 },                    /* (NHL 92's score box: mods/scorebox92.c) */
 };
 #define CD_ROWS ((int)(sizeof cd_rows / sizeof cd_rows[0]))
 #define CD_FIGHT 9                                        /* (RULE_FIGHT) */
@@ -966,6 +967,7 @@ static const struct { int rule; const char *key; int group; } cd_rows[] = {
 #define CD_ARENAS 18                                       /* (RULE_ARENAS) */
 #define CD_LINES 19                                        /* (RULE_LINES) */
 #define CD_CPU 20                                          /* (RULE_CPU) */
+#define CD_SCORE92 21                                      /* (RULE_SCORE92) */
 #define CD_ROSTERS CD_ROWS                                /* (the roster set: the cartridge's, or a built-in one, list entries 1-3) */
 #define CD_MUSIC (CD_ROWS + 1)                            /* (this machine's sound only: the disc's music, its crowd bed) */
 #define CD_CROWD (CD_ROWS + 2)
@@ -1369,7 +1371,7 @@ static void game_page_init(void)
                                                   "Sega CD sound choices", "Sega CD song timing", "Sega CD period end", "Fighting", "Fight ratings", 
                                                   "Fake shot", "Drop pass",
                                                   "Ticker highlights", "Weight bug fix", "Extra buttons", "Season mode", "Shot blocking",
-                                                  "Arena rinks", "Lines", "CPU opponent" };
+                                                  "Arena rinks", "Lines", "CPU opponent", "Score box" };
     for (int k = 0; k < CD_ROWS; k++) {
         char key[64];
         snprintf(key, sizeof key, "rules.%s", cd_rows[k].key);
@@ -1435,7 +1437,8 @@ static void game_page_init(void)
             "NHL 95's shot blocks. NHL 95 PC: A with no one in reach dives, slides or kneels in front of a shot, and defenders do it themselves. NHL 95 Genesis: A while a shooter winds up (or just after the shot) kneels to block, and defenders in the shot's line do it too.",
             "The old arenas' shorter rinks, as the NHL 94 Genesis ROM's arenas mod has them: when the home team plays in Boston Garden (191 ft: 8 ft out of the end zones), Buffalo's Memorial Auditorium (196 ft: 5 ft out of the neutral zone) or Chicago Stadium (188 ft: 11 ft out of the neutral zone), whole rows of the rink are left out and play skips over them; every other arena, and today's teams, keep the cartridge's rink. A game rule: online, the host's." ,
             "How a team's lines go, with line changes on (Off: one line all game, as the cartridge). 3 lines: the cartridge's Sc1, Sc2 and Chk, each with its own defence pair. 4 lines: NHL 95 PC's four forward lines (Ln1 to Ln4) and three defence pairs; each forward line change puts the next pair on, so the pairs turn over on their own (the line box shows the next one, D1 to D3). The box's A, B and C are the three forward lines not just on. Line 4 is the roster set's fourth line (lines.csv F4), or the best three forwards left. The line editor edits Ln1 to Ln4 and the pairs D1 to D3 apart, then the power play and penalty kill units. The computer changes lines by NHL 95 PC's coach: four lines when the score is close, the top lines late when behind.",
-            "How the computer plays, as the NHL 94 Genesis ROM's cpu mod has it. Original: the cartridge's computer. Sharp: it thinks twice as fast as the cartridge's, takes the good shots at once (the open side, a goalie down or moving across), gets in the shot's lane, never jumps a face off and pulls its goalie 1 or 2 down late. Human-like: it thinks at a human's pace (2 to 4 frames), steers every 3 frames, takes the good shots at once, never jumps a face off and aims it back to a defenceman, pulls its goalie 1 down late, leans its defence toward the side you shoot from most, and plays its puck carrier and goalie by the pad player's rule values. Skating, shots, hits, saves and ratings stay the cartridge's; a team with a pad on it keeps the cartridge's computer for its team-mates. A game rule: online, the host's." };
+            "How the computer plays, as the NHL 94 Genesis ROM's cpu mod has it. Original: the cartridge's computer. Sharp: it thinks twice as fast as the cartridge's, takes the good shots at once (the open side, a goalie down or moving across), gets in the shot's lane, never jumps a face off and pulls its goalie 1 or 2 down late. Human-like: it thinks at a human's pace (2 to 4 frames), steers every 3 frames, takes the good shots at once, never jumps a face off and aims it back to a defenceman, pulls its goalie 1 down late, leans its defence toward the side you shoot from most, and plays its puck carrier and goalie by the pad player's rule values. Skating, shots, hits, saves and ratings stay the cartridge's; a team with a pad on it keeps the cartridge's computer for its team-mates. A game rule: online, the host's.",
+            "The score box in the corner, as the NHL 94 Genesis ROM's scorebox92 mod has it. Cartridge: each team's name and score. NHL 92: NHL 92's box, the cartridge's frame with each team's logo over its score (the visitors on the left), the logo 16 x 16 in the Genesis's colours: the NHL's 1993-94 logos for the cartridge's teams, a roster set's own logo (art/logos/dark, rgba or its logo) for its teams. A game rule: online, the host's." };
         for (int k = 0; k < CD_ROWS; k++) game_help[k] = hp[k];
         game_help[CD_ROSTERS] = "Who plays: the cartridge's rosters (1992-93 at the trade deadline), the Sega CD's (1992-93 after the expansion draft), or 1993-94's on opening night or after the trade deadline, or a set of rosters in the rosters folder (the game restarts to change them).";
         game_help[CD_ROSTERMENU] = "A Rosters line on the game's own setup menu, under Play Mode, to choose the rosters there (not in an online game).";
@@ -1551,6 +1554,7 @@ static void game_page_init(void)
     pv[0][CD_BENCHFLOOR] = pv[1][CD_BENCHFLOOR] = 0; pv[2][CD_BENCHFLOOR] = 1;   /* (NHL 95 PC's floors: on in Recommended only) */
     pv[0][CD_RINKLINES] = pv[1][CD_RINKLINES] = pv[2][CD_RINKLINES] = 0;   /* (the cartridge's markings in every preset) */
     pv[0][CD_ARENAS] = pv[1][CD_ARENAS] = pv[2][CD_ARENAS] = 0;   /* (the cartridge's rink for every team in every preset) */
+    pv[0][CD_SCORE92] = pv[1][CD_SCORE92] = 0; pv[2][CD_SCORE92] = 1;   /* (NHL 92's score box: on in Recommended, as the ROM's all-mods build) */
     pv[0][CD_CPU] = pv[1][CD_CPU] = pv[2][CD_CPU] = 0;            /* (the cartridge's computer player in every preset) */
     pv[0][CD_NOSE] = pv[1][CD_NOSE] = 0; pv[2][CD_NOSE] = 1;      /* (the NOSE4Web fixes: the recommended ones in Recommended, none in the originals) */
     for (int f = 0; f < FIX_COUNT; f++) { pv[0][CD_FIX0 + f] = pv[1][CD_FIX0 + f] = 0; pv[2][CD_FIX0 + f] = (signed char)fix_rows[f].recommended; }
@@ -1612,7 +1616,7 @@ static void game_page_init(void)
         { CD_FIX0 + 7, 1 }, { CD_FIX0 + 8, 1 }, { CD_FIX0 + 9, 1 }, { CD_FIX0 + 10, 1 }, { CD_FIX0 + 11, 1 }, { CD_FIX0 + 12, 1 }, { CD_FIX0 + 13, 1 },
         { CD_FIX0 + 14, 1 }, { CD_FIX0 + 15, 1 }, { CD_FIX0 + 16, 1 }, { CD_FIX0 + 17, 1 }, { CD_FIX0 + 18, 1 }, { CD_FIX0 + 19, 1 },
                 { CD_WIDESCREEN, 3 }, { CD_WHITEICE, 3 }, { CD_BENCHFLOOR, 3 }, { CD_RINKLINES, 3 }, { CD_ARENAS, 3 },                 { CD_TICKER, 4 },
-        { CD_PCPHOTOS, 4 }, { CD_BOX, 4 },
+        { CD_SCORE92, 4 }, { CD_PCPHOTOS, 4 }, { CD_BOX, 4 },
         { CD_MUSIC, 5 }, { CD_ORGAN, 5 }, { CD_SFX, 5 }, { CD_SFXALL, 5 }, { CD_VOICE, 5 }, { CD_CROWD, 5 },
         { CD_CROWD_CARTVOL, 5 }, { CD_CROWD_CD, 5 }, { CD_CROWD_CDVOL, 5 },
         { 0, 6 }, { 1, 6 }, { 2, 6 }, { 3, 6 }, { 4, 6 }, { 5, 6 }, { 6, 6 }, { 7, 6 }, { 8, 6 },   /* (the Sega CD's rules: cd_rows' first) */
