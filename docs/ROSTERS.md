@@ -338,7 +338,14 @@ seeding = conference       ; conference: top 8 a conference; division: each divi
 division_winners_first = yes   ; the division winners take the top seeds (seeding conference)
 bracket = reseed           ; reseed: the best left plays the worst left after each round; fixed
 series = 7,7,7,7           ; each round's best of 1, 3, 5 or 7 (the final 7 or 1)
+
+[rules]                    ; the league's game rules (optional: the cartridge's own)
+faceoff_dots = 0           ; 1: faceoffs on the nine dots (centre after a goal, the offending team's end after a penalty)
+icing = touch              ; touch (the cartridge's) or hybrid (called at the goal line, by who is nearer the dots)
 ```
+
+`[rules]` switches game mods that belong to a league: a ROM build from the league ticks the matching mods (NHL94Genesis
+`tools/league/rules.js` reads them), and the 2013-today format has hybrid icing.
 
 The limits are the cartridge's: 2 to 8 teams a division, at most 6 divisions, division names up to 14 letters and
 conference names up to 20. `--check-rosters` and the build (`npm run league:check`) say which rule a league breaks.
