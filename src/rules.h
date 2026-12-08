@@ -81,7 +81,7 @@ enum {
     RULE_SCORE92,               /* 1: NHL 92's score box, each team's logo over its score (mods/scorebox92.c); 0 the cartridge's names; 2 and on an
                                  * extension's (native/ext.h ext_rules may add choices after the game's: the cartridge's box drawn here) */
     RULE_PCSPRITES,             /* the players in NHL 95 PC's pictures, as the NHL 94 Genesis ROM's pcsprites mod draws them (mods/pcsprites.c):
-                                 * 1 the 4 MB cartridge's base templates, 2 the SSF2 cartridge's (every template); 0 the cartridge's sprites */
+                                 * 1 on (each jersey in its own template where the data has one, else its nearest base template); 0 the cartridge's sprites */
     RULE_SPARE_51,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_SPARE_52,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_SPARE_53,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */

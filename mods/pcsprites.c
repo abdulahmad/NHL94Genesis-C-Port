@@ -19,8 +19,8 @@
  *
  * The cartridge pages a template's bank into its SSF2 window ($300000 home, $380000 visitors); here each side has a window on the
  * 68k bus the VDP's DMA reads (PCS_WIN, pcs_far: rom.c's far bytes): the SSF2 bank's 512 KB, or the base template's pool tiles laid
- * out once at load. The rule's 1 is the 4 MB cartridge (base templates only), 2 the SSF2 cartridge (each jersey's own template where
- * it has one), as the ROM's boot check finds them.
+ * out once at load. The rule is off/on: on, each jersey is in its own (SSF2) template
+ * where the data has one, else its nearest base template, as the ROM finds them on its largest cartridge.
  *
  * Hooks (src/): addframe2 (pcs_frames, pcs_piece_src: PcsFrameTable, PcsTileFix), setplayercolors (pcs_colours: PcsSetColors and
  * PcsBoxLoad), LoadHomeTeamGfx (pcs_load_home: PcsHomeGfx, PcsBenchFix), the face off's tiles (pcs_load_fo: PcsFoLoad),
@@ -252,7 +252,7 @@ static int jersey_of(int team, int side)
 
 struct side { int team, jersey, bank, tpl; const uint8_t *colours, *table, *lst, *clut, *lut; };
 
-static int banks_reached(void) { return RULE(RULE_PCSPRITES) >= 2 ? D.nbanks : 0; }
+static int banks_reached(void) { return RULE(RULE_PCSPRITES) ? D.nbanks : 0; }
 
 static void pick_of(int team, int side, int j, struct side *s)
 {
