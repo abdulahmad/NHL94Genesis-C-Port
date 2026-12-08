@@ -3371,6 +3371,44 @@ int rosters_extract(const struct romsrc *s, const char *dir, const char *name)
 }
 
 /* s's roster set written as a folder: its teams read from s, or foreign's (another game's: their art the cartridge's) */
+/* a league of the 1992-93 or 1993-94 NHL (NHLPA 93's 24 teams, NHL 94's 26: every one of them by its abbreviation) gets that
+ * season's divisions.csv and format.ini (docs/ROSTERS.md "format.ini"); any other league is left without them */
+static int write_known_format(const char *dir, const struct team *T, int n)
+{
+    static const char *const d94[4][2] = { { "Northeast", "BOS BUF HFD MTL OTW PIT QUE" }, { "Atlantic", "FLA NJ NYI NYR PHI TB WSH" },
+                                           { "Central", "CHI DAL DET STL TOR WPG" }, { "Pacific", "ANH CGY EDM LA SJ VAN" } };
+    static const char *const d93[4][2] = { { "Adams", "BOS BUF HFD MTL OTW QUE" }, { "Patrick", "NJ NYI NYR LI NY PHI PIT WSH" },
+                                           { "Norris", "CHI DET MIN STL TB TBY TOR" }, { "Smythe", "CGY EDM LA SJ VAN WPG" } };
+    const char *const (*d)[2] = n == 26 ? d94 : n == 24 ? d93 : NULL;
+    if (!d) return 0;
+    int div[ROSTERS_MAX];
+    for (int t = 0; t < n; t++) {
+        div[t] = -1;
+        for (int k = 0; k < 4 && div[t] < 0; k++) {
+            const char *p = d[k][1];
+            size_t l = strlen(T[t].abbr);
+            while ((p = strstr(p, T[t].abbr)) && ((p != d[k][1] && p[-1] != ' ') || (p[l] && p[l] != ' '))) p++;
+            if (p) div[t] = k;
+        }
+        if (div[t] < 0) return 0;                                /* (not that season's league) */
+    }
+    static const char *const c94[2] = { "Eastern", "Western" }, *const c93[2] = { "Wales", "Campbell" };
+    const char *const *c = n == 26 ? c94 : c93;
+    FILE *f = create(dir, "divisions.csv");
+    if (!f) return -1;
+    fputs("team,division,conference\n", f);
+    for (int k = 0; k < 4; k++) for (int t = 0; t < n; t++) if (div[t] == k) fprintf(f, "%s,%s,%s\n", T[t].abbr, d[k][0], c[k / 2]);
+    fclose(f);
+    if (!(f = create(dir, "format.ini"))) return -1;
+    fprintf(f, "; How the league's season and playoffs run (docs/ROSTERS.md \"format.ini\"); each team's division is in divisions.csv\n"
+               "[season]\nname = %s NHL\ngames = 84\novertime = tie\n\n[conferences]\n%s = %s, %s\n%s = %s, %s\n\n[playoffs]\nteams = 16\n",
+            n == 26 ? "1993-94" : "1992-93", c[0], d[0][0], d[1][0], c[1], d[2][0], d[3][0]);
+    if (n == 26) fputs("division_spots = 1\nseeding = conference\ndivision_winners_first = yes\nbracket = reseed\nseries = 7,7,7,7\n", f);
+    else fputs("division_spots = 4\nseeding = division\nbracket = fixed\nseries = 7,7,7,7\n", f);
+    fclose(f);
+    return 0;
+}
+
 static int extract_from(const struct romsrc *s, const struct team *foreign, const char *dir, const char *name)
 {
     static struct team T[ROSTERS_MAX], cart[CART_TEAMS];
@@ -3585,6 +3623,7 @@ static int extract_from(const struct romsrc *s, const struct team *foreign, cons
             for (int k = 0; k < 16; k++) field(f, T[seats[r][k]].abbr, k == 15);
         fclose(f);
     }
+    if (!from_league && write_known_format(dir, T, s->playoff_teams) < 0) return -1;
     return 0;
 }
 
@@ -3593,7 +3632,8 @@ static int extract_from(const struct romsrc *s, const struct team *foreign, cons
 /* the files of dir a roster set reads, into w: 0, -1 */
 static int pack_files(const char *dir, mdrt_zip_writer *w, int *count)
 {
-    static const char *const files[] = { "rosters.ini", "teams.csv", "goalies.csv", "players.csv", "lines.csv", "colours.csv", "pictures.csv", "playoffs.csv", "pcjerseys.csv" };
+    static const char *const files[] = { "rosters.ini", "teams.csv", "goalies.csv", "players.csv", "lines.csv", "colours.csv", "pictures.csv", "playoffs.csv", "pcjerseys.csv",
+                                         "divisions.csv", "schedule.csv", "format.ini" };
     static const char *const kinds[] = { "logos", "banners", "ice", "photos", "game" };
     char path[1200], rel[400];
     uint8_t *b;
