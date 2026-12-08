@@ -228,6 +228,20 @@ void romsrc_cartridge(struct romsrc *s, const uint8_t *cart);
 void romsrc_game(struct romsrc *s);     /* what the game reads by number now: the cartridge, the roster set in play's art */
 /* rom (size bytes), a hack read against the cartridge cart: 0, else -1 and why */
 int romsrc_hack(struct romsrc *s, const uint8_t *rom, uint32_t size, const uint8_t *cart, char *why, size_t why_size);
+/* a ROM built from the 68000 source with a roster set's league (tools/romleague.c; the disassembly's expansion mod) keeps
+ * a directory of it past the 1 MB: LEAGUE_DIR_MAGIC, a version word, its length ... (docs/ROSTERS.md "A league in a ROM").
+ * romsrc_league finds it: 1 and s filled, 0 no directory, -1 one this cannot read (why) */
+#define LEAGUE_DIR_MAGIC "NHL94LEAGUEDIR"
+#define LEAGUE_DIR_VERSION 1
+struct league_dir {
+    int version, season;
+    uint32_t at, artteam, blockrow, blocktiles, bannertiles, names;
+    uint32_t sched, sched_end, cal, groups;   /* (the season's: 0 none) */
+    int first_y, first_m, first_d;            /* (the season's first day) */
+    uint8_t first_team[2];
+    char name[64];
+};
+int romsrc_league(struct romsrc *s, struct league_dir *d, const uint8_t *rom, uint32_t size, char *why, size_t why_size);
 int romsrc_block_ok(const struct romsrc *s, int t);    /* team t's block reads as the game reads it */
 uint8_t rs8(const struct romsrc *s, uint32_t a);        /* (0 past its end) */
 uint16_t rs16(const struct romsrc *s, uint32_t a);

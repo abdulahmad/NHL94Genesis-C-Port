@@ -115,6 +115,7 @@ static long day_no(int y, int m, int d)
 static unsigned rd16(const uint8_t *p) { return (unsigned)p[0] << 8 | p[1]; }
 static uint32_t rd32(const uint8_t *p) { return (uint32_t)rd16(p) << 16 | rd16(p + 2); }
 static uint32_t at_sched, at_sched_end, at_cal, at_cal_x, at_cal_d, at_groups, at_blocks;
+static int first_y, first_m, first_d;                          /* (the season's first day: the league directory's) */
 static int season(void)                                         /* (0 written; -1 the roster set has no season) */
 {
     char path[1200];
@@ -130,7 +131,7 @@ static int season(void)                                         /* (0 written; -
         if (sscanf(line, "%d-%d-%d,%15[^,],%15[^,\r\n]", &y, &mo, &d, a, h) != 5) continue;
         int ta = team_of(a), th = team_of(h);
         if (ta < 0 || th < 0 || ta >= 32 || th >= 32) { fprintf(stderr, "%s: %s or %s is not one of the 32 playoff teams\n", path, a, h); fclose(f); return -2; }
-        if (!ng) y0 = y;
+        if (!ng) { y0 = y; first_y = y; first_m = mo; first_d = d; }
         gm[ng].day = day_no(y, mo, d); gm[ng].h = (uint8_t)th; gm[ng].a = (uint8_t)ta; ng++;
     }
     fclose(f);
@@ -305,6 +306,33 @@ int main(int argc, char **argv)
     for (int t = 0; t < teams; t++) put32(rosters.banner_tiles[t]);
     int has_season = rosters.playoff_teams == 32 && rosters.teams >= SEASON_TEAMS ? season() : -1;
     if (has_season == -2) return 1;
+    /* the league directory (docs/ROSTERS.md "A league in a ROM"): where everything above is, so that a tool can find the
+     * league in a built ROM and read it back as a folder (rosters_export_from, native/romsrc.c romsrc_league). Its
+     * addresses below $100000 are moved with the cartridge's like the others; LEAGUE_DIR_VERSION goes up whenever what is
+     * here changes, and a reader takes every version up to its own */
+    even();
+    uint32_t dir = here();
+    for (const char *m = LEAGUE_DIR_MAGIC; *m; m++) put8((uint8_t)*m);
+    put16(LEAGUE_DIR_VERSION);
+    uint32_t dir_len = here();
+    put16(0);
+    put16((unsigned)teams); put16((unsigned)rosters.playoff_teams); put16((unsigned)rosters.playoff_rows);
+    put16(has_season == 0 ? 1 : 0);
+    put8(rosters.first_team[0]); put8(rosters.first_team[1]);
+    for (int k = 0; k < 2; k++) { put8(rosters.hiscore_at[k][0]); put8(rosters.hiscore_at[k][1]); }
+    put16(has_season == 0 ? (unsigned)first_y : 0); put8(has_season == 0 ? (unsigned)first_m : 0); put8(has_season == 0 ? (unsigned)first_d : 0);
+    const uint32_t tabs[] = { tl, pals, logos, ice, songs, ratings, logopals, feat, seats, recs, rosters.table[RS_Teamblocksmap],
+                              rosters.table[RS_BannerSlotMap], names, blockrow, artteam, blocktiles, bannertiles };
+    for (size_t k = 0; k < sizeof tabs / sizeof tabs[0]; k++) put_addr(tabs[k]);
+    const uint32_t sea[] = { at_sched, at_sched_end, at_cal, at_cal_x, at_cal_d, at_groups, at_blocks };
+    for (size_t k = 0; k < sizeof sea / sizeof sea[0]; k++) put32(has_season == 0 ? sea[k] : 0);
+    put16(ART_ASSETS);
+    for (int k = 0; k < ART_ASSETS; k++) put_addr(rosters.asset[k]);   /* (every shared picture's, the cartridge's too: a reader finds them moved) */
+    const char *lname = rosters_name();                          /* (the roster set's name: a 0-ended string) */
+    for (size_t k = 0; lname[k] && k < 63; k++) put8((uint8_t)lname[k]);
+    put8(0);
+    even();
+    set16(dir_len, here() - dir);
     /* read back as the game reads a roster set's tables (rosters_read): the same teams, field for field */
     static struct RosterTeam was[ROSTERS_MAX];
     static uint8_t seats_was[32][16];
@@ -357,7 +385,7 @@ int main(int argc, char **argv)
     fprintf(f, "Lgplayoffseats equ $%06X\nLgPlayerRecordOffsets equ $%06X\nLgOptionTeamNames equ $%06X\n", seats, recs, names);
     fprintf(f, "LgTeamblocksmap equ $%06X\nLgBannerSlotMap equ $%06X\nLgBlockRow equ $%06X\nLgArtTeam equ $%06X\nLgBlockTiles equ $%06X\nLgBannerTiles equ $%06X\n",
             rosters.table[RS_Teamblocksmap], rosters.table[RS_BannerSlotMap], blockrow, artteam, blocktiles, bannertiles);
-    fprintf(f, "LgSeason equ %d\n", has_season == 0);
+    fprintf(f, "LgSeason equ %d\nLgDirectory equ $%06X\n", has_season == 0, dir);
     if (has_season == 0)
         fprintf(f, "LgSeasonSchedule equ $%06X\nLgSeasonScheduleEnd equ $%06X\nLgSeasonCalendar equ $%06X\nLgCalendarFirstX equ $%06X\n"
                    "LgCalendarFirstDay equ $%06X\nLgStandingsGroups equ $%06X\nLgSeasonBlocks equ $%06X\n", at_sched, at_sched_end, at_cal,

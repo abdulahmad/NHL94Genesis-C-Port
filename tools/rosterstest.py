@@ -16,6 +16,9 @@
      the 32-team one's checked again from its zip), and damaged packages refused.
   6. The ratings' columns named as the game's roster screen names them, and a hack's ratings as its
      authors' own sheets beside it say (when it has them: the 2025 edition does).
+  8. A ROM built with the 32-team set's league (build/romleague's league.bin at $100000 and the league folder's own files
+     after it, as NHL94Genesis's expansion mod lays them) read back with --from: the same text files word for word, every
+     team's art; without the kept files, the same teams and players from the tables alone; a newer directory refused.
   7. --export-rosters --from: the built-in roster sets (sega-cd, 1993-94-opening, 1993-94-deadline) written as folders
      must build to the built-in sets' own checksums (without NHL 95's photos); NHLPA 93's and NHL 95's (NHLPA93_ROM, NHL95G_ROM, when set) must
      build and play a game.
@@ -423,6 +426,71 @@ def sixty_three(src=THIRTY_TWO, dst=SIXTY_THREE):
     print('  %s: a game of 16000 frames %s' % (os.path.relpath(dst, ROOT), 'played' if r3.returncode == 0 else 'FAILED: ' + r3.stderr.strip()[-300:]))
     return r2.returncode != 0 and r3.returncode == 0
 
+def league_files_block(d):
+    """the league folder d's own files as NHL94Genesis's tools/league/files.js keeps them in a ROM (None: an empty block)"""
+    import io, zipfile
+    z = b''
+    if d:
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED) as zf:
+            for n in sorted(os.listdir(d)):
+                if n == 'rosters.ini' or n.endswith('.csv'):
+                    zf.write(os.path.join(d, n), n)
+        z = buf.getvalue()
+    b = b'NHL94LEAGUEFILES' + struct.pack('>HI', 1, len(z)) + z
+    return b + b'\0' * (len(b) & 1)
+
+def league_in_rom():
+    """8: a ROM built with a league, opened again as that league (docs/ROSTERS.md "A league in a ROM")"""
+    exe = os.path.join(ROOT, 'build', 'romleague')
+    base = os.path.join(ROOT, 'out', 'rosters', 'league-rom')
+    if os.path.exists(base):
+        shutil.rmtree(base)
+    os.makedirs(base)
+    r = subprocess.run([exe, ROM, THIRTY_TWO, base], cwd=ROOT, capture_output=True, text=True)
+    if r.returncode != 0:
+        print('FAIL league in a ROM: romleague: ' + (r.stderr or r.stdout).strip()[-300:])
+        return False
+    cart = open(ROM, 'rb').read()[:0x100000]
+    league = open(os.path.join(base, 'league.bin'), 'rb').read()
+    ok = True
+    for kept in (True, False):
+        rom = cart + league + b'\0' * 4096 + league_files_block(THIRTY_TWO if kept else None)
+        rom += b'\0' * (-len(rom) % 0x20000)
+        path = os.path.join(base, 'built-%s.bin' % ('kept' if kept else 'tables'))
+        open(path, 'wb').write(rom)
+        dst = os.path.join(base, 'back-' + ('kept' if kept else 'tables'))
+        r = subprocess.run([NHL94, '--rom', ROM, '--export-rosters', dst, '--from', path], cwd=ROOT, capture_output=True, text=True)
+        if r.returncode != 0:
+            print('FAIL league in a ROM (%s): %s' % ('files kept' if kept else 'tables only', r.stderr.strip()[-300:]))
+            ok = False
+            continue
+        teams = [row[0] for row in read(os.path.join(THIRTY_TWO, 'teams.csv'))[1:]]
+        art = all(os.path.exists(os.path.join(dst, 'art', k, t + '.png')) for t in teams for k in ('logos', 'ice', 'banners'))
+        if kept:
+            texts = [n for n in os.listdir(THIRTY_TWO) if n == 'rosters.ini' or n.endswith('.csv')]
+            same = [n for n in texts if open(os.path.join(THIRTY_TWO, n), 'rb').read() == open(os.path.join(dst, n), 'rb').read()]
+            sums = [subprocess.run([NHL94, '--rom', ROM, '--check-rosters', x], cwd=ROOT, capture_output=True, text=True).stdout.strip().split('checksum ')[-1]
+                    for x in (THIRTY_TWO, dst)]
+            good = len(same) == len(texts) and art and sums[0] == sums[1]
+            print('  league in a ROM, its files kept: %d of %d text files the same, every team\'s art %s, it builds to %s' %
+                  (len(same), len(texts), 'there' if art else 'MISSING', 'the same checksum' if sums[0] == sums[1] else 'ANOTHER checksum %s, not %s' % (sums[1], sums[0])))
+        else:
+            back = read(os.path.join(dst, 'teams.csv'))
+            names = lambda f, d: sorted((row[0], row[3]) for row in read(os.path.join(d, f))[1:])   # (the files' order is the set's own)
+            good = [row[0] for row in back[1:]] == teams and names('players.csv', dst) == names('players.csv', THIRTY_TWO) and art
+            print('  league in a ROM, tables only: %s' % ('its teams, players and art' if good else 'FAIL'))
+        ok &= good
+    newer = bytearray(open(os.path.join(base, 'built-kept.bin'), 'rb').read())
+    at = newer.find(b'NHL94LEAGUEDIR', 0x100000)
+    newer[at + 14:at + 16] = struct.pack('>H', 99)
+    path = os.path.join(base, 'built-newer.bin')
+    open(path, 'wb').write(newer)
+    r = subprocess.run([NHL94, '--rom', ROM, '--export-rosters', os.path.join(base, 'back-newer'), '--from', path], cwd=ROOT, capture_output=True, text=True)
+    refused = r.returncode != 0 and 'newer' in r.stderr
+    print('  league in a ROM, a newer directory: %s' % ('refused, saying so' if refused else 'FAIL: ' + (r.stderr or 'read').strip()[-200:]))
+    return ok and refused
+
 def export_from():
     """--export-rosters --from: built-in sets round trip to their checksums; other games' ROMs build and play"""
     plain = {k: v for k, v in os.environ.items() if k != 'NHL95G_ROM'}   # (NHL 95's photos: the folder lists them in another order)
@@ -452,6 +520,7 @@ def main():
     export()
     export_from()
     thirty_two()
+    in_rom = league_in_rom()
     many = sixty_three()
     hacks = extract_hacks()
     packages = pack(hacks)
@@ -471,7 +540,7 @@ def main():
     for path, d in hacks:
         args += ['--hack', path, os.path.relpath(d, ROOT)]
     r = subprocess.run([os.path.join(ROOT, 'build', 'rosterstest'), ROM] + args, cwd=ROOT)
-    bad = (not many) | play_hacks(hacks) | (not rosters_line()) | (r.returncode != 0) | (not packages) | (not headers()) | (not authors_sheets(hacks))
+    bad = (not in_rom) | (not many) | play_hacks(hacks) | (not rosters_line()) | (r.returncode != 0) | (not packages) | (not headers()) | (not authors_sheets(hacks))
     base = os.path.join(ROOT, 'out', 'rosters', 'broken')
     refused = 0
     for name, change, says in BROKEN:

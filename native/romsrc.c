@@ -124,8 +124,9 @@ int romsrc_block_ok(const struct romsrc *s, int t)
         if (++n > 26 || !string_ok(s, &p, 30)) return 0;
         p += 8;
     }
-    if (n < 17 || p + 2 != b + rs16(s, b + 4)) return 0;
-    p += 2;
+    /* (the names right after the players, as the cartridge keeps them; or after the palettes, as tools/romleague.c does) */
+    if (n < 17 || (p + 2 != b + rs16(s, b + 4) && p + 2 != b + rs16(s, b + 2))) return 0;
+    p = b + rs16(s, b + 4);
     for (int k = 0; k < 4; k++)
         if (!string_ok(s, &p, 30)) return 0;
     return 1;
@@ -189,4 +190,61 @@ int romsrc_hack(struct romsrc *s, const uint8_t *rom, uint32_t size, const uint8
         return -1;
     }
     return 0;
+}
+
+/* a league built into the ROM (tools/romleague.c writes its directory at the end of the league): its tables and its art
+ * where the directory says; each version this knows, a newer one refused by name */
+int romsrc_league(struct romsrc *s, struct league_dir *d, const uint8_t *rom, uint32_t size, char *why, size_t why_size)
+{
+    const size_t ml = sizeof LEAGUE_DIR_MAGIC - 1;
+    uint32_t at = 0;
+    for (uint32_t p = ROM_SIZE; p + ml + 4 <= size; p += 2)
+        if (rom[p] == 'N' && !memcmp(rom + p, LEAGUE_DIR_MAGIC, ml)) { at = p; break; }
+    if (!at) return 0;
+    memset(s, 0, sizeof *s);
+    memset(d, 0, sizeof *d);
+    s->b = rom;
+    s->size = size;
+    s->hack = 1;
+    uint32_t p = at + (uint32_t)ml;
+    d->at = at;
+    d->version = rs16(s, p);
+    unsigned len = rs16(s, p + 2);
+    if (d->version < 1 || d->version > LEAGUE_DIR_VERSION) {
+        snprintf(why, why_size, "its league was built by a newer mod builder (league directory version %d; this reads up to %d): update the tools",
+                 d->version, LEAGUE_DIR_VERSION);
+        return -1;
+    }
+    if (len < 64 || at + len > size) { snprintf(why, why_size, "its league directory is cut short"); return -1; }
+    p += 4;
+    s->teams = rs16(s, p); s->playoff_teams = rs16(s, p + 2); s->rows = rs16(s, p + 4);
+    d->season = rs16(s, p + 6) & 1;
+    d->first_team[0] = rs8(s, p + 8); d->first_team[1] = rs8(s, p + 9);
+    for (int k = 0; k < 2; k++) { s->hiscore_at[k][0] = rs8(s, p + 10 + 2 * k); s->hiscore_at[k][1] = rs8(s, p + 11 + 2 * k); }
+    d->first_y = rs16(s, p + 14); d->first_m = rs8(s, p + 16); d->first_d = rs8(s, p + 17);
+    p += 18;
+    for (int k = 0; k < RS_TABLES; k++, p += 4) s->table[k] = rs32(s, p);
+    d->names = s->table[RS_OptionTeamNames];
+    d->blockrow = rs32(s, p); d->artteam = rs32(s, p + 4); d->blocktiles = rs32(s, p + 8); d->bannertiles = rs32(s, p + 12);
+    p += 16;
+    d->sched = rs32(s, p); d->sched_end = rs32(s, p + 4); d->cal = rs32(s, p + 8); d->groups = rs32(s, p + 20);
+    p += 28;
+    unsigned assets = rs16(s, p);
+    p += 2;
+    for (int k = 0; k < ART_ASSETS; k++) s->asset[k] = k < (int)assets ? rs32(s, p + 4u * (unsigned)k) : rosters_cartridge.asset[k];
+    p += 4 * assets;
+    for (size_t k = 0; k + 1 < sizeof d->name && p < at + len && rs8(s, p); k++, p++) d->name[k] = (char)rs8(s, p);
+    s->bitmaps = s->asset[ART_TeamBitmaps];
+    s->rink = s->asset[ART_Rinktilelist];
+    s->rink_tiles = s->asset[ART_Rinktiles];
+    s->photos = s->asset[ART_PicturePalette];
+    if (s->teams < 1 || s->teams > ROSTERS_MAX || s->playoff_teams > s->teams || s->rows > 32) {
+        snprintf(why, why_size, "its league directory's counts do not read (%d teams)", s->teams);
+        return -1;
+    }
+    for (int k = 0; k < RS_TABLES; k++)
+        if (s->table[k] >= size) { snprintf(why, why_size, "its league directory points past its end"); return -1; }
+    for (int t = 0; t < s->teams; t++)
+        if (!romsrc_block_ok(s, t)) { snprintf(why, why_size, "its league's team %d does not read as a team", t + 1); return -1; }
+    return 1;
 }

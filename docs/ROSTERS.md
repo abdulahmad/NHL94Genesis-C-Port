@@ -67,6 +67,7 @@ every file and picture of it, to change as you like:
 | a NHLPA Hockey '93 ROM | its 24 teams and two All-Star teams, their players, lines and jerseys |
 | a NHL '95 ROM | its 26 teams and two All-Star teams, their players, nicknames, arenas and lines |
 | a hack ROM on the 32-team template | as `--extract-rom` |
+| a ROM built with a league (NHL94Genesis's expansion mod) | the league it was built from (below: "A league in a ROM") |
 
 The ROM after `--from` is read as data, never run, and only what this page lists comes out of it. A set from a built-in set
 builds to that set exactly (the same checksum). Another game's is changed only where NHL '94 needs it:
@@ -87,6 +88,27 @@ builds to that set exactly (the same checksum). Another game's is changed only w
 
 The same folders build a cartridge ROM with more teams: NHL94Genesis's expansion mod (its `npm run league:new` writes these
 with this tool, and `npm run league:check` lists every rule a set breaks for a cartridge).
+
+### A league in a ROM
+
+`build/romleague ROM SET OUT_DIR` (the expansion mod's build) ends the league it writes with a **league directory**: the
+text `NHL94LEAGUEDIR`, a version word, its length, then the counts (teams, playoff teams, draws, whether it has a season,
+the power-on teams, the screen after the EA logo's two places, the season's first day) and where each of its tables and
+shared pictures is (`native/native.h` `struct league_dir`, `tools/romleague.c`). Its addresses below $100000 are moved with
+the cartridge's code like the league's others. NHL94Genesis's build also keeps the league folder's own text files in the
+ROM (its `tools/league/files.js`: `NHL94LEAGUEFILES`, a version word, the length of a zip of `rosters.ini` and every
+top-level `.csv`; `LEAGUE_FILES=none` leaves them out).
+
+`--from BUILT.bin` (and `build/romleague --export NHL94ROM BUILT.bin DIR`) finds the directory (`romsrc_league`) and writes
+the league back: its teams, players, ratings, lines, colours, logos, banners (the top bar's and the setup screen's as the
+build drew them), centre ice crests, photos and playoff draws from the ROM's tables, then the kept files over them, word
+for word, each photo under the name its `pictures.csv` gives it. Without the kept files what the cartridge's tables do not
+hold comes out as they say it: positions F and D, conferences from the draws' sides, no PC jerseys, divisions or schedule.
+Full-colour art (`art/logos/rgba`, `art/ice/rgba`, `art/photos/full` ...) is never in a ROM.
+
+Each version: a reader takes every one up to its own (`LEAGUE_DIR_VERSION`, the files' version 1) and refuses a newer
+directory by name (update the tools); a newer files block is left out with a note. A change to what either holds raises
+its version, and the reader keeps reading the older ones.
 
 ## Where rosters live
 
