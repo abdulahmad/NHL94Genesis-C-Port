@@ -14,6 +14,7 @@
  *   pcsalts.bin, pcsjname.bin   the jersey selector's alternates and names
  *   pcsanthem.bin  the selector's skater per template (NHL 95 PC's anthem frame drawn through the template, 480 bytes: template slots)
  *   pcsalut.bin    per jersey two words: the skater's template for its SSF2 half, for its base half
+ *   pcsacrest.bin  the skater's crest pixels (optional): nibble number word, crest cell + 1, 0; $FFFF ends. Coloured per jersey (pcsclut)
  *   pcstpl.bin     per template its bank (0 base);  pcslut.bin per jersey stock slot -> template slot (SSF2 16, base 16)
  *   pcsfolut.bin   home x visitors x 4: the face off's (and the benches') joint 8 byte nibble table
  *   pcsclut.bin, pcscrest.bin   crest cell tables (SSF2 32, base 32 a jersey) and 8 x 8 crest maps
@@ -54,8 +55,8 @@ static struct {
     int tried, ok;
     char dir[600], why[200];
     int nbase, nteams, njerseys, npieces, ntpl, nbanks;   /* nbanks: SSF2 banks found in pcsbanks.bin */
-    uint8_t *teams, *alts, *jname, *alut, *anthem, *tpl, *lut, *folut, *clut, *crest, *box, *boxc, *crowd, *geom, *lst, *pool, *banks;
-    size_t nteams_b, nalts_b, njname_b, nalut_b, nanthem_b, ntpl_b, nlut_b, nfolut_b, nclut_b, ncrest_b, nbox_b, nboxc_b, ncrowd_b,
+    uint8_t *teams, *alts, *jname, *alut, *anthem, *acrest, *tpl, *lut, *folut, *clut, *crest, *box, *boxc, *crowd, *geom, *lst, *pool, *banks;
+    size_t nteams_b, nalts_b, njname_b, nalut_b, nanthem_b, nacrest_b, ntpl_b, nlut_b, nfolut_b, nclut_b, ncrest_b, nbox_b, nboxc_b, ncrowd_b,
            ngeom_b, nlst_b, npool_b, nbanks_b;
     uint8_t **img;                 /* per base template: its tiles laid out (the window), and per piece where its tiles start */
     uint32_t *imgn, **off;
@@ -106,7 +107,7 @@ static int inc_value(const char *dir, const char *name)
 
 static void unload(void)
 {
-    uint8_t **all[] = { &D.teams, &D.alts, &D.jname, &D.alut, &D.anthem, &D.tpl, &D.lut, &D.folut, &D.clut, &D.crest, &D.box, &D.boxc,
+    uint8_t **all[] = { &D.teams, &D.alts, &D.jname, &D.alut, &D.anthem, &D.acrest, &D.tpl, &D.lut, &D.folut, &D.clut, &D.crest, &D.box, &D.boxc,
                         &D.crowd, &D.geom, &D.lst, &D.pool, &D.banks };
     for (unsigned i = 0; i < sizeof all / sizeof all[0]; i++) { free(*all[i]); *all[i] = NULL; }
     if (D.img) for (int t = 0; t < D.nbase; t++) { free(D.img[t]); free(D.off[t]); }
@@ -137,7 +138,7 @@ static int load(const char *dir)
         { "pcslut.bin", &D.lut, &D.nlut_b, 1 }, { "pcsfolut.bin", &D.folut, &D.nfolut_b, 1 }, { "pcsclut.bin", &D.clut, &D.nclut_b, 1 },
         { "pcscrest.bin", &D.crest, &D.ncrest_b, 1 }, { "pcsbox.bin", &D.box, &D.nbox_b, 1 }, { "pcsboxc.bin", &D.boxc, &D.nboxc_b, 1 },
         { "pcscrowd.bin", &D.crowd, &D.ncrowd_b, 1 }, { "pcsgeom.bin", &D.geom, &D.ngeom_b, 1 }, { "pcslst.bin", &D.lst, &D.nlst_b, 1 },
-        { "pcspool.bin", &D.pool, &D.npool_b, 1 }, { "pcsbanks.bin", &D.banks, &D.nbanks_b, 0 },
+        { "pcspool.bin", &D.pool, &D.npool_b, 1 }, { "pcsbanks.bin", &D.banks, &D.nbanks_b, 0 }, { "pcsacrest.bin", &D.acrest, &D.nacrest_b, 0 },
     };
     for (unsigned i = 0; i < sizeof f / sizeof f[0]; i++) {
         *f[i].b = slurp(dir, f[i].name, f[i].n);
@@ -485,13 +486,20 @@ int pcs_jersey_skater(int team, int away, int k, uint32_t *out, int ow, int oh, 
     unsigned tp = be16(an);
     if ((int)tp >= D.ntpl || (tp + 1) * 480u > D.nanthem_b) return -1;   /* (a folder made before the skater was drawn per template: the cartridge's skater) */
     const uint8_t *pic = D.anthem + tp * 480;
+    uint8_t cell[960] = { 0 };                             /* (per nibble: its crest cell + 1, 0 = the template's pixel) */
+    for (size_t i = 0; D.acrest && i + 4 <= D.nacrest_b; i += 4) {
+        unsigned n = be16(D.acrest + i);
+        if (n >= 960) break;
+        cell[n] = D.acrest[i + 2];
+    }
     memset(out, 0, sizeof(uint32_t) * (size_t)ow * (size_t)oh);
     int bx = (ow - 24) / 2, by = oh - 40;
     for (int y = 0; y < 40; y++)
         for (int x = 0; x < 24; x++) {
             int col = x >> 3, tile = y < 32 ? col * 4 + (y >> 3) : 12 + col;   /* (3 x 4 tiles, then 3 x 1: column order) */
             const uint8_t *t = pic + tile * 32 + (y & 7) * 4 + ((x & 7) >> 1);
-            int v = x & 1 ? *t & 15 : *t >> 4;
+            int v = x & 1 ? *t & 15 : *t >> 4, c = cell[(t - pic) * 2 + (x & 1)];
+            if (c && c < 32) v = s.clut[c] & 15;               /* (the crest in the jersey's colours, as the ROM's selector) */
             if (!v) continue;
             int slot = v;
             out[(by + y) * ow + bx + x] = 0xFF000000u | rgb((uint16_t)be16(s.colours + 2 * slot));
