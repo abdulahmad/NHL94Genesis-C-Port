@@ -15,6 +15,7 @@ static const char *const view_labels[2] = { "256 wide", "320 wide (the picture)"
 static const char *const fight_rating_names[2] = { "cartridge", "NHLPA 93 + NHL 96" };   /* (RULE_FIGHT_RATINGS: native/fightrate.c) */
 static const char *const move95_names[2] = { "off", "NHL 95 Genesis" };   /* (NHL 95 Genesis's moves: mods/moves.c; an extension may add choices) */
 static const char *const shotblock_names[3] = { "off", "NHL 95 PC", "NHL 95 Genesis" };   /* (NHL 95's shot blocks: mods/moves.c) */
+static const char *const lines_names[2] = { "3 lines", "4 lines" };   /* (RULE_LINES: mods/lines4.c) */
 static const char *const ticker_names[2] = { "cartridge", "from the pregame" };   /* (RULE_TICKER_HL: mods/ticker.c) */
 
 /* the rules (the numbers src/rules.h leaves free: an extension's, native/ext.h ext_rules) */
@@ -36,6 +37,7 @@ mdrt_sdl_option rule_options[RULE_COUNT] = {
     [RULE_FAKESHOT] = { "rules.fake_shot", "Fake shot", 2, move95_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_DROPPASS] = { "rules.drop_pass", "Drop pass", 2, move95_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_SHOTBLOCK] = { "rules.shot_block", "Shot blocking", 3, shotblock_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_LINES] = { "rules.lines", "Lines", 2, lines_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_TICKER_HL] = { "rules.ticker_highlights", "Ticker highlights", 2, ticker_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_PAD_EXTRA] = { "rules.extra_buttons", "Extra buttons", 2, off_on, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_SEASON] = { "rules.season_mode", "Season mode", 2, off_on, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
@@ -225,10 +227,11 @@ const char *rules_arg(const char *arg)
  * from a build with fewer rules leaves the rest Classic; one with more is not this build's), then
  * the roster set: its checksum (8 bytes, 0 the cartridge's) and folder (a length byte, the name;
  * none in a netplay session, whose states stay in memory and whose hash the peers compare), then
- * NHL 95 Genesis's moves' MOVES_STATE_SIZE (mods/moves.c), the extra buttons' PADX_STATE_SIZE (mods/padx.c), then an extension's part (native/ext.h ext_state_save: its length in
+ * NHL 95 Genesis's moves' MOVES_STATE_SIZE (mods/moves.c), the extra buttons' PADX_STATE_SIZE (mods/padx.c), the Lines row's
+ * LINES4_STATE_SIZE (mods/lines4.c), then an extension's part (native/ext.h ext_state_save: its length in
  * two bytes, high first, then its bytes; 0 without one). The roster set's tables are in the ROM the state's RAM points into, so
  * a state loads with its own roster set or not at all.
- * Version 23 is that; 22 is it without the extra buttons' part (none pressed). Versions 6 to 21 kept more parts here, the extension's now (native/ext.h ext_state_old: this game skips them),
+ * Version 24 is that; 23 is it without the lines' part (afresh); 22 is it without the extra buttons' part (none pressed). Versions 6 to 21 kept more parts here, the extension's now (native/ext.h ext_state_old: this game skips them),
  * between the folder and the extension's part: (version 6 on) the referee's (OLD_REF_SIZE), (7) the pause's OLD_HOLD_SIZE, (8) the
  * goal siren's OLD_SIREN_SIZE, (9) the moves', (13) the referee's walk (OLD_WALK_SIZE, with the announcer's from 16), (15) the
  * goalie's OLD_GOALIE_SIZE, (18) the one-timer's OLD_PASS_SIZE; versions 19 and 20 then OLD_LINES_SIZE bytes of a lines part,
@@ -238,7 +241,7 @@ const char *rules_arg(const char *arg)
  * picture alone); version 8 is it without the moves (none then). Version 4 (before the game's own extras were taken out) held
  * 24 rules and 64 bytes of plus/minus stats; it loads when those extras are at their original values (OLD4: each old rule's
  * place now, or -1 and the original value it needs). */
-#define STATE_VERSION 23
+#define STATE_VERSION 24
 #define OLD4_COUNT 24
 #define OLD_LINES_SIZE 16                                 /* (versions 19 and 20: a lines part, taken out) */
 #define OLD_HOLD_SIZE 372                                 /* (versions 7 to 21: the pause's part, with the face off's held back assignments) */
@@ -269,8 +272,9 @@ size_t rules_state_save(void *user, uint8_t *out)
         memcpy(out + at + 9, dir, n);
         moves_state_save(out + at + 9 + n);
         padx_state_save(out + at + 9 + n + MOVES_STATE_SIZE);
+        lines4_state_save(out + at + 9 + n + MOVES_STATE_SIZE + PADX_STATE_SIZE);
     }
-    size_t e = at + 9 + n + MOVES_STATE_SIZE + PADX_STATE_SIZE;
+    size_t e = at + 9 + n + MOVES_STATE_SIZE + PADX_STATE_SIZE + LINES4_STATE_SIZE;
     size_t x = ext_state_save(NULL);                      /* (an extension's part: native/ext.h) */
     if (x > 0xFFFF) x = 0;
     if (out) {
@@ -298,6 +302,7 @@ static size_t old_moves_at(int v) { return old_ref_size(v) + (v >= 7 ? OLD_HOLD_
  * the lines' (19, 20) */
 static size_t tail_size(int v)
 {
+    if (v >= 24) return MOVES_STATE_SIZE + PADX_STATE_SIZE + LINES4_STATE_SIZE;
     if (v >= 23) return MOVES_STATE_SIZE + PADX_STATE_SIZE;
     return v >= 22 ? MOVES_STATE_SIZE : old_size(v) + (v == 19 || v == 20 ? OLD_LINES_SIZE : 0);
 }
@@ -360,6 +365,7 @@ int rules_state_load(void *user, const uint8_t *in, size_t size)
     const uint8_t *padx = in[0] >= 23 ? tail + MOVES_STATE_SIZE : NULL;   /* (before version 23: none pressed) */
     for (int k = 0; padx && k < PADX_STATE_SIZE; k++)
         if (padx[k] >= PADX_COUNT) { fprintf(stderr, "the state: the extra buttons' part is not one of this game's\n"); return -1; }
+    const uint8_t *lines4 = in[0] >= 24 ? tail + MOVES_STATE_SIZE + PADX_STATE_SIZE : NULL;   /* (before version 24: afresh) */
     const uint8_t *ext = in[0] >= 20 ? tail + tail_size(in[0]) : NULL;   /* (before version 20: none, an extension starts afresh) */
     size_t ext_n = ext ? (size_t)(ext[0] << 8 | ext[1]) : 0;
     faceoff_defer_load(NULL);                              /* (none held back, unless an extension's part has some) */
@@ -369,5 +375,6 @@ int rules_state_load(void *user, const uint8_t *in, size_t size)
     memcpy(rules, v, sizeof rules);
     moves_state_load(moves);                               /* (checked above; before version 9: no move under way) */
     padx_state_load(padx);
+    if (lines4_state_load(lines4) < 0) { lines4_state_load(NULL); fprintf(stderr, "the state: the lines' part is not one of this game's\n"); }
     return 0;
 }
