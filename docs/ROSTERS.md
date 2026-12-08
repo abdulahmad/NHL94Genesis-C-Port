@@ -253,23 +253,28 @@ the way the cartridge does.
 ### lines.csv
 
 A row a team's line: `team`, `line`, then the roster place of each position: `G`, `LD`, `RD`,
-`LW`, `C`, `RW`, `X` (the extra attacker). The lines are the cartridge's eight, in its order:
+`LW`, `C`, `RW`, `X` (the extra attacker). A row fills only its own positions:
 
-| Row | What the game does with it |
-|---|---|
-| `OFF` | the line that plays the whole game with **Line Changes Off** (the cartridge's own is its first line with another extra attacker) |
-| `SC1`, `SC2`, `CHK` | the even strength lines: A, B and C in the line change box, each with its own defence pair |
-| `PP1`, `PP2` | the power play units |
-| `PK1`, `PK2` | the penalty kill units |
-| `F4` | the fourth forward line (only `LW`, `C` and `RW`): with the Game page's **Lines** on *4 lines* (and the ROM's 4-line mod) the forward lines are SC1, SC2, CHK and F4, and the defence pairs are the `LD` and `RD` of SC1, SC2 and CHK. A team without it gets the three best forwards on no other line |
+| Row | Positions | What the game does with it |
+|---|---|---|
+| `F1`, `F2`, `F3` | `G`, `LW`, `C`, `RW`, `X` | forward lines 1 to 3, with the goalie and the extra attacker |
+| `F4` | `LW`, `C`, `RW` | forward line 4: played only with 4 lines (the Game page's **Lines** on *4 lines*, the ROM's fourlines mod) and Line Changes On. A team without it gets the three best forwards on no other line |
+| `D1`, `D2`, `D3` | `LD`, `RD` | defence pairs 1 to 3 |
+| `OFF` | all | the line that plays the whole game with **Line Changes Off** |
+| `PP1`, `PP2` | all | the power play units |
+| `PK1`, `PK2` | all | the penalty kill units |
+
+With 3 lines (the cartridge) each forward line plays with its own pair: the cartridge's A, B and C lines are F1 with
+D1, F2 with D2 and F3 with D3. With 4 lines the forward lines roll F1 to F4 and the pairs rotate under them, a new
+pair with each new forward line. A forward line and its pair go together: `F2` without `D2` is refused.
 
 Each cell is a player's number, or his name where two share a number; empty is nobody. A team with no
 lines gets them made from its roster's order.
 
-Older files (before December 2026) named the same eight rows `SC1`, `SC2`, `CHK`, `PP1`, `PP2`, `PK1`, `PK2`
-and `L8`, one place off from what the game did with them: their `SC1` was the line changes off line and their
-`L8` the second penalty kill unit. A file with no `OFF` row is read that way, row for row as before, so an older
-file plays as it always did; exporting it again writes today's names.
+Also read, the same lines in the game: the cartridge's eight sets by name (`OFF`, `SC1`, `SC2`, `CHK`, `PP1`, `PP2`,
+`PK1`, `PK2`; `SC1` = `F1` and `D1` in one row), and older files (before December 2026, no `OFF`, `F1` or `D1` row)
+that named the eight `SC1`, `SC2`, `CHK`, `PP1`, `PP2`, `PK1`, `PK2` and `L8`, one place off: their `SC1` was the line
+changes off line and their `L8` the second penalty kill unit. Exporting writes today's rows.
 
 ### colours.csv
 

@@ -211,7 +211,7 @@ BROKEN = [
     ('a long name', edit('players.csv', lambda t: cell(t, 1, 'name', 'Steven King Of The North Pole')), 'longer than 24 characters'),
     ('not ASCII', edit('players.csv', lambda t: cell(t, 1, 'name', 'Teemu Selänne')), 'only plain letters'),
     ('a rating', edit('players.csv', lambda t: cell(t, 1, 'speed', '16')), 'players.csv, line 2: speed: 16 is not from 0 to 15'),
-    ('a shared number', lambda d: share_number(d, 'ANH', 1, 2, name_first=False), 'lines.csv, line 2: ANH X: 2 players wear 27: name him instead'),
+    ('a shared number', lambda d: share_number(d, 'ANH', 1, 2, name_first=False), 'lines.csv, line 2: ANH LW: 2 players wear 27: name him instead'),
     ('art', edit('teams.csv', lambda t: cell(t, 1, 'art', 'SEA')), 'art: SEA is not a cartridge team'),
     ('a colour', edit('colours.csv', lambda t: cell(t, 1, 'colours', '0EEE')), 'colours.csv, line 2: colours: 16 Genesis colour words'),
     ('a draw', edit('playoffs.csv', lambda t: cell(t, 1, '2', 'BUF')), 'playoffs.csv, line 2: BUF twice in a draw'),
@@ -497,10 +497,9 @@ def league_f4(exe, base):
     shutil.copytree(THIRTY_TWO, src)
     rows = read(os.path.join(src, 'lines.csv'))
     team = rows[1][0]
-    chk = [r for r in rows[1:] if r[0] == team and r[1] == 'CHK'][0]
-    f4 = [team, 'F4', '', '', '', chk[6], chk[4], chk[5], '']     # (CHK's forwards, turned round: LW = its RW, C = its LW, RW = its C)
-    with open(os.path.join(src, 'lines.csv'), 'a', newline='') as f:
-        f.write(','.join(f4) + '\n')
+    f3 = [r for r in rows[1:] if r[0] == team and r[1] in ('F3', 'CHK')][0]
+    f4 = [team, 'F4', '', '', '', f3[7], f3[5], f3[6], '']       # (F3's forwards, turned round: LW = its RW, C = its LW, RW = its C)
+    write(os.path.join(src, 'lines.csv'), [r for r in rows if not (r[0] == team and r[1] == 'F4')] + [f4])
     out = os.path.join(base, 'f4-league')
     os.makedirs(out)
     r = subprocess.run([exe, ROM, src, out], cwd=ROOT, capture_output=True, text=True)
@@ -529,19 +528,40 @@ def export_from():
         subprocess.run([NHL94, '--rom', ROM, '--export-rosters', dst, '--from', b], capture_output=True, env=plain)
         mine, theirs = checksum(dst), checksum('@' + b)
         print('  --from %s: %s' % (b, 'the built-in set, checksum %s' % mine if mine == theirs else 'FAIL: %s, built in %s' % (mine, theirs)))
-        if b == '1993-94-opening':                         # (lines.csv's older row names: the same eight, one place off)
+        if b == '1993-94-opening':                         # (lines.csv: F1-F4 D1-D3 OFF PP PK; the cartridge's 8 sets and the older names read the same)
             rows = read(os.path.join(dst, 'lines.csv'))
-            names = [r[1] for r in rows[1:]]
-            ok = names[:9] == ['OFF', 'SC1', 'SC2', 'CHK', 'PP1', 'PP2', 'PK1', 'PK2', 'F4']
-            old = os.path.join(ROOT, 'out', 'rosters', 'old-line-names')
-            if os.path.exists(old):
-                shutil.rmtree(old)
-            shutil.copytree(dst, old)
-            ren = dict(zip(['OFF', 'SC1', 'SC2', 'CHK', 'PP1', 'PP2', 'PK1', 'PK2'], ['SC1', 'SC2', 'CHK', 'PP1', 'PP2', 'PK1', 'PK2', 'L8']))
-            write(os.path.join(old, 'lines.csv'), rows[:1] + [r[:1] + [ren.get(r[1], r[1])] + r[2:] for r in rows[1:]])
-            c = checksum(old)
-            print('  lines.csv: %s' % ('OFF SC1 ... PK2 F4 written; the older names (SC1 ... PK2 L8, no OFF) read row for row, the same checksum'
-                                      if ok and c == mine else 'FAIL: rows %s, older names checksum %s, not %s' % (' '.join(names[:9]), c, mine)))
+            team = rows[1][0]
+            names = [r[1] for r in rows[1:] if r[0] == team]
+            ok = names in (['F1', 'F2', 'F3', 'F4', 'D1', 'D2', 'D3', 'OFF', 'PP1', 'PP2', 'PK1', 'PK2'],
+                           ['F1', 'F2', 'F3', 'D1', 'D2', 'D3', 'OFF', 'PP1', 'PP2', 'PK1', 'PK2'])
+            def sets(rows):                                # (the 8 sets: SC1 = F1 with D1's pair ...)
+                out, by = [], {}
+                for r in rows[1:]:
+                    by[(r[0], r[1])] = r
+                for t in dict.fromkeys(r[0] for r in rows[1:]):
+                    for k, n in enumerate(['OFF', 'SC1', 'SC2', 'CHK', 'PP1', 'PP2', 'PK1', 'PK2']):
+                        if 1 <= k <= 3:
+                            f, d = by[(t, 'F%d' % k)], by[(t, 'D%d' % k)]
+                            out.append([t, n] + [d[2 + j] if j in (1, 2) else f[2 + j] for j in range(7)])
+                        else:
+                            out.append(by[(t, n)][:9])
+                    if (t, 'F4') in by:
+                        out.append(by[(t, 'F4')][:9])
+                return out
+            eight = sets(rows)
+            results = []
+            for label, body in (('OFF SC1 ... PK2', eight),
+                                ('older SC1 ... PK2 L8', [r[:1] + [dict(zip(['OFF', 'SC1', 'SC2', 'CHK', 'PP1', 'PP2', 'PK1', 'PK2'],
+                                    ['SC1', 'SC2', 'CHK', 'PP1', 'PP2', 'PK1', 'PK2', 'L8'])).get(r[1], r[1])] + r[2:] for r in eight])):
+                other = os.path.join(ROOT, 'out', 'rosters', 'line-names-' + label.split()[0].lower())
+                if os.path.exists(other):
+                    shutil.rmtree(other)
+                shutil.copytree(dst, other)
+                write(os.path.join(other, 'lines.csv'), rows[:1] + body)
+                results.append((label, checksum(other)))
+            bad = [l for l, c in results if c != mine]
+            print('  lines.csv: %s' % ('F1-F4 D1-D3 OFF PP1 PP2 PK1 PK2 written; the 8 sets (OFF SC1 ... PK2) and the older names read the same, the same checksum'
+                                      if ok and not bad else 'FAIL: rows %s; %s' % (' '.join(names), ', '.join('%s: %s' % (l, c) for l, c in results))))
     for env, name in (('NHLPA93_ROM', 'nhlpa93'), ('NHL95G_ROM', 'nhl95')):
         if not os.environ.get(env):
             print('  --from %s: skipped (%s not set)' % (name, env))

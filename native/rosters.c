@@ -25,10 +25,12 @@
  *                 agility speed off_awareness def_awareness shot_power checking handed_fighting
  *                 stick_handling shot_accuracy endurance shoot_or_pass pass_accuracy
  *                 aggressiveness: the roster screen's names, skater_cols below).
- *   lines.csv     team, line (OFF: the line with line changes off; SC1 SC2 CHK PP1 PP2 PK1 PK2; F4 the fourth
- *                 forward line, LW C RW only), G LD RD LW C RW X: the players' numbers, or names where two wear
- *                 one number (empty: nobody). A team with none: made from its roster's order. A file with no OFF
- *                 row is an older one (SC1 ... PK2, L8 for the 8 sets in order: line_names).
+ *   lines.csv     team, line, G LD RD LW C RW X: the players' numbers, or names where two wear one number
+ *                 (empty: nobody). Lines: F1 F2 F3 (forward lines: G LW C RW X), F4 (the fourth forward line:
+ *                 LW C RW, played with 4 lines), D1 D2 D3 (defence pairs: LD RD), OFF (the line with line changes
+ *                 off), PP1 PP2 PK1 PK2. The cartridge's SC1 SC2 CHK are F1+D1, F2+D2, F3+D3. Also read: SC1 SC2
+ *                 CHK rows (a file with OFF), and an older file with no OFF/F1/D1 row (SC1 ... PK2, L8 for the 8
+ *                 sets in order). A team with none: made from its roster's order.
  *   colours.csv   team, palette (home away logo matchup matchup2 alt1 ... alt8), colours: 16 Genesis
  *                 colour words, name (an alternate's on the select-sides screen, optional). A
  *                 palette not given: the art team's.
@@ -655,24 +657,28 @@ static int read_players(char *t, struct folder *L, int skaters)
 static int read_lines(char *t, struct folder *L)
 {
     static const char *const cols[] = { "team", "line", "G", "LD", "RD", "LW", "C", "RW", "X" };
+    static uint8_t half[ROSTERS_MAX][2];                  /* (F1-F3 and D1-D3 given: bit k each) */
     struct csv c;
-    const char *const *names = old_line_names;            /* (an OFF row anywhere: today's names, else an older file's) */
+    const char *const *names = old_line_names;            /* (an OFF, F1 or D1 row anywhere: today's names, else an older file's) */
     {
         char *copy = strdup(t);
         if (!copy) return fail("out of memory");
         if (csv_open(&c, copy, "lines.csv", cols, 9, 9) < 0) { free(copy); return -1; }
         int r0;
-        while ((r0 = csv_row(&c)) > 0) if (same_word(get(&c, 1), "OFF")) names = line_names;
+        while ((r0 = csv_row(&c)) > 0)
+            if (same_word(get(&c, 1), "OFF") || same_word(get(&c, 1), "F1") || same_word(get(&c, 1), "D1")) names = line_names;
         free(copy);
         if (r0 < 0) return -1;
     }
+    memset(half, 0, sizeof half);
     if (csv_open(&c, t, "lines.csv", cols, 9, 9) < 0) return -1;
     int r;
     while ((r = csv_row(&c)) > 0) {
         int tm, line = -1;
         if (find_team(L, get(&c, 0), &tm) < 0) return -1;
         struct team *T = &L->t[tm];
-        if (same_word(get(&c, 1), "F4")) {                 /* (the fourth forward line: NHL 95 PC's lines) */
+        const char *nm = get(&c, 1);
+        if (same_word(nm, "F4")) {                         /* (the fourth forward line: NHL 95 PC's lines) */
             for (int k = 0; k < 3; k++) {
                 int i;
                 const char *s = get(&c, 5 + k);
@@ -682,12 +688,29 @@ static int read_lines(char *t, struct folder *L)
             }
             continue;
         }
+        if (names == line_names && (nm[0] == 'F' || nm[0] == 'f' || nm[0] == 'D' || nm[0] == 'd') && nm[1] >= '1' && nm[1] <= '3' && !nm[2]) {
+            int k = nm[1] - '1', d = nm[0] == 'D' || nm[0] == 'd';   /* (forward line k+1: G LW C RW X; defence pair k+1: LD RD; the cartridge's set 1+k) */
+            if (half[tm][d] & 1 << k) return fail("%s: line %s twice", T->abbr, nm);
+            if (T->has_lines & 1 << (1 + k)) return fail("%s: line %s and %s both", T->abbr, nm, line_names[1 + k]);
+            half[tm][d] |= (uint8_t)(1 << k);
+            for (int j = 0; j < 7; j++) {
+                if ((j == 1 || j == 2) != d) continue;
+                int i;
+                const char *s = get(&c, 2 + j);
+                if (!*s || !strcmp(s, "#")) { T->line[1 + k][j] = 0; continue; }
+                if (find_player(T, s, slot_names[j], &i) < 0) return -1;
+                T->line[1 + k][j] = (uint8_t)(i + 1);
+            }
+            continue;
+        }
         for (int k = 0; k < 8; k++)
-            if (same_word(get(&c, 1), names[k]) || (get(&c, 1)[0] == '1' + k && !get(&c, 1)[1])) line = k;
+            if (same_word(nm, names[k]) || (nm[0] == '1' + k && !nm[1])) line = k;
         if (line < 0)
-            return fail(names == line_names ? "line: OFF SC1 SC2 CHK PP1 PP2 PK1 PK2 (or 1-8) or F4, not \"%s\""
-                                            : "line: OFF SC1 SC2 CHK PP1 PP2 PK1 PK2 (or 1-8) or F4 (an older file without OFF: SC1 ... PK2 L8), not \"%s\"", get(&c, 1));
+            return fail(names == line_names ? "line: F1 F2 F3 F4 D1 D2 D3 OFF PP1 PP2 PK1 PK2, not \"%s\""
+                                            : "line: F1 F2 F3 F4 D1 D2 D3 OFF PP1 PP2 PK1 PK2 (an older file: SC1 ... PK2 L8), not \"%s\"", nm);
         if (T->has_lines & 1 << line) return fail("%s: line %s twice", T->abbr, names[line]);
+        if (line >= 1 && line <= 3 && (half[tm][0] | half[tm][1]) & 1 << (line - 1))
+            return fail("%s: line %s and F%d / D%d both", T->abbr, nm, line, line);
         T->has_lines |= 1 << line;
         for (int k = 0; k < 7; k++) {
             int i;
@@ -697,6 +720,13 @@ static int read_lines(char *t, struct folder *L)
             T->line[line][k] = (uint8_t)(i + 1);
         }
     }
+    if (r < 0) return r;
+    for (int tm = 0; tm < L->teams; tm++)
+        for (int k = 0; k < 3; k++) {
+            int f = half[tm][0] >> k & 1, d = half[tm][1] >> k & 1;
+            if (f != d) return fail("%s: %c%d without %c%d (a forward line and its defence pair go together)", L->t[tm].abbr, f ? 'F' : 'D', k + 1, f ? 'D' : 'F', k + 1);
+            if (f) L->t[tm].has_lines |= (uint8_t)(1 << (1 + k));
+        }
     return r;
 }
 
@@ -3500,27 +3530,32 @@ static int extract_from(const struct romsrc *s, const struct team *foreign, cons
     }
     if (!(f = create(dir, "lines.csv"))) return -1;
     fputs("team,line,G,LD,RD,LW,C,RW,X\n", f);
-    for (int t = 0; t < s->teams; t++)
-        for (int l = 0; l < 8; l++) {
+    for (int t = 0; t < s->teams; t++) {                  /* (F1-F4, D1-D3, OFF, PP1 PP2 PK1 PK2: the cartridge's SC1 SC2 CHK are F1+D1 ...) */
+        static const char *const rest[5] = { "OFF", "PP1", "PP2", "PK1", "PK2" };
+        static const int rest_set[5] = { 0, 4, 5, 6, 7 };
+        int has4 = T[t].f4[0] | T[t].f4[1] | T[t].f4[2];
+        for (int row = 0; row < 12; row++) {
+            const uint8_t *u;
+            unsigned mask;                                /* (the slots G LD RD LW C RW X written) */
+            char nm[4];
+            if (row < 4) {
+                if (row == 3 && !has4) continue;
+                snprintf(nm, sizeof nm, "F%d", row + 1);
+                static uint8_t f4l[7];
+                if (row == 3) { memset(f4l, 0, sizeof f4l); memcpy(f4l + 3, T[t].f4, 3); u = f4l; mask = 0x38; }
+                else { u = T[t].line[1 + row]; mask = 0x79; }
+            } else if (row < 7) { snprintf(nm, sizeof nm, "D%d", row - 3); u = T[t].line[row - 3]; mask = 0x06; }
+            else { snprintf(nm, sizeof nm, "%s", rest[row - 7]); u = T[t].line[rest_set[row - 7]]; mask = 0x7F; }
             field(f, T[t].abbr, 0);
-            fputs(line_names[l], f);
+            fputs(nm, f);
             for (int k = 0; k < 7; k++) {
-                int slot = T[t].line[l][k];
+                int slot = mask >> k & 1 ? u[k] : 0;
                 fputc(',', f);
                 if (slot && slot <= T[t].players) field(f, player_cell(&T[t], slot - 1, cell, sizeof cell), 2);
             }
             fputc('\n', f);
-            if (l == 7 && (T[t].f4[0] | T[t].f4[1] | T[t].f4[2])) {   /* (the fourth forward line, when the set has one) */
-                field(f, T[t].abbr, 0);
-                fputs("F4,,,", f);
-                for (int k = 0; k < 3; k++) {
-                    int slot = T[t].f4[k];
-                    fputc(',', f);
-                    if (slot && slot <= T[t].players) field(f, player_cell(&T[t], slot - 1, cell, sizeof cell), 2);
-                }
-                fputs(",\n", f);
-            }
         }
+    }
     fclose(f);
     int own_sprites = 0;                                  /* (a hack's player sprites its own: its jerseys' colours are for them) */
     for (int i = 0; s->hack && i < art_shared(); i++)
