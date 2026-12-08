@@ -46,6 +46,7 @@
 #include "fightrate.h"
 #include "whiteice.h"
 #include "benchfloor.h"
+#include "rinklines.h"
 #include "rom.h"
 #include "cardcolor.h"
 #include "wide.h"
@@ -987,7 +988,8 @@ static const struct { int rule; const char *key; int group; } cd_rows[] = {
 #define CD_ORGAN (CD_ROWS + 25)                          /* (the rink organ's source: the cartridge's FM songs, the Sega CD's tracks, or an extension's) */
 #define CD_BOX (CD_ROWS + 26)                            /* (Box at start: Overbar's box (experimental) off, on the first launch or every launch) */
 #define CD_BENCHFLOOR (CD_ROWS + 27)                    /* (the benches' and boxes' floors: the Genesis's or NHL 95 PC's greys, benchfloor.c) */
-#define CD_OPTS (CD_ROWS + 28)
+#define CD_RINKLINES (CD_ROWS + 28)                    /* (the rink markings: the cartridge's, solid or today's, rinklines.c) */
+#define CD_OPTS (CD_ROWS + 29)
 #define CROWD_VOLS 40                                     /* (the crowd volumes: 5% to 200% in steps of 5%) */
 #define CROWD_VOL_100 19                                  /* (the choice for 100%) */
 static int crowd_vol_of(int idx) { int v = ob_game_get(&host, idx); return 5 * ((v < 0 ? 0 : v >= CROWD_VOLS ? CROWD_VOLS - 1 : v) + 1); }
@@ -1125,6 +1127,7 @@ static void cd_changed(void *ctx, int index, int value)
     if (index == CD_SFXALL) { sfxall_set(value); return; }
     if (index == CD_WHITEICE) { whiteice_set(value); return; }
     if (index == CD_BENCHFLOOR) { benchfloor_set(value); return; }
+    if (index == CD_RINKLINES) { rinklines_set(value); return; }
     if (index == CD_FIGHTCHEAT) { SDL_AtomicSet(&fight_cheat_on, value); return; }
     if (index == CD_DEBUGPER) { debugcodes_period(value); return; }
     if (index == CD_WIDESCREEN) { host.widescreen = value != 0; return; }   /* (hook_frame keeps the two rows alike) */
@@ -1392,6 +1395,8 @@ static void game_page_init(void)
     cd_opts[CD_WHITEICE] = (ob_game_opt){ "white_ice", "White ice", cd_off_on, 2, 0, 0, 4 };
     static const char *const floor_look[2] = { "Genesis", "PC" };
     cd_opts[CD_BENCHFLOOR] = (ob_game_opt){ "bench_floor", "Bench/box floor", floor_look, 2, 0, 0, 4 };   /* (picture only: each machine its own) */   /* (the PC games' white rink in place of the cartridge's pale cyan) */
+    static const char *const line_look[3] = { "cartridge", "solid", "today's" };
+    cd_opts[CD_RINKLINES] = (ob_game_opt){ "rink_lines", "Rink lines", line_look, 3, 0, 0, 4 };   /* (picture only: each machine its own) */
     static const char *const shape[2] = { "4:3", "16:9" };
     cd_opts[CD_WIDESCREEN] = (ob_game_opt){ "widescreen", "Widescreen", shape, 2, host.widescreen ? 1 : 0, 0, 4 };   /* (each machine its own: wide.c) */
     static const char *const photo_kinds[4] = { "off", "Genesis colours", "full colour", "cartridge colours" };
@@ -1400,6 +1405,7 @@ static void game_page_init(void)
         game_help[CD_DEBUGPER] = "A debug aid: with this on, the setup menu's Per. Length also offers 30 Seconds and 5 Seconds. Off in online play.";
         game_help[CD_WHITEICE] = "The PC games' white rink instead of the pale cyan one.";
         game_help[CD_BENCHFLOOR] = "The floors of the benches, the penalty boxes and the timekeeper's stall: the Genesis's (the ice's colour) or NHL 95 PC's greys. Drawn only: play is unchanged.";
+        game_help[CD_RINKLINES] = "The rink's markings. Cartridge: as the game draws them (dotted red and blue lines, dithered crease). Solid: the same lines and circles drawn solid, the crease a plain light blue. Today's: solid, with today's end zones (hash marks, L marks at the dots, the trapezoid behind the net, the crease cut straight at the posts). Drawn only: play is unchanged.";
         game_help[CD_PCPHOTOS] = "Player photos in colour. Genesis colours: as a Genesis could show them (the Genesis greys in colour, as the cartridge's colour faces). Full colour: a roster set's full-colour photos where it has them (art/photos/full), else the Genesis colour ones. Cartridge colours: what one Genesis palette line can show (15 colours: 12 for the player, 3 for the backdrop, dithered), from a roster set's art/photos/cart, else the Genesis colour ones.";
     cd_opts[CD_BOX] = (ob_game_opt){ "box_intro", "Box at start (experimental)", ob_box_show_names, 3, 1, 0, 4 };
     game_help[CD_BOX] = "The game's retail box in 3D as the program starts (experimental, from your own scans in box-art): take out the manual and the cartridge and put it in the console. First launch: once, then only from View Manual & Materials. Every launch: each time. Off: straight to the game.";
@@ -1463,6 +1469,7 @@ static void game_page_init(void)
     pv[1][CD_FIGHTCHEAT] = 0;                                                  /* (the debug aid: off in every preset) */
     pv[0][CD_DEBUGPER] = pv[1][CD_DEBUGPER] = pv[2][CD_DEBUGPER] = 0;
     pv[0][CD_BENCHFLOOR] = pv[1][CD_BENCHFLOOR] = 0; pv[2][CD_BENCHFLOOR] = 1;   /* (NHL 95 PC's floors: on in Recommended only) */
+    pv[0][CD_RINKLINES] = pv[1][CD_RINKLINES] = pv[2][CD_RINKLINES] = 0;   /* (the cartridge's markings in every preset) */
     pv[1][CD_WHITEICE] = 0;                                                    /* (the PC games' look: not the Sega CD's; off in Recommended too, it is a taste) */
     pv[2][CD_PCPHOTOS] = 1;
     pv[0][CD_BOX] = pv[1][CD_BOX] = 0; pv[2][CD_BOX] = 1;                     /* (Box at start: off as the originals, first launch in Recommended) */
@@ -1517,7 +1524,7 @@ static void game_page_init(void)
         { CD_ROSTERS, 0 }, { CD_ROSTERMENU, 0 }, { CD_SEASON, 0 },
         { CD_FAKESHOT, 1 }, { CD_FAKESHOT + 1, 1 }, { CD_SHOTBLOCK, 1 }, { CD_FIGHT, 1 },
         { CD_FIGHTRATE, 1 }, { CD_WEIGHT, 1 }, { CD_EXTRABTN, 1 },
-                { CD_WIDESCREEN, 3 }, { CD_WHITEICE, 3 }, { CD_BENCHFLOOR, 3 },                 { CD_TICKER, 4 },
+                { CD_WIDESCREEN, 3 }, { CD_WHITEICE, 3 }, { CD_BENCHFLOOR, 3 }, { CD_RINKLINES, 3 },                 { CD_TICKER, 4 },
         { CD_PCPHOTOS, 4 }, { CD_BOX, 4 },
         { CD_MUSIC, 5 }, { CD_ORGAN, 5 }, { CD_SFX, 5 }, { CD_SFXALL, 5 }, { CD_VOICE, 5 }, { CD_CROWD, 5 },
         { CD_CROWD_CARTVOL, 5 }, { CD_CROWD_CD, 5 }, { CD_CROWD_CDVOL, 5 },

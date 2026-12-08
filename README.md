@@ -162,6 +162,11 @@ on or off, and each machine in an online game can set it for itself. Nothing of 
 - **Bench/box floor**: the floors of the benches, the penalty boxes and the timekeeper's stall in NHL 95 PC's greys (*PC*) in place of
   the cartridge's, which leaves them the ice's colour (*Genesis*). Drawn only, in 4:3, the wide rink, the instant replay and its 16:9
   sides and the reverse angle; play is unchanged. On in *Recommended*. Headless: `--pc-bench-floor`.
+- **Rink lines**: the rink's markings. *Cartridge*: as the game draws them (dotted lines, a dithered crease). *Solid*: the same lines,
+  circles and dots drawn solid, the crease a plain light blue. *Today's*: solid, with today's end zones: hash marks and L marks at the
+  face-off dots, the trapezoid behind the net and the crease cut straight at the posts (the cartridge rink keeps its size). The same
+  redrawing as the NHL 94 Genesis ROM's rink-solid and rink-modern mods, done on the finished picture in 4:3, the wide rink, the
+  instant replay and its 16:9 sides and the reverse angle; play is unchanged. *Cartridge* in every preset. Headless: `--rink-lines 1|2`.
 - **Fighting**: fights in the style of NHL '93, ported from its code. The row has four choices. *NHL 93*: a hard check between two players with
   fighting ratings starts a fight (the 93 odds: fighting ratings, checks taken, how long since the last fight). *NHL 92*: the 92 roll, the two
   players' aggression plus how hard the hit was, so any hard hit between aggressive players can start one. *Hybrid*: 92's aggression roll, but only

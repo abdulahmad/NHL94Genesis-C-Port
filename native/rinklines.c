@@ -1,0 +1,480 @@
+/* Rink lines option: the NHL 94 Genesis ROM's rink-solid and rink-modern mods (NHL94Genesis mods/rink-art/rinkArt.js, which
+ * redraws the cartridge's rink picture at build time). Solid: the cartridge's dithered markings drawn solid (the goal, blue and
+ * red lines keep their shape and lose only their dithers; the face-off circles, the centre circle and the referee's crease a
+ * clean ring with the cartridge's light red as its soft edge; the goal crease and the net's floor one blue). Today's: those, and
+ * the markings of today: the goal crease cut off straight a foot outside each post, the trapezoid behind each net and the L
+ * marks round each end zone face-off dot. The rink's size, its circles and every line's place stay the cartridge's.
+ *
+ * The rink pictures (the normal one and the reverse angle's, from the roster set's art or the cartridge's) are redrawn here as
+ * rinkArt.js redraws them, step for step, into a colour index for each pixel of the map (the ice's palette line). On the
+ * finished picture, as White ice and the bench floors are, a pixel showing plane B's rink (no plane A over it, no sprite) takes
+ * the redrawn picture's colour there: its own colour RAM entry, so a fade and White ice go on as before. Nothing in the game
+ * changes: frame hashes, saved states, replays and online play are the same with it on or off. The pause's and the penalty
+ * screen's side-on rink is another picture, which the ROM's mods leave as it is too. */
+#include "frame.h"
+#include "rinklines.h"
+#include "ext.h"
+#include "../src/game.h"
+#include "../src/rom.h"
+#include "../src/rosters.h"
+#include <mdrt/vdp.h>
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+static volatile int on;                 /* 0 the cartridge's, 1 solid, 2 today's */
+void rinklines_set(int v) { on = v < 0 ? 0 : v > 2 ? 2 : v; }
+int rinklines_on(void) { return on; }
+
+#define RINK_ROWS 85                    /* map rows 0..84 are the rink (680 px) */
+#define CX 191.5
+#define MID 367.5                       /* the map y of the red line */
+#define ICE 0xEE8
+#define RED 0x64C
+#define LRED 0x88E
+#define CB1 0xEA8
+#define CB2 0xEC8
+#define BLUE 0xC86
+#define GL1 0xEEC
+#define GL2 0xEEE
+#define PINK 0xAAC
+#define LGREY 0xCCC
+#define OA 42.5                         /* the cartridge's face-off circle */
+#define OB 33.5
+#define NET 22.5                        /* the cartridge's net: its floor is 45 px wide */
+#define REDLINE 111                     /* the red line's row as plane B's vertical scroll counts it (benchfloor.c) */
+#define MAP_RED 367                     /* that row in the map */
+
+struct pic {                            /* one rink picture redrawn */
+    int w, W, H;                        /* map columns; pixels */
+    uint8_t *idx;                       /* W x H: the colour index (of the ice's palette line) the redrawn picture has, 0xFF unchanged */
+    const uint8_t *map;                 /* the cartridge's map (its cells, w a row): a cell of the plane is the rink's only where it holds the
+                                         * map's tile (rows the game has not streamed in yet, the near boards' tiles over it) */
+};
+static struct pic P[2][2];              /* [reverse][today's] */
+static int built[2][2];
+
+/* ---- the drawing (rinkArt.js redraw, its rink-solid and rink-modern parts) ---- */
+static struct {
+    const uint8_t *jim;
+    int w, nt, crest0, iceLine, keep_last;
+    uint16_t pal[64];
+    const uint8_t *tiles, *map;
+    uint16_t *img, *src;
+    uint8_t *changed;                   /* by cell */
+    int W, H;
+} D;
+
+static uint16_t rd16b(const uint8_t *p) { return (uint16_t)(p[0] << 8 | p[1]); }
+static uint32_t rd32b(const uint8_t *p) { return (uint32_t)rd16b(p) << 16 | rd16b(p + 2); }
+static uint16_t mapw(int c) { return rd16b(D.map + 4 + 2 * c); }
+static int cell_of(int x, int y) { return (y >> 3) * D.w + (x >> 3); }
+static int keep(int t) { return (t >= 257 && t <= 263) || (t >= 267 && t <= 271) || t == D.keep_last; }
+static int open_px(int x, int y)
+{
+    uint16_t v = mapw(cell_of(x, y));
+    int t = v & 0x7FF;
+    return ((v >> 13) & 3) == D.iceLine && t < D.crest0 && !keep(t);
+}
+static int tile_px(int t, int x, int y)
+{
+    uint8_t b = D.tiles[t * 32 + y * 4 + (x >> 1)];
+    return (x & 1) ? (b & 15) : (b >> 4);
+}
+static int jsround(double v) { return (int)floor(v + 0.5); }
+static void set(double fx, double fy, uint16_t c)
+{
+    if (fx != floor(fx) || fy != floor(fy)) return;              /* (rinkArt's typed array takes no fractional index) */
+    int x = (int)fx, y = (int)fy;
+    if (x < 0 || y < 0 || x >= D.W || y >= D.H || !open_px(x, y) || D.img[y * D.W + x] == c) return;
+    D.img[y * D.W + x] = c;
+    D.changed[cell_of(x, y)] = 1;
+}
+static uint16_t at(int x, int y) { return D.img[y * D.W + x]; }
+static int is_ice(uint16_t c) { return c == ICE || c == GL1 || c == GL2; }
+static int is_red(uint16_t c) { return c == RED || c == LRED || c == PINK || c == LGREY; }
+static int is_blue(uint16_t c) { return c == BLUE || c == CB1 || c == CB2; }
+static int is_linecol(uint16_t c) { return is_red(c) || is_blue(c); }
+
+/* coverage of a shape on each pixel of a box, 4 x 4 samples a pixel (pixel centres at whole numbers) */
+typedef int (*inside_fn)(double x, double y, const double *a);
+typedef void (*put_fn)(int x, int y, double cov, const double *a);
+static void cover(int x0, int y0, int x1, int y1, inside_fn in, const double *ia, put_fn put, const double *pa)
+{
+    for (int y = y0; y <= y1; y++)
+        for (int x = x0; x <= x1; x++) {
+            int n = 0;
+            for (int j = 0; j < 4; j++) for (int i = 0; i < 4; i++) if (in(x + (i + 0.5) / 4 - 0.5, y + (j + 0.5) / 4 - 0.5, ia)) n++;
+            if (n) put(x, y, n / 16.0, pa);
+        }
+}
+static double sq(double v) { return v * v; }
+/* ring(cx, cy, a, b, wd): a[0..4] */
+static int ring(double x, double y, const double *r)
+{
+    double n1 = sq((x - r[0]) / r[2]) + sq((y - r[1]) / r[3]), n2 = sq((x - r[0]) / (r[2] - r[4])) + sq((y - r[1]) / (r[3] - r[4]));
+    return n1 <= 1 && n2 > 1;
+}
+/* aa(col, lcol, ok): p[0] col, p[1] lcol, p[2] ok's kind, p[3..] its numbers */
+enum { OK_NONE, OK_NOTMID, OK_ONICE, OK_REFBOX, OK_CENTRE };
+static int ok_at(int x, int y, const double *p)
+{
+    switch ((int)p[2]) {
+    case OK_NOTMID: return fabs(y - MID) > 2.6;
+    case OK_ONICE: return is_ice(at(x, y));
+    case OK_REFBOX: return x >= p[3] && x <= p[4] && (y < 365 || y > 370) && is_ice(at(x, y));
+    default: return 1;
+    }
+}
+static void aa(int x, int y, double cov, const double *p)
+{
+    if (!ok_at(x, y, p)) return;
+    if (cov >= 0.5) set(x, y, (uint16_t)p[0]);
+    else if (cov >= 0.18) set(x, y, (uint16_t)p[1]);
+}
+static void circle(double cx, double cy, double a, double b, uint16_t col, uint16_t lcol, int ok, double o1, double o2)
+{
+    double r[5] = { cx, cy, a, b, 1.15 }, p[5] = { col, lcol, ok, o1, o2 };
+    cover((int)floor(cx - a - 2), (int)floor(cy - b - 2), (int)ceil(cx + a + 2), (int)ceil(cy + b + 2), ring, r, aa, p);
+}
+static void hashes(double dx, double dy, double a, double b)
+{
+    static const double ts[2] = { -8.5, 8.5 };
+    for (int i = 0; i < 2; i++)
+        for (int k = 1; k <= 6; k++) {
+            double e = a * sqrt(1 - sq(ts[i] / b));
+            set(floor(dx - e) - k, dy + ts[i], RED);
+            set(ceil(dx + e) + k, dy + ts[i], RED);
+        }
+}
+static int is_dot(double dx, double dy, int x, int y) { return fabs(x - dx) <= 6 && fabs(y - dy) <= 4; }
+/* rub: the family's colours of the stock picture back to ice in a box, but where keep says */
+static void rub(int x0, int y0, int x1, int y1, int (*fam)(uint16_t), int kind, double k0, double k1)
+{
+    for (int y = y0; y <= y1; y++)
+        for (int x = x0; x <= x1; x++) {
+            if (!fam(D.src[y * D.W + x])) continue;
+            int kept = kind == 1 ? is_dot(k0, k1, x, y)
+                     : kind == 2 ? fabs(y - MID) <= 3
+                     : kind == 3 ? (y >= 365 && y <= 370) || ((k0 > 0 ? x > 321 : x < 62) && D.src[y * D.W + x] == LGREY)
+                     : 0;
+            if (!kept) set(x, y, ICE);
+        }
+}
+/* the goal crease: the cartridge's arc, whole (hw 0) or cut off straight hw px each side of centre; one blue inside */
+static int crease_fill(double x, double y, const double *c)
+{
+    double sgn = c[0], gy = c[1], hw = c[2];
+    return (!hw || fabs(x - CX) < hw) && sgn * (gy - y) > 1 && sq((x - CX) / OA) + sq((y - gy) / OB) <= 1;
+}
+static void put_crease(int x, int y, double cov, const double *p) { if (cov >= 0.5) set(x, y, (uint16_t)p[0]); }
+static int crease_ring(double x, double y, const double *c)
+{
+    double sgn = c[0], gy = c[1], hw = c[2], r[5] = { CX, gy, OA, OB, 1.15 };
+    return (!hw || fabs(x - CX) <= hw + 0.5) && sgn * (gy - y) > 1 && ring(x, y, r);
+}
+static void crease(int sgn, double hw, uint16_t col)
+{
+    double gy = MID + sgn * 262;
+    int b0 = (int)floor(CX - OA - 2), b1 = (int)floor(gy - OB - 2), b2 = (int)ceil(CX + OA + 2), b3 = (int)ceil(gy + OB + 2);
+    for (int y = b1; y <= b3; y++)
+        for (int x = b0; x <= b2; x++)
+            if (sgn * (gy - y) > 1 && sq((x - CX) / (OA + 2)) + sq((y - gy) / (OB + 2)) <= 1 && (is_blue(at(x, y)) || is_red(at(x, y)))) set(x, y, ICE);
+    double c[3] = { sgn, gy, hw }, pc[1] = { col }, pr[3] = { RED, LRED, OK_NONE };
+    cover(b0, b1, b2, b3, crease_fill, c, put_crease, pc);
+    cover(b0, b1, b2, b3, crease_ring, c, aa, pr);
+    if (hw)
+        for (int sx = -1; sx <= 1; sx += 2) {
+            double x = CX + sx * hw;
+            int d = jsround(OB * sqrt(1 - sq(hw / OA)));
+            for (int k = 2; k <= d; k++) set(x, gy - sgn * (k - 0.5), RED);
+        }
+}
+/* a line's distance */
+static double seg_dist(double px, double py, double ax, double ay, double bx, double by)
+{
+    double dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy, t = l ? ((px - ax) * dx + (py - ay) * dy) / l : 0;
+    t = t < 0 ? 0 : t > 1 ? 1 : t;
+    return hypot(px - ax - t * dx, py - ay - t * dy);
+}
+static int near_seg(double x, double y, const double *s) { return seg_dist(x, y, s[0], s[1], s[2], s[3]) <= 0.5; }
+/* undither: where two colours alternate across a line, every pixel of the pair takes the one named */
+static void undither(int y, uint16_t from1, uint16_t to1, uint16_t from2, uint16_t to2)
+{
+    for (int x = 0; x < D.W; x++) {
+        long i = (long)y * D.W + x;
+        uint16_t c = D.src[i];
+        uint16_t to = c == from1 ? to1 : from2 && c == from2 ? to2 : 0;
+        if (!to) continue;
+        if (i - 1 < 0 || i + 1 >= (long)D.W * D.H) continue;
+        if (is_linecol(D.src[i - 1]) && is_linecol(D.src[i + 1])) set(x, y, to);
+    }
+}
+
+/* the picture at ROM address jim (a .map.jim: long palette offset, long map offset, word tile count, the tiles, four 16-colour
+ * palettes, then the map: word columns, word rows, a word a cell) redrawn: today's or solid; 0 when it is not the cartridge's kind */
+static int redraw(uint32_t jim, int reverse, int modern, struct pic *out)
+{
+    const uint8_t *j = rom_ptr(jim);
+    uint32_t po = rd32b(j), mo = rd32b(j + 4);
+    D.jim = j;
+    D.nt = rd16b(j + 8);
+    D.tiles = j + 10;
+    for (int i = 0; i < 64; i++) D.pal[i] = rd16b(j + po + 2 * i);
+    D.map = j + mo;
+    D.w = rd16b(D.map);
+    if (D.w != 48 || rd16b(D.map + 2) < RINK_ROWS || D.nt < 300) return 0;
+    D.W = D.w * 8; D.H = RINK_ROWS * 8;
+    D.crest0 = D.nt - 24;
+    D.keep_last = reverse ? 277 : 274;
+    D.iceLine = (mapw(cell_of(192, 200)) >> 13) & 3;
+    int lut[0x1000];
+    for (int i = 0; i < 0x1000; i++) lut[i] = -1;
+    for (int i = 15; i >= 0; i--) lut[D.pal[D.iceLine * 16 + i] & 0xFFF] = i;   /* (the first entry of a colour) */
+    static const uint16_t need[6] = { ICE, RED, LRED, CB1, CB2, BLUE };
+    for (int i = 0; i < 6; i++) if (lut[need[i]] < 0) return 0;
+    long n = (long)D.W * D.H;
+    D.img = malloc(sizeof *D.img * (size_t)n);
+    D.src = malloc(sizeof *D.src * (size_t)n);
+    D.changed = calloc((size_t)(RINK_ROWS * D.w), 1);
+    for (int cy = 0; cy < RINK_ROWS; cy++)
+        for (int cx = 0; cx < D.w; cx++) {
+            uint16_t v = mapw(cy * D.w + cx);
+            int t = v & 0x7FF, pl = (v >> 13) & 3;
+            for (int i = 0; i < 64; i++) {
+                int x = i & 7, y = i >> 3;
+                int c = t < D.nt ? tile_px(t, (v & 0x800) ? 7 - x : x, (v & 0x1000) ? 7 - y : y) : 0;
+                D.img[(cy * 8 + y) * D.W + cx * 8 + x] = D.pal[pl * 16 + c];
+            }
+        }
+    memcpy(D.src, D.img, sizeof *D.img * (size_t)n);
+    uint16_t CREASE = CB2;
+    /* 1. the cartridge's own markings, solid instead of dithered */
+    for (int m = 0; m < 2; m++) {
+        int mir = m ? 735 : 0;                                   /* (mirror: y to 2 MID - y) */
+#define MY(y) (m ? mir - (y) : (y))
+        undither(MY(105), LRED, RED, 0, 0);                      /* goal line: red / light red */
+        undither(MY(104), LGREY, PINK, LRED, PINK);              /* its soft edges */
+        undither(MY(106), LGREY, PINK, LRED, PINK);
+        undither(MY(281), CB1, BLUE, 0, 0);                      /* blue line: blue / light blue */
+        undither(MY(282), CB1, BLUE, 0, 0);
+        undither(MY(283), CB1, BLUE, 0, 0);
+    }
+    undither(366, LRED, RED, 0, 0); undither(369, LRED, RED, 0, 0);   /* red line: its two solid rows */
+    undither(367, LRED, RED, 0, 0); undither(368, LRED, RED, 0, 0);   /* the bars between its windows */
+    undither(365, LGREY, PINK, 0, 0); undither(370, LGREY, PINK, 0, 0);   /* its soft edges */
+    for (int m = 0, mir = 735; m < 2; m++)                       /* crease and net floor: one blue */
+        for (int y = 90; y <= 141; y++)
+            for (int x = 140; x < 244; x++) { int yy = MY(y); if (at(x, yy) == CB1 || at(x, yy) == CB2) set(x, yy, CREASE); }
+#undef MY
+    static const double DOTX[2] = { 119.5, 263.5 }, DOTY[2] = { MID - 208, MID + 208 };
+    if (!modern) {
+        for (int a = 0; a < 2; a++)
+            for (int b = 0; b < 2; b++) {
+                double dx = DOTX[b], dy = DOTY[a];
+                rub((int)floor(dx - OA - 9), (int)floor(dy - OB - 2), (int)ceil(dx + OA + 9), (int)ceil(dy + OB + 2), is_red, 1, dx, dy);
+                circle(dx, dy, OA, OB, RED, LRED, OK_NONE, 0, 0);
+                hashes(dx, dy, OA, OB);
+            }
+        crease(-1, 0, CREASE); crease(1, 0, CREASE);
+    }
+    rub(140, (int)(MID - 36), 243, (int)(MID + 36), is_blue, 2, 0, 0);      /* the centre circle */
+    circle(CX, MID, OA, OB, BLUE, CB1, OK_NOTMID, 0, 0);
+    {                                                            /* the referee's crease at the penalty boxes */
+        int side = 0;
+        for (int x = 280; x < 330; x++) if (D.src[345 * D.W + x] == RED) side = 1;
+        for (int x = 54; x < 104; x++) if (D.src[345 * D.W + x] == RED) side = -1;
+        if (side) {
+            double ex = side > 0 ? 327 : 56;
+            int x0 = side > 0 ? 292 : 59, x1 = side > 0 ? 324 : 91;
+            rub(x0, 343, x1, 392, is_red, 3, side, 0);
+            circle(ex, MID, 31.5, 23.5, RED, LRED, OK_REFBOX, x0, x1);
+        }
+    }
+    /* 2. today's markings */
+    if (modern)
+        for (int sgn = -1; sgn <= 1; sgn += 2) {
+            double gy = MID + sgn * 262, dy = MID + sgn * 208;
+            int ya = jsround(gy - sgn * 1.5), yb = jsround(gy - sgn * 112);
+            for (int y = ya < yb ? ya : yb; y <= (ya < yb ? yb : ya); y++)
+                for (int x = 64; x < 320; x++)
+                    if (!is_ice(D.src[y * D.W + x]) && !is_dot(DOTX[0], dy, x, y) && !is_dot(DOTX[1], dy, x, y)) set(x, y, ICE);
+            for (int b = 0; b < 2; b++) {
+                double dx = DOTX[b];
+                circle(dx, dy, OA, OB, RED, LRED, OK_NONE, 0, 0);
+                hashes(dx, dy, OA, OB);
+                for (int sx = -1; sx <= 1; sx += 2)
+                    for (int sy = -1; sy <= 1; sy += 2) {             /* the L marks */
+                        double x = dx + sx * 7.5, y = dy + sy * 3.5;
+                        for (int k = 0; k < 12; k++) set(x, y + sy * k, RED);
+                        for (int k = 0; k < 9; k++) set(x + sx * k, y, RED);
+                    }
+            }
+            crease(sgn, NET + 3, CREASE);                         /* a foot outside each post */
+            for (int sx = -1; sx <= 1; sx += 2) {                 /* the trapezoid */
+                double T0 = NET + 25.5, s[4] = { CX + sx * T0, gy + sgn * 2, CX + sx * (T0 + 9.5), gy + sgn * 30 }, p[3] = { RED, LRED, OK_ONICE };
+                double ylo = gy < gy + sgn * 31 ? gy : gy + sgn * 31, yhi = gy > gy + sgn * 31 ? gy : gy + sgn * 31;
+                cover((int)floor(CX + sx * T0 - 12), (int)floor(ylo) - 1, (int)ceil(CX + sx * T0 + 12), (int)ceil(yhi) + 1, near_seg, s, aa, p);
+            }
+        }
+    /* back to the picture: a redrawn cell's pixels, without its glimmer streaks (a streak through a marking is a tile of its own) */
+    out->w = D.w; out->W = D.W; out->H = D.H; out->map = D.map;
+    out->idx = malloc((size_t)n);
+    memset(out->idx, 0xFF, (size_t)n);
+    long cells = 0;
+    for (int c = 0; c < RINK_ROWS * D.w; c++) {
+        if (!D.changed[c]) continue;
+        cells++;
+        int x0 = (c % D.w) * 8, y0 = c / D.w * 8;
+        for (int i = 0; i < 64; i++) {
+            long q = (long)(y0 + (i >> 3)) * D.W + x0 + (i & 7);
+            uint16_t col = D.img[q];
+            if (col == GL1 || col == GL2) col = ICE;
+            if (col != D.src[q] && lut[col & 0xFFF] >= 0) out->idx[q] = (uint8_t)lut[col & 0xFFF];
+        }
+    }
+    free(D.img); free(D.src); free(D.changed);
+    if (getenv("RINKLINES_LOG")) fprintf(stderr, "rink lines: %s rink, %s: %ld cells redrawn\n", reverse ? "reverse" : "normal", modern ? "today's" : "solid", cells);
+    return 1;
+}
+
+static const struct pic *pic_now(void)
+{
+    int rev = frame_reverse() != 0, mod = on == 2;
+    if (!built[rev][mod]) {
+        built[rev][mod] = 1;
+        if (!redraw(rev ? ART(RevRinkTilelist) : ART(Rinktilelist), rev, mod, &P[rev][mod])) P[rev][mod].idx = NULL;
+    }
+    return P[rev][mod].idx ? &P[rev][mod] : NULL;
+}
+
+/* ---- the picture ---- */
+static uint16_t vword(const mdrt_vdp *v, uint32_t a) { a &= 0xFFFE; return (uint16_t)(v->s.vram[a] << 8 | v->s.vram[a + 1]); }
+static int tpx(const mdrt_vdp *v, uint16_t e, int x, int y)
+{
+    if (e & 0x0800) x = 7 - x;
+    if (e & 0x1000) y = 7 - y;
+    uint8_t b = v->s.vram[((uint32_t)(e & 0x7FF) << 5) + (uint32_t)(y << 2) + (uint32_t)(x >> 1)];
+    return (x & 1) ? (b & 0xF) : (b >> 4);
+}
+static int sprite_at(const mdrt_vdp *v, int sx, int sy)
+{
+    uint32_t sat = (uint32_t)(v->s.reg[5] & 0x7F) << 9;
+    int link = 0;
+    for (int n = 0; n < 80; n++) {
+        uint32_t o = sat + (uint32_t)link * 8;
+        int y = (vword(v, o) & 0x3FF) - 128, size = v->s.vram[(o + 2) & 0xFFFF], attr = vword(v, o + 4), x = (vword(v, o + 6) & 0x1FF) - 128;
+        int cw = ((size >> 2) & 3) + 1, ch = (size & 3) + 1;
+        if (sx >= x && sx < x + cw * 8 && sy >= y && sy < y + ch * 8) {
+            int dx = sx - x, dy = sy - y;
+            if (attr & 0x0800) dx = cw * 8 - 1 - dx;
+            if (attr & 0x1000) dy = ch * 8 - 1 - dy;
+            if (tpx(v, (uint16_t)((attr & 0x7FF) + (dx >> 3) * ch + (dy >> 3)), dx & 7, dy & 7)) return 1;
+        }
+        link = v->s.vram[(o + 3) & 0xFFFF] & 0x7F;
+        if (!link) break;
+    }
+    return 0;
+}
+
+void rinklines_cols(const mdrt_vdp *v, uint32_t *pic, int pitch, int x0, int x1, int h, int fr,
+                    uint32_t (*want_of)(const mdrt_vdp *, int), uint32_t (*put)(uint32_t))
+{
+    if (!on || !v || !frame_rink(FRAME_RINK_OVERHEAD) || h > 240) return;
+    if (ext_rink_drawn()) return;                        /* (an extension's own rink picture: native/ext.h) */
+    const struct pic *P1 = pic_now();
+    if (!P1) return;
+    static const int cells[4] = { 32, 64, 32, 128 };
+    int pw = cells[v->s.reg[16] & 3] * 8, ph = cells[(v->s.reg[16] >> 4) & 3] * 8;
+    uint32_t table = (uint32_t)(v->s.reg[4] & 7) << 13;
+    int h40 = (v->s.reg[12] & 0x81) != 0, hp = (v->s.reg[17] & 0x1F) * 16, vp = (v->s.reg[18] & 0x1F) * 8;
+    uint32_t atab = (uint32_t)(v->s.reg[2] & 0x38) << 10, wt = (uint32_t)(v->s.reg[3] & (h40 ? 0x3C : 0x3E)) << 10;
+    int vsb = v->s.vsram[1] & 0x7FF, vsa = v->s.vsram[0] & 0x7FF;
+    for (int y = 0; y < h; y++) {
+        int mode = v->s.reg[11] & 3;
+        uint32_t hs = ((uint32_t)(v->s.reg[13] & 0x3F) << 10) + (uint32_t)(mode == 3 ? y * 4 : mode == 2 ? (y & ~7) * 4 : 0);
+        int hsa = (int16_t)(vword(v, hs) << 6) >> 6, hsb = (int16_t)(vword(v, hs + 2) << 6) >> 6;
+        int my = ((y + vsb - REDLINE + 1024) & 2047) - 1024 + MAP_RED;   /* (the map's row: the red line's row on, as benchfloor.c counts) */
+        if (my < 0 || my >= P1->H) continue;
+        int py = (y + vsb) & (ph - 1);
+        for (int x = x0; x < x1; x++) {
+            int px = (x - hsb) & (pw - 1);
+            if (px >= P1->W) continue;
+            uint8_t ni = P1->idx[(long)my * P1->W + px];
+            if (ni == 0xFF) continue;
+            uint16_t e = vword(v, table + (uint32_t)(((py >> 3) * (pw >> 3) + (px >> 3)) << 1));
+            if ((e & 0x1FFF) != (rd16b(P1->map + 4 + 2 * ((my >> 3) * P1->w + (px >> 3))) & 0x1FFF)) continue;   /* (not the map's cell) */
+            int c = tpx(v, e, px & 7, py & 7), b = c ? ((e >> 13) & 3) << 4 | c : 0, bpri = e >> 15;
+            uint32_t *d = &pic[(long)y * pitch + x];
+            uint32_t want = want_of ? want_of(v, b ? b : v->s.reg[7] & 0x3F) : 0xFF000000u | mdrt_vdp_rgb(v->s.cram[b ? b : v->s.reg[7] & 0x3F], MDRT_RGB_GPGX);
+            if ((*d | 0xFF000000u) != (want | 0xFF000000u)) continue;   /* (the picture shows something else: a man, an overlay) */
+            if (fr) {                                    /* (plane A over plane B there: the window's or the plane's own pixel) */
+                int inh = (v->s.reg[17] & 0x80) ? x >= hp : x < hp, inv = (v->s.reg[18] & 0x80) ? y >= vp : y < vp, ca;
+                uint16_t ea;
+                if (x >= 0 && (inh || inv)) ea = vword(v, wt + (uint32_t)(((y >> 3) * (h40 ? 64 : 32) + (x >> 3)) << 1)), ca = tpx(v, ea, x & 7, y & 7);
+                else {
+                    int ax = (x - hsa) & (pw - 1), ay = (y + vsa) & (ph - 1);
+                    ea = vword(v, atab + (uint32_t)(((ay >> 3) * (pw >> 3) + (ax >> 3)) << 1)); ca = tpx(v, ea, ax & 7, ay & 7);
+                }
+                if (ca && (ea >> 15) >= bpri) continue;
+            }
+            if (sprite_at(v, x, y)) continue;            /* (a sprite of the same colour over it) */
+            int nb = (((e >> 13) & 3) << 4) | ni;
+            uint32_t col = want_of ? want_of(v, nb) : 0xFF000000u | mdrt_vdp_rgb(v->s.cram[nb], MDRT_RGB_GPGX);
+            *d = put ? put(col) : col;
+        }
+    }
+}
+
+/* (RINKLINES_CAL, testing: how many of the screen's plane B pixels match the cartridge's picture at each row offset) */
+static void calibrate(const mdrt_vdp *v, int w, int h)
+{
+    static int done;
+    if (done || !frame_rink(FRAME_RINK_OVERHEAD) || frame_reverse()) return;
+    const uint8_t *j = rom_ptr(ART(Rinktilelist));
+    uint32_t po = rd32b(j), mo = rd32b(j + 4);
+    const uint8_t *map = j + mo, *tiles = j + 10;
+    int mw = rd16b(map);
+    static const int cells[4] = { 32, 64, 32, 128 };
+    int pw = cells[v->s.reg[16] & 3] * 8, ph = cells[(v->s.reg[16] >> 4) & 3] * 8;
+    uint32_t table = (uint32_t)(v->s.reg[4] & 7) << 13;
+    int vsb = v->s.vsram[1] & 0x7FF;
+    int hits[9] = { 0 }, tot = 0;
+    for (int y = 0; y < h; y++) {
+        uint32_t hs = ((uint32_t)(v->s.reg[13] & 0x3F) << 10) + 2;
+        int hsb = (int16_t)(vword(v, hs) << 6) >> 6;
+        int py = (y + vsb) & (ph - 1);
+        for (int x = 0; x < w; x++) {
+            int px = (x - hsb) & (pw - 1);
+            if (px >= mw * 8) continue;
+            uint16_t e = vword(v, table + (uint32_t)(((py >> 3) * (pw >> 3) + (px >> 3)) << 1));
+            int c = tpx(v, e, px & 7, py & 7);
+            uint16_t col = v->s.cram[((e >> 13) & 3) * 16 + c] & 0xEEE;
+            tot++;
+            for (int k = 0; k < 9; k++) {
+                int my = ((y + vsb - REDLINE + 1024) & 2047) - 1024 + MAP_RED + k - 4;
+                if (my < 0 || my >= RINK_ROWS * 8) continue;
+                uint16_t mv = rd16b(map + 4 + 2 * ((my >> 3) * mw + (px >> 3)));
+                int tx = px & 7, ty = my & 7;
+                if (mv & 0x800) tx = 7 - tx;
+                if (mv & 0x1000) ty = 7 - ty;
+                uint8_t bb = tiles[(mv & 0x7FF) * 32 + ty * 4 + (tx >> 1)];
+                int mc = (tx & 1) ? (bb & 15) : (bb >> 4);
+                uint16_t mcol = rd16b(j + po + 2 * (((mv >> 13) & 3) * 16 + mc)) & 0xEEE;
+                hits[k] += mcol == col;
+            }
+        }
+    }
+    if (tot < 1000) return;
+    done = 1;
+    fprintf(stderr, "rink lines: calibrate %d pixels:", tot);
+    for (int k = 0; k < 9; k++) fprintf(stderr, " %+d:%d", k - 4, hits[k]);
+    fprintf(stderr, "\n");
+}
+
+void rinklines_present(const mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch)
+{
+    if (getenv("RINKLINES_CAL")) calibrate(v, w, h);
+    rinklines_cols(v, pic, pitch, 0, w, h, 1, NULL, NULL);
+}
