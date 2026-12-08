@@ -22,6 +22,7 @@
 #include "whiteice.h"
 #include "benchfloor.h"
 #include "rinklines.h"
+#include "btnicons.h"
 #include "layers.h"
 #include "ext.h"
 #include "game.h"
@@ -469,6 +470,7 @@ static const mdrt_vdp *rw_windows(const mdrt_vdp *v, int *from, int *to)
     if (!moved) return v;
     W = *v;
     RW.on = 1;
+    btnicons_rw_find(v);                                  /* (Button icons: its targets where the game put them) */
     for (int r = 0; r < 28; r++)
         for (int x = 0; x < 32; x++) {
             RW.e[r][x] = 0;
@@ -495,6 +497,10 @@ static void rw_draw(const mdrt_vdp *v, uint32_t *out, int opitch, int M, int w, 
             if (!RW.dir[y >> 3][x]) continue;
             for (int px = 0; px < 8; px++) {
                 int c = tile_pixel(v, e, px, y & 7), ox = M + x * 8 + px + 32 * RW.dir[y >> 3][x];
+                uint32_t rgb;
+                int b = btnicons_rw_px(y >> 3, x, px, y & 7, &rgb);   /* (Button icons: a PlayStation's or an Xbox's) */
+                if (b == 1) continue;
+                if (b == 2 && ox >= 0 && ox < w + 2 * M) { out[(long)y * opitch + ox] = rgb; rw_mask[y][ox] = 1; continue; }
                 if (c && ox >= 0 && ox < w + 2 * M) out[(long)y * opitch + ox] = wide_rgb(v, (uint8_t)((((e >> 13) & 3) << 4) | c)), rw_mask[y][ox] = 1;
             }
         }

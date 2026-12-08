@@ -65,6 +65,10 @@ you add its check, and treat "sameness only" and "none" as work owed, not as pas
 | Fades (into the game, the pause, the penalty screen, the replay, out and back) | each frame kept | `pausetest`; drawn: `viewcheck` |
 | Pause and penalty side views | START in play; `HOLDTEST=pen:300 HOLDPEN=30` | drawn: `viewcheck` |
 
+Button icons (native/btnicons.c) draw on the cartridge's own windows and menus, not the rink: its targets are found as the game
+wrote them (the name tables of plane A and the window, each cell's tile bytes), never by the colours on screen; the 16:9 replay's
+moved icon and banner through wide.c's rw_draw. `make viewcheck` has its replay rows; `make btniconstest` its menus and line box.
+
 An extension that draws (docs/EXTENSIONS.md) holds the same table for its own layers and brings the checks that fill it.
 
 "Sameness" means `rendercheck`: a spot looks the same wherever it is on the screen. It does not show the feature is there.

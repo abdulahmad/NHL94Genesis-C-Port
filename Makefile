@@ -15,6 +15,7 @@
 #                       hacks on the 32-team template (../roms or HACKS=) extracted
 #   make scouttest      the Sega CD scouting report: Ron Barr's paragraphs paced by his clips (a made-up disc)
 #   make viewcheck      every picture option on and off in every view (play, penalty, pause, replay, reverse, fades, sides)
+#   make btniconstest   Button icons: each screen that names a button drawn with the PlayStation's and the Xbox's
 #   make rendercheck    the replay stopped, the camera over every place: each spot of the rink looks the same at the
 #                       middle, the 4:3 edge and the 16:9 sides (4:3 / 16:9; docs/RENDERING.md)
 #   make fightratetest  the fight ratings (native/fightrate.c): name matching, the scales, hostile session blobs
@@ -93,6 +94,10 @@ rendercheck: build/nhl94$(EXE)
 # in neither of its lists (tools/viewcheck.py, docs/RENDERING.md)
 viewcheck: build/nhl94$(EXE)
 	$(PY) tools/viewcheck.py
+# Button icons: the instant replay's panel and options box, the line box, name entry and the roster's Switch Teams drawn as
+# tools/btnicons/make.py made them, with the PlayStation's and the Xbox's, and nothing else changed (tools/btnicons/check.py)
+btniconstest: build/nhl94$(EXE)
+	$(PY) tools/btnicons/check.py
 
 # pauses with every host overlay on, each frame of their fades: nothing pops in, goes or moves (tools/pausetest.py)
 pausetest: build/nhl94$(EXE)
@@ -375,5 +380,5 @@ gen-pin:
 
 clean:
 	rm -rf build/captest build/oracle_shim.o build/nhl94 build/obj build/cross build/relaytest
-.PHONY: rulestest replaymousetest rosterstest scouttest pausetest rendercheck viewcheck sramtest setupoptstest test oracle clean nhl94 relaytest mdrt vectors lockstep lockstep-vanilla runtime-check runtime-selfcheck golden golden-check \
+.PHONY: rulestest replaymousetest rosterstest scouttest pausetest rendercheck viewcheck btniconstest sramtest setupoptstest test oracle clean nhl94 relaytest mdrt vectors lockstep lockstep-vanilla runtime-check runtime-selfcheck golden golden-check \
 	golden-cross golden-ubsan netplay-check gen gen-pin release FORCE

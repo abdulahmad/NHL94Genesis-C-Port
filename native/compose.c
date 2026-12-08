@@ -6,6 +6,7 @@
 #include "wide.h"
 #include "layers.h"
 #include "cardcolor.h"
+#include "btnicons.h"
 #include "ext.h"
 #include "layerorder.h"
 #include "vdpstack.h"
@@ -47,6 +48,9 @@ static void compose_layers_(const mdrt_vdp *v, const uint16_t *px, int stride, u
     ext_compose(EXT_COMPOSE_OVER_MEN, v, px, stride, pic, w, h, 320);
     layerorder_begin("photos", LO_OVER | LO_RECOLOUR, pic, 320);
     cardcolor_present(v, pic, w, h, 320);               /* (the players' photos in colour, when on) */
+    layerorder_end(pic, 320, NULL);
+    layerorder_begin("button icons", LO_OVER | LO_RECOLOUR, pic, 320);
+    btnicons_present(v, pic, w, h, 320);                /* (the buttons the screens name, as a PlayStation's or an Xbox's, when on) */
     layerorder_end(pic, 320, NULL);
     ext_compose(EXT_COMPOSE_LAST, v, px, stride, pic, w, h, 320);
 }

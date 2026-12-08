@@ -32,7 +32,8 @@ uint32_t ScoutCrowdRecord(void)
 int scout_disc, scout_last;
 uint16_t scout_voice_left;
 
-uint8_t scout_b_back;                                     /* (the window sets it: B turns back a matchup as A does; 0 is the cartridge) */
+uint8_t scout_b_back;                                     /* (the window sets it: B and Left turn back a matchup as A does, Right on as C
+                                                           *  does; 0 is the cartridge) */
 void (*scout_frame_hook)(int up);
 uint16_t (*overall_shown_hook)(uint16_t v, int team);
 
@@ -150,11 +151,11 @@ list_done:
         int page = 0, timed = 0;
         if (g.matchuptimer == 0x10E) {
             page = 1; timed = 1;                          /* the timer ran out: the next matchup */
-        } else if (d1 & 0x20) {                           /* C: the next */
+        } else if (d1 & (scout_b_back ? 0x28 : 0x20)) {   /* C: the next (the window: Right too) */
             g.screentimer = 0x7FFF;
             g.scoutwait = 0x8CA0;
             page = 1;
-        } else if (d1 & (scout_b_back ? 0x50 : 0x40)) {   /* A: the previous (the window: B too) */
+        } else if (d1 & (scout_b_back ? 0x54 : 0x40)) {   /* A: the previous (the window: B and Left too) */
             g.screentimer = 0x7FFF;
             g.scoutwait = 0x8CA0;
             page = -1;
