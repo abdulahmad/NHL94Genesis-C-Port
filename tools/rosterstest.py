@@ -489,7 +489,34 @@ def league_in_rom():
     r = subprocess.run([NHL94, '--rom', ROM, '--export-rosters', os.path.join(base, 'back-newer'), '--from', path], cwd=ROOT, capture_output=True, text=True)
     refused = r.returncode != 0 and 'newer' in r.stderr
     print('  league in a ROM, a newer directory: %s' % ('refused, saying so' if refused else 'FAIL: ' + (r.stderr or 'read').strip()[-200:]))
-    return ok and refused
+    return ok and refused and league_f4(exe, base)
+
+def league_f4(exe, base):
+    """a fourth line (lines.csv F4) in a ROM's league: the spare 8th bytes of SC1 SC2 CHK, read back from the tables"""
+    src = os.path.join(base, 'f4-set')
+    shutil.copytree(THIRTY_TWO, src)
+    rows = read(os.path.join(src, 'lines.csv'))
+    team = rows[1][0]
+    chk = [r for r in rows[1:] if r[0] == team and r[1] == 'CHK'][0]
+    f4 = [team, 'F4', '', '', '', chk[6], chk[4], chk[5], '']     # (CHK's forwards, turned round: LW = its RW, C = its LW, RW = its C)
+    with open(os.path.join(src, 'lines.csv'), 'a', newline='') as f:
+        f.write(','.join(f4) + '\n')
+    out = os.path.join(base, 'f4-league')
+    os.makedirs(out)
+    r = subprocess.run([exe, ROM, src, out], cwd=ROOT, capture_output=True, text=True)
+    if r.returncode != 0:
+        print('FAIL league in a ROM, a fourth line: romleague: ' + (r.stderr or r.stdout).strip()[-300:])
+        return False
+    rom = open(ROM, 'rb').read()[:0x100000] + open(os.path.join(out, 'league.bin'), 'rb').read()
+    rom += b'\0' * (-len(rom) % 0x20000)
+    path = os.path.join(base, 'built-f4.bin')
+    open(path, 'wb').write(rom)
+    dst = os.path.join(base, 'back-f4')
+    r = subprocess.run([NHL94, '--rom', ROM, '--export-rosters', dst, '--from', path], cwd=ROOT, capture_output=True, text=True)
+    back = [x for x in read(os.path.join(dst, 'lines.csv'))[1:] if x[1] == 'F4'] if r.returncode == 0 else []
+    good = len(back) == 1 and back[0][0] == team and back[0][5:8] == f4[5:8]
+    print('  league in a ROM, a fourth line: %s' % ('kept in the line records, read back' if good else 'FAIL: ' + repr(back or r.stderr.strip()[-200:])))
+    return good
 
 def export_from():
     """--export-rosters --from: built-in sets round trip to their checksums; other games' ROMs build and play"""
