@@ -95,6 +95,20 @@ static uint16_t pad_word(uint32_t b)
     return w;
 }
 
+/* an extension's menus with today's buttons (ext_menu_faces): a PlayStation's or an Xbox's face buttons (by position B south, C
+ * east, A west) press what the menu asks of them, while Button icons shows that pad's */
+static uint16_t menu_faces(int player, uint16_t w)
+{
+    uint16_t face[3];
+    int set = btnicons_for(btnicons_pad_kind(ob_pads_controller(player)));
+    if ((set != BTNICONS_PS && set != BTNICONS_XBOX) || !ext_menu_faces(face)) return w;
+    uint16_t o = (uint16_t)(w & ~(MDRT_PAD_A | MDRT_PAD_B | MDRT_PAD_C));
+    if (w & MDRT_PAD_B) o |= face[0];
+    if (w & MDRT_PAD_C) o |= face[1];
+    if (w & MDRT_PAD_A) o |= face[2];
+    return o;
+}
+
 static struct {
     const mdrt_sdl_options *o;
     mdrt_config *cfg;
@@ -2256,19 +2270,21 @@ int mdrt_sdl_run(mdrt_config *cfg, const mdrt_sdl_options *o, mdrt_game_fn game,
         }
         for (int p = 0; p < MDRT_PADS; p++) {
             int src = seat_n ? (p < seat_n ? seat_pad[p] : -1) : p;       /* (after the select-sides screen the pads are the seated players') */
-            SDL_AtomicSet(&F.buttons[p], src >= 0 ? (int)pad_word(ob_pads_read(src)) : 0);
+            SDL_AtomicSet(&F.buttons[p], src >= 0 ? (int)menu_faces(src, pad_word(ob_pads_read(src))) : 0);
         }
-        {   static uint32_t was[4];                       /* (Button icons' Auto: the kind of the pad last pressed) */
+        {   static uint32_t was[4];                       /* (Button icons' Auto: the kind of the pad last pressed; player 1's till one is) */
+            static int pressed;
             for (int p = 0; p < 4 && p < MDRT_PADS; p++) {
                 if (!ob_pads_seated(p) || p == ob_pads_mouse_player()) continue;
                 uint32_t b = ob_pads_read(p);
-                if (b & ~was[p]) btnicons_pad(btnicons_pad_kind(ob_pads_controller(p)));
+                if (b & ~was[p]) { btnicons_pad(btnicons_pad_kind(ob_pads_controller(p))); pressed = 1; }
                 was[p] = b;
             }
+            if (!pressed) btnicons_pad(btnicons_pad_kind(ob_pads_controller(0)));
         }
         if (!in_play) {      /* in the menus any seated device (the keyboard too) drives the game's first pad, wherever the seating put it */
             int any = 0;
-            for (int p = 0; p < 4 && p < MDRT_PADS; p++) if (ob_pads_seated(p) && p != ob_pads_mouse_player()) any |= (int)(ob_pads_read(p) & 0xFFF);
+            for (int p = 0; p < 4 && p < MDRT_PADS; p++) if (ob_pads_seated(p) && p != ob_pads_mouse_player()) any |= (int)menu_faces(p, (uint16_t)(ob_pads_read(p) & 0xFFF));
             SDL_AtomicSet(&F.buttons[0], SDL_AtomicGet(&F.buttons[0]) & 0xFFF);   /* (no extra button in the menus) */
             SDL_AtomicSet(&F.buttons[0], SDL_AtomicGet(&F.buttons[0]) | any);
         }

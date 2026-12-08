@@ -46,6 +46,7 @@ void ext_start(void) {}
 void ext_frame(void) {}
 void ext_mix(int32_t *mixed, int n, int rate) { (void)mixed; (void)n; (void)rate; }
 void ext_pads(uint16_t *b, int n) { (void)b; (void)n; }
+int ext_menu_faces(uint16_t face[3]) { (void)face; return 0; }
 int ext_arg(int argc, char **argv, int *i) { (void)argc; (void)argv; (void)i; return 0; }
 int ext_setup(void) { return -1; }
 void ext_compose(int stage, const struct mdrt_vdp *v, const uint16_t *px, int vstride, uint32_t *pic, int w, int h, int stride)
