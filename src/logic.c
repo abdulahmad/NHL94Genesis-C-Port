@@ -871,6 +871,7 @@ void SetLCmode2(struct Team *tm)
     }
     g.printx += 2;
     print_p(roster_text(&rosters_team(tm->tmteam)->abbr));                /* the team's abbreviation */
+    if (LINES_EXT && lines_ext->box) lines_ext->box(tm);  /* (an extension's lines: the pair that goes on next) */
 }
 
 /* logic94.asm:setlccords. Set printx / printy to the coordinates of the line change box of

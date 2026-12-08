@@ -202,6 +202,13 @@ int LineEditorMenu(struct Team *tm)
         else if (d1 & 8) by = 8;
         else if (d1 & 4) by = -8;
         else continue;
+        if (LINES_ED) {                                   /* (an extension's lines: its own places, src/rules.h lines_ext) */
+            int to = lines_ext->ed_move((uint8_t)LE_SLOT(), by);
+            if (to < 0) continue;
+            g.TestList[0] = (uint16_t)((g.TestList[0] & 0xFF00) | to);
+            DrawLineIcons(tm);
+            continue;
+        }
         by = (int16_t)(by + LE_SLOT());
         if (g.OptLine != 0 && (by < 1 || by > 5)) continue;
         g.TestList[0] = (uint16_t)((g.TestList[0] & 0xFF00) | rom_ptr(SYM_LineCursorTable)[8 + by]);   /* (move.b: the low byte) */
@@ -215,7 +222,7 @@ int LineEditorMenu(struct Team *tm)
 int SelectLinePlayer(struct Team *tm)
 {
     uint16_t first = GetGoalieCount(tm), n = GetForwardCount(tm);
-    if ((LE_SLOT() & 7) <= 2) {                           /* the defense */
+    if (LINES_ED ? lines_ext->ed_defence((uint8_t)LE_SLOT()) : (LE_SLOT() & 7) <= 2) {   /* the defense */
         first = (uint16_t)(first + n);
         n = (uint16_t)(GetPlayerCount(tm) - first);
     }
@@ -244,7 +251,8 @@ int SelectLinePlayer(struct Team *tm)
         ProcessInputWithRepeat(&d1, d2, d3);
         if (d1 & 0x80) return LE_MENU;
         if (d1 & 0x20) {                                  /* C: the pick */
-            SetLineSlot((uint8_t)(SATT[g.VertLineScrolling] + 1), LE_SLOT(), tm);
+            if (LINES_ED) lines_ext->ed_set((uint8_t)(SATT[g.VertLineScrolling] + 1), (uint8_t)LE_SLOT(), tm);
+            else SetLineSlot((uint8_t)(SATT[g.VertLineScrolling] + 1), LE_SLOT(), tm);
             return LE_MENU;
         }
         if (d1 & 2) { d0 = 1; goto vert; }
@@ -291,15 +299,18 @@ void PrintAttribHeader(struct Team *tm)
  * cleared when they change), then the cursor slot's player in a box. */
 void DrawLineIcons(struct Team *tm)
 {
-    uint32_t a0 = SYM_LineIconGroups + (LE_SLOT() >> 3);
-    if (g.OptLine != 0) a0--;
-    uint8_t lines = *rom_ptr(a0);
-    if (lines != g.redrawicons) {
-        g.redrawicons = lines;
-        ClearLineArea();
+    if (LINES_ED) lines_ext->ed_draw(tm, (uint8_t)LE_SLOT(), &g.redrawicons, &le_player, &le_attr);   /* (an extension's lines) */
+    else {
+        uint32_t a0 = SYM_LineIconGroups + (LE_SLOT() >> 3);
+        if (g.OptLine != 0) a0--;
+        uint8_t lines = *rom_ptr(a0);
+        if (lines != g.redrawicons) {
+            g.redrawicons = lines;
+            ClearLineArea();
+        }
+        for (int16_t line = 6; line >= 0; line--)
+            if (g.redrawicons & (1u << line)) DrawLineIcon((uint16_t)line, tm);
     }
-    for (int16_t line = 6; line >= 0; line--)
-        if (g.redrawicons & (1u << line)) DrawLineIcon((uint16_t)line, tm);
     printsmallz(str_DrawLineIcons_1, sizeof str_DrawLineIcons_1);
     Framer(0x18, 3);
     printsmallz(str_DrawLineIcons_2, sizeof str_DrawLineIcons_2);

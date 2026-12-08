@@ -57,7 +57,8 @@ enum {
     RULE_SPARE_29,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_SPARE_30,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_SPARE_31,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
-    RULE_SPARE_32,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
+    RULE_LINES,                 /* 1: 4 lines, NHL 95 PC's (mods/lines4.c): four forward lines and three pairs that turn over on their own,
+                                 * with line changes on; 0 the cartridge's 3 lines */
     RULE_SPARE_33,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_SPARE_34,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_SPARE_35,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
@@ -245,6 +246,11 @@ void padx_input(int16_t d4, struct SortObj *o);
 #define PADX_STATE_SIZE 4
 size_t padx_state_save(uint8_t *out);
 int padx_state_load(const uint8_t *in);
+/* RULE_LINES (mods/lines4.c): the Lines row's 4 lines. Its state: LINES4_STATE_SIZE bytes (lines4_state_load(NULL): afresh, a state from
+ * before it; -1: not one of this game's) */
+#define LINES4_STATE_SIZE 22
+size_t lines4_state_save(uint8_t *out);
+int lines4_state_load(const uint8_t *in);
 /* RULE_SEASON (mods/season_*.c: NHL94Genesis src/season, the SEASON=1 ROM's code): the save RAM is 32 KB (SEASON_SAVE bytes, the last two
  * its checksum), the line data at SEASON_LINEDATA; season_clear_save is ClearSRAM's season part (DefaultRosters, DefaultLineData,
  * ClearCreatedPlayers), season_batch_sum GameFlags bit 7 (MakeSRAMChecksum waits for a batch's end) */
@@ -417,6 +423,14 @@ struct lines_ext {
     uint16_t (*edit)(const struct Team *tm);
     void (*compline)(struct Team *team, struct Team *o);
     void (*distinct)(struct Team *tm);
+    /* (NULL: none) box: SetLCmode2, after the team's name; the line editor's own lines (src/stats.c): ed_draw DrawLineIcons (slot the
+     * cursor's, redrawn the group last drawn, player and attr the cursor's man and colour out), ed_move the slot the cursor moves to
+     * (-1 none), ed_defence 1 when the slot takes a defenceman, ed_set SetLineSlot */
+    void (*box)(struct Team *tm);
+    void (*ed_draw)(struct Team *tm, uint8_t slot, uint8_t *redrawn, uint16_t *player, uint16_t *attr);
+    int (*ed_move)(uint8_t slot, int by);
+    int (*ed_defence)(uint8_t slot);
+    void (*ed_set)(uint8_t player, uint8_t slot, struct Team *tm);
 };
 extern const struct lines_ext *const lines_ext;
 /* a computer opponent that decides better (an extension's): its decisions only, through the cartridge's own routines (skating,
@@ -481,3 +495,4 @@ int16_t rink_cut(int16_t y0, int16_t y);   /* (src/logic.c: a move from y0 to y 
 #else
 #define LINES_EXT (lines_ext && lines_ext->on())
 #endif
+#define LINES_ED (LINES_EXT && lines_ext->ed_draw)       /* (the line editor's lines an extension's: src/stats.c) */
