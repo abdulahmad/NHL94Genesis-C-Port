@@ -10,11 +10,13 @@
 #define SAMPLE_RULE (RULE_COUNT - 1)                     /* (a slot the game leaves free) */
 static const char *const off_on[2] = { "off", "on" };
 static ext_row rows[] = {
-    { "sample", "Sample rule", off_on, 2, 0, 1, { 0, 0, 0 }, EXT_GROUP_DEBUG, NULL, "A sample extension's rule: changes nothing.", SAMPLE_RULE },
+    { "sample", "Sample rule", off_on, 2, 0, 1, { 0, 0, 0 }, EXT_GROUP_DEBUG, NULL, "A sample extension's rule: changes nothing.", SAMPLE_RULE, "sample" },
 };
 static unsigned frames;
 
 int ext_rows(ext_row **r) { *r = rows; return (int)(sizeof rows / sizeof rows[0]); }
+static const ext_section sections[] = { { "sample", "Sample", "developer", "A sample extension's own sub-page." } };
+int ext_sections(const ext_section **s) { *s = sections; return 1; }
 void ext_row_changed(int row, int value, int setting_up) { (void)row; (void)value; (void)setting_up; }
 int ext_rules(struct mdrt_sdl_option *slots, int count)
 {

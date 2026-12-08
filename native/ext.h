@@ -49,7 +49,14 @@ typedef struct ext_row {
     const char *after;                /* the key of the row it follows in its group (NULL: the group's end; "": the group's first) */
     const char *help;                 /* the line under the page's title while it is highlighted */
     int rule;                         /* the game rule it sets (src/rules.h, one of ext_rules' slots), or -1 */
+    const char *section;              /* the Game sub-page it is on: a section id of the game's (NHL94Genesis mods/sections.json's:
+                                       * "moves", "rink-ice"...) or of ext_sections; NULL: the section of the row it follows, else
+                                       * its group's */
 } ext_row;
+/* the extension's own Game sub-pages (static storage): their count. parent is a section id of the game's or an earlier one of
+ * these (NULL: on the first page); a section is shown after the game's own under the same parent, and only with rows in it */
+typedef struct ext_section { const char *id, *title, *parent, *help; } ext_section;
+int ext_sections(const ext_section **sections);
 /* the extension's rows (static storage; the label may change later, as the page's own do when a file is not found): their
  * count. Called once, when the Game page is made */
 int ext_rows(ext_row **rows);
