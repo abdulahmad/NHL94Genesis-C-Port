@@ -191,17 +191,23 @@ $(EXT_HOST:%.c=$(OBJ)/extension/%.o): $(OBJ)/extension/%.o: $(EXTENSION)/%.c $(w
 	@mkdir -p $(dir $@)
 	$(CC) $(NFLAGS) $(EXT_FLAGS) -c $< -o $@
 endif
-$(OBJ)/native/net.o: build/build_id.h
-NFLAGS += -Ibuild $(OVERBAR_DEFS)
+# the build's identity, which netplay's peers compare (the same code on both): the commit, "-dirty"
+# with changes not committed; with an extension, its folder's commit too ("+" its commit, "-dirty" when its folder has
+# changes), so two builds with different extension code never play each other. Written again only when it changes; an
+# extension's build keeps its own copy beside its objects, so the two builds of one checkout don't overwrite each other's
+BUILD_ID_H := $(if $(EXTENSION),$(OBJ)/build_id/build_id.h,build/build_id.h)
+$(OBJ)/native/net.o: $(BUILD_ID_H)
+NFLAGS += -I$(dir $(BUILD_ID_H)) $(OVERBAR_DEFS)
 ifdef EXTENSION
 NFLAGS += -DNHL94_EXTENSION                              # (the host knows it is an extension's build: Video > Blend is this port's own)
 endif
-# the build's identity, which netplay's peers compare (the same code on both): the commit, "-dirty"
-# with changes not committed; written again only when it changes
-build/build_id.h: FORCE
-	@mkdir -p build
-	@c=$$(git rev-parse HEAD 2>/dev/null | cut -c1-12); git diff --quiet HEAD 2>/dev/null || c="$$c-dirty"; \
-	    id='#define NHL94_BUILD "'"$${c:-unknown}"'"'; \
+$(BUILD_ID_H): FORCE
+	@mkdir -p $(dir $@)
+	@c=$$(git rev-parse HEAD 2>/dev/null | cut -c1-12); git diff --quiet HEAD 2>/dev/null || c="$$c-dirty"; c=$${c:-unknown}; \
+	    if [ -n "$(EXTENSION)" ]; then \
+	        e=$$(git -C "$(EXTENSION)" rev-parse HEAD 2>/dev/null | cut -c1-12); \
+	        git -C "$(EXTENSION)" diff --quiet HEAD -- . 2>/dev/null || e="$$e-dirty"; c="$$c+$${e:-unknown}"; fi; \
+	    id='#define NHL94_BUILD "'"$$c"'"'; \
 	    [ "$$(cat $@ 2>/dev/null)" = "$$id" ] || echo "$$id" > $@
 FORCE:
 ICON_ICO := $(if $(EXT_ICON),$(EXT_ICON),res/icon.ico)        # (an extension's own icon: EXT_ICON, a file named icon.ico)
