@@ -69,7 +69,8 @@ void NextShooter(struct SortObj *o)
  * team shoots, and after both, the next shooter and round. */
 void CountShootoutGoals(void)
 {
-    if ((g.shootoutteam & 1) && (int16_t)g.shootoutround >= 5 && g.homeshootgoals != g.awayshootgoals) {
+    int rounds = RULE(RULE_SEASON) ? season_shoot_rounds() : 5;   /* (SEASON=1, LEAGUE=32: a season game's shootout, 3) */
+    if ((g.shootoutteam & 1) && (int16_t)g.shootoutround >= rounds && g.homeshootgoals != g.awayshootgoals) {
         g.gmode2 |= HI(3);
         EndShootout();
         return;

@@ -279,6 +279,9 @@ int season_saved_rosters(void);                         /* the saved rosters are
 int season_running(void);                               /* the season's code is running (its screens are up) */
 int season_game(void);                                   /* a season game is on (GameFlags bit 3) */
 int season_keep_hotcold(void);                          /* scout94.asm: a season game keeps its hot / cold tables */
+uint16_t season_ot_clock(uint16_t d0);                  /* hockey94.asm ResetClock: SeasonOTClock, the overtime's length (10:00, a league's 5:00) */
+int season_shoot_rounds(void);                          /* shootout94.asm CountShootoutGoals: SeasonShootRound (5, a season shootout's 3) */
+int season_overtime(void);                              /* the league's format.ini overtime (SeasonFormat+SFOvertime): 0 a tie, 2 a shootout */
 const uint8_t *season_starters(struct Team *tm);         /* crowd94.asm SeasonStarterListPtr (NULL: the team data's) */
 int season_team_lines(struct Team *tm);                 /* setup94.asm InitTeamStructure: LoadTeamLines, 1 done */
 void season_roster_team(uint16_t team);                 /* the saved roster in roster_team while it plays */
