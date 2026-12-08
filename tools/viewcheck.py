@@ -545,7 +545,7 @@ def main():
     if a.features:
         more, nots, extra, base = more_features(a.features)
         names = set(f['name'] for f in more)              # (an extension's option of the same name replaces the port's: its own "not")
-        features = [f for f in features if f['name'] not in names] + more
+        features = [f for f in features if f['name'] not in names and not any(k in nots for k in f.get('keys', []))] + more   # (or a key it lists as no picture in its setup: its own rink's floors)
         not_picture.update(nots)
     missing = rows_check(features, not_picture, extra)
     for m in missing:
