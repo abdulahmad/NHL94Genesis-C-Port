@@ -43,7 +43,7 @@ SUBST_ALIAS = {'SeasonTeamblocks': 'Teamblocksmap'}
 NATIVE = {'SeasonSetupMenu': 'GameSetUpMenu'}   # (season labels the port runs natively: a call goes to R_<the port's name>)
 SKIP_RANGE = ('BootInfo', 'ModsRomEnd')   # (not translated: the bootinfo mod's boot pages, the cartridge's start; the port has its own)
 NATIVE_RANGE = ('SeasonSetupMenu', 'SeasonTicker')   # (not translated: setupmenu94.asm, the menu with each Play Mode's lines; src/optsetup.c hides them)   # (the season mod's own names for the same art: equ Teamblocksmap)
-EXT_DATA = ['SeasonSchedule', 'SeasonScheduleEndAt', 'StandingsGroup0', 'StandingsGroup1', 'StandingsGroup2', 'StandingsGroup3',
+EXT_DATA = ['SeasonSchedule', 'SeasonScheduleEndAt', 'StandingsGroup0', 'StandingsGroup1', 'StandingsGroup2', 'StandingsGroup3', 'SeasonFormat',
             'SeasonDayBase', 'CalendarFirstXTbl', 'CalendarFirstDayTbl', 'CalMonthFrames', 'CalMonthMap', 'CalOpponentMap']   # (SeasonScheduleEndAt: LEAGUE=32 only)
 
 V = ''                                      # ('' the season; '32' the LEAGUE=32 build, beside it)
