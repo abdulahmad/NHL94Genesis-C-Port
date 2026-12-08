@@ -212,6 +212,13 @@ int season_saved_rosters(void) { return RULE(RULE_SEASON) && !bit(SQ_sflags11, 6
 int season_game(void) { return RULE(RULE_SEASON) && bit(SQ_GameFlags, 3); }
 
 /* scout94.asm ScoutingReport: a season game keeps its hot / cold tables (built by the season), only the lists again */
+/* hockey94.asm ResetClock (LEAGUE=32 SeasonOTClock): a season's regular season overtime in a league that has overtime
+ * losses is 5:00; the shootout after it (SeasonOvertimeResult sets GameFlags bit 2) has 3 rounds before sudden death */
+uint16_t season_ot_clock(uint16_t d0)
+{
+    return bit(SQ_GameFlags, 3) && !bit(SQ_SeasonFlags, 5) && season_overtime() ? 5 * 60 : d0;
+}
+int season_shoot_rounds(void) { return bit(SQ_GameFlags, 3) && bit(SQ_GameFlags, 2) ? 3 : 5; }
 int season_keep_hotcold(void) { return RULE(RULE_SEASON) && bit(SQ_GameFlags, 3) && !bit(SQ_sflags11, 6); }
 
 /* stats94.asm AttribAdjust's place on the pause / stats screens: SeasonAttribRatingHook, 0 when player d0 of team a2

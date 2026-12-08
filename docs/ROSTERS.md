@@ -324,7 +324,7 @@ tabs) makes them for any league.
 [season]
 name = 1993-94 NHL
 games = 84                 ; each team's games (schedule.csv's, said if they differ)
-overtime = tie             ; tie (ties), tie-otl (and an overtime loss point), shootout
+overtime = tie             ; tie (the cartridge's: ties, a 10:00 overtime) or shootout (a 5:00 overtime, then a shootout)
 
 [conferences]              ; each conference's divisions in the standings' order (1 or 2 conferences, 1 to 3 divisions)
 Eastern = Northeast, Atlantic
@@ -343,6 +343,12 @@ series = 7,7,7,7           ; each round's best of 1, 3, 5 or 7 (the final 7 or 1
 faceoff_dots = 0           ; 1: faceoffs on the nine dots (centre after a goal, the offending team's end after a penalty)
 icing = touch              ; touch (the cartridge's) or hybrid (called at the goal line, by who is nearer the dots)
 ```
+
+`overtime = shootout` (the LEAGUE=32 season, 2005-06 on): a regular season game tied after regulation plays a 5:00
+overtime, then a shootout of 3 rounds and sudden death; a loss in either is an overtime loss (a point). The standings say
+`W L OT`; the save keeps it in the ties' place (no ties in such a league). A human game's shootout is played as its own
+game straight after (the season saves it as the home team's win until it is over); simulated games go to overtime or a
+shootout at random. The shootout's goal counts in the score and the standings, not in the players' or goalies' stats.
 
 `[rules]` switches game mods that belong to a league: a ROM build from the league ticks the matching mods (NHL94Genesis
 `tools/league/rules.js` reads them), and the 2013-today format has hybrid icing.

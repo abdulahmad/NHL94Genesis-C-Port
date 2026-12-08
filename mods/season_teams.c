@@ -201,6 +201,13 @@ const char *season_div_name(int g)
     if (!made) make();
     return format_ok && g >= 0 && g < SF_MAX_DIVISIONS && format_names.div[g][0] ? format_names.div[g] : NULL;
 }
+/* the league's overtime (SeasonFormat+SFOvertime; the LEAGUE=32 season only): 0 a tie, 2 a 5:00 overtime and a shootout */
+int season_overtime(void)
+{
+    if (season_league != 32) return 0;
+    if (!made) make();
+    return format_ok ? format[SF_OVERTIME] : 0;
+}
 /* the roster set's season format reads (the LEAGUE=32 season, any team count up to 32, plays it) */
 int season_format_ok(void)
 {
