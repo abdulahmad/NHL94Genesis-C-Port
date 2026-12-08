@@ -332,7 +332,7 @@ extern int (*cd_title_hook)(int what);
 enum { CD_SCOUT_ON, CD_SCOUT_FRAMES = 0x10000 };
 extern int (*cd_scout_hook)(int what);
 extern uint16_t scout_voice_left;                         /* (setup.c) frames of the paragraphs' voice still to play (not Vcount: waitx sets it each frame) */
-extern uint8_t scout_b_back;                  /* (the window) B turns the scouting report's matchups back, as A does */
+extern uint8_t scout_b_back;                  /* (the window) B and Left turn the scouting report's matchups back, as A does; Right on, as C */
 /* (a host) each frame of the scouting report (1), and once as it ends (0): a host that draws it its own way reads it there,
  * on the game's thread */
 extern void (*scout_frame_hook)(int up);

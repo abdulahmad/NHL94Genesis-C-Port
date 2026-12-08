@@ -47,6 +47,7 @@
 #include "whiteice.h"
 #include "benchfloor.h"
 #include "rinklines.h"
+#include "btnicons.h"
 #include "rom.h"
 #include "cardcolor.h"
 #include "wide.h"
@@ -1001,7 +1002,8 @@ static const struct { int rule; const char *key; int group; } cd_rows[] = {
 #define CD_RINKLINES (CD_ROWS + 28)                    /* (the rink markings: the cartridge's, solid or today's, rinklines.c) */
 #define CD_NOSE (CD_ROWS + 29)                          /* (the NOSE4Web fixes: Off, Recommended, All or Custom; src/rules.h RULE_FIXES_1-3) */
 #define CD_FIX0 (CD_ROWS + 30)                          /* (each fix's own row, FIX_x: shown while the NOSE4Web row is Custom) */
-#define CD_OPTS (CD_FIX0 + FIX_COUNT)
+#define CD_BTNICONS (CD_FIX0 + FIX_COUNT)               /* (the buttons the screens name: Genesis, PlayStation, Xbox or the pad in use, btnicons.c) */
+#define CD_OPTS (CD_BTNICONS + 1)
 /* a section's "X of Y": a row counts as on when it is not the cartridge's (the Cartridge preset's value); the NOSE4Web row is
  * the switch for the fix rows below it, not counted */
 static const signed char *page_cartridge;
@@ -1221,6 +1223,7 @@ static void cd_changed(void *ctx, int index, int value)
     if (index == CD_WHITEICE) { whiteice_set(value); return; }
     if (index == CD_BENCHFLOOR) { benchfloor_set(value); return; }
     if (index == CD_RINKLINES) { rinklines_set(value); return; }
+    if (index == CD_BTNICONS) { btnicons_set(value); return; }
     if (index == CD_FIGHTCHEAT) { SDL_AtomicSet(&fight_cheat_on, value); return; }
     if (index == CD_DEBUGPER) { debugcodes_period(value); return; }
     if (index == CD_WIDESCREEN) { host.widescreen = value != 0; return; }   /* (hook_frame keeps the two rows alike) */
@@ -1496,6 +1499,8 @@ static void game_page_init(void)
     cd_opts[CD_BENCHFLOOR] = (ob_game_opt){ "bench_floor", "Bench/box floor", floor_look, 2, 0, 0, 4 };   /* (picture only: each machine its own) */   /* (the PC games' white rink in place of the cartridge's pale cyan) */
     static const char *const line_look[3] = { "cartridge", "solid", "today's" };
     cd_opts[CD_RINKLINES] = (ob_game_opt){ "rink_lines", "Rink lines", line_look, 3, 0, 0, 4 };   /* (picture only: each machine its own) */
+    static const char *const btn_sets[4] = { "Genesis", "PlayStation", "Xbox", "Auto" };
+    cd_opts[CD_BTNICONS] = (ob_game_opt){ "button_icons", "Button icons", btn_sets, 4, 0, 0, 4 };   /* (picture only: each machine its own) */
     static const char *const shape[2] = { "4:3", "16:9" };
     cd_opts[CD_NOSE] = (ob_game_opt){ "nose4web", "NOSE4Web fixes", nose_names, 4, 0, 1, 1 };   /* (the fixes: their rows' values make the rule bytes) */
     for (int f = 0; f < FIX_COUNT; f++) cd_opts[CD_FIX0 + f] = (ob_game_opt){ fix_rows[f].key, fix_rows[f].label, cd_off_on, 2, 0, 1, 1 };   /* (on the NOSE4Web pages) */
@@ -1506,6 +1511,7 @@ static void game_page_init(void)
         game_help[CD_DEBUGPER] = "A debug aid: with this on, the setup menu's Per. Length also offers 30 Seconds and 5 Seconds. Off in online play.";
         game_help[CD_WHITEICE] = "The PC games' white rink instead of the pale cyan one.";
         game_help[CD_BENCHFLOOR] = "The floors of the benches, the penalty boxes and the timekeeper's stall: the Genesis's (the ice's colour) or NHL 95 PC's greys. Drawn only: play is unchanged.";
+        game_help[CD_BTNICONS] = "The buttons the game's screens show (the instant replay's panel and its options, the line change box, name entry, the roster's Switch Teams): the Genesis pad's, a PlayStation's or an Xbox's, by position (A is Square / X, B Cross / A, C Circle / B, Start Options / Menu). Auto: as the pad last pressed (a keyboard or a Sega pad: Genesis). Drawn only: play is unchanged.";
         game_help[CD_RINKLINES] = "The rink's markings. Cartridge: as the game draws them (dotted red and blue lines, dithered crease). Solid: the same lines and circles drawn solid, the crease a plain light blue. Today's: solid, with today's end zones (hash marks, L marks at the dots, the trapezoid behind the net, the crease cut straight at the posts). Drawn only: play is unchanged.";
         game_help[CD_PCPHOTOS] = "Player photos in colour. Genesis colours: as a Genesis could show them (the Genesis greys in colour, as the cartridge's colour faces). Full colour: a roster set's full-colour photos where it has them (art/photos/full), else the Genesis colour ones. Cartridge colours: what one Genesis palette line can show (15 colours: 12 for the player, 3 for the backdrop, dithered), from a roster set's art/photos/cart, else the Genesis colour ones.";
     cd_opts[CD_BOX] = (ob_game_opt){ "box_intro", "Box at start (experimental)", ob_box_show_names, 3, 1, 0, 4 };
@@ -1573,7 +1579,8 @@ static void game_page_init(void)
     pv[1][CD_FIGHTCHEAT] = 0;                                                  /* (the debug aid: off in every preset) */
     pv[0][CD_DEBUGPER] = pv[1][CD_DEBUGPER] = pv[2][CD_DEBUGPER] = 0;
     pv[0][CD_BENCHFLOOR] = pv[1][CD_BENCHFLOOR] = 0; pv[2][CD_BENCHFLOOR] = 1;   /* (NHL 95 PC's floors: on in Recommended only) */
-    pv[0][CD_RINKLINES] = pv[1][CD_RINKLINES] = pv[2][CD_RINKLINES] = 0;   /* (the cartridge's markings in every preset) */
+    pv[0][CD_RINKLINES] = pv[1][CD_RINKLINES] = pv[2][CD_RINKLINES] = 0;
+    pv[0][CD_BTNICONS] = pv[1][CD_BTNICONS] = 0; pv[2][CD_BTNICONS] = 3;   /* (the Genesis's in the originals, the pad in use in Recommended) */   /* (the cartridge's markings in every preset) */
     pv[0][CD_ARENAS] = pv[1][CD_ARENAS] = pv[2][CD_ARENAS] = 0;   /* (the cartridge's rink for every team in every preset) */
     pv[0][CD_SCORE92] = pv[1][CD_SCORE92] = 0; pv[2][CD_SCORE92] = 1;   /* (NHL 92's score box: on in Recommended, as the ROM's all-mods build) */
     pv[0][CD_PCSPRITES] = pv[1][CD_PCSPRITES] = 0; pv[2][CD_PCSPRITES] = 1;   /* (the ROM's PC sprites: off in Cartridge and Sega CD, on in Recommended) */
@@ -1637,7 +1644,7 @@ static void game_page_init(void)
         [S_ROSTERS] = { "Rosters and season", -1, "Which players, and the season mode." },
         [S_GAMEPLAY] = { "Gameplay", -1, "Moves, lines and controls, fighting and the computer player." },
         [S_MOVES] = { "Moves", S_GAMEPLAY, "Moves from the later games: fake shot, drop pass, shot blocking." },
-        [S_LINES] = { "Lines and controls", S_GAMEPLAY, "Line set-ups and the extra buttons of a six-button pad." },
+        [S_LINES] = { "Lines and controls", S_GAMEPLAY, "Line set-ups, the extra buttons of a six-button pad and the button icons." },
         [S_FIGHTING] = { "Fighting", S_GAMEPLAY, "Fights, their ratings and the instigator's penalty." },
         [S_COMPUTER] = { "Computer", S_GAMEPLAY, "How the computer opponent plays." },
         [S_REFEREE] = { "Referee", S_GAMEPLAY, "The referee's calls." },
@@ -1674,7 +1681,7 @@ static void game_page_init(void)
     static const struct { int row, group, sec; } layout[] = {
         { CD_ROSTERS, 0, S_ROSTERS }, { CD_ROSTERMENU, 0, S_ROSTERS }, { CD_SEASON, 0, S_ROSTERS },
         { CD_FAKESHOT, 1, S_MOVES }, { CD_FAKESHOT + 1, 1, S_MOVES }, { CD_SHOTBLOCK, 1, S_MOVES },
-        { CD_LINES, 1, S_LINES }, { CD_EXTRABTN, 1, S_LINES },
+        { CD_LINES, 1, S_LINES }, { CD_EXTRABTN, 1, S_LINES }, { CD_BTNICONS, 1, S_LINES },
         { CD_FIGHT, 1, S_FIGHTING }, { CD_FIGHTRATE, 1, S_FIGHTING }, { CD_FIX0 + FIX_INSTIGATOR, 1, S_FIGHTING },
         { CD_CPU, 1, S_COMPUTER },
         { CD_WEIGHT, 1, S_CARTBUGS },
@@ -2121,7 +2128,7 @@ int mdrt_sdl_run(mdrt_config *cfg, const mdrt_sdl_options *o, mdrt_game_fn game,
     native_game_start_hook = game_starting;
     rm_init((rm_bits){ .a = MDRT_PAD_A, .b = MDRT_PAD_B, .c = MDRT_PAD_C, .start = MDRT_PAD_START });
     native_replay_pass_hook = replaycam_pass;          /* (the game's thread; never online: replaycam.c) */
-    { extern uint8_t scout_b_back; scout_b_back = 1; }    /* (the scouting report: C the next matchup, B the one before) */
+    { extern uint8_t scout_b_back; scout_b_back = 1; }    /* (the scouting report: C or Right the next matchup, B or Left the one before) */
     test_aid_arm();
     while (!SDL_AtomicGet(&F.quit)) {
         test_aid_tick();
@@ -2224,6 +2231,14 @@ int mdrt_sdl_run(mdrt_config *cfg, const mdrt_sdl_options *o, mdrt_game_fn game,
         for (int p = 0; p < MDRT_PADS; p++) {
             int src = seat_n ? (p < seat_n ? seat_pad[p] : -1) : p;       /* (after the select-sides screen the pads are the seated players') */
             SDL_AtomicSet(&F.buttons[p], src >= 0 ? (int)pad_word(ob_pads_read(src)) : 0);
+        }
+        {   static uint32_t was[4];                       /* (Button icons' Auto: the kind of the pad last pressed) */
+            for (int p = 0; p < 4 && p < MDRT_PADS; p++) {
+                if (!ob_pads_seated(p) || p == ob_pads_mouse_player()) continue;
+                uint32_t b = ob_pads_read(p);
+                if (b & ~was[p]) btnicons_pad(btnicons_pad_kind(ob_pads_controller(p)));
+                was[p] = b;
+            }
         }
         if (!in_play) {      /* in the menus any seated device (the keyboard too) drives the game's first pad, wherever the seating put it */
             int any = 0;
