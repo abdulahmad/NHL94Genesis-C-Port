@@ -1,0 +1,32 @@
+/* A league's format (its folder's format.ini and divisions.csv, docs/ROSTERS.md "format.ini") as the LEAGUE=32 season's
+ * SeasonFormat bytes (the 68000 source's mods/season/src/season/season_work_ram.inc SF*, season_divisions.inc): the teams
+ * in the season, its divisions and their standings titles, and the playoff format. Read by the season (mods/season_teams.c)
+ * and by tools/romleague.c (the expansion build's league.inc LgSeasonFormat). */
+#ifndef LEAGUEFMT_H
+#define LEAGUEFMT_H
+#include <stddef.h>
+#include <stdint.h>
+
+#define SF_TEAMS 0
+#define SF_LAST 1
+#define SF_DIVISIONS 2
+#define SF_CONFDIVS 3
+#define SF_SEEDING 4                  /* 0 the top 8 of each conference, 1 division brackets, 2 the top 16 of the league */
+#define SF_SPOTS 5
+#define SF_WINNERS_FIRST 6
+#define SF_RESEED 7
+#define SF_GAMES 8
+#define SF_CONFERENCES 9
+#define SF_WINS 0x0A                  /* 4 bytes: wins a series needs, rounds 1-4 */
+#define SF_GROUPS 0x0E                /* 6 x (count, 8 teams) */
+#define SF_TITLES 0x44                /* 6 Strings, SF_TITLE_ROOM bytes each */
+#define SF_TITLE_ROOM 44
+#define SF_BYTES (SF_TITLES + 6 * SF_TITLE_ROOM)
+#define SF_MAX_DIVISIONS 6
+
+/* The format of the league in dir for its first `teams` teams (the season's: rosters.ini playoff_teams), each named by
+ * team_of(abbreviation) -> its number (-1 none), as SeasonFormat's bytes. 1 made; 0 the folder has neither format.ini nor
+ * divisions.csv (the season's own, today's NHL, then); -1 it breaks a rule (why says which). */
+int league_format(const char *dir, int teams, int (*team_of)(const char *ab), uint8_t out[SF_BYTES], char *why, size_t why_size);
+
+#endif

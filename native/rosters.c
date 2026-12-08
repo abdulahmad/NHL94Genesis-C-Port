@@ -3248,7 +3248,7 @@ static int league_files(const uint8_t *rom, uint32_t size, const char *dir)
     for (int i = 0; i < z.count && !r; i++) {
         const char *nm = z.entry[i].name;
         size_t l = strlen(nm);
-        if (strchr(nm, '/') || (strcmp(nm, "rosters.ini") && (l < 5 || strcmp(nm + l - 4, ".csv")))) continue;
+        if (strchr(nm, '/') || (strcmp(nm, "rosters.ini") && strcmp(nm, "format.ini") && (l < 5 || strcmp(nm + l - 4, ".csv")))) continue;
         uint8_t *b;
         long n = mdrt_zip_read(&z, i, &b);
         if (n < 0) { r = fail("its league files: %s does not read", nm); break; }

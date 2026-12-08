@@ -18,6 +18,7 @@
 #include "rosters.h"
 #include "rom.h"
 #include "symbols_gen.h"
+#include "leaguefmt.h"
 
 uint16_t (*overall_shown_hook)(uint16_t v, int team);          /* (src/scout.c's: none here) */
 void ext_rosters_used(void) {}                                  /* (an extension's: none here) */
@@ -114,7 +115,7 @@ static long day_no(int y, int m, int d)
 }
 static unsigned rd16(const uint8_t *p) { return (unsigned)p[0] << 8 | p[1]; }
 static uint32_t rd32(const uint8_t *p) { return (uint32_t)rd16(p) << 16 | rd16(p + 2); }
-static uint32_t at_sched, at_sched_end, at_cal, at_cal_x, at_cal_d, at_groups, at_blocks;
+static uint32_t at_sched, at_sched_end, at_cal, at_cal_x, at_cal_d, at_groups, at_format, at_blocks;
 static int first_y, first_m, first_d;                          /* (the season's first day: the league directory's) */
 static int season(void)                                         /* (0 written; -1 the roster set has no season) */
 {
@@ -130,7 +131,7 @@ static int season(void)                                         /* (0 written; -
         char a[16], h[16];
         if (sscanf(line, "%d-%d-%d,%15[^,],%15[^,\r\n]", &y, &mo, &d, a, h) != 5) continue;
         int ta = team_of(a), th = team_of(h);
-        if (ta < 0 || th < 0 || ta >= 32 || th >= 32) { fprintf(stderr, "%s: %s or %s is not one of the 32 playoff teams\n", path, a, h); fclose(f); return -2; }
+        if (ta < 0 || th < 0 || ta >= rosters.playoff_teams || th >= rosters.playoff_teams) { fprintf(stderr, "%s: %s or %s is not one of the %d teams in the season\n", path, a, h, rosters.playoff_teams); fclose(f); return -2; }
         if (!ng) { y0 = y; first_y = y; first_m = mo; first_d = d; }
         gm[ng].day = day_no(y, mo, d); gm[ng].h = (uint8_t)th; gm[ng].a = (uint8_t)ta; ng++;
     }
@@ -178,23 +179,16 @@ static int season(void)                                         /* (0 written; -
         if (mm > 12) { mm -= 12; yy++; }
         put16((unsigned)(uint16_t)(int16_t)(day_no(yy, mm, 1) - sep1 - base));
     }
-    static const char *const name[4] = { "Pacific", "Central", "Atlantic", "Metropolitan" };   /* (StandingsGroup0-3) */
-    uint8_t groups[4][9];
-    memset(groups, 0, sizeof groups);
-    snprintf(path, sizeof path, "%s/divisions.csv", rosters_dir());
-    f = fopen(path, "r");
-    if (!f) { fprintf(stderr, "%s: none\n", path); return -2; }
-    while (fgets(line, sizeof line, f)) {
-        char ab[16], dv[32];
-        if (sscanf(line, "%15[^,],%31[^,\r\n]", ab, dv) != 2) continue;
-        int t = team_of(ab);
-        for (int g = 0; g < 4 && t >= 0; g++)
-            if (!strcmp(dv, name[g]) && groups[g][0] < 8) groups[g][1 + groups[g][0]++] = (uint8_t)t;
-    }
-    fclose(f);
-    for (int g = 0; g < 4; g++) if (groups[g][0] != 8) { fprintf(stderr, "%s: the %s division has not 8 teams\n", path, name[g]); return -2; }
-    at_groups = here();
-    for (int g = 0; g < 4; g++) for (int i = 0; i < 9; i++) put8(groups[g][i]);
+    /* the league's format (mods/leaguefmt.c: format.ini and divisions.csv) as the season's SeasonFormat: its teams, divisions,
+     * standings titles and playoff format (LgSeasonFormat; LgStandingsGroups its divisions, as the directory has them) */
+    uint8_t sf[SF_BYTES];
+    char why[300];
+    int r = league_format(rosters_dir(), rosters.playoff_teams, team_of, sf, why, sizeof why);
+    if (r == 0) { fprintf(stderr, "%s/divisions.csv: none (each team's division)\n", rosters_dir()); return -2; }
+    if (r < 0) { fprintf(stderr, "%s: %s\n", rosters_dir(), why); return -2; }
+    at_format = here();
+    for (int i = 0; i < SF_BYTES; i++) put8(sf[i]);
+    at_groups = at_format + SF_GROUPS;
     even();
     /* the season screens draw team t's banner as frame t of their Teamblocksmap and load all its tiles: the roster set's
      * map's tiles, then those of its own teams past the playoff screen's room, a row pair a team */
@@ -261,8 +255,11 @@ int main(int argc, char **argv)
     even();
     if (rosters.table[RS_Teamblocksmap] >= ROM_SIZE) reloc('r', rosters.table[RS_Teamblocksmap] - ROM_SIZE);   /* (its palette's: the cartridge's) */
     uint32_t tl = here(), rec[ROSTERS_MAX];
-    for (int t = 0; t < teams; t++) put32(0);
+    int listed = teams < SEASON_TEAMS ? SEASON_TEAMS : teams;     /* (the season reads LeagueTeams' records: a smaller league's
+                                                                     last team stands in for the numbers past it) */
+    for (int t = 0; t < listed; t++) put32(0);
     for (int t = 0; t < teams; t++) { rec[t] = here(); record(&roster_team[t]); set32(tl + 4u * (uint32_t)t, rec[t]); }
+    for (int t = teams; t < listed; t++) set32(tl + 4u * (uint32_t)t, rec[teams - 1]);
     uint32_t pals = here();
     for (int t = 0; t < teams; t++) for (int j = 0; j < 2; j++) for (int k = 0; k < 16; k++) put16(roster_team[t].matchup[j][k]);
     uint32_t logos = here();
@@ -304,7 +301,7 @@ int main(int argc, char **argv)
     for (int t = 0; t < teams; t++) put32(rosters.block_tiles[t]);
     uint32_t bannertiles = here();                               /* (its setup screen banner's 22 tiles, 0: the cartridge's set) */
     for (int t = 0; t < teams; t++) put32(rosters.banner_tiles[t]);
-    int has_season = rosters.playoff_teams == 32 && rosters.teams >= SEASON_TEAMS ? season() : -1;
+    int has_season = rosters.playoff_teams <= 32 && rosters.teams >= rosters.playoff_teams + 2 ? season() : -1;   /* (the two all-star numbers after the season's) */
     if (has_season == -2) return 1;
     /* the league directory (docs/ROSTERS.md "A league in a ROM"): where everything above is, so that a tool can find the
      * league in a built ROM and read it back as a folder (rosters_export_from, native/romsrc.c romsrc_league). Its
@@ -388,8 +385,8 @@ int main(int argc, char **argv)
     fprintf(f, "LgSeason equ %d\nLgDirectory equ $%06X\n", has_season == 0, dir);
     if (has_season == 0)
         fprintf(f, "LgSeasonSchedule equ $%06X\nLgSeasonScheduleEnd equ $%06X\nLgSeasonCalendar equ $%06X\nLgCalendarFirstX equ $%06X\n"
-                   "LgCalendarFirstDay equ $%06X\nLgStandingsGroups equ $%06X\nLgSeasonBlocks equ $%06X\n", at_sched, at_sched_end, at_cal,
-                at_cal_x, at_cal_d, at_groups, at_blocks);
+                   "LgCalendarFirstDay equ $%06X\nLgStandingsGroups equ $%06X\nLgSeasonFormat equ $%06X\nLgSeasonBlocks equ $%06X\n", at_sched, at_sched_end, at_cal,
+                at_cal_x, at_cal_d, at_groups, at_format, at_blocks);
     fprintf(f, "LgFirstTeam1 equ %d\nLgFirstTeam2 equ %d\n", rosters.first_team[0], rosters.first_team[1]);
     fprintf(f, "LgHiScoreLogoX equ %d\nLgHiScoreLogoY equ %d\nLgHiScoreImgX equ %d\nLgHiScoreImgY equ %d\n", rosters.hiscore_at[0][0],
             rosters.hiscore_at[0][1], rosters.hiscore_at[1][0], rosters.hiscore_at[1][1]);

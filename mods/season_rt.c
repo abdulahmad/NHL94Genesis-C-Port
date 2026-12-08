@@ -35,7 +35,17 @@ const uint8_t *(*season_rom95_hook)(uint32_t *size);      /* (the host's: native
 int season_league = 26;
 uint32_t season_save_bytes(void) { return SQL(SaveMirrorBytes); }
 uint32_t season_linedata(void) { return SQL(SRLineData); }
-void season_league_power_on(void) { season_league = RULE(RULE_SEASON) && rosters.playoff_teams == 32 ? 32 : 26; season_teams_power_on(); }
+/* (a roster set whose format reads (format.ini, divisions.csv: mods/leaguefmt.c) plays the LEAGUE=32 season with its own
+ * team count, divisions and playoffs; one of 32 teams without them plays it as today's NHL) */
+void season_league_power_on(void)
+{
+    int own = 0;
+#ifdef SD32_SeasonFormat
+    own = season_format_ok();
+#endif
+    season_league = RULE(RULE_SEASON) && (rosters.playoff_teams == 32 || own) ? 32 : 26;
+    season_teams_power_on();
+}
 static int in26(uint32_t a) { return a >= SEASON_LO && a < SEASON_HI; }
 static int in32(uint32_t a) { return a >= SEASON32_LO && a < SEASON32_HI; }
 int season_addr(uint32_t a) { a &= 0xFFFFFF; return in26(a) || in32(a); }

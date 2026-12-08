@@ -13,6 +13,7 @@
 #include "season32_gen.h"
 #include "rules.h"
 #include "rom.h"
+#include "leaguefmt.h"
 
 #define SEASON_TEAMS_AT 0xB80000u                         /* (a team's record: SEASON_TEAMS_AT + team * REC) */
 #define REC 0x800u
@@ -170,32 +171,27 @@ static void make_schedule(void)
     make_calendar(y0, first);
 }
 
-/* The roster set's divisions (its folder's divisions.csv: team,division,conference) as the LEAGUE=32 season's standings
- * groups (src/season/season_divisions.inc: a count, then the teams): 0 Pacific, 1 Central, 2 Atlantic, 3 Metropolitan,
- * 8 teams each. Without the file, or another split: the build's own groups. */
-static uint8_t groups[4][9];
-static int groups_ok;
+/* The roster set's format (its folder's format.ini and divisions.csv, mods/leaguefmt.c) as the LEAGUE=32 season's
+ * SeasonFormat: the teams in the season, its divisions and their standings titles, the playoff format. Without them, or
+ * when they break a rule (said on stderr): the build's own, today's NHL. */
+static uint8_t format[SF_BYTES];
+static int format_ok;
 static void make_divisions(void)
 {
-    static const char *const name[4] = { "Pacific", "Central", "Atlantic", "Metropolitan" };
-    groups_ok = 0;
+    format_ok = 0;
     if (!rosters_dir || !rosters_dir() || !rosters_dir()[0]) return;
-    char path[1200];
-    snprintf(path, sizeof path, "%s/divisions.csv", rosters_dir());
-    FILE *f = fopen(path, "r");
-    if (!f) return;
-    memset(groups, 0, sizeof groups);
-    char line[200];
-    while (fgets(line, sizeof line, f)) {
-        char ab[16], dv[32];
-        if (sscanf(line, "%15[^,],%31[^,\r\n]", ab, dv) != 2) continue;
-        int t = team_of(ab);
-        for (int k = 0; k < 4 && t >= 0; k++)
-            if (!strcmp(dv, name[k])) { if (groups[k][0] == 8) { fclose(f); return; } groups[k][1 + groups[k][0]++] = (uint8_t)t; }
-    }
-    fclose(f);
-    for (int k = 0; k < 4; k++) if (groups[k][0] != 8) return;
-    groups_ok = 1;
+    char why[300];
+    int r = league_format(rosters_dir(), rosters.playoff_teams < 32 ? rosters.playoff_teams : 32, team_of, format, why, sizeof why);
+    if (r < 0) fprintf(stderr, "season: %s: %s (the season plays today's NHL format)\n", rosters_dir(), why);
+    format_ok = r > 0;
+}
+/* the roster set's season format reads (the LEAGUE=32 season, any team count up to 32, plays it) */
+int season_format_ok(void)
+{
+    if (!rosters_dir || !rosters_dir() || !rosters_dir()[0] || rosters.playoff_teams > 32) return 0;
+    char why[300];
+    uint8_t b[SF_BYTES];
+    return league_format(rosters_dir(), rosters.playoff_teams, team_of, b, why, sizeof why) > 0;
 }
 
 /* with a roster set in use: the season's TeamList and its records (NULL: the cartridge's own) */
@@ -299,11 +295,12 @@ const uint8_t *season_teams_far(uint32_t a)
         for (int k = 0; k < 3; k++)
             if (a >= at[k] && a < at[k] + sz[k]) { if (!made) make(); return sched_ok && cal_ok ? tb[k] + (a - at[k]) : NULL; }
     }
-    if (season_league == 32) {
-        static const uint32_t at[4] = { SD32_StandingsGroup0, SD32_StandingsGroup1, SD32_StandingsGroup2, SD32_StandingsGroup3 };
-        for (int k = 0; k < 4; k++)
-            if (a >= at[k] && a < at[k] + 9) { if (!made) make(); return groups_ok ? groups[k] + (a - at[k]) : NULL; }
+#ifdef SD32_SeasonFormat
+    if (season_league == 32 && a >= SD32_SeasonFormat && a < SD32_SeasonFormat + SF_BYTES) {
+        if (!made) make();
+        return format_ok ? format + (a - SD32_SeasonFormat) : NULL;
     }
+#endif
     if (a >= SEASON_BLOCKS_AT && a < SEASON_BLOCKS_AT + blk_n) return blk + (a - SEASON_BLOCKS_AT);
     if (a >= SEASON_ART_AT && a < SEASON_ART_AT + opp_n) return opp + (a - SEASON_ART_AT);
     if (a >= SEASON_ART_AT + 0x4000 && a < SEASON_ART_AT + 0x4000 + mon_n) return mon + (a - SEASON_ART_AT - 0x4000);

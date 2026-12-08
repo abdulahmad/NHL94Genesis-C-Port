@@ -19,6 +19,7 @@
 #                       middle, the 4:3 edge and the 16:9 sides (4:3 / 16:9; docs/RENDERING.md)
 #   make fightratetest  the fight ratings (native/fightrate.c): name matching, the scales, hostile session blobs
 #   make replaymousetest  the instant replay's mouse gestures (test/replaymouse_test.c, no window)
+#   make leaguefmttest  a league's format.ini and divisions.csv as the season's SeasonFormat bytes (mods/leaguefmt.c)
 #   make sramtest       the window's save RAM beside the program, kept between runs from other folders
 #   make setupoptstest  the setup screen's options kept between runs (out/setup.ini beside the program; never in a session)
 #   make oracle         the hooked oracle core (build/nhl_oracle.so)
@@ -53,6 +54,12 @@ build/fightratetest: test/fightrate_test.c native/fightrate.c native/fightrate.h
 fightratetest: build/fightratetest
 	./build/fightratetest
 .PHONY: fightratetest
+build/leaguefmttest: test/leaguefmt_test.c mods/leaguefmt.c mods/leaguefmt.h
+	@mkdir -p build
+	$(CC) $(CFLAGS) -Imods test/leaguefmt_test.c mods/leaguefmt.c -o $@
+leaguefmttest: build/leaguefmttest
+	build/leaguefmttest
+
 build/replaymousetest: test/replaymouse_test.c native/replaymouse.c native/replaymouse.h
 	@mkdir -p build
 	$(CC) $(CFLAGS) -Inative test/replaymouse_test.c native/replaymouse.c -o $@
@@ -67,10 +74,10 @@ build/rosterstest: native/rom95g.c native/rosters9394.inc native/rosters93fit.in
 	    test/rosters_test.c $(MDRT)/$(MDRTB)/libmdrt.a -lm $(CXXLIB)
 # a roster set as a cartridge's league (tools/romleague.c): its tables and art in the cartridge's formats, for a ROM built
 # from the 68000 source with more teams (build/romleague ROM SET OUT_DIR)
-build/romleague: native/rom95g.c native/rosters9394.inc native/rosters93fit.inc native/rosters.c native/banner.c native/romsrc.c native/art.c native/ratings.c src/rosters.c src/rom.c src/rosters.h src/rom.h native/native.h tools/romleague.c mdrt
+build/romleague: native/rom95g.c native/rosters9394.inc native/rosters93fit.inc native/rosters.c native/banner.c native/romsrc.c native/art.c native/ratings.c src/rosters.c src/rom.c src/rosters.h src/rom.h native/native.h tools/romleague.c mods/leaguefmt.c mods/leaguefmt.h mdrt
 	@mkdir -p build
-	$(CC) $(CFLAGS) -DROM95G_NO_SDL -Isrc -Inative -I$(MDRT)/include -o $@ native/rosters.c native/rom95g.c native/banner.c native/romsrc.c native/art.c native/ratings.c src/rosters.c src/rom.c \
-	    tools/romleague.c $(MDRT)/$(MDRTB)/libmdrt.a -lm $(CXXLIB)
+	$(CC) $(CFLAGS) -DROM95G_NO_SDL -Isrc -Inative -Imods -I$(MDRT)/include -o $@ native/rosters.c native/rom95g.c native/banner.c native/romsrc.c native/art.c native/ratings.c src/rosters.c src/rom.c \
+	    tools/romleague.c mods/leaguefmt.c $(MDRT)/$(MDRTB)/libmdrt.a -lm $(CXXLIB)
 rosterstest: build/rosterstest build/romleague build/nhl94$(EXE)
 	$(PY) tools/rosterstest.py
 
