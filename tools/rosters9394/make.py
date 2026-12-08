@@ -133,7 +133,8 @@ def rate(r, model, fightmodel):
 
 # ---- lines ------------------------------------------------------------------------------------------------
 def lines_of(g, f, d):
-    """the 8 line sets (G LD RD LW C RW X: roster slots from 1), from points a game"""
+    """the 8 line sets as the cartridge keeps them (OFF SC1 SC2 CHK PP1 PP2 PK1 PK2; G LD RD LW C RW X: roster slots from 1)
+    and the fourth forward line (LW C RW), from points a game"""
     slot = {id(r): i + 1 for i, r in enumerate(g + f + d)}
     val = lambda r: (num(r["g"]) + num(r["a"])) / max(num(r["gp"]), 1) + min(num(r["gp"]), 84) / 400
     fs = sorted(f, key=val, reverse=True); ds = sorted(d, key=val, reverse=True)
@@ -150,10 +151,11 @@ def lines_of(g, f, d):
     D = (ds * 3)[:6]
     s = lambda r: slot[id(r)]
     L = lambda dd, tr, x: [1, s(dd[0]), s(dd[1]), s(tr[0]), s(tr[1]), s(tr[2]), s(x)]
-    return [L(D[0:2], t1, t2[1]), L(D[2:4], t2, t1[1]), L(D[4:6], t3, t1[0]),          # SC1 SC2 CHK
-            L([D[0], D[2]], t1, t2[0]), L([D[1], D[3]], t2, t1[2]),                     # PP1 PP2
-            L(D[0:2], [t3[0], t2[1], t3[2]], t1[1]), L(D[2:4], [t2[0], t3[1], t1[2]], t2[1]),   # PK1 PK2
-            L(D[4:6], t4, left[0])]                                                     # L8
+    sc1 = L(D[0:2], t1, t2[1])
+    return ([sc1, sc1, L(D[2:4], t2, t1[1]), L(D[4:6], t3, t1[0]),                   # OFF (line changes off: SC1) SC1 SC2 CHK
+             L([D[0], D[2]], t1, t2[0]), L([D[1], D[3]], t2, t1[2]),                    # PP1 PP2
+             L(D[0:2], [t3[0], t2[1], t3[2]], t1[1]), L(D[2:4], [t2[0], t3[1], t1[2]], t2[1])],   # PK1 PK2
+            [s(r) for r in t4])                                                         # F4: the fourth forward line
 
 def starts(g):
     top = max(num(r["gp"]) for r in g) or 1
@@ -276,8 +278,8 @@ def main():
         for t in TEAMS:
             if (si, t) not in sets: L.append(f"    {{ 0 }},  /* {t}: not researched yet */"); continue
             g, f, d = sets[(si, t)]
-            ls = lines_of(g, f, d)
-            L.append(f"    {{ {len(g) + len(f) + len(d)}, {len(g)}, {len(f)}, {{ {', '.join('{ ' + ', '.join(map(str, l)) + ' }' for l in ls)} }}, {names[(si, t)]} }},  /* {t} */")
+            ls, f4 = lines_of(g, f, d)
+            L.append(f"    {{ {len(g) + len(f) + len(d)}, {len(g)}, {len(f)}, {{ {', '.join('{ ' + ', '.join(map(str, l)) + ' }' for l in ls)} }}, {{ {', '.join(map(str, f4))} }}, {names[(si, t)]} }},  /* {t} */")
         L.append("  },")
     L.append("};")
     open(os.path.join(ROOT, "native", "rosters9394.inc"), "w").write("\n".join(L) + "\n")
