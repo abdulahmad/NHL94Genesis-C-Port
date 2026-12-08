@@ -253,12 +253,23 @@ the way the cartridge does.
 ### lines.csv
 
 A row a team's line: `team`, `line`, then the roster place of each position: `G`, `LD`, `RD`,
-`LW`, `C`, `RW`, `X` (the extra attacker). The lines are `SC1`, `SC2`, `CHK`, `PP1`, `PP2`, `PK1`,
-`PK2` and `L8`. Each cell is a player's number, or his name where two share a number; empty is
-nobody. A team with no lines gets them made from its roster's order.
+`LW`, `C`, `RW`, `X` (the extra attacker). The lines are the cartridge's eight, in its order:
 
-A row `F4` gives the team's fourth forward line (only `LW`, `C` and `RW`), for an extension that plays four
-forward lines (`rosters_fourth_line`, native/native.h; docs/EXTENSIONS.md).
+| Row | What the game does with it |
+|---|---|
+| `OFF` | the line that plays the whole game with **Line Changes Off** (the cartridge's own is its first line with another extra attacker) |
+| `SC1`, `SC2`, `CHK` | the even strength lines: A, B and C in the line change box, each with its own defence pair |
+| `PP1`, `PP2` | the power play units |
+| `PK1`, `PK2` | the penalty kill units |
+| `F4` | the fourth forward line (only `LW`, `C` and `RW`): with the Game page's **Lines** on *4 lines* (and the ROM's 4-line mod) the forward lines are SC1, SC2, CHK and F4, and the defence pairs are the `LD` and `RD` of SC1, SC2 and CHK. A team without it gets the three best forwards on no other line |
+
+Each cell is a player's number, or his name where two share a number; empty is nobody. A team with no
+lines gets them made from its roster's order.
+
+Older files (before December 2026) named the same eight rows `SC1`, `SC2`, `CHK`, `PP1`, `PP2`, `PK1`, `PK2`
+and `L8`, one place off from what the game did with them: their `SC1` was the line changes off line and their
+`L8` the second penalty kill unit. A file with no `OFF` row is read that way, row for row as before, so an older
+file plays as it always did; exporting it again writes today's names.
 
 ### colours.csv
 

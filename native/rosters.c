@@ -25,9 +25,10 @@
  *                 agility speed off_awareness def_awareness shot_power checking handed_fighting
  *                 stick_handling shot_accuracy endurance shoot_or_pass pass_accuracy
  *                 aggressiveness: the roster screen's names, skater_cols below).
- *   lines.csv     team, line (SC1 SC2 CHK PP1 PP2 PK1 PK2 L8), G LD RD LW C RW X: the players'
- *                 numbers, or names where two wear one number (empty: nobody). A team with none:
- *                 made from its roster's order.
+ *   lines.csv     team, line (OFF: the line with line changes off; SC1 SC2 CHK PP1 PP2 PK1 PK2; F4 the fourth
+ *                 forward line, LW C RW only), G LD RD LW C RW X: the players' numbers, or names where two wear
+ *                 one number (empty: nobody). A team with none: made from its roster's order. A file with no OFF
+ *                 row is an older one (SC1 ... PK2, L8 for the 8 sets in order: line_names).
  *   colours.csv   team, palette (home away logo matchup matchup2 alt1 ... alt8), colours: 16 Genesis
  *                 colour words, name (an alternate's on the select-sides screen, optional). A
  *                 palette not given: the art team's.
@@ -113,7 +114,11 @@ static const char *const pal_names[PALS] = { "home", "away", "logo", "matchup", 
 #define ALTS 8                  /* a team's alternate jerseys (colours.csv alt1 .. alt8: the select-sides screen offers them) */
 #define PCJ_N 112               /* the PC sprites' uniform colour numbers, 0x90 ... 0xFF (pcjerseys.csv) */
 #define ALT_NAME 24             /* an alternate's name there (colours.csv's name column: "Stadium Series"; none, "Alternate") */
-static const char *const line_names[8] = { "SC1", "SC2", "CHK", "PP1", "PP2", "PK1", "PK2", "L8" };
+/* the 8 line sets as the cartridge keeps them (setup94.asm InitTeamStructure): the line that plays with line changes off, then
+ * the 7 the game names (linelist). lines.csv names them so; a file with no OFF row is an older one, whose rows were named one
+ * place off (SC1 ... PK2, L8 for the same 8, in order), and is read by those names, row for row as it was */
+static const char *const line_names[8] = { "OFF", "SC1", "SC2", "CHK", "PP1", "PP2", "PK1", "PK2" };
+static const char *const old_line_names[8] = { "SC1", "SC2", "CHK", "PP1", "PP2", "PK1", "PK2", "L8" };
 static const char *const slot_names[7] = { "G", "LD", "RD", "LW", "C", "RW", "X" };
 /* a player's 14 ratings, the nibbles after his number, named as the game's roster screen labels
  * them (PAttribColumns, GAttribColumns; setplayer loads them). A skater's 8th is his hand (bit
@@ -651,6 +656,16 @@ static int read_lines(char *t, struct folder *L)
 {
     static const char *const cols[] = { "team", "line", "G", "LD", "RD", "LW", "C", "RW", "X" };
     struct csv c;
+    const char *const *names = old_line_names;            /* (an OFF row anywhere: today's names, else an older file's) */
+    {
+        char *copy = strdup(t);
+        if (!copy) return fail("out of memory");
+        if (csv_open(&c, copy, "lines.csv", cols, 9, 9) < 0) { free(copy); return -1; }
+        int r0;
+        while ((r0 = csv_row(&c)) > 0) if (same_word(get(&c, 1), "OFF")) names = line_names;
+        free(copy);
+        if (r0 < 0) return -1;
+    }
     if (csv_open(&c, t, "lines.csv", cols, 9, 9) < 0) return -1;
     int r;
     while ((r = csv_row(&c)) > 0) {
@@ -668,9 +683,11 @@ static int read_lines(char *t, struct folder *L)
             continue;
         }
         for (int k = 0; k < 8; k++)
-            if (same_word(get(&c, 1), line_names[k]) || (get(&c, 1)[0] == '1' + k && !get(&c, 1)[1])) line = k;
-        if (line < 0) return fail("line: SC1 SC2 CHK PP1 PP2 PK1 PK2 L8 (or 1-8) or F4, not \"%s\"", get(&c, 1));
-        if (T->has_lines & 1 << line) return fail("%s: line %s twice", T->abbr, line_names[line]);
+            if (same_word(get(&c, 1), names[k]) || (get(&c, 1)[0] == '1' + k && !get(&c, 1)[1])) line = k;
+        if (line < 0)
+            return fail(names == line_names ? "line: OFF SC1 SC2 CHK PP1 PP2 PK1 PK2 (or 1-8) or F4, not \"%s\""
+                                            : "line: OFF SC1 SC2 CHK PP1 PP2 PK1 PK2 (or 1-8) or F4 (an older file without OFF: SC1 ... PK2 L8), not \"%s\"", get(&c, 1));
+        if (T->has_lines & 1 << line) return fail("%s: line %s twice", T->abbr, names[line]);
         T->has_lines |= 1 << line;
         for (int k = 0; k < 7; k++) {
             int i;
@@ -2162,7 +2179,7 @@ static int builtin_folder(struct folder *L, int kind)
  * his real hand, else the ratings worked out from his record (docs/ROSTERS-1993-94.md). The teams' names,
  * colours, logos and ratings stay the cartridge's: its jerseys are 1993-94's. */
 struct season_player { const char *name, *cart, *n95; uint8_t number; char pos; uint8_t start, nib[14]; };
-struct season_team { uint8_t players, goalies, forwards; uint8_t lines[8][7]; const struct season_player *pl; };
+struct season_team { uint8_t players, goalies, forwards; uint8_t lines[8][7]; uint8_t f4[3]; const struct season_player *pl; };   /* (lines: OFF SC1 ... PK2; f4: the fourth line) */
 #include "rosters9394.inc"
 
 /* the team's pictures as the cartridge lists them: its line 1 starters' first (G, LD, RD, LW, C, RW, a stock picture for one
@@ -2267,6 +2284,7 @@ static int season_folder(struct folder *L, int set)
         T->goalies = S->goalies;
         T->forwards = S->forwards;
         memcpy(T->line, S->lines, sizeof T->line);
+        memcpy(T->f4, S->f4, sizeof T->f4);
         T->has_lines = 0xFF;
     }
     return 0;
@@ -3487,6 +3505,16 @@ static int extract_from(const struct romsrc *s, const struct team *foreign, cons
                 if (slot && slot <= T[t].players) field(f, player_cell(&T[t], slot - 1, cell, sizeof cell), 2);
             }
             fputc('\n', f);
+            if (l == 7 && (T[t].f4[0] | T[t].f4[1] | T[t].f4[2])) {   /* (the fourth forward line, when the set has one) */
+                field(f, T[t].abbr, 0);
+                fputs("F4,,,", f);
+                for (int k = 0; k < 3; k++) {
+                    int slot = T[t].f4[k];
+                    fputc(',', f);
+                    if (slot && slot <= T[t].players) field(f, player_cell(&T[t], slot - 1, cell, sizeof cell), 2);
+                }
+                fputs(",\n", f);
+            }
         }
     fclose(f);
     int own_sprites = 0;                                  /* (a hack's player sprites its own: its jerseys' colours are for them) */

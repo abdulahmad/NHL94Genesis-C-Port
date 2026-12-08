@@ -502,6 +502,19 @@ def export_from():
         subprocess.run([NHL94, '--rom', ROM, '--export-rosters', dst, '--from', b], capture_output=True, env=plain)
         mine, theirs = checksum(dst), checksum('@' + b)
         print('  --from %s: %s' % (b, 'the built-in set, checksum %s' % mine if mine == theirs else 'FAIL: %s, built in %s' % (mine, theirs)))
+        if b == '1993-94-opening':                         # (lines.csv's older row names: the same eight, one place off)
+            rows = read(os.path.join(dst, 'lines.csv'))
+            names = [r[1] for r in rows[1:]]
+            ok = names[:9] == ['OFF', 'SC1', 'SC2', 'CHK', 'PP1', 'PP2', 'PK1', 'PK2', 'F4']
+            old = os.path.join(ROOT, 'out', 'rosters', 'old-line-names')
+            if os.path.exists(old):
+                shutil.rmtree(old)
+            shutil.copytree(dst, old)
+            ren = dict(zip(['OFF', 'SC1', 'SC2', 'CHK', 'PP1', 'PP2', 'PK1', 'PK2'], ['SC1', 'SC2', 'CHK', 'PP1', 'PP2', 'PK1', 'PK2', 'L8']))
+            write(os.path.join(old, 'lines.csv'), rows[:1] + [r[:1] + [ren.get(r[1], r[1])] + r[2:] for r in rows[1:]])
+            c = checksum(old)
+            print('  lines.csv: %s' % ('OFF SC1 ... PK2 F4 written; the older names (SC1 ... PK2 L8, no OFF) read row for row, the same checksum'
+                                      if ok and c == mine else 'FAIL: rows %s, older names checksum %s, not %s' % (' '.join(names[:9]), c, mine)))
     for env, name in (('NHLPA93_ROM', 'nhlpa93'), ('NHL95G_ROM', 'nhl95')):
         if not os.environ.get(env):
             print('  --from %s: skipped (%s not set)' % (name, env))

@@ -29,3 +29,7 @@ void call68k_missing(uint32_t addr)
     if (!c) { replay_fail("no recorded call of %06x (call68k)", addr); return; }
     replay_apply(c);
 }
+
+/* native/rosters.c's: the roster set's fourth line (mods/lines4.c asks; the captest's cartridge has none) */
+int rosters_fourth_line(uint16_t team, uint8_t f4[3]);
+int rosters_fourth_line(uint16_t team, uint8_t f4[3]) { (void)team; (void)f4; return 0; }

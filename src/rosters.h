@@ -88,7 +88,7 @@ struct RosterTeam {
     uint8_t pp, pk, home, away;                         /* 0-15: its players' bonuses on the power play, killing a penalty, at home, away */
     uint8_t forwards, defensemen, goalies;              /* (the roster: its goalies, then forwards, then defensemen) */
     uint16_t starts;                                    /* .sodds: a nibble a goalie, how often he starts */
-    uint8_t lines[8][8];                                /* the line sets (SC1 SC2 CHK PP1 PP2 PK1 PK2 L8): 7 roster slots + 1 each, then a 0 */
+    uint8_t lines[8][8];                                /* the line sets (OFF: line changes off, SC1 SC2 CHK PP1 PP2 PK1 PK2): 7 roster slots + 1 each, then a 0 */
     uint8_t players;
     struct RosterPlayer player[RS_ROSTER];
     uint8_t rating;                                     /* TeamRatings */
