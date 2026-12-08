@@ -928,7 +928,8 @@ static void photo_down(const uint32_t *px, int n, uint8_t *out)
 }
 
 /* the folder's photos in colour, beside the grey NAME.png the game shows: art/photos/colour/NAME.png (48 x 48, the
- * Genesis colour one), art/photos/full/NAME.png (square, any size from 48 x 48: the full-colour one, made 48 x 48) and
+ * Genesis colour one), the full-colour one: art/photos/full48/NAME.png (48 x 48, ready made, every colour kept) or else
+ * art/photos/full/NAME.png (the master: square, any size from 48 x 48, made 48 x 48 here) and
  * art/photos/cart/NAME.png (48 x 48, the cartridge's 15 colours):
  * each one's picture (photo_at) and pixels into T. One that cannot be read is left out (the terminal says why) */
 static void colour_photos(const struct folder *L, const uint32_t *photo_at, struct tables *T)
@@ -938,8 +939,13 @@ static void colour_photos(const struct folder *L, const uint32_t *photo_at, stru
         for (int k = 0; k < L->photos; k++) {
             const int full = kind == 1;
             mdrt_png p;
-            int r = art_png(L->dir, sub[kind], L->photo[k].name, &p, full ? 0 : ART_LOGO, full ? 0 : ART_LOGO);
-            if (r > 0 && full && (p.width != p.height || p.width < ART_LOGO)) {
+            int r = 0, ready = 0;
+            if (full) {
+                r = art_png(L->dir, "photos/full48", L->photo[k].name, &p, ART_LOGO, ART_LOGO);
+                ready = r > 0;
+            }
+            if (!ready && r >= 0) r = art_png(L->dir, sub[kind], L->photo[k].name, &p, full ? 0 : ART_LOGO, full ? 0 : ART_LOGO);
+            if (r > 0 && full && !ready && (p.width != p.height || p.width < ART_LOGO)) {
                 fprintf(stderr, "%s: art/photos/full/%s.png: a full-colour photo is square, from %d x %d (this one is %d x %d)\n", L->dir, L->photo[k].name, ART_LOGO, ART_LOGO, p.width, p.height);
                 mdrt_png_free(&p);
                 continue;
@@ -954,7 +960,7 @@ static void colour_photos(const struct folder *L, const uint32_t *photo_at, stru
                 *rgb = calloc((size_t)L->photos, sizeof **rgb);
                 if (!*pic || !*rgb) { free(*pic); free(*rgb); *pic = NULL; *rgb = NULL; mdrt_png_free(&p); return; }
             }
-            if (full) photo_down(p.rgba, p.width, (*rgb)[*n]);
+            if (full && !ready) photo_down(p.rgba, p.width, (*rgb)[*n]);
             else
                 for (int i = 0; i < ART_LOGO * ART_LOGO; i++) {
                     uint32_t c = p.rgba[i];
