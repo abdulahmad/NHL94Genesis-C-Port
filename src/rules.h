@@ -372,6 +372,10 @@ int cup_rule_on(void);                           /* 1: the cup's presentation ab
 int celebrate_on(void);                          /* 1: celebrate_drop is the game's */
 int cup_presenter_pc(void);
 
+/* mods/crowdice.c: after dodmalist, the rink map's centre ice cells drawn again in the crowd's line when the home team's centre ice
+ * is in the crowd's colours (its picture's header); from..to: the DMA list it just ran. The cartridge's centre ices: nothing */
+void crowd_ice_fix(const uint8_t *from, const uint8_t *to);
+
 /* mods/anims.c: the animations the PC's pictures need. Their frames are numbered from MODF_BASE (below the 1024 a replay keeps): mod_frame
  * is the cartridge's frame a mod frame stands for (its art, its hot spot, its save odds; any other frame is itself), mod_frame_pc the PC's
  * picture (-1: none). Their animations are MOD_SPA and up (mod_spa_table, which spa_table asks) */

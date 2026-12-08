@@ -271,6 +271,8 @@ struct rosters_full {
 const struct rosters_full *rosters_full_colour(int team, uint64_t *gen);
 #define ART_PHOTO_BYTES (8 + 2 + 36 * 24)
 #define ART_ICE_BYTES (8 + 2 + 24 * 32)
+#define ART_ICE_CROWD 1                 /* (a centre ice picture's first byte: drawn in the crowd's line, mods/crowdice.c; 0 the home team's) */
+int art_ice_crowd(const struct romsrc *s, const mdrt_png *p);
 #define ART_BANNER_W 88
 #define ART_BANNER_H 32
 #define ART_BANNER_SETUP 64             /* (a banners picture's colours: the top's 0-63, the setup screen's from 64) */
