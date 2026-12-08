@@ -281,6 +281,7 @@ int rosters_session_entry(void) { return 0; }
 uint64_t rosters_hash(void) { return 0; }
 const char *rosters_dir(void) { return ""; }
 int rosters_use(const char *dir, uint64_t hash) { (void)dir; (void)hash; return 0; }
+int rosters_fourth_line(uint16_t team, uint8_t f4[3]) { (void)team; (void)f4; return 0; }   /* (mods/lines4.c: no roster set here) */
 const char *rosters_error(void) { return ""; }
 
 /* every rule's default is the original's: a new install (settings.ini and the menus at their defaults) plays the cartridge's game,
@@ -385,7 +386,7 @@ static void wide_view(void)
     rules[RULE_VIEW] = 0;
     CHECK(view_more() == 0);
 
-    /* the state's part (version 23): the rules, the roster set, the moves' part, the extra buttons' and an extension's (none here: its two length bytes
+    /* the state's part (version 25): the rules, the roster set, the moves' part, the extra buttons', the lines', the CPU opponent's and an extension's (none here: its two length bytes
      * 0). Older versions (old_state) had more parts, an extension's now (ext_state_old: this build skips them), and their Fake shot and
      * Drop pass had NHL 95 Genesis's as 2 (loaded as 1); version 13's 1 loads as 1, and a 2 (wide play, taken out) as 1 */
     classic_rules();
@@ -396,8 +397,8 @@ static void wide_view(void)
         rules[RULE_VIEW] = (uint8_t)view;
         rules[RULE_FAKESHOT] = 1;
         size_t n = rules_state_save(NULL, NULL);
-        CHECK(n <= sizeof st && rules_state_save(NULL, st) == n && st[0] == 23 && st[n - 2] == 0 && st[n - 1] == 0);
-        CHECK(n == (size_t)(2 + RULE_COUNT + 9 + st[2 + RULE_COUNT + 8] + MOVES_STATE_SIZE + PADX_STATE_SIZE + 2));
+        CHECK(n <= sizeof st && rules_state_save(NULL, st) == n && st[0] == 25 && st[n - 2] == 0 && st[n - 1] == 0);
+        CHECK(n == (size_t)(2 + RULE_COUNT + 9 + st[2 + RULE_COUNT + 8] + MOVES_STATE_SIZE + PADX_STATE_SIZE + LINES4_STATE_SIZE + CPU_STATE_SIZE + 2));
         {   /* (the extra buttons' part: a pad's last extra kept; one out of range is not this game's) */
             size_t px = 2 + RULE_COUNT + 9 + st[2 + RULE_COUNT + 8] + MOVES_STATE_SIZE;
             st[px + 1] = PADX_LINE_B;
@@ -434,7 +435,7 @@ static void wide_view(void)
             }
         }
     }
-    st[0] = 24;
+    st[0] = 26;                                          /* (a newer version: not this build's) */
     CHECK(rules_state_load(NULL, st, rules_state_save(NULL, NULL)) < 0);
     classic_rules();
 }

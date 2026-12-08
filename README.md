@@ -210,6 +210,13 @@ keeps its game's rules. Off, the game is the original exactly.
   *NHL 95 PC*: A with nobody in reach as a shot comes dives, slides or kneels in front of it, and defenders do it themselves (by their
   defence rating). *NHL 95 Genesis*: A while a shooter winds up (or just after the shot) kneels to block, and computer defenders in the
   shot's line do it too. Drawn with the cartridge's nearest frames. Headless: `--rule shot_block="NHL 95 PC"`.
+- **Lines** (Game page row, Gameplay; *4 lines* in Recommended, *3 lines* in Cartridge and Sega CD): *4 lines* plays NHL 95 PC's way
+  with Line Changes On: four forward lines and three defence pairs that change on their own (each forward change brings on the next
+  pair). The line change box offers the three forward lines not on the ice and names the pair that comes next (D1-D3); the computer
+  changes lines by NHL 95 PC's tables. The 4th line is the roster set's `F4` row in `lines.csv` (docs/ROSTERS.md), or the best three
+  forwards not on the first three lines. In the line editor (Edit Lines) the forward lines (Ln1-Ln4) and the pairs (D1-D3) are edited
+  apart, as are the power play and penalty kill units. With Line Changes Off or Auto it plays the cartridge's lines. A game rule
+  (online, the host's), kept in saved games. Headless: `--rule "lines=4 lines"`.
 - **Rink view**: 320 wide instead of the cartridge's 256, showing the whole width of the ice with
   the scoreboard and overlays in the middle (the pause screen stays 256 wide, as on the cartridge).
   *Wide* is the picture alone, what 16:9 Widescreen gives: the game plays by the cartridge's 256 (its

@@ -75,6 +75,8 @@ void crowd_ice_fix(const uint8_t *from, const uint8_t *to) { (void)from; (void)t
 /* (mods/arenas.c: the cartridge's rink) */
 const struct rink_size *arena_rink(void) { return 0; }
 int arenas_bus(uint32_t addr, uint8_t *v) { (void)addr; (void)v; return 0; }
+/* mods/lines4.c: the Lines row's 4 lines. The VANILLA build never asks (src/rules.h LINES_EXT 0). */
+const struct lines_ext lines4_ext = { 0 };
 
 /* (mods/cpu.c: the cartridge's computer players) */
 const struct cpu_ext *const cpu_ext = 0;
