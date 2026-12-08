@@ -1859,6 +1859,9 @@ int mdrt_sdl_run(mdrt_config *cfg, const mdrt_sdl_options *o, mdrt_game_fn game,
     options_from_settings();
     settings_write();
     ob_host_init(&host, OB_PORT_GENESIS, profile);
+#ifndef NHL94_EXTENSION
+    host.blend_ok = 1;                                /* Video > Blend (a TV's blur): this port's own build only, not an extension's (Abdul 2026-12-07) */
+#endif
     ob_host_load_ini_beside(&host, "overbar.ini");   /* the Overbar settings stay set between runs */
     rules_widescreen(host.widescreen);
     game_page_init();                                 /* (after overbar.ini: its game_ lines are kept until the rows are known) */

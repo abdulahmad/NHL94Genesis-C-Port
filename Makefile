@@ -193,6 +193,9 @@ $(EXT_HOST:%.c=$(OBJ)/extension/%.o): $(OBJ)/extension/%.o: $(EXTENSION)/%.c $(w
 endif
 $(OBJ)/native/net.o: build/build_id.h
 NFLAGS += -Ibuild $(OVERBAR_DEFS)
+ifdef EXTENSION
+NFLAGS += -DNHL94_EXTENSION                              # (the host knows it is an extension's build: Video > Blend is this port's own)
+endif
 # the build's identity, which netplay's peers compare (the same code on both): the commit, "-dirty"
 # with changes not committed; written again only when it changes
 build/build_id.h: FORCE
