@@ -1079,7 +1079,7 @@ void puckstick(struct SortObj *p, struct SortObj *puck, uint32_t dsq)
     if (p->position == 0 && (g.gmode & (1 << gmhl)))
         return;                                            /* the goalie lets the highlight shot in */
     p->pflags &= (uint8_t)~(1 << pfdoff);
-    int blk = moves_blocking(p);                           /* (an extension's: NHL 95 PC's block) */
+    int blk = moves_blocking(p);                           /* (mods/moves.c: NHL 95 PC's block) */
     if ((int16_t)puck_carrier() >= 0) {
         if (blk) return;
         struct SortObj *car = sortobj((int16_t)puck_carrier());
