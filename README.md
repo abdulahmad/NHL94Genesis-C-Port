@@ -216,22 +216,30 @@ on or off, and each machine in an online game can set it for itself. Nothing of 
   nothing with Fighting off), off in Cartridge and Sega CD; online, the host's files decide. Headless: `--rule fight_ratings=1`;
   `--fight-ratings [@sega-cd]` prints the table. The method: [docs/FIGHT_RATINGS.md](docs/FIGHT_RATINGS.md).
 
+### The Game page
+
+The Game page is a tree of sub-pages, the same tree as the NHL 94 Genesis ROM's `npm run mods` (its `mods/sections.json`):
+Rosters and season, Gameplay (Moves, Lines and controls, Fighting, Computer), Fixes (Cartridge bugs, NOSE4Web and its
+groups), Rink and players, Scoreboard and presentation, Sound, Sega CD and Debug. Each line says how many of its rows are
+changed from the cartridge ("3 of 9"); Enter opens it, Backspace goes back up. The Preset row stays on the first page.
+
 ### Game rules
 
 A few things the cartridge never offered, for every player and the whole game. They are set
 before a game starts (a change made during one shows from the next Reset), and a saved state
 keeps its game's rules. Off, the game is the original exactly.
 
-- **Weight bug fix** (Game page row, Gameplay; off in Cartridge and Sega CD, *NOSE4Web* in Recommended): the
+- **Weight bug fix** (Game page row, Fixes > Cartridge bugs; off in Cartridge and Sega CD, *NOSE4Web* in Recommended): the
   original sums a check's weights in a byte that wraps, so a heavy skater checked by a lighter player
   falls easily. *On*, the weights are summed in full. *NOSE4Web*, a pad player's check counts from 120 as the
   computer's does (the cartridge doubles it for him), so the byte never wraps: the NHL 94 Genesis ROM's
   `nose4webweightfix` mod.
-- **NOSE4Web fixes** (Game page row, Gameplay; *Recommended* in Recommended, off in Cartridge and Sega CD): bug fixes found by
+- **NOSE4Web fixes** (Game page row, Fixes > NOSE4Web; *Recommended* in Recommended, off in Cartridge and Sega CD): bug fixes found by
   the NHL94 Match Viewer project and brought to NHL 94 ROMs by NOSE4Web (Tickenest), the NHL 94 Genesis ROM's `nose4web` mods,
   written here from their descriptions (our own code: NHL94Genesis `docs/NOSE4WEB.md`). *Recommended* turns on all but the
   runaway speed fix (a fun bug), the two league rules (faceoffs on the dots, hybrid icing) and the instigator's minor; *All*
-  every one; *Custom* shows a row for each: comeback bonus, aggression rating, power play ratings (the cartridge's rosters),
+  every one; *Custom* keeps the rows as you set them. Each fix has its own row on the NOSE4Web page's sub-pages
+  (changing one by hand moves this row to match): comeback bonus, aggression rating, power play ratings (the cartridge's rosters),
   sweep checks with penalties off, penalty shot calls, forwards' awareness, runaway speed, penalty shot retakes and the ghost
   puck, repeated checks, the line change freeze, the give and go assist, the puck won back assist, one-timer assists, stick
   saves as shots, three skaters at least, the rocket pass, the organ after a pause, faceoffs on the dots, hybrid icing and the
