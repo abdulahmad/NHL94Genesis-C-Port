@@ -11982,7 +11982,7 @@ L_11313A:     S.d[1] = (S.d[1] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; 
     { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB13148u); sg32_PrintStandingsLine(0); if (S.a[7] != sp0) season_stack_fault(0x113148u); }   /* 113144 bsr.w PrintStandingsLine */
     ea0 = 0xFFFFB02Au; s = s_r16(ea0); S.a[7] -= 2; ea1 = S.a[7]; s_w16(ea1, s); f_logic(2, s);   /* 113148 move.w (printy).w,-(sp) */
     s = 0x1u; ea1 = 0xFFFFB02Au; d = s_r16(ea1); r = f_add(2, s, d); s_w16(ea1, r);   /* 11314C addq.w #1,(printy).w */
-    s = 0xDu; ea1 = 0xFFFFB028u; s_w16(ea1, s); f_logic(2, s);   /* 113150 move.w #$D,(printx).w */
+    s = 0xEu; ea1 = 0xFFFFB028u; s_w16(ea1, s); f_logic(2, s);   /* 113150 move.w #$E,(printx).w */
     { uint32_t sp0 = S.a[7]; S.a[7] -= 4; s_w32(S.a[7], 0xB1315Cu); sg32_PrintSpotMark(0); if (S.a[7] != sp0) season_stack_fault(0x11315Cu); }   /* 113156 jsr (PrintSpotMark).l */
     ea0 = S.a[7]; S.a[7] += 2; s = s_r16(ea0); ea1 = 0xFFFFB02Au; s_w16(ea1, s); f_logic(2, s);   /* 11315C move.w (sp)+,(printy).w */
     s = 0x2u; ea1 = 0xFFFFB02Au; d = s_r16(ea1); r = f_add(2, s, d); s_w16(ea1, r);   /* 113160 addq.w #2,(printy).w */
@@ -12015,15 +12015,15 @@ L_113188:     s = (S.d[6] & 0xFFFFu); S.d[1] = (S.d[1] & ~0xFFFFu) | ((s) & 0xFF
     s = 0x2u; S.d[1] = (S.d[1] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 11319E move.w #2,d1 */
     ea0 = (S.a[4] + (uint32_t)0 + (uint32_t)(int16_t)S.d[5]); s = s_r8(ea0); S.d[0] = (S.d[0] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 1131A2 move.b (a4,d5.w),d0 */
     R_PushNumberWidth();   /* 1131A6 jsr (PushNumberWidth).l */
-    s = 0x11u; ea1 = 0xFFFFB028u; s_w16(ea1, s); f_logic(2, s);   /* 1131AC move.w #$F+StandCol,(printx).w */
+    s = 0x12u; ea1 = 0xFFFFB028u; s_w16(ea1, s); f_logic(2, s);   /* 1131AC move.w #$F+StandCol,(printx).w */
     R_print();   /* 1131B2 jsr (print).l */
     ea0 = (S.a[4] + (uint32_t)2 + (uint32_t)(int16_t)S.d[5]); s = s_r8(ea0); S.d[0] = (S.d[0] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 1131B8 move.b 2(a4,d5.w),d0 */
     R_PushNumberWidth();   /* 1131BC jsr (PushNumberWidth).l */
-    s = 0x14u; ea1 = 0xFFFFB028u; s_w16(ea1, s); f_logic(2, s);   /* 1131C2 move.w #$12+StandCol,(printx).w */
+    s = 0x15u; ea1 = 0xFFFFB028u; s_w16(ea1, s); f_logic(2, s);   /* 1131C2 move.w #$12+StandCol,(printx).w */
     R_print();   /* 1131C8 jsr (print).l */
     ea0 = (S.a[4] + (uint32_t)1 + (uint32_t)(int16_t)S.d[5]); s = s_r8(ea0); S.d[0] = (S.d[0] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 1131CE move.b 1(a4,d5.w),d0 */
     R_PushNumberWidth();   /* 1131D2 jsr (PushNumberWidth).l */
-    s = 0x17u; ea1 = 0xFFFFB028u; s_w16(ea1, s); f_logic(2, s);   /* 1131D8 move.w #$15+StandCol,(printx).w */
+    s = 0x18u; ea1 = 0xFFFFB028u; s_w16(ea1, s); f_logic(2, s);   /* 1131D8 move.w #$15+StandCol,(printx).w */
     R_print();   /* 1131DE jsr (print).l */
     S.d[0] = (S.d[0] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 1131E4 clr.w d0 */
     ea0 = (S.a[4] + (uint32_t)0 + (uint32_t)(int16_t)S.d[5]); s = s_r8(ea0); S.d[0] = (S.d[0] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 1131E6 move.b (a4,d5.w),d0 */
@@ -12033,7 +12033,7 @@ L_113188:     s = (S.d[6] & 0xFFFFu); S.d[1] = (S.d[1] & ~0xFFFFu) | ((s) & 0xFF
     s = (S.d[1] & 0xFFFFu); d = (S.d[0] & 0xFFFFu); r = f_add(2, s, d); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 1131F2 add.w d1,d0 */
     s = 0x3u; S.d[1] = (S.d[1] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 1131F4 move.w #3,d1 */
     R_PushNumberWidth();   /* 1131F8 jsr (PushNumberWidth).l */
-    s = 0x1Bu; ea1 = 0xFFFFB028u; s_w16(ea1, s); f_logic(2, s);   /* 1131FE move.w #$19+StandCol,(printx).w */
+    s = 0x1Cu; ea1 = 0xFFFFB028u; s_w16(ea1, s); f_logic(2, s);   /* 1131FE move.w #$19+StandCol,(printx).w */
     R_print();   /* 113204 jsr (print).l */
     S.d[0] = (S.d[0] & ~0xFFFFu) | ((0) & 0xFFFFu); S.n = 0; S.z = 1; S.v = 0; S.c = 0;   /* 11320A clr.w d0 */
     ea0 = (S.a[4] + (uint32_t)0 + (uint32_t)(int16_t)S.d[5]); s = s_r8(ea0); S.d[0] = (S.d[0] & ~0xFFu) | ((s) & 0xFFu); f_logic(1, s);   /* 11320C move.b (a4,d5.w),d0 */
@@ -12045,7 +12045,7 @@ L_113188:     s = (S.d[6] & 0xFFFFu); S.d[1] = (S.d[1] & ~0xFFFFu) | ((s) & 0xFF
     s = (S.d[1] & 0xFFFFu); d = (S.d[0] & 0xFFFFu); r = f_add(2, s, d); S.d[0] = (S.d[0] & ~0xFFFFu) | ((r) & 0xFFFFu);   /* 11321E add.w d1,d0 */
     s = 0x2u; S.d[1] = (S.d[1] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 113220 move.w #2,d1 */
     R_PushNumberWidth();   /* 113224 jsr (PushNumberWidth).l */
-    s = 0x20u; ea1 = 0xFFFFB028u; s_w16(ea1, s); f_logic(2, s);   /* 11322A move.w #$1E+StandCol,(printx).w */
+    s = 0x21u; ea1 = 0xFFFFB028u; s_w16(ea1, s); f_logic(2, s);   /* 11322A move.w #$1E+StandCol,(printx).w */
     R_print();   /* 113230 jsr (print).l */
     s = (S.d[0] & 0xFFFFu); S.a[7] -= 2; ea1 = S.a[7]; s_w16(ea1, s); f_logic(2, s);   /* 113236 move.w d0,-(sp) */
     s = (S.d[0] & 0xFFFFu); S.d[1] = (S.d[1] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 113238 move.w d0,d1 */
@@ -12055,7 +12055,7 @@ L_113188:     s = (S.d[6] & 0xFFFFu); S.d[1] = (S.d[1] & ~0xFFFFu) | ((s) & 0xFF
     s = (S.d[1] & 0xFFFFu); S.d[0] = (S.d[0] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 113244 move.w d1,d0 */
     s = 0x2u; S.d[1] = (S.d[1] & ~0xFFFFu) | ((s) & 0xFFFFu); f_logic(2, s);   /* 113246 move.w #2,d1 */
     R_PushNumberWidth();   /* 11324A jsr (PushNumberWidth).l */
-    s = 0x24u; ea1 = 0xFFFFB028u; s_w16(ea1, s); f_logic(2, s);   /* 113250 move.w #$22+StandCol,(printx).w */
+    s = 0x25u; ea1 = 0xFFFFB028u; s_w16(ea1, s); f_logic(2, s);   /* 113250 move.w #$22+StandCol,(printx).w */
     R_print();   /* 113256 jsr (print).l */
     ea0 = S.a[7]; S.a[7] += 2; s = s_r16(ea0); ea1 = 0xFFFFB02Au; s_w16(ea1, s); f_logic(2, s);   /* 11325C move.w (sp)+,(printy).w */
     ea0 = S.a[7]; S.d[0] = s_r32(ea0); ea0 += 4; S.d[1] = s_r32(ea0); ea0 += 4; S.d[2] = s_r32(ea0); ea0 += 4; S.d[3] = s_r32(ea0); ea0 += 4; S.d[4] = s_r32(ea0); ea0 += 4; S.d[5] = s_r32(ea0); ea0 += 4; S.d[6] = s_r32(ea0); ea0 += 4; S.d[7] = s_r32(ea0); ea0 += 4; S.a[0] = s_r32(ea0); ea0 += 4; S.a[1] = s_r32(ea0); ea0 += 4; S.a[2] = s_r32(ea0); ea0 += 4; S.a[3] = s_r32(ea0); ea0 += 4; S.a[4] = s_r32(ea0); ea0 += 4; S.a[5] = s_r32(ea0); ea0 += 4; S.a[6] = s_r32(ea0); ea0 += 4; S.a[7] = ea0;   /* 113260 movem.l (sp)+,d0-d7/a0-a6 */
@@ -19692,8 +19692,8 @@ static const uint8_t sd_112B3E[18] = {
     0x00, 0x12, 0xBD, 0x08, 0x02, 0x4E, 0x48, 0x4C, 0x20, 0x53, 0x54, 0x41, 0x4E, 0x44, 0x49, 0x4E, 0x47, 0x53,
 };
 static const uint8_t sd_112B60[60] = {
-    0x00, 0x1A, 0xBD, 0x12, 0x08, 0x57, 0x20, 0x20, 0x4C, 0x20, 0x20, 0x54, 0x20, 0x20, 0x50, 0x74, 0x73, 0x20, 0x20, 0x47, 0x50, 0x20, 0x20, 0x47,
-    0x52, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x1A, 0xBD, 0x12, 0x08, 0x57, 0x20, 0x20, 0x4C, 0x20, 0x4F, 0x54, 0x20, 0x20,
+    0x00, 0x1A, 0xBD, 0x13, 0x08, 0x57, 0x20, 0x20, 0x4C, 0x20, 0x20, 0x54, 0x20, 0x20, 0x50, 0x74, 0x73, 0x20, 0x20, 0x47, 0x50, 0x20, 0x20, 0x47,
+    0x52, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x1A, 0xBD, 0x13, 0x08, 0x57, 0x20, 0x20, 0x4C, 0x20, 0x4F, 0x54, 0x20, 0x20,
     0x50, 0x74, 0x73, 0x20, 0x20, 0x47, 0x50, 0x20, 0x20, 0x47, 0x52, 0x00,
 };
 static const uint8_t sd_112E48[350] = {
