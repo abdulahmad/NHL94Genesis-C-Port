@@ -67,6 +67,7 @@ void ext_sides(int replay, const struct mdrt_vdp *v, uint32_t *out, int opitch, 
 {
     (void)replay; (void)v; (void)out; (void)opitch; (void)M; (void)w; (void)h;
 }
+int ext_rink_drawn(void) { return 0; }
 int ext_skater(int team, int which, int away, uint32_t *out, int ow, int oh) { (void)team; (void)which; (void)away; (void)out; (void)ow; (void)oh; return -1; }
 void ext_shot(const struct mdrt_vdp *v, const uint32_t *pic, int w, int h, const char *path, int screen) { (void)v; (void)pic; (void)w; (void)h; (void)path; (void)screen; }
 const char *ext_shot_state(void) { return ""; }

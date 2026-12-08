@@ -13,6 +13,7 @@
 #include "frame.h"
 #include "game.h"
 #include "whiteice.h"
+#include "benchfloor.h"
 #include "ext.h"
 
 struct pclayers_fade pclayers_fade_now;
@@ -99,14 +100,24 @@ static void fade_update(const mdrt_vdp *vdp)
     memcpy(fade_u, brighten || before == 2 ? g.palfadenew : before == 1 ? steady : vdp->s.cram, sizeof fade_u);
 }
 
+/* the benches' and boxes' floors (benchfloor.c): over an extension's men, under white ice; a 4:3 picture only (the 16:9 one's sides: wide.c) */
+static void bench_floor(const mdrt_vdp *vdp, uint32_t *pic, int w, int h, int pitch)
+{
+    if (!benchfloor_on() || w > 320 || h > 240) return;
+    layerorder_begin("bench floor", LO_ICE, pic, pitch);
+    benchfloor_present(vdp, pic, w, h, pitch);
+    layerorder_end(pic, pitch, NULL);
+}
+
 void pclayers_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uint32_t *pic, int w, int h, int pitch)
 {
     fade_update(vdp);
     frame_set_fade_rink(fade_rink);
     int ext = ext_layers_begin(&vdp, &px, &pitch_px, pic, w, h, pitch);   /* (an extension's pictures this frame: native/ext.h) */
-    int layers = ext || whiteice_on();
+    int layers = ext || whiteice_on() || benchfloor_on();
     if (!fade_on || !layers || w > 320 || h > 240) {
         ext_layers(EXT_LAYERS_UNDER_WHITE, vdp, px, pitch_px, pic, w, h, pitch);
+        bench_floor(vdp, pic, w, h, pitch);
         layerorder_begin("white ice", LO_ICE | LO_RECOLOUR, pic, pitch);
         whiteice_present(vdp, pic, w, h, pitch);
         layerorder_end(pic, pitch, NULL);
@@ -132,6 +143,7 @@ void pclayers_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uin
     vdpstack_alias(&u);                                          /* (the same layers, the colours without the fade) */
     fade_on = 0;                                                 /* (the layers as without the fade) */
     ext_layers(EXT_LAYERS_UNDER_WHITE, &u, upx, 320, upic, w, h, 320);
+    bench_floor(&u, upic, w, h, 320);
     layerorder_begin("white ice", LO_ICE | LO_RECOLOUR, upic, 320);
     whiteice_present(&u, upic, w, h, 320);
     layerorder_end(upic, 320, NULL);

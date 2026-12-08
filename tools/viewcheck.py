@@ -70,6 +70,7 @@ INI = 'play_mode=0\nplayers=1\nteam1=26\nteam2=16\nperiod_length=0\ngoalies=0\nu
 SIDE = 'the rink side on has none'
 FEATURES = [
     {'name': 'white ice', 'on': ['--white-ice'], 'keys': ['white_ice']},
+    {'name': 'bench floor', 'on': ['--pc-bench-floor'], 'keys': ['bench_floor'], 'not': {'pause': SIDE, 'penalty': SIDE}},
 ]
 # the Game page's other rows, each with why it is not here (no layer over the rink's picture, or its own check)
 SOUND, MOVIE, MENU = 'sound only', "the Sega CD's movie and screens, not the rink", 'a menu, a choice or a debug aid, not a layer'
@@ -544,7 +545,7 @@ def main():
     if a.features:
         more, nots, extra, base = more_features(a.features)
         names = set(f['name'] for f in more)              # (an extension's option of the same name replaces the port's: its own "not")
-        features = [f for f in features if f['name'] not in names] + more
+        features = [f for f in features if f['name'] not in names and not any(k in nots for k in f.get('keys', []))] + more   # (or a key it lists as no picture in its setup: its own rink's floors)
         not_picture.update(nots)
     missing = rows_check(features, not_picture, extra)
     for m in missing:
