@@ -981,7 +981,7 @@ void Holdplayer(struct SortObj *o)
 {
     o->pflags |= 1 << pfalock;
     if (o->impact == 0) {
-        if (moves_block_hold(o)) return;                  /* (an extension's: NHL 95's shot block) */
+        if (moves_block_hold(o)) return;                  /* (mods/moves.c: NHL 95's shot block) */
         SetSPA(o, SPAhook);
         return;
     }
@@ -2855,7 +2855,7 @@ topuck:
 void check4check(struct SortObj *o)
 {
     if (o->position == 0) return;
-    if (moves_block_cpu(o)) return;                       /* (an extension's: 95G's computer skater blocks the shot) */
+    if (moves_block_cpu(o)) return;                       /* (mods/moves.c: 95G's computer skater blocks the shot) */
     if (CPU_EXT && cpu_ext->check(o) >= 0) return;        /* (an extension's smarter computer: its own look for a check) */
     uint16_t d0 = (uint16_t)((0x28 - o->checking) & 0xFF);
     if (g.OptPen != 0) d0 = (uint16_t)(d0 << 1);
@@ -2875,7 +2875,7 @@ void check4check(struct SortObj *o)
         Acheck(a0, o);
         return;
     }
-    moves_block_try(o);                                   /* (an extension's: 95 PC's TryBlockShot) */
+    moves_block_try(o);                                   /* (mods/moves.c: 95 PC's TryBlockShot) */
 }
 
 /* logic94.asm:asspassrec. Assignment for catching a pass: coast until the puck is loose,

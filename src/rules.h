@@ -42,7 +42,8 @@ enum {
                                  * extension's (native/ext.h ext_rules may add choices after the game's: moves_fake_pc) */
     RULE_DROPPASS,              /* the drop pass (mods/moves.c): 1 NHL 95 Genesis's (A with the pad pulled back); 2 and on an
                                  * extension's (moves_scatter) */
-    RULE_SPARE_20,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
+    RULE_SHOTBLOCK,             /* blocking shots (mods/moves.c): 1 NHL 95 PC's (A with nobody in reach as a shot comes; defenders dive
+                                 * by their defence rating), 2 NHL 95 Genesis's (A while a shooter winds up; defenders in the line block) */
     RULE_SPARE_21,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_FIGHT_RATINGS,         /* 1: with RULE_FIGHT, each skater's fighting on NHL 93's scale, from NHLPA 93 and NHL 96 PC (the player's own
                                  * files, the host's in a session: native/fightrate.c); 0 the cartridge's (mods/fight.c fight_rating) */
@@ -189,7 +190,7 @@ int referee_drop_at_dot(void);                                             /* at
 uint8_t pen_minutes(uint16_t pen, uint8_t mins);
 int32_t pen_goal_keep(const struct Team *tm, uint8_t box, uint16_t st);
 
-/* RULE_FAKESHOT, RULE_DROPPASS (mods/moves.c), NHL 95 Genesis's moves, and an extension's (moves_fake_pc, moves_scatter, the blocks). moves_frame once a game frame (95G's CheckNewCarrier and
+/* RULE_FAKESHOT, RULE_DROPPASS, RULE_SHOTBLOCK (mods/moves.c), NHL 95's moves, and an extension's (moves_fake_pc, moves_scatter). moves_frame once a game frame (95G's CheckNewCarrier and
  * ShotTimer); moves_fake_pc in doinput_ispc's shot mode (d1 the new presses: 1 the wind up became a fake); moves_fake_g where A let go
  * passes (1: a fake shot or nothing, no pass); moves_fake_pending in SetShotMode (1: a 95G fake is starting, skip the penalty shot
  * box), moves_shot_spa the wind up it starts, moves_fake_end at doshot (1: the fake ends there, no shot); moves_drop_g where A is
@@ -232,6 +233,7 @@ int moves_block_hold(struct SortObj *o);
 int moves_block_cpu(struct SortObj *o);
 void moves_block_try(struct SortObj *o);
 int moves_blocking(const struct SortObj *o);
+int moves_block_now(struct SortObj *o);          /* (NHL 95 PC's block without TryBlockShot's dice, when one can be made: for an extension's computer) */
 int moves_pass_lane(const struct SortObj *p, const struct SortObj *o);   /* (NHL 95 PC's PassLaneChk: 1 p's pass to o is a drop pass) */
 void moves_scatter_pass(struct SortObj *o, struct SortObj *rcv);        /* (NHL 95 PC's ScatterPass: o's pass left on the ice for rcv) */
 /* RULE_PAD_EXTRA (mods/padx.c): padx_input at doinput's start (d4 the game's pad) does the extra the pad's word carries (hal.h pad_extra:
@@ -381,11 +383,14 @@ uint16_t mod_frame(uint16_t fr);
 int mod_frame_pc(uint16_t fr);
 const uint8_t *mod_spa_table(uint16_t spa);
 const uint8_t *pc_timing_table(uint16_t spa);   /* (an extension's timing of a cartridge animation, NULL for the cartridge's: spa_table asks) */
+/* anims_mf: the mod frame of NHL 95 PC picture pc, standing for the cartridge's frame cart (an extension's frames are given after the
+ * game's own, in the order it asks for them); anims_mf_of: pc's mod frame, -1 none */
+int anims_mf(int pc, int cart);
+int anims_mf_of(int pc);
 /* an extension's animations (mods/cartridge.c: none): table(n) the SPAlist-format table of mods/anims.h number n that the game
- * leaves to it (NULL: none), frame(fr) the cartridge's frame a mod frame stands for */
+ * leaves to it (NULL: none); table(-1) once the game's own frames are given, NULL (an extension gives its mod frames there, anims_mf) */
 struct anims_ext {
     const uint8_t *(*table)(int n);
-    uint16_t (*frame)(uint16_t fr);
 };
 extern const struct anims_ext *const anims_ext;
 

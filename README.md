@@ -189,6 +189,10 @@ keeps its game's rules. Off, the game is the original exactly.
 - **Weight bug fix** (Game page row, Gameplay; off in Cartridge and Sega CD, on in Recommended): the
   original sums a check's weights in a byte that wraps, so a heavy skater checked by a lighter player
   falls easily. On, the weights are summed in full.
+- **Shot blocking** (Game page row, Gameplay; NHL 95 PC in Recommended, off in Cartridge and Sega CD): NHL 95's shot blocks.
+  *NHL 95 PC*: A with nobody in reach as a shot comes dives, slides or kneels in front of it, and defenders do it themselves (by their
+  defence rating). *NHL 95 Genesis*: A while a shooter winds up (or just after the shot) kneels to block, and computer defenders in the
+  shot's line do it too. Drawn with the cartridge's nearest frames. Headless: `--rule shot_block="NHL 95 PC"`.
 - **Rink view**: 320 wide instead of the cartridge's 256, showing the whole width of the ice with
   the scoreboard and overlays in the middle (the pause screen stays 256 wide, as on the cartridge).
   *Wide* is the picture alone, what 16:9 Widescreen gives: the game plays by the cartridge's 256 (its

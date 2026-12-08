@@ -45,6 +45,15 @@ void season_ticker_real(struct Matchup *a0) { (void)a0; }
 /* mods/anims.c: every frame is a cartridge frame. */
 uint16_t mod_frame(uint16_t fr) { return fr; }
 const uint8_t *mod_spa_table(uint16_t spa) { return rom_ptr(SYM_SPAlist + spa); }
+int mod_frame_pc(uint16_t fr) { (void)fr; return -1; }
+int anims_mf(int pc, int cart) { (void)pc; return cart; }
+int anims_mf_of(int pc) { (void)pc; return -1; }
+/* mods/moves.c: NHL 95's shot blocks. The cartridge has none. */
+int moves_block_hold(struct SortObj *o) { (void)o; return 0; }
+int moves_block_cpu(struct SortObj *o) { (void)o; return 0; }
+void moves_block_try(struct SortObj *o) { (void)o; }
+int moves_blocking(const struct SortObj *o) { (void)o; return 0; }
+int moves_block_now(struct SortObj *o) { (void)o; return 0; }
 
 
 

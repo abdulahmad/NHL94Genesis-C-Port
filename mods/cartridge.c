@@ -91,10 +91,6 @@ int32_t pen_goal_keep(const struct Team *tm, uint8_t box, uint16_t st) { (void)t
 /* the PC's moves (an extension's: the cartridge has none) */
 int moves_fake_pc(uint16_t d1, struct SortObj *o) { (void)d1; (void)o; return 0; }
 int moves_scatter(struct SortObj *o, struct SortObj *rcv) { (void)o; (void)rcv; return 0; }
-int moves_block_hold(struct SortObj *o) { (void)o; return 0; }
-int moves_block_cpu(struct SortObj *o) { (void)o; return 0; }
-void moves_block_try(struct SortObj *o) { (void)o; }
-int moves_blocking(const struct SortObj *o) { (void)o; return 0; }
 int moves_pass_lane(const struct SortObj *p, const struct SortObj *o) { (void)p; (void)o; return 0; }
 void moves_scatter_pass(struct SortObj *o, struct SortObj *rcv) { (void)o; (void)rcv; }
 
@@ -140,4 +136,3 @@ void goalie_busy(struct SortObj *o) { (void)o; }
 int goalie_kneehold(struct SortObj *o) { (void)o; return 0; }
 int goalie_poke(struct SortObj *o) { (void)o; return 0; }
 uint16_t goalie_wall_spa(const struct SortObj *o, uint16_t spa) { (void)o; return spa; }
-int mod_frame_pc(uint16_t fr) { (void)fr; return -1; }

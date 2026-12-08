@@ -14,6 +14,7 @@ static const char *const view_names[2] = { "classic", "wide" };   /* (src/view.h
 static const char *const view_labels[2] = { "256 wide", "320 wide (the picture)" };
 static const char *const fight_rating_names[2] = { "cartridge", "NHLPA 93 + NHL 96" };   /* (RULE_FIGHT_RATINGS: native/fightrate.c) */
 static const char *const move95_names[2] = { "off", "NHL 95 Genesis" };   /* (NHL 95 Genesis's moves: mods/moves.c; an extension may add choices) */
+static const char *const shotblock_names[3] = { "off", "NHL 95 PC", "NHL 95 Genesis" };   /* (NHL 95's shot blocks: mods/moves.c) */
 static const char *const ticker_names[2] = { "cartridge", "from the pregame" };   /* (RULE_TICKER_HL: mods/ticker.c) */
 
 /* the rules (the numbers src/rules.h leaves free: an extension's, native/ext.h ext_rules) */
@@ -34,6 +35,7 @@ mdrt_sdl_option rule_options[RULE_COUNT] = {
     [RULE_FIGHT_RATINGS] = { "rules.fight_ratings", "Fight ratings", 2, fight_rating_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_FAKESHOT] = { "rules.fake_shot", "Fake shot", 2, move95_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_DROPPASS] = { "rules.drop_pass", "Drop pass", 2, move95_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_SHOTBLOCK] = { "rules.shot_block", "Shot blocking", 3, shotblock_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_TICKER_HL] = { "rules.ticker_highlights", "Ticker highlights", 2, ticker_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_PAD_EXTRA] = { "rules.extra_buttons", "Extra buttons", 2, off_on, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_SEASON] = { "rules.season_mode", "Season mode", 2, off_on, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
