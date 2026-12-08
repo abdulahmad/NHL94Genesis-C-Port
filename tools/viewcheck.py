@@ -70,6 +70,7 @@ INI = 'play_mode=0\nplayers=1\nteam1=26\nteam2=16\nperiod_length=0\ngoalies=0\nu
 SIDE = 'the rink side on has none'
 FEATURES = [
     {'name': 'white ice', 'on': ['--white-ice'], 'keys': ['white_ice']},
+    {'name': 'bench floor', 'on': ['--pc-bench-floor'], 'keys': ['bench_floor'], 'not': {'pause': SIDE, 'penalty': SIDE}},
 ]
 # the Game page's other rows, each with why it is not here (no layer over the rink's picture, or its own check)
 SOUND, MOVIE, MENU = 'sound only', "the Sega CD's movie and screens, not the rink", 'a menu, a choice or a debug aid, not a layer'

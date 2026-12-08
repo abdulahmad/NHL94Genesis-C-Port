@@ -100,6 +100,7 @@
 #include "sfxall.h"
 #include "mixbus.h"
 #include "whiteice.h"
+#include "benchfloor.h"
 #include "frame.h"
 #include "fight93.h"
 #include "cardcolor.h"
@@ -1218,6 +1219,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--every") && i + 1 < argc) shots_every = atol(argv[++i]);
         else if (!strcmp(argv[i], "--wav") && i + 1 < argc) wav_path = argv[++i];
         else if (!strcmp(argv[i], "--white-ice")) whiteice_set(1);
+        else if (!strcmp(argv[i], "--pc-bench-floor")) benchfloor_set(1);
         else if (!strcmp(argv[i], "--segacd-music")) { segacd_on = 1; segacd_set_music(1); }
         else if (!strcmp(argv[i], "--rink-organ") && i + 1 < argc) organ_cli = atoi(argv[++i]);   /* (the Game page's Rink organ: 0 Genesis, 1 Sega CD; an extension's choices after) */
         else if (!strcmp(argv[i], "--segacd-crowd") && i + 1 < argc) { segacd_on = 1; segacd_set_crowd(atoi(argv[++i])); }

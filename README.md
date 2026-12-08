@@ -159,6 +159,9 @@ on or off, and each machine in an online game can set it for itself. Nothing of 
 - **White ice**: the rink drawn white, as on the PC games, in place of the cartridge's pale cyan (and the glass's sheen in white). It needs no
   files from anywhere and changes only the picture, in the 4:3 and the wide rink; menus and the opening film keep their colours. Off in every
   preset (a taste). Headless: `--white-ice`.
+- **Bench/box floor**: the floors of the benches, the penalty boxes and the timekeeper's stall in NHL 95 PC's greys (*PC*) in place of
+  the cartridge's, which leaves them the ice's colour (*Genesis*). Drawn only, in 4:3, the wide rink, the instant replay and its 16:9
+  sides and the reverse angle; play is unchanged. On in *Recommended*. Headless: `--pc-bench-floor`.
 - **Fighting**: fights in the style of NHL '93, ported from its code. The row has four choices. *NHL 93*: a hard check between two players with
   fighting ratings starts a fight (the 93 odds: fighting ratings, checks taken, how long since the last fight). *NHL 92*: the 92 roll, the two
   players' aggression plus how hard the hit was, so any hard hit between aggressive players can start one. *Hybrid*: 92's aggression roll, but only
