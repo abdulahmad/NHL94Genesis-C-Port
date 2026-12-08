@@ -184,14 +184,14 @@ on or off, and each machine in an online game can set it for itself. Nothing of 
   cartridge (mods/pcsprites.c, the ROM's src/pcsprites/pcs94.asm in C): each jersey in one of a few shared jersey templates with its
   own 15 colours, a crest sprite per player in the jersey's colours, the penalty box men, the face off's close-up and the benches in
   the pair's joint colours, centre ice in the home template's slots, NHLPA 93's fights and bleeding and NHL 95 PC's shot blocks in
-  the PC's style. *4 MB cartridge*: the base templates only (each jersey in its nearest, as the 4 MB ROM); *SSF2 cartridge*: each
-  jersey in its own template where the 10 MB SSF2 ROM has one. The select-sides screen then offers each team's jerseys (home, away,
+  the PC's style. Each jersey is in its own template where the data has one,
+  else in its nearest base template. The select-sides screen then offers each team's jerseys (home, away,
   the roster set's alternates, with the jersey's name and NHL 95 PC's anthem skater in it), as the ROM's controller setup does.
   The data is the ROM build's own (its `output/pcs` folder, made by the jersey-templates scripts from your NHL 95 PC disc and the
   cartridge): it is never in this repository. Put it in a `pcs` folder in the roster set's folder (made for that set's teams:
   `pcsnum.inc`'s PcsNumTeams must be its team count), or `pcs` beside the program, or name it with `NHL94_PCS`; without it the row
-  draws the cartridge's sprites. A game rule (online, the host's); off in Cartridge and Sega CD, *SSF2 cartridge* in Recommended.
-  Headless: `--rule pc_sprites=1|2`.
+  draws the cartridge's sprites. A game rule (online, the host's); off in Cartridge and Sega CD, on in Recommended.
+  Headless: `--rule pc_sprites=1`.
 - **CPU opponent**: how the computer plays, as the NHL 94 Genesis ROM's cpu mod has it (mods/cpu.c). *Original*: the cartridge's computer.
   *Sharp*: it thinks twice as fast, takes the good shots at once (the open side, a goalie down or moving across), gets in the shot's
   lane, never jumps a face off and pulls its goalie late. *Human-like*: it thinks at a human's pace (2 to 4 frames), also aims its face
