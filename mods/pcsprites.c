@@ -11,7 +11,9 @@
  *   pcsbanks.bin   the SSF2 templates, 512 KB each: 'PCSB', bank word, 8, a full frame table, tiles counted from the bank's start
  *   pcsteams.bin   per jersey (teams x home, away, then every team's alternates) 68 bytes: SSF2 template (-1 none), 16 colours,
  *                  base template, 16 colours
- *   pcsalts.bin, pcsjname.bin, pcsalut.bin, pcsanthem.bin   the jersey selector's alternates, names, skater and its slot tables
+ *   pcsalts.bin, pcsjname.bin   the jersey selector's alternates and names
+ *   pcsanthem.bin  the selector's skater per template (NHL 95 PC's anthem frame drawn through the template, 480 bytes: template slots)
+ *   pcsalut.bin    per jersey two words: the skater's template for its SSF2 half, for its base half
  *   pcstpl.bin     per template its bank (0 base);  pcslut.bin per jersey stock slot -> template slot (SSF2 16, base 16)
  *   pcsfolut.bin   home x visitors x 4: the face off's (and the benches') joint 8 byte nibble table
  *   pcsclut.bin, pcscrest.bin   crest cell tables (SSF2 32, base 32 a jersey) and 8 x 8 crest maps
@@ -146,10 +148,10 @@ static int load(const char *dir)
     D.ntpl = (int)(D.ntpl_b / 2);
     if (D.nteams_b % JREC || D.njerseys < 2 * D.nteams) return fail(dir, "pcsteams.bin is not 68 bytes a jersey");
     if (D.nalts_b < (size_t)D.nteams * 4) return fail(dir, "pcsalts.bin is short");
-    if (D.njname_b < (size_t)D.njerseys * 16 || D.nalut_b < (size_t)D.njerseys * 32 || D.nlut_b < (size_t)D.njerseys * 32 ||
+    if (D.njname_b < (size_t)D.njerseys * 16 || D.nalut_b < (size_t)D.njerseys * 4 || D.nlut_b < (size_t)D.njerseys * 32 ||
         D.nclut_b < (size_t)D.njerseys * 64) return fail(dir, "a jersey table is short");
     if (D.nfolut_b < (size_t)D.nteams * D.nteams * 32) return fail(dir, "pcsfolut.bin is short");
-    if (D.nanthem_b < 15 * 32 || D.nboxc_b < 6 * 64 || D.ntpl < D.nbase || D.nbox_b < (size_t)D.ntpl * 14 * 32) return fail(dir, "a table is short");
+    if (D.nboxc_b < 6 * 64 || D.ntpl < D.nbase || D.nbox_b < (size_t)D.ntpl * 14 * 32) return fail(dir, "a table is short");
     if (D.ngeom_b < 4 || be16(D.geom) < 4 || be16(D.geom) > D.ngeom_b || (D.ngeom_b - be16(D.geom)) % 8) return fail(dir, "pcsgeom.bin is not a frame table");
     D.npieces = (int)((D.ngeom_b - be16(D.geom)) / 8);
     if (D.nlst_b < (size_t)D.npieces * 2 * D.nbase) return fail(dir, "pcslst.bin is short");
@@ -479,16 +481,19 @@ int pcs_jersey_skater(int team, int away, int k, uint32_t *out, int ow, int oh, 
     int sel, j = choice_jersey(team, away, k, &sel);
     struct side s;
     pick_of(team, away, j, &s);
-    const uint8_t *alut = D.alut + j * 32 + (s.bank ? 0 : 16);
+    const uint8_t *an = D.alut + j * 4 + (s.bank ? 0 : 2);   /* (the template whose skater this half draws: pixels are its slots) */
+    unsigned tp = be16(an);
+    if ((int)tp >= D.ntpl || (tp + 1) * 480u > D.nanthem_b) return -1;   /* (a folder made before the skater was drawn per template: the cartridge's skater) */
+    const uint8_t *pic = D.anthem + tp * 480;
     memset(out, 0, sizeof(uint32_t) * (size_t)ow * (size_t)oh);
     int bx = (ow - 24) / 2, by = oh - 40;
     for (int y = 0; y < 40; y++)
         for (int x = 0; x < 24; x++) {
             int col = x >> 3, tile = y < 32 ? col * 4 + (y >> 3) : 12 + col;   /* (3 x 4 tiles, then 3 x 1: column order) */
-            const uint8_t *t = D.anthem + tile * 32 + (y & 7) * 4 + ((x & 7) >> 1);
+            const uint8_t *t = pic + tile * 32 + (y & 7) * 4 + ((x & 7) >> 1);
             int v = x & 1 ? *t & 15 : *t >> 4;
             if (!v) continue;
-            int slot = alut[v] & 15;
+            int slot = v;
             out[(by + y) * ow + bx + x] = 0xFF000000u | rgb((uint16_t)be16(s.colours + 2 * slot));
         }
     return 0;
