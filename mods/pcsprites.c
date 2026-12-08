@@ -37,9 +37,10 @@
 #include "symbols_gen.h"
 #include "anim_gen.h"
 
-#define PCS_WIN 0xC00000u          /* the two sides' windows, 512 KB each (home, visitors): nothing else is there on the bus */
+#define PCS_WIN 0xC00000u          /* the two sides' windows, 512 KB each (home, visitors): nothing else is there on the bus (the season's
+                                    * images end below 0xC00000, mods/arenas.c's maps are 0xD00000-0xD5FFFF, NHL 93's fight frames 0xD80000 up) */
 #define PCS_WIN_SIZE 0x80000u
-#define PCS_MISC 0xDF0000u         /* each player's crest tile (12 x 32 bytes), then the remap tables */
+#define PCS_MISC 0xD70000u         /* each player's crest tile (12 x 32 bytes), then the remap tables */
 #define MISC_NIB 0x200u            /* the home jersey's nibble table (centre ice) */
 #define MISC_PAIR 0x208u           /* the pair's joint table (face off, benches) */
 #define JREC 68

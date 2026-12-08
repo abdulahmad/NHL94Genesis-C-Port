@@ -470,6 +470,7 @@ void R_ReadNameLog(void) { ReadNameLog(); }
 void R_UpdatePlayoffLevel(void) { UpdatePlayoffLevel(); }
 void R_PlayoffScreen(void) { PlayoffScreen(); }
 void R_MakeTree(void) { MakeTree(); }
+void R_ClearShootout(void) { ClearShootout(); }   /* (a season shootout: SeasonShootoutStart) */
 void R_ExitStatsScreen(void) { ExitStatsScreen(); }
 void R_ExitToOpening(void) { season_reset(); ExitToOpening(); }
 void R_Opening2(void) { season_reset(); restart_at(Opening2); }
