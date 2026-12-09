@@ -111,6 +111,7 @@
 #include "square.h"
 #include "compose.h"
 #include "layers.h"
+#include "logocolor.h"
 #include "ext.h"
 #include "rules.h"
 #include "view.h"
@@ -1223,6 +1224,10 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--every") && i + 1 < argc) shots_every = atol(argv[++i]);
         else if (!strcmp(argv[i], "--wav") && i + 1 < argc) wav_path = argv[++i];
         else if (!strcmp(argv[i], "--white-ice")) whiteice_set(1);
+        else if (!strcmp(argv[i], "--real-ice")) logocolor_ice(1);   /* (the Game page's Centre ice logo: Realistic) */
+        else if (!strcmp(argv[i], "--ice-text")) logocolor_ice_text(1);   /* (its Centre ice arena text) */
+        else if (!strcmp(argv[i], "--ice-line")) logocolor_ice_line(1);   /* (its Centre red line: Realistic) */
+        else if (!strcmp(argv[i], "--full-logos")) logocolor_set(1);   /* (the Game page's Full-colour logos) */
         else if (!strcmp(argv[i], "--pc-bench-floor")) benchfloor_set(1);
         else if (!strcmp(argv[i], "--rink-lines") && i + 1 < argc) rinklines_set(atoi(argv[++i]));   /* (the Game page's Rink lines: 1 solid, 2 today's) */
         else if (!strcmp(argv[i], "--button-icons") && i + 1 < argc) btnicons_set(atoi(argv[++i]));   /* (the Game page's Button icons: 1 PlayStation, 2 Xbox, 3 Auto) */
