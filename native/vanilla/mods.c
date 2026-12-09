@@ -42,6 +42,7 @@ void ticker_after_init(void) {}
 /* mods/ticker.c: the season mod's real out-of-town games (no season in the cartridge: never MU_REAL). */
 void season_ticker_score(struct Matchup *a0) { (void)a0; }
 void season_ticker_real(struct Matchup *a0) { (void)a0; }
+const uint8_t *season_ticker_label(const struct Matchup *gs) { (void)gs; return NULL; }
 
 /* mods/anims.c: every frame is a cartridge frame. */
 uint16_t mod_frame(uint16_t fr) { return fr; }
