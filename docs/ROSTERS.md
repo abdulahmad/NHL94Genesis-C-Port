@@ -364,7 +364,8 @@ keeps all losses in the record's L byte and each team's overtime losses in a byt
 made before still opens. Simulated ties go to overtime and are won there 40% of the time.
 
 `[rules]` switches game mods that belong to a league: a ROM build from the league ticks the matching mods (NHL94Genesis
-`tools/league/rules.js` reads them), and the 2013-today format has hybrid icing.
+`tools/league/rules.js` reads them), and the 2013-today format has both. The port's Game page rows *Faceoffs on the
+dots* and *Icing* (Fixes > NOSE4Web) are *League's* in every preset: the roster set playing says.
 
 The limits are the cartridge's: 2 to 8 teams a division, at most 6 divisions, division names up to 14 letters and
 conference names up to 20. `--check-rosters` and the build (`npm run league:check`) say which rule a league breaks.

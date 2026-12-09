@@ -2440,6 +2440,7 @@ long rosters_next_package(uint8_t **out)
     return n ? (long)n : fail("%s cannot be packed", next_dir);
 }
 int rosters_next_is_cartridge(void) { return !next_dir[0]; }
+const char *rosters_next_dir(void) { return next_dir; }
 uint64_t rosters_hash(void) { return now.hash; }
 const char *rosters_dir(void) { return now.dir; }
 int rosters_classic_teams(void) { return !now.dir[0] || is_builtin(now.dir); }

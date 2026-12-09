@@ -245,13 +245,14 @@ keeps its game's rules. Off, the game is the original exactly.
 - **NOSE4Web fixes** (Game page row, Fixes > NOSE4Web; *Recommended* in Recommended, off in Cartridge and Sega CD): bug fixes found by
   the NHL94 Match Viewer project and brought to NHL 94 ROMs by NOSE4Web (Tickenest), the NHL 94 Genesis ROM's `nose4web` mods,
   written here from their descriptions (our own code: NHL94Genesis `docs/NOSE4WEB.md`). *Recommended* turns on all but the
-  runaway speed fix (a fun bug), the two league rules (faceoffs on the dots, hybrid icing) and the instigator's minor; *All*
-  every one; *Custom* keeps the rows as you set them. Each fix has its own row on the NOSE4Web page's sub-pages
+  runaway speed fix (a fun bug) and the instigator's minor; *All* every one; *Custom* keeps the rows as you set them. Each fix has its own row on the NOSE4Web page's sub-pages
   (changing one by hand moves this row to match): comeback bonus, aggression rating, power play ratings (the cartridge's rosters),
   sweep checks with penalties off, penalty shot calls, forwards' awareness, runaway speed, penalty shot retakes and the ghost
   puck, repeated checks, the line change freeze, the give and go assist, the puck won back assist, one-timer assists, stick
   saves as shots, three skaters at least, the rocket pass, the organ after a pause, faceoffs on the dots, hybrid icing and the
-  instigator serving his own minor. Game rules (online, the host's), kept in saved games as three bytes, a bit a fix
+  instigator serving his own minor. The two league rules, *Faceoffs on the dots* and *Icing*, are *League's* in every
+  preset: the roster set's `format.ini` `[rules]` says (`faceoff_dots`, `icing`; the cartridge's rosters: neither),
+  else *Off*/*On* or *Touch*/*Hybrid* by hand; *All* sets them on. Game rules (online, the host's), kept in saved games as three bytes, a bit a fix
   (`rules.fixes_1` to `rules.fixes_3`, src/rules.h `FIX_x`).
 - **Shot blocking** (Game page row, Gameplay; NHL 95 PC in Recommended, off in Cartridge and Sega CD): NHL 95's shot blocks.
   *NHL 95 PC*: A with nobody in reach as a shot comes dives, slides or kneels in front of it, and defenders do it themselves (by their

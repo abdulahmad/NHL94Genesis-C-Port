@@ -226,3 +226,28 @@ int league_format_names(const char *dir, int teams, int (*team_of)(const char *a
         }
     return 1;
 }
+
+void league_rules(const char *dir, int *dots, int *hybrid)
+{
+    char path[1200], line[512], sec[32] = "";
+    *dots = *hybrid = 0;
+    if (!dir || !*dir) return;
+    snprintf(path, sizeof path, "%s/format.ini", dir);
+    FILE *f = fopen(path, "r");
+    if (!f) return;
+    while (fgets(line, sizeof line, f)) {
+        char *p = line;
+        trim(p);
+        if (!*p || *p == ';' || *p == '#') continue;
+        if (*p == '[') { char *e = strchr(p, ']'); if (e) *e = 0; snprintf(sec, sizeof sec, "%.31s", p + 1); trim(sec); continue; }
+        char *eq = strchr(p, '=');
+        if (!eq || !same(sec, "rules")) continue;
+        *eq = 0;
+        char *k = p, *v = eq + 1, *cm = strpbrk(v, ";#");
+        if (cm) *cm = 0;
+        trim(k); trim(v);
+        if (same(k, "faceoff_dots")) *dots = same(v, "1") || same(v, "yes") || same(v, "true") || same(v, "on");
+        else if (same(k, "icing")) *hybrid = same(v, "hybrid");
+    }
+    fclose(f);
+}
