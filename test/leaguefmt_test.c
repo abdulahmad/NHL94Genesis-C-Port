@@ -81,10 +81,12 @@ int main(void)
     { const char *n[] = { "Northeast", "Atlantic", "Southeast", "Central", "Northwest", "Pacific" }, *c[] = { "Eastern", "Eastern", "Eastern", "Western", "Western", "Western" }; int s[] = { 5, 5, 5, 5, 5, 5 }; divisions(n, c, s, 6); }
     assert(league_format(dir, 30, team_of, b, why, sizeof why) == 1 && b[SF_DIVISIONS] == 6 && b[SF_CONFDIVS] == 3 && b[SF_GROUPS + 9 * 5] == 5);
     assert(b[SF_OVERTIME] == 0);
-    /* overtime: a shootout league (2), a tie (0, the cartridge's), nothing else */
+    /* overtime: a shootout league (2), ties + overtime losses (1), a tie (0, the cartridge's), nothing else */
     put("format.ini", "[season]\novertime = shootout\n[conferences]\nEastern = Northeast, Atlantic, Southeast\nWestern = Central, Northwest, Pacific\n[playoffs]\ndivision_spots = 1\nseeding = conference\n");
     assert(league_format(dir, 30, team_of, b, why, sizeof why) == 1 && b[SF_OVERTIME] == 2);
-    put("format.ini", "[season]\novertime = tie-otl\n");
+    put("format.ini", "[season]\novertime = tie-otl\n[conferences]\nEastern = Northeast, Atlantic, Southeast\nWestern = Central, Northwest, Pacific\n[playoffs]\ndivision_spots = 1\nseeding = conference\n");
+    assert(league_format(dir, 30, team_of, b, why, sizeof why) == 1 && b[SF_OVERTIME] == 1);
+    put("format.ini", "[season]\novertime = sudden-death\n");
     assert(league_format(dir, 30, team_of, b, why, sizeof why) == -1 && strstr(why, "overtime"));
     snprintf(cmd, sizeof cmd, "rm -rf %s", dir);
     (void)!system(cmd);
