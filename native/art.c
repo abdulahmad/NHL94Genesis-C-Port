@@ -397,7 +397,10 @@ int art_ice_make_full(const struct romsrc *s, const uint8_t *px, int w, int h, i
 
     for (int icy = 0; icy < fch; icy++)
         for (int icx = 0; icx < fcw; icx++) {
-            if (!ice_cell_opaque(px, w, icx, icy)) continue;
+            /* A clear cell of the stock crest box is still a tile. The rink has no ice tile
+             * there, so leaving it out shows a hole. Colour 0 of the home line is the ice. */
+            const int in_box = icx >= pad_x && icy >= pad_y && icx < pad_x + rink.cw && icy < pad_y + rink.ch;
+            if (!ice_cell_opaque(px, w, icx, icy) && !in_box) continue;
             const int mx = mx0 + icx, my = my0 + icy;
             if (mx < 0 || my < 0 || mx >= rink.w || my >= rink.h) continue;
             uint16_t oldw = rs16(s, rink.map + 4 + 2u * (uint32_t)(my * rink.w + mx));
