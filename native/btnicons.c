@@ -36,6 +36,11 @@ static SDL_atomic_t row, pad = { BTNICONS_GENESIS };
 void btnicons_set(int v) { SDL_AtomicSet(&row, v < 0 || v > BTNICONS_AUTO ? 0 : v); }
 int btnicons_on(void) { return SDL_AtomicGet(&row) != BTNICONS_GENESIS; }
 void btnicons_pad(int kind) { SDL_AtomicSet(&pad, kind); }
+int btnicons_for(int kind)
+{
+    int r = SDL_AtomicGet(&row);
+    return r == BTNICONS_AUTO ? kind : r;
+}
 int btnicons_now(void)
 {
     int r = SDL_AtomicGet(&row);
