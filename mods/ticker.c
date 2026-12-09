@@ -16,23 +16,29 @@ uint16_t ticker_init_periods(void)
 
 /* With the rule, a pregame always has a highlight (Abdul: 'they didn't play any highlights in pregame'): when InitScores left no other
  * game in its 3rd period within a goal (1 time in 2 or so), one game the game's own random picks of those not over is played on to
- * its 3rd period, and when it is not within a goal the losing side's score is brought to one goal behind */
+ * its 3rd period, and when it is not within a goal the losing side's score is brought to one goal behind. A season game's ticker
+ * (MU_REAL, today's real results): only a game that ended one goal apart, its scores left to season_ticker_score (tied at the
+ * end of its 3rd, the highlight asked, the real result after it). Before 2026-12-09 season games were skipped. */
 void ticker_after_init(void)
 {
     if (!RULE(RULE_TICKER_HL) || (int16_t)g.gamelevel > 1) return;
     int16_t n = (int16_t)GetShifter(NULL);
-    for (int16_t d1 = n; d1 >= 0; d1--) if (g.matchups[d1].gsflags & MU_REAL) return;   /* (a season game: the day's real results) */
     int cand[64], nc = 0;
     for (int16_t d1 = n; d1 >= 0; d1--) {
         struct Matchup *a0 = &g.matchups[d1];
         if ((uint16_t)d1 == g.gamenum || (a0->gsflags & MU_SERIES_OVER)) continue;
         int16_t d = (int16_t)(a0->gss1 - a0->gss2);
         if (a0->gsper == 3 && d <= 1 && d >= -1) return;   /* (one will come) */
+        if (a0->gsflags & MU_REAL) {                      /* a season game's real result: only a game that ended one goal apart */
+            int16_t r = (int16_t)(a0->gspotwins - a0->gspobwins);
+            if (r != 1 && r != -1) continue;
+        }
         if (a0->gsper <= 3 && nc < 64) cand[nc++] = d1;
     }
     if (!nc) return;
     struct Matchup *a0 = &g.matchups[cand[randomd0((uint16_t)nc)]];
     while (a0->gsper < 3) SetScore(a0);
+    if (a0->gsflags & MU_REAL) return;                    /* (season_ticker_score keeps a real game's scores: tied at its 3rd) */
     if ((int16_t)(a0->gss1 - a0->gss2) > 1) a0->gss2 = (uint16_t)(a0->gss1 - 1);
     else if ((int16_t)(a0->gss2 - a0->gss1) > 1) a0->gss1 = (uint16_t)(a0->gss2 - 1);
 }
