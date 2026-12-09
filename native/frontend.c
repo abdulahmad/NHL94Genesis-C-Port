@@ -1167,7 +1167,7 @@ static const struct { const char *key, *label; int recommended; const char *help
     [FIX_FODOTS] = { "faceoff_dots", "Faceoffs on the dots", 0, "Every faceoff on one of the nine dots, as today: centre ice after a goal, the penalised team's end after a penalty, else the nearest dot. A league rule. League's: as the roster set's format.ini says (faceoff_dots; the cartridge's rosters: off); Off or On whatever the set says." },
     [FIX_HYBRIDICING] = { "icing", "Icing", 0, "Touch: the cartridge's icing, called when a defender touches the puck. Hybrid: decided as the puck crosses the goal line, by who is nearer the end zone dot. A league rule. League's: as the roster set's format.ini says (icing; the cartridge's rosters: touch)." },
     [FIX_INSTIGATOR] = { "fix_instigator", "Instigator serves his minor", 0, "With Fighting on: the instigator's minor goes to the player who started the fight, not to a teammate." },
-    [FIX_GREENFAN] = { "fix_greenfan", "The fan in green", 0, "On the penalty screen's side-on rink: the crowd fan beside the stairs gets his own arm and leg tiles back (the cartridge's map used pieces of other fans)." },
+    [FIX_GREENFAN] = { "fix_greenfan", "The fan in green", 1, "On the penalty screen's side-on rink: the crowd fan beside the stairs gets his own arm and leg tiles back (the cartridge's map used pieces of other fans)." },
 };
 _Static_assert(FIX_COUNT == 21, "the Game page's layout lists 21 fix rows");
 static const char *const nose_names[4] = { "off", "recommended", "all", "custom" };
