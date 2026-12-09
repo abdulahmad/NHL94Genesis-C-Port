@@ -157,7 +157,7 @@ struct team {
     /* its art from the folder (art/): its logo (and the logo's colours), its banners, its centre ice */
     uint8_t logo[ART_LOGO * ART_LOGO], banners[ART_BANNER_H * ART_BANNER_W], ice[ICE_MAX];
     uint16_t logo_pal[16];
-    int has_logo, has_banners, has_ice, ice_crowd;   /* (ice_crowd: its centre ice in the crowd's colours, art_ice_crowd) */
+    int has_logo, has_banners, has_ice, ice_crowd, ice_w, ice_h;   /* (ice_w/h: art/ice/ picture size; ice_crowd: crowd palette) */
     /* its logo and centre ice in full colour (art/logos/rgba/ABBR.png 48 x 48, art/ice/rgba/ABBR.png up to 128 x 128, centred on the
      * game's centre ice): drawn over the game's own, pixel for pixel, blended into what is behind them (logocolor.c) */
     uint32_t logo_rgba[ART_LOGO * ART_LOGO], ice_rgba[ICE_MAX];
@@ -1065,17 +1065,22 @@ static int read_art(const char *dir, struct folder *L)
             T->has_banners = 1;
         }
         const char *ik = "ice";
+        const int full_ice = !strcmp(rosters_ice_kind, "ice/full");
+        const int pw = full_ice ? 0 : iw, ph = full_ice ? 0 : ih;
         if (strcmp(rosters_ice_kind, "ice")) {           /* (another crest of the set's, where it has one) */
-            if ((r = art_png(dir, rosters_ice_kind, T->abbr, &p, iw, ih)) < 0) return -1;
+            if ((r = art_png(dir, rosters_ice_kind, T->abbr, &p, pw, ph)) < 0) return -1;
             if (r) { ik = rosters_ice_kind; mdrt_png_free(&p); }
         }
-        if ((r = art_png(dir, ik, T->abbr, &p, iw, ih)) < 0) return -1;
+        if ((r = art_png(dir, ik, T->abbr, &p, strcmp(ik, "ice/full") ? iw : pw, strcmp(ik, "ice/full") ? ih : ph)) < 0)
+            return -1;
         if (r) {
             snprintf(path, sizeof path, "%s/art/%s/%s.png", dir, ik, T->abbr);
-            r = art_indexes(path, &p, 0, 0, iw, ih, ice_pal, 16, 0, T->ice);
+            r = art_indexes(path, &p, 0, 0, p.width, p.height, ice_pal, 16, 0, T->ice);
             T->ice_crowd = r == 0 && art_ice_crowd(cs, &p);
             mdrt_png_free(&p);
             if (r < 0) return fail("%s", art_error());
+            T->ice_w = p.width;
+            T->ice_h = p.height;
             T->has_ice = 1;
         }
         if ((r = art_png(dir, "logos/rgba", T->abbr, &p, ART_LOGO, ART_LOGO)) < 0) return -1;
@@ -1862,7 +1867,7 @@ static int build(struct folder *L, const uint8_t *c, struct built *B)
             size_t ice_rom = ART_ICE_BYTES;
             if (full) {
                 if (art_ice(cs, T->art, px, &w, &h, pal) < 0
-                    || art_ice_make_full(cs, T->ice, w, h, T->ice_crowd, ice_full, sizeof ice_full, &ice_len) < 0) {
+                    || art_ice_make_full(cs, T->ice, T->ice_w, T->ice_h, T->ice_crowd, ice_full, sizeof ice_full, &ice_len) < 0) {
                     free(photo_at);
                     free(b.b);
                     return fail("%s: %s", T->abbr, art_error());
