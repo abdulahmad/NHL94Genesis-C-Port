@@ -333,28 +333,147 @@ int art_ice_make(const struct romsrc *s, const uint8_t *px, int w, int h, uint8_
     return 0;
 }
 
-/* a full-circle crest for the expansion ROM (ART_ICE_FULL, NHL94Genesis docs/CENTRE_ICE_ROM.md). A 48 x 32 picture is
- * stored as kind 2 with 24 main tiles only (smoke test); larger circles need the tile allocator (handoff). */
+static int ice_cell_opaque(const uint8_t *px, int w, int icx, int icy)
+{
+    for (int y = 0; y < 8; y++)
+        for (int x = 0; x < 8; x++)
+            if (px[(icy * 8 + y) * w + icx * 8 + x]) return 1;
+    return 0;
+}
+
+static void ice_cell_tile(const uint8_t *px, int w, int icx, int icy, uint16_t word, uint8_t t[32])
+{
+    memset(t, 0, 32);
+    for (int y = 0; y < 8; y++)
+        for (int x = 0; x < 8; x++) {
+            int sx = word & 0x800 ? 7 - x : x, sy = word & 0x1000 ? 7 - y : y;
+            int col = px[(icy * 8 + y) * w + icx * 8 + x] & 0xF;
+            t[sy * 4 + sx / 2] |= (uint8_t)(col << (sx & 1 ? 0 : 4));
+        }
+}
+
+struct ice_full_slot { uint8_t tile[32]; int pool, slot; };   /* pool: 0 main, 1 $6F0, 2 $7C0 */
+
+static int ice_full_slot_of(struct ice_full_slot *tab, int n, const uint8_t t[32])
+{
+    for (int i = 0; i < n; i++)
+        if (!memcmp(tab[i].tile, t, 32)) return i;
+    return -1;
+}
+
+/* a full-circle crest for the expansion ROM (ART_ICE_FULL, NHL94Genesis docs/CENTRE_ICE_ROM.md) */
 int art_ice_make_full(const struct romsrc *s, const uint8_t *px, int w, int h, int crowd, uint8_t *out, size_t out_cap, size_t *out_len)
 {
     if (rink_of(s, &rink) < 0) return -1;
-    if (w != rink.cw * 8 || h != rink.ch * 8)
-        return fail("a full-circle centre ice picture is %d x %d; only the %d x %d smoke layout is packed until the circle allocator lands",
-                    w, h, rink.cw * 8, rink.ch * 8);
-    uint8_t classic[ART_ICE_BYTES];
-    if (art_ice_make(s, px, w, h, classic) < 0) return -1;
-    const size_t tiles = 24u * 32u;
-    const size_t need = 10 + tiles + 2u;   /* header, tiles, nPatchRev = 0 */
+    if (w & 7 || h & 7 || w < rink.cw * 8 || h < rink.ch * 8)
+        return fail("a full-circle centre ice picture must be a multiple of 8 px and at least %d x %d", rink.cw * 8, rink.ch * 8);
+    if (w > 128 || h > 128) return fail("a full-circle centre ice picture can be up to 128 x 128");
+
+    if (w == rink.cw * 8 && h == rink.ch * 8) {              /* classic box: 24 main tiles, no patches */
+        uint8_t classic[ART_ICE_BYTES];
+        if (art_ice_make(s, px, w, h, classic) < 0) return -1;
+        const size_t tiles = 24u * 32u, need = 10 + tiles + 2u;
+        if (out_cap < need) return fail("internal buffer too small for ART_ICE_FULL");
+        memset(out, 0, need);
+        out[0] = ART_ICE_FULL;
+        out[1] = (uint8_t)(crowd ? 1 : 0);
+        out[2] = 24;
+        memcpy(out + 10, classic + 10, tiles);
+        *out_len = need;
+        return 0;
+    }
+
+    const int fcw = w / 8, fch = h / 8;
+    const int pad_x = (fcw - rink.cw) / 2, pad_y = (fch - rink.ch) / 2;
+    const int mx0 = rink.x0 - pad_x, my0 = rink.y0 - pad_y;
+
+    struct {
+        int mx, my, icx, icy;
+        uint16_t oldw, neww;
+        int slot;
+    } cell[512];
+    struct ice_full_slot slots[ART_ICE_MAIN_MAX + ART_ICE_6F0_MAX + ART_ICE_7C0_MAX];
+    int nslots = 0, nmain = 0, n6 = 0, n7 = 0, ncell = 0;
+
+    for (int icy = 0; icy < fch; icy++)
+        for (int icx = 0; icx < fcw; icx++) {
+            if (!ice_cell_opaque(px, w, icx, icy)) continue;
+            const int mx = mx0 + icx, my = my0 + icy;
+            if (mx < 0 || my < 0 || mx >= rink.w || my >= rink.h) continue;
+            uint16_t oldw = rs16(s, rink.map + 4 + 2u * (uint32_t)(my * rink.w + mx));
+            uint8_t t[32];
+            ice_cell_tile(px, w, icx, icy, oldw, t);
+            int si = ice_full_slot_of(slots, nslots, t);
+            if (si < 0) {
+                if (nslots >= (int)(sizeof slots / sizeof slots[0])) return fail("too many unique centre ice tiles");
+                si = nslots++;
+                memcpy(slots[si].tile, t, 32);
+                if (nmain < ART_ICE_MAIN_MAX) {
+                    slots[si].pool = 0;
+                    slots[si].slot = nmain++;
+                } else if (n6 < ART_ICE_6F0_MAX) {
+                    slots[si].pool = 1;
+                    slots[si].slot = n6++;
+                } else if (n7 < ART_ICE_7C0_MAX) {
+                    slots[si].pool = 2;
+                    slots[si].slot = n7++;
+                } else
+                    return fail("full-circle centre ice needs more than %d tiles for this team", ART_ICE_MAIN_MAX + ART_ICE_6F0_MAX + ART_ICE_7C0_MAX);
+            }
+            if (ncell >= 512) return fail("too many centre ice map cells");
+            cell[ncell].mx = mx;
+            cell[ncell].my = my;
+            cell[ncell].icx = icx;
+            cell[ncell].icy = icy;
+            cell[ncell].oldw = oldw;
+            cell[ncell].slot = si;
+            ncell++;
+        }
+
+    const int main_base = rink.count - nmain;
+    for (int i = 0; i < ncell; i++) {
+        const struct ice_full_slot *sl = &slots[cell[i].slot];
+        int ch = sl->pool == 0 ? main_base + sl->slot : sl->pool == 1 ? 0x6F0 + sl->slot : 0x7C0 + sl->slot;
+        cell[i].neww = (uint16_t)((cell[i].oldw & 0xF800) | (ch & 0x7FF));
+    }
+
+    int npatch = 0;
+    for (int i = 0; i < ncell; i++)
+        if (cell[i].neww != cell[i].oldw) npatch++;
+
+    const size_t tile_bytes = (size_t)(nmain + n6 + n7) * 32u;
+    const size_t need = 10 + tile_bytes + (size_t)npatch * 4u + 2u;
     if (out_cap < need) return fail("internal buffer too small for ART_ICE_FULL");
     memset(out, 0, need);
     out[0] = ART_ICE_FULL;
     out[1] = (uint8_t)(crowd ? 1 : 0);
-    out[2] = 24;
+    out[2] = (uint8_t)nmain;
     out[3] = 0;
-    memcpy(out + 10, classic + 10, tiles);
-    out[10 + tiles] = 0;
-    out[11 + tiles] = 0;
-    *out_len = need;
+    out[4] = (uint8_t)n6;
+    out[5] = 0;
+    out[6] = (uint8_t)n7;
+    out[7] = 0;
+    out[8] = (uint8_t)npatch;
+    out[9] = (uint8_t)(npatch >> 8);
+
+    uint8_t *tiles = out + 10;
+    for (int i = 0; i < nslots; i++) {
+        int idx = slots[i].pool == 0 ? slots[i].slot : slots[i].pool == 1 ? nmain + slots[i].slot : nmain + n6 + slots[i].slot;
+        memcpy(tiles + 32 * (size_t)idx, slots[i].tile, 32);
+    }
+
+    uint8_t *patch = tiles + tile_bytes;
+    for (int i = 0; i < ncell; i++) {
+        if (cell[i].neww == cell[i].oldw) continue;
+        uint16_t vram = (uint16_t)(ART_ICE_VRAM_MAP2 + 2u * (uint32_t)(cell[i].my * ART_ICE_PLANE_W + cell[i].mx));
+        *patch++ = (uint8_t)vram;
+        *patch++ = (uint8_t)(vram >> 8);
+        *patch++ = (uint8_t)cell[i].neww;
+        *patch++ = (uint8_t)(cell[i].neww >> 8);
+    }
+    *patch++ = 0;
+    *patch++ = 0;
+    *out_len = (size_t)(patch - out);
     return 0;
 }
 
