@@ -132,6 +132,10 @@ void ext_frame(void);
 void ext_mix(int32_t *mixed, int n, int rate);
 /* the pads, as the game is about to read them (n of them) */
 void ext_pads(uint16_t *b, int n);
+/* the extension's own menus with the buttons of today's pads (Button icons PlayStation, Xbox or Auto on such a pad): 1 while one is
+ * up, face[0..2] the Genesis button (MDRT_PAD_A, _B or _C) the south, east and west face buttons press there (by position they are
+ * B, C and A); 0: the buttons by position. Read on the window's thread as the pads are read, before they go online */
+int ext_menu_faces(uint16_t face[3]);
 
 /* the command line (native/main.c): argv[*i] is an option this game does not know; 1 if it is the extension's (it moves *i
  * past any value it takes), 0 if not. ext_setup once every option is read: -1 to go on, else the program's exit code */

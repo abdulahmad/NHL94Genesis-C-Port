@@ -3,6 +3,7 @@
  * games (Intermission, DoHiLights, StartHL, StartHL2). Cut from penalty94.asm as the asm is. */
 #include <string.h>
 #include "game.h"
+#include "greenfan.h"
 #include "anim_gen.h"
 #include "hal.h"
 #include "rom.h"
@@ -86,6 +87,7 @@ void SetHor(void)
     printz(str_SetHor_1, sizeof str_SetHor_1);
     uint32_t a1 = ART(HorRinkMap) + rd32(rom_ptr(ART(HorRinkMap)) + 4);
     dobitmap(0, a1, ART(HorRinkTiles), 0, 0, 0x20, 0x1C, g.rinkvrcset, 0);   /* a0 (the palette) is not set */
+    greenfan_patch_hor_rink(a1);
     USBoard();
     if (g.sflags & HI(sfpz)) return;
     DoFill(0x800, g.maps[0].vram, 0x7FF);

@@ -13,6 +13,7 @@ int btnicons_on(void);
 void btnicons_pad(int kind);
 int btnicons_pad_kind(void *sdl_game_controller);
 int btnicons_now(void);                    /* the set drawn now: BTNICONS_GENESIS .. BTNICONS_XBOX */
+int btnicons_for(int kind);                /* the set for a pad of that kind (btnicons_pad_kind): the row's, or under Auto the kind */
 /* a 4:3 picture (w x h, rows pitch apart): the icons over the game's cells */
 void btnicons_present(const struct mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch);
 /* the 16:9 instant replay's moved icon and banner (wide.c rw_windows / rw_draw): the targets found on the VDP before they are moved,

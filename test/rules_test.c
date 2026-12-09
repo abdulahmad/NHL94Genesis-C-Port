@@ -57,6 +57,8 @@ static void nose4web(void)
     for (int f = 0; f < FIX_COUNT; f++) CHECK(!FIX(f));
     rules[RULE_FIXES_3] = 1 << (FIX_INSTIGATOR - 16);
     CHECK(FIX(FIX_INSTIGATOR) && !FIX(FIX_HYBRIDICING) && !FIX(FIX_COMEBACK));
+    rules[RULE_FIXES_3] = (uint8_t)(1 << (FIX_GREENFAN - 16));
+    CHECK(FIX(FIX_GREENFAN) && !FIX(FIX_INSTIGATOR));
     classic_rules();
     struct Team tm;
     static const int gg[] = { 3, 2, 1, 2, 1 };             /* C to B to A to B to A */

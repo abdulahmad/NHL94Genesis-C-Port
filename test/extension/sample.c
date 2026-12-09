@@ -62,6 +62,7 @@ void ext_jerseys_picked(int side, int team, int k) { (void)side; (void)team; (vo
 void ext_frame(void) { frames++; }
 void ext_mix(int32_t *mixed, int n, int rate) { (void)mixed; (void)n; (void)rate; }
 void ext_pads(uint16_t *b, int n) { (void)b; (void)n; }
+int ext_menu_faces(uint16_t face[3]) { (void)face; return 0; }
 int ext_arg(int argc, char **argv, int *i)
 {
     if (strcmp(argv[*i], "--sample-hello")) return 0;
