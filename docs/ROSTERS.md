@@ -330,7 +330,8 @@ tabs) makes them for any league.
 [season]
 name = 1993-94 NHL
 games = 84                 ; each team's games (schedule.csv's, said if they differ)
-overtime = tie             ; tie (the cartridge's: ties, a 10:00 overtime) or shootout (a 5:00 overtime, then a shootout)
+overtime = tie             ; tie (the cartridge's: ties, a 10:00 overtime), tie-otl (a 5:00 overtime, then a tie; a loss in it
+                           ; is a point) or shootout (a 5:00 overtime, then a shootout)
 
 [conferences]              ; each conference's divisions in the standings' order (1 or 2 conferences, 1 to 3 divisions)
 Eastern = Northeast, Atlantic
@@ -356,8 +357,15 @@ overtime, then a shootout of 3 rounds and sudden death; a loss in either is an o
 game straight after (the season saves it as the home team's win until it is over); simulated games go to overtime or a
 shootout at random. The shootout's goal counts in the score and the standings, not in the players' or goalies' stats.
 
+`overtime = tie-otl` (the LEAGUE=32 season, the NHL of 1999-2005): a regular season game tied after regulation plays a 5:00
+overtime and stays a tie if nobody scores. A tie is a point, and so is a loss in overtime. The standings say `W L T OTL Pts
+GP` (L is losses in regulation; games remaining are left out for room); a team's stats page says `W,L,T,OTL,Pts`. The save
+keeps all losses in the record's L byte and each team's overtime losses in a byte past the old end of the save, so a save
+made before still opens. Simulated ties go to overtime and are won there 40% of the time.
+
 `[rules]` switches game mods that belong to a league: a ROM build from the league ticks the matching mods (NHL94Genesis
-`tools/league/rules.js` reads them), and the 2013-today format has hybrid icing.
+`tools/league/rules.js` reads them), and the 2013-today format has both. The port's Game page rows *Faceoffs on the
+dots* and *Icing* (Fixes > NOSE4Web) are *League's* in every preset: the roster set playing says.
 
 The limits are the cartridge's: 2 to 8 teams a division, at most 6 divisions, division names up to 14 letters and
 conference names up to 20. `--check-rosters` and the build (`npm run league:check`) say which rule a league breaks.
@@ -386,6 +394,8 @@ over them in any editor.
 | `logos/dark/ABBR_alt1.png` ... `_alt3` | 48 x 48 | any (RGBA): the crest of the `colours.csv` jersey alt1 ... alt3, for the score box while the team wears that jersey; none: its logo |
 | `banners/ABBR.png` | 88 x 32 | the top half: the playoff bracket's and the game's top bar's banner, colours 0-63 (four lines of 16, one line to each 8 x 8 cell); the bottom half: the setup screen's banner, colours 64-79 (65-68 are the team's own) |
 | `ice/ABBR.png` | 48 x 32 | the home team's colours (palette line 2); only the centre ice is read back, the rest shows where it goes. An indexed PNG whose palette is the crowd's (line 1 in play: `EE8 CCC 888 444 222 08C 06A 000 822 600 042 020 04A 006 66A 246`) is drawn in the crowd's line instead, the same in every game (an All-Star Game's: `mods/crowdice.c`; the ROM keeps it as the first byte of the team's centre ice picture, 1) |
+| `ice/turned/ABBR.png` | 48 x 32 | same as `ice/`, turned as the arena paints it (`romleague --ice turned`) |
+| `ice/full/ABBR.png` | see below | full-circle crest in the home palette (`romleague --ice full`): packed as `ART_ICE_FULL` for the expansion ROM split loader (NHL94Genesis `docs/CENTRE_ICE_ROM.md`). Until tile packing is complete, a 48 x 32 file is stored as kind 2 with 24 main tiles only (smoke test). Larger circles need the port's `art_ice_make_full` tile allocator. |
 | `ice/rgba/ABBR.png` | up to 128 x 128 | any (RGBA): with the Game page's **Centre ice logo** on Realistic, drawn centred on the game's own centre ice at the game's own pixels, under the players and the rink's lines, faded a little into the ice (white ice too); the faceoff circle's ring in it is drawn over the game's own (116 x 94: the ring 84 x 68 at its outside, the lettering round it) |
 | `ice/text/ABBR.png` | as `ice/rgba` | any (RGBA): the arena's name and the marks round the centre ice, over `ice/rgba` with **Centre ice arena text** on |
 | `ice/line/ABBR.png` | up to 256 x 6 | any (RGBA): the centre red line along the rink, centred on the centre dot, its top row the benches' side (the game's 4 rows and its dithered row each side, all replaced); with **Centre red line** on Realistic, in place of the game's own from the boards to the boards and through the logo |

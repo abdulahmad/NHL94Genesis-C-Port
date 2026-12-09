@@ -104,8 +104,8 @@ int league_format_names(const char *dir, int teams, int (*team_of)(const char *a
             if (same(sec, "season")) {
                 if (same(k, "games")) { F.games = atoi(v); if (F.games < 1 || F.games > 120) { fclose(fi); if (fd) fclose(fd); BAD("format.ini: games %s: 1 to 120", v); } }
                 else if (same(k, "overtime")) {
-                    F.overtime = same(v, "tie") ? 0 : same(v, "shootout") ? 2 : -1;
-                    if (F.overtime < 0) { fclose(fi); if (fd) fclose(fd); BAD("format.ini: overtime %s: tie or shootout", v); }
+                    F.overtime = same(v, "tie") ? 0 : same(v, "tie-otl") ? 1 : same(v, "shootout") ? 2 : -1;
+                    if (F.overtime < 0) { fclose(fi); if (fd) fclose(fd); BAD("format.ini: overtime %s: tie, tie-otl or shootout", v); }
                 }
             } else if (same(sec, "playoffs")) {
                 if (same(k, "teams") && atoi(v) != 16) { fclose(fi); if (fd) fclose(fd); BAD("format.ini: playoffs teams %s: 16", v); }
@@ -225,4 +225,29 @@ int league_format_names(const char *dir, int teams, int (*team_of)(const char *a
             g++;
         }
     return 1;
+}
+
+void league_rules(const char *dir, int *dots, int *hybrid)
+{
+    char path[1200], line[512], sec[32] = "";
+    *dots = *hybrid = 0;
+    if (!dir || !*dir) return;
+    snprintf(path, sizeof path, "%s/format.ini", dir);
+    FILE *f = fopen(path, "r");
+    if (!f) return;
+    while (fgets(line, sizeof line, f)) {
+        char *p = line;
+        trim(p);
+        if (!*p || *p == ';' || *p == '#') continue;
+        if (*p == '[') { char *e = strchr(p, ']'); if (e) *e = 0; snprintf(sec, sizeof sec, "%.31s", p + 1); trim(sec); continue; }
+        char *eq = strchr(p, '=');
+        if (!eq || !same(sec, "rules")) continue;
+        *eq = 0;
+        char *k = p, *v = eq + 1, *cm = strpbrk(v, ";#");
+        if (cm) *cm = 0;
+        trim(k); trim(v);
+        if (same(k, "faceoff_dots")) *dots = same(v, "1") || same(v, "yes") || same(v, "true") || same(v, "on");
+        else if (same(k, "icing")) *hybrid = same(v, "hybrid");
+    }
+    fclose(f);
 }

@@ -530,10 +530,16 @@ void NewTicker3(int16_t d3, const struct Matchup *gs)
     d0 = (uint16_t)(1 + g.gamelevel);
     if (g.OptPlayMode == 0) d0 = 0;                       /* not the playoffs: 'EA Hockey Night' */
     Fprintsmall(SYM_GameLabels, d0);
+    const uint8_t *otso = season_ticker_label(gs);        /* (season mod: jsr (TickerPerLabel).l, F/OT or F/SO) */
+    if (otso) {
+        g.printx = (uint16_t)(x + 0x17 - (otso[1] >> 1));
+        printz(otso, otso[1]);
+    } else {
     uint32_t a1 = AdvanceStringPtr(SYM_PerLabels, (uint16_t)(gs->gsper - 1));
     d0 = rd16(rom_ptr(a1)) >> 1;                          /* the period name centered on x + $17 */
     g.printx = (uint16_t)(x + 0x17 - d0);
     print(a1);
+    }
     g.printa = 0x8000;
     ticker_team(gs->gst2, gs->gss2, x);
     ticker_team(gs->gst1, gs->gss1, x);

@@ -70,3 +70,14 @@ void season_ticker_real(struct Matchup *a0)
     a0->gss1 = a0->gspotwins;
     a0->gss2 = a0->gspobwins;
 }
+
+/* TickerPerLabel: a real game's final that went to overtime reads F/OT, a shootout's F/SO (SeasonTicker copies the result's
+ * GROT / GRSO into gsflags bits 4 / 5). NULL: the cartridge's PerLabels name */
+const uint8_t *season_ticker_label(const struct Matchup *gs)
+{
+    static const uint8_t ot[6] = { 0, 6, 'F', '/', 'O', 'T' }, so[6] = { 0, 6, 'F', '/', 'S', 'O' };
+    if (!(gs->gsflags & MU_REAL) || gs->gsper != 5) return NULL;
+    if (gs->gsflags & MU_SO) return so;
+    if (gs->gsflags & MU_OT) return ot;
+    return NULL;
+}

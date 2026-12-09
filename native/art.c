@@ -333,6 +333,31 @@ int art_ice_make(const struct romsrc *s, const uint8_t *px, int w, int h, uint8_
     return 0;
 }
 
+/* a full-circle crest for the expansion ROM (ART_ICE_FULL, NHL94Genesis docs/CENTRE_ICE_ROM.md). A 48 x 32 picture is
+ * stored as kind 2 with 24 main tiles only (smoke test); larger circles need the tile allocator (handoff). */
+int art_ice_make_full(const struct romsrc *s, const uint8_t *px, int w, int h, int crowd, uint8_t *out, size_t out_cap, size_t *out_len)
+{
+    if (rink_of(s, &rink) < 0) return -1;
+    if (w != rink.cw * 8 || h != rink.ch * 8)
+        return fail("a full-circle centre ice picture is %d x %d; only the %d x %d smoke layout is packed until the circle allocator lands",
+                    w, h, rink.cw * 8, rink.ch * 8);
+    uint8_t classic[ART_ICE_BYTES];
+    if (art_ice_make(s, px, w, h, classic) < 0) return -1;
+    const size_t tiles = 24u * 32u;
+    const size_t need = 10 + tiles + 2u;   /* header, tiles, nPatchRev = 0 */
+    if (out_cap < need) return fail("internal buffer too small for ART_ICE_FULL");
+    memset(out, 0, need);
+    out[0] = ART_ICE_FULL;
+    out[1] = (uint8_t)(crowd ? 1 : 0);
+    out[2] = 24;
+    out[3] = 0;
+    memcpy(out + 10, classic + 10, tiles);
+    out[10 + tiles] = 0;
+    out[11 + tiles] = 0;
+    *out_len = need;
+    return 0;
+}
+
 /* ---- banners ------------------------------------------------------------------------------------ */
 
 /* team t's two banners (s's Teamblocksmap and TeamBitmaps) as one picture, 88 x 32: the first's
