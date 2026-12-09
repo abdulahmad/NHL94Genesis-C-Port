@@ -1,7 +1,10 @@
 /* A roster set as a cartridge's league: its teams' tables and art in the cartridge's own formats, for a ROM built
  * from the 68000 source with more teams than the cartridge's 28 (the disassembly's expansion build):
  *
- *   romleague [--ice turned] ROM SET OUT_DIR   (--ice: the set's art/ice/turned crests where it has them, art/ice's elsewhere)
+ *   romleague [--ice KIND] ROM SET OUT_DIR
+ *       KIND turned: art/ice/turned crests where the set has them, art/ice/ elsewhere
+ *       KIND full: art/ice/full/ split full-circle crests (ART_ICE_FULL; NHL94Genesis docs/CENTRE_ICE_ROM.md)
+ *       KIND realistic: same files as upright (art/ice/); the ROM mod uses the label for picker only
  *   romleague --export ROM WHAT DIR       (a roster set to start from: nhl94 --export-rosters DIR --from WHAT, docs/ROSTERS.md)
  *
  * ROM is the cartridge (as for make nhl94), SET a roster set's folder. The roster set is built as the game builds it

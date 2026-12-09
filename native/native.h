@@ -272,7 +272,9 @@ struct rosters_full {
 const struct rosters_full *rosters_full_colour(int team, uint64_t *gen);
 #define ART_PHOTO_BYTES (8 + 2 + 36 * 24)
 #define ART_ICE_BYTES (8 + 2 + 24 * 32)
+#define ART_ICE_BYTES_FULL 16384        /* (ART_ICE_FULL blobs: tiles + map patches per NHL94Genesis docs/CENTRE_ICE_ROM.md) */
 #define ART_ICE_CROWD 1                 /* (a centre ice picture's first byte: drawn in the crowd's line, mods/crowdice.c; 0 the home team's) */
+#define ART_ICE_FULL 2                  /* (split full-circle crest: expansion XLoadHomeTeamGfx) */
 int art_ice_crowd(const struct romsrc *s, const mdrt_png *p);
 #define ART_BANNER_W 88
 #define ART_BANNER_H 32
@@ -290,6 +292,7 @@ int art_photo(const struct romsrc *s, uint32_t pic, uint8_t px[ART_LOGO * ART_LO
 int art_photo_make(const uint8_t px[ART_LOGO * ART_LOGO], uint8_t out[ART_PHOTO_BYTES]);
 int art_ice(const struct romsrc *s, int t, uint8_t *px, int *w, int *h, uint16_t pal[16]);
 int art_ice_make(const struct romsrc *s, const uint8_t *px, int w, int h, uint8_t out[ART_ICE_BYTES]);
+int art_ice_make_full(const struct romsrc *s, const uint8_t *px, int w, int h, int crowd, uint8_t *out, size_t out_cap, size_t *out_len);
 int art_banners(const struct romsrc *s, int t, uint8_t px[ART_BANNER_H * ART_BANNER_W], uint16_t pal[ART_BANNER_COLOURS]);
 int art_save(const char *path, const uint8_t *px, int w, int h, const uint16_t *pal, int n, int transparent0);
 int art_load(const char *path, mdrt_png *p, int w, int h);
