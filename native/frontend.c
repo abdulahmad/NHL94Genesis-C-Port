@@ -1672,7 +1672,7 @@ static void game_page_init(void)
         [S_N4W_SKATING] = { "Skating and passing", S_NOSE, NULL },
         [S_N4W_TEAMS] = { "Team ratings", S_NOSE, NULL },
         [S_N4W_SOUND] = { "Sound", S_NOSE, NULL },
-        [S_N4W_LEAGUE] = { "League rules", S_NOSE, "Today's rules: off in every preset (a league's format.ini can ask for them)." },
+        [S_N4W_LEAGUE] = { "League rules", S_NOSE, "Today's rules: the League's in every preset (the roster set's format.ini [rules] says)." },
         [S_RINK] = { "Rink and players", -1, "The ice, the players' look and the screen's shape." },
         [S_RINK_ICE] = { "Ice and markings", S_RINK, NULL },
         [S_RINK_PLAYERS] = { "Players", S_RINK, NULL },
