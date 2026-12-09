@@ -1167,8 +1167,9 @@ static const struct { const char *key, *label; int recommended; const char *help
     [FIX_FODOTS] = { "faceoff_dots", "Faceoffs on the dots", 0, "Every faceoff on one of the nine dots, as today: centre ice after a goal, the penalised team's end after a penalty, else the nearest dot. A league rule. League's: as the roster set's format.ini says (faceoff_dots; the cartridge's rosters: off); Off or On whatever the set says." },
     [FIX_HYBRIDICING] = { "icing", "Icing", 0, "Touch: the cartridge's icing, called when a defender touches the puck. Hybrid: decided as the puck crosses the goal line, by who is nearer the end zone dot. A league rule. League's: as the roster set's format.ini says (icing; the cartridge's rosters: touch)." },
     [FIX_INSTIGATOR] = { "fix_instigator", "Instigator serves his minor", 0, "With Fighting on: the instigator's minor goes to the player who started the fight, not to a teammate." },
+    [FIX_GREENFAN] = { "fix_greenfan", "The fan in green", 0, "On the penalty screen's side-on rink: the crowd fan beside the stairs gets his own arm and leg tiles back (the cartridge's map used pieces of other fans)." },
 };
-_Static_assert(FIX_COUNT == 20, "the Game page's layout lists 20 fix rows");
+_Static_assert(FIX_COUNT == 21, "the Game page's layout lists 21 fix rows");
 static const char *const nose_names[4] = { "off", "recommended", "all", "custom" };
 /* the fix rows' values into the rule bytes (settings.ini rules.fixes_1-3, and this game's rules from now on) */
 static int league_row(int f) { return f == FIX_FODOTS || f == FIX_HYBRIDICING; }   /* (league's / off / on: not a bit) */
@@ -1668,12 +1669,12 @@ static void game_page_init(void)
      * selected"; the tree is NHL94Genesis' mods/sections.json, so a ROM mod and its row sit in the same place everywhere). The
      * rows keep their places in cd_opts (the ini keys, the presets, online play); a row's group is its section */
     enum { S_ROSTERS, S_GAMEPLAY, S_MOVES, S_LINES, S_FIGHTING, S_COMPUTER, S_REFEREE, S_FIXES, S_CARTBUGS, S_NOSE, S_N4W_SCORING,
-           S_N4W_CHECKING, S_N4W_PENALTIES, S_N4W_SKATING, S_N4W_TEAMS, S_N4W_SOUND, S_N4W_LEAGUE, S_RINK, S_RINK_ICE,
+           S_N4W_CHECKING, S_N4W_PENALTIES, S_N4W_SKATING, S_N4W_TEAMS, S_N4W_SOUND, S_N4W_LEAGUE, S_N4W_LOOKS, S_RINK, S_RINK_ICE,
            S_RINK_PLAYERS, S_RINK_SCREEN, S_SCOREBOARD, S_SOUND, S_SOUND_MUSIC, S_SOUND_EFFECTS, S_SOUND_CROWD, S_SOUND_VOICE,
            S_SEGACD, S_SEGACD_PLAY, S_SEGACD_LOOK, S_SEGACD_SOUND, S_SEGACD_MOVIE, S_SEGACD_FIXES, S_DEBUG, S_COUNT };
     static const char *const sec_ids[S_COUNT] = {     /* (NHL94Genesis mods/sections.json's ids; referee, debug: the page's own) */
         "rosters", "gameplay", "moves", "lines", "fighting", "computer", "referee", "fixes", "cartbugs", "nose4web", "n4w-scoring",
-        "n4w-checking", "n4w-penalties", "n4w-skating", "n4w-teams", "n4w-sound", "n4w-league", "rink", "rink-ice", "rink-players",
+        "n4w-checking", "n4w-penalties", "n4w-skating", "n4w-teams", "n4w-sound", "n4w-league", "n4w-looks", "rink", "rink-ice", "rink-players",
         "rink-screen", "scoreboard", "sound", "sound-music", "sound-effects", "sound-crowd", "sound-voice", "segacd", "segacd-play",
         "segacd-look", "segacd-sound", "segacd-movie", "segacd-fixes", "developer" };
     static const ob_game_section port_secs[S_COUNT] = {
@@ -1694,6 +1695,7 @@ static void game_page_init(void)
         [S_N4W_TEAMS] = { "Team ratings", S_NOSE, NULL },
         [S_N4W_SOUND] = { "Sound", S_NOSE, NULL },
         [S_N4W_LEAGUE] = { "League rules", S_NOSE, "Today's rules: the League's in every preset (the roster set's format.ini [rules] says)." },
+        [S_N4W_LOOKS] = { "Looks", S_NOSE, NULL },
         [S_RINK] = { "Rink and players", -1, "The ice, the players' look and the screen's shape." },
         [S_RINK_ICE] = { "Ice and markings", S_RINK, NULL },
         [S_RINK_PLAYERS] = { "Players", S_RINK, NULL },
@@ -1746,6 +1748,7 @@ static void game_page_init(void)
         { CD_FIX0 + FIX_POWERPLAY, 1, S_N4W_TEAMS },
         { CD_FIX0 + FIX_ORGAN, 1, S_N4W_SOUND },
         { CD_FIX0 + FIX_FODOTS, 1, S_N4W_LEAGUE }, { CD_FIX0 + FIX_HYBRIDICING, 1, S_N4W_LEAGUE },
+        { CD_FIX0 + FIX_GREENFAN, 1, S_N4W_LOOKS },
         { CD_WHITEICE, 3, S_RINK_ICE }, { CD_RINKLINES, 3, S_RINK_ICE }, { CD_ARENAS, 3, S_RINK_ICE }, { CD_BENCHFLOOR, 3, S_RINK_ICE },
         { CD_PCSPRITES, 3, S_RINK_PLAYERS }, { CD_PCPHOTOS, 3, S_RINK_PLAYERS },
         { CD_WIDESCREEN, 3, S_RINK_SCREEN },

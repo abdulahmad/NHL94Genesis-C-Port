@@ -20,6 +20,8 @@
 #include "rom.h"
 #include "rosters.h"
 #include "symbols_gen.h"
+#include "rules.h"
+#include "greenfan.h"
 
 #define Y1 144          /* the glass's top: the block's end */
 #define TOP 64          /* under the roof's beam: the crowd's first line */
@@ -85,7 +87,7 @@ static void unit(uint32_t (*s)[256], uint32_t U[Y1 - TOP][UNIT])
         for (int c = SEAT0; c < UNIT; c++) {
             uint32_t p = s[y][c];
             if (empty(p)) continue;
-            int legs = c <= 25;                                                     /* (the half-hidden fan's) */
+            int legs = !FIX(FIX_GREENFAN) && c <= 25;                                /* (the half-hidden fan's; fixed art needs no strip) */
             for (int k = 0; k < 2 && !legs; k++) {
                 int sx = k ? c + 32 : c - 16;
                 legs = sx >= SEAT0 && sx < UNIT && s[y + 16][sx] == p && !front_head(sx, y + 16);
@@ -114,6 +116,8 @@ static void crowd_patch(const mdrt_vdp *v, uint32_t (*s)[256], int mirror, int f
     const uint8_t *a0 = a1 + rd16(a1 + f * 2);
     for (int k = 0; k < n && k < 80; k++, a0 += 8) {
         int sx = (int16_t)rd16(a0), sy = (int16_t)rd16(a0 + 2), sz = a0[7];
+        int tw8 = ((sz >> 2 & 3) + 1) * 8, th8 = ((sz & 3) + 1) * 8;
+        if (greenfan_rect_hits(sx, sy, tw8, th8)) continue;
         unsigned attr = (rd16(a0 + 6) & 0xF800u) + rd16(a0 + 4) + g.crowdvrcset;
         int tw = (sz >> 2 & 3) + 1, th = (sz & 3) + 1, tile = attr & 0x7FF, pal = attr >> 13 & 3, hf = attr >> 11 & 1, vf = attr >> 12 & 1;
         for (int y = 0; y < th * 8; y++)

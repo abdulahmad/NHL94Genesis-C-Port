@@ -75,6 +75,8 @@ FEATURES = [
     {'name': 'score box 92', 'on': ['--rule', 'score_box=1'], 'keys': ['score_box'],   # (the game's own tiles, in its score box)
      'not': {v: "the cartridge shows no score box there (it comes back with play)" for v in ('penalty', 'pause', 'replay', 'reverse')}},
     {'name': 'pc sprites', 'on': ['--rule', 'pc_sprites=1'], 'keys': ['pc_sprites']},
+    {'name': 'green fan', 'on': ['--rule', 'fixes_3=16'], 'keys': ['fix_greenfan'],
+     'not': {v: SIDE for v in ('play', 'pause', 'replay', 'reverse')}},
     {'name': 'button icons', 'on': ['--button-icons', '2'], 'keys': ['button_icons'],   # (the instant replay's panel and its options
      'not': {v: 'no button named on the rink there (the line box shows only with line changes on, at a change)'   # box; the line
              for v in ('play', 'penalty', 'pause')}},                                    # box and the menus' texts: btnicons_test)   # (the players, box men and benches in the

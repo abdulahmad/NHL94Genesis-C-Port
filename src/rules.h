@@ -114,6 +114,7 @@ enum {
     FIX_FODOTS,         /* every faceoff on one of the nine dots (a league rule) */
     FIX_HYBRIDICING,    /* icing decided at the goal line by who is nearer the dot (a league rule) */
     FIX_INSTIGATOR,     /* fighting: the instigator serves his own minor */
+    FIX_GREENFAN,       /* penalty screen IceRinkHor: the fan in green gets his own arm and leg tiles */
     FIX_COUNT
 };
 #define FIX(f) ((RULE(RULE_FIXES_1 + (f) / 8) >> ((f) % 8)) & 1)

@@ -9,6 +9,8 @@
 #include <string.h>
 #include "display_strings_gen.h"
 #include "display_tables_gen.h"
+#include "greenfan.h"
+#include "rules.h"
 
 static int16_t hor_x(int16_t t);
 
@@ -56,6 +58,9 @@ static void crowd_frame(int16_t d0, const uint8_t *a1, int16_t d4, int16_t d5, s
     for (; n >= 0; n--, a0 += 8) {
         int16_t sx = (int16_t)rd16(a0), sy = (int16_t)rd16(a0 + 2);
         if (y0 > sy || y1 < sy || x0 - view_more() > sx || x1 + view_more() < sx) continue;
+        uint8_t sz = a0[7];
+        int wpx = ((sz >> 2 & 3) + 1) * 8, hpx = ((sz & 3) + 1) * 8;
+        if ((g.sflags & HI(sfhor)) && greenfan_rect_hits(sx, sy, wpx, hpx)) continue;
         uint16_t tw = (uint16_t)rd16(a0 + 4);
         uint16_t tile = (uint16_t)((rd16(a0 + 6) & 0xF800) + (box && (tw & 0x8000) ? (tw & 0x7FF) + PCS_BOX_VRAM : tw + g.crowdvrcset));
         sat_entry(v, (uint16_t)(sy + 0x70 - y0), a0[7], tile, (uint16_t)(sx + 0x70 - x0));
