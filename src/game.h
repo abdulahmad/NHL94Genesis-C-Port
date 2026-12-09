@@ -25,7 +25,7 @@ enum { dfok, df32c, dfng, dfclock };                                            
 enum { pfdoff, pfna, pfnc, pfjoycon, pfrev, pfalock, pfteam, pfgoal };                 /* pflags */
 enum { pf2fight, pf2aip };                                                             /* pflags2 */
 enum { pf3oside, pf3break, pf3gctrl, pf3onetimer, pf3wall, pf3fall };                  /* pflags3 */
-enum { MU_FLIPPED = 1, MU_HIGHLIGHT = 2, MU_SERIES_OVER = 4, MU_REAL = 0x80 };                       /* struct Matchup flags (gsflags): team1 the tree's bottom team, a highlight to show (gsfhl), the series won (gsfso) */
+enum { MU_FLIPPED = 1, MU_HIGHLIGHT = 2, MU_SERIES_OVER = 4, MU_OT = 0x10, MU_SO = 0x20, MU_REAL = 0x80 };                       /* struct Matchup flags (gsflags): team1 the tree's bottom team, a highlight to show (gsfhl), the series won (gsfso) */
 
 /* tables94.asm:asstab slot indexes (this ROM's numbers; 92G a* / p* names, 94 extras, anull for slot 0) */
 enum {
@@ -332,7 +332,7 @@ extern int (*cd_title_hook)(int what);
 enum { CD_SCOUT_ON, CD_SCOUT_FRAMES = 0x10000 };
 extern int (*cd_scout_hook)(int what);
 extern uint16_t scout_voice_left;                         /* (setup.c) frames of the paragraphs' voice still to play (not Vcount: waitx sets it each frame) */
-extern uint8_t scout_b_back;                  /* (the window) B turns the scouting report's matchups back, as A does */
+extern uint8_t scout_b_back;                  /* (the window) B and Left turn the scouting report's matchups back, as A does; Right on, as C */
 /* (a host) each frame of the scouting report (1), and once as it ends (0): a host that draws it its own way reads it there,
  * on the game's thread */
 extern void (*scout_frame_hook)(int up);
@@ -727,6 +727,7 @@ void UpdateScores(void);
 void SetScore(struct Matchup *a0);                      /* a0 = gstruct entry */
 void season_ticker_score(struct Matchup *a0);           /* mods/ticker.c: the season mod's real out-of-town games (MU_REAL) */
 void season_ticker_real(struct Matchup *a0);
+const uint8_t *season_ticker_label(const struct Matchup *gs);   /* mods/ticker.c: F/OT, F/SO for a real game's final, else NULL */
 int16_t NewTicker(struct Matchup **gs);                 /* -> d3, a0 */
 int16_t NewTicker2(struct Matchup **gs);
 int16_t CheckGameTickerStatus(int16_t d3, struct Matchup **gs);

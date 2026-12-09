@@ -168,6 +168,14 @@ on or off, and each machine in an online game can set it for itself. Nothing of 
   face-off dots, the trapezoid behind the net and the crease cut straight at the posts (the cartridge rink keeps its size). The same
   redrawing as the NHL 94 Genesis ROM's rink-solid and rink-modern mods, done on the finished picture in 4:3, the wide rink, the
   instant replay and its 16:9 sides and the reverse angle; play is unchanged. *Cartridge* in every preset. Headless: `--rink-lines 1|2`.
+- **Button icons**: the buttons the game's screens name, as the pad in your hands has them: *Genesis* (the cartridge's), *PlayStation*,
+  *Xbox* or *Auto* (the pad last pressed: a PlayStation pad's, an Xbox pad's, any other controller's as an Xbox's; a keyboard or a
+  Sega / Retro-Bit pad keeps the Genesis's). By position, as the port's default controller map: A is Square / X, B Cross / A, C
+  Circle / B, Start Options / Menu. Drawn on the instant replay's button panel and its options box (OPTIONS BUTTON=EXIT / MENU
+  BUTTON=EXIT), the line change box, the name entry screen's help (OPTIONS / MENU button - save) and the roster's Switch Teams, in 4:3,
+  the wide rink, the replay's 16:9 sides and the reverse angle; play is unchanged. The pieces are NHL 94 Rewind's button art
+  (tools/btnicons/pieces), the Xbox letters drawn to match. *Genesis* in Cartridge and Sega CD, *Auto* in Recommended. Headless:
+  `--button-icons 1|2|3`; `make btniconstest`.
 - **Arena rinks**: the old arenas' shorter rinks, as the NHL 94 Genesis ROM's arenas mod has them. When the home team plays in
   Boston Garden (191 ft: rows of the end zones left out, 8 ft), Buffalo's Memorial Auditorium (196 ft: 5 ft of the neutral zone) or
   Chicago Stadium (188 ft: 11 ft of the neutral zone), whole tile rows of the rink are left out (the side stands lose as many, clear
@@ -237,13 +245,14 @@ keeps its game's rules. Off, the game is the original exactly.
 - **NOSE4Web fixes** (Game page row, Fixes > NOSE4Web; *Recommended* in Recommended, off in Cartridge and Sega CD): bug fixes found by
   the NHL94 Match Viewer project and brought to NHL 94 ROMs by NOSE4Web (Tickenest), the NHL 94 Genesis ROM's `nose4web` mods,
   written here from their descriptions (our own code: NHL94Genesis `docs/NOSE4WEB.md`). *Recommended* turns on all but the
-  runaway speed fix (a fun bug), the two league rules (faceoffs on the dots, hybrid icing) and the instigator's minor; *All*
-  every one; *Custom* keeps the rows as you set them. Each fix has its own row on the NOSE4Web page's sub-pages
+  runaway speed fix (a fun bug) and the instigator's minor; *All* every one; *Custom* keeps the rows as you set them. Each fix has its own row on the NOSE4Web page's sub-pages
   (changing one by hand moves this row to match): comeback bonus, aggression rating, power play ratings (the cartridge's rosters),
   sweep checks with penalties off, penalty shot calls, forwards' awareness, runaway speed, penalty shot retakes and the ghost
   puck, repeated checks, the line change freeze, the give and go assist, the puck won back assist, one-timer assists, stick
   saves as shots, three skaters at least, the rocket pass, the organ after a pause, faceoffs on the dots, hybrid icing and the
-  instigator serving his own minor. Game rules (online, the host's), kept in saved games as three bytes, a bit a fix
+  instigator serving his own minor. The two league rules, *Faceoffs on the dots* and *Icing*, are *League's* in every
+  preset: the roster set's `format.ini` `[rules]` says (`faceoff_dots`, `icing`; the cartridge's rosters: neither),
+  else *Off*/*On* or *Touch*/*Hybrid* by hand; *All* sets them on. Game rules (online, the host's), kept in saved games as three bytes, a bit a fix
   (`rules.fixes_1` to `rules.fixes_3`, src/rules.h `FIX_x`).
 - **Shot blocking** (Game page row, Gameplay; NHL 95 PC in Recommended, off in Cartridge and Sega CD): NHL 95's shot blocks.
   *NHL 95 PC*: A with nobody in reach as a shot comes dives, slides or kneels in front of it, and defenders do it themselves (by their

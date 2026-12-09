@@ -36,4 +36,8 @@ struct league_names { char conf[2][24]; char div[SF_MAX_DIVISIONS][16]; uint8_t 
 int league_format_names(const char *dir, int teams, int (*team_of)(const char *ab), uint8_t out[SF_BYTES],
                         struct league_names *names, char *why, size_t why_size);
 
+/* a league's rules (format.ini [rules]: faceoff_dots 0/1, icing touch/hybrid, tools/league/rules.js's readFormat): *dots 1
+ * for faceoffs on the nine dots, *hybrid 1 for hybrid icing; both 0 with no format.ini or no [rules] (the cartridge's) */
+void league_rules(const char *dir, int *dots, int *hybrid);
+
 #endif

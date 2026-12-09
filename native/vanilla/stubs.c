@@ -11,6 +11,7 @@
 #include "native.h"
 #include "rosters.h"
 #include "rom.h"
+#include "../../mods/leaguefmt.h"
 
 static const char not_here[] = "not in the vanilla build (make VANILLA=1): build the default one for it";
 
@@ -102,6 +103,8 @@ void menuopts_rosters_line(int want, const char *(*word)(void), void (*change)(i
 void menuopts_setup_fast(int on) { (void)on; }
 int rosters_list(const char *const **names, const char *const **labels) { static const char *const n[1] = { "cartridge" }; *names = n; *labels = n; return 1; }
 const char *rosters_list_dir(int i, char *out, size_t size) { (void)i; (void)out; (void)size; return NULL; }
+const char *rosters_next_dir(void) { return NULL; }
+void league_rules(const char *dir, int *dots, int *hybrid) { (void)dir; *dots = *hybrid = 0; }   /* (no league rules: the original's) */
 void rosters_set_base(const char *base) { (void)base; }
 const char *rosters_root(void) { return "rosters"; }
 int rosters_classic_teams(void) { return 1; }

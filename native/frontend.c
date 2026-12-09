@@ -35,6 +35,7 @@
 #include "overbar/plat_pads.h"
 #include "overbar/net.h"
 #include "native.h"
+#include "../mods/leaguefmt.h"
 #include "replaymouse.h"
 #include "rules.h"
 #include "overbar/postfx.h"
@@ -47,6 +48,7 @@
 #include "whiteice.h"
 #include "benchfloor.h"
 #include "rinklines.h"
+#include "btnicons.h"
 #include "rom.h"
 #include "cardcolor.h"
 #include "wide.h"
@@ -92,6 +94,20 @@ static uint16_t pad_word(uint32_t b)
     for (int x = 1; x < PADX_COUNT; x++)
         if (b & PADX_BIT(x)) return (uint16_t)((w & ~0x0F00u) | 0x1000u | (unsigned)x << 8);
     return w;
+}
+
+/* an extension's menus with today's buttons (ext_menu_faces): a PlayStation's or an Xbox's face buttons (by position B south, C
+ * east, A west) press what the menu asks of them, while Button icons shows that pad's */
+static uint16_t menu_faces(int player, uint16_t w)
+{
+    uint16_t face[3];
+    int set = btnicons_for(btnicons_pad_kind(ob_pads_controller(player)));
+    if ((set != BTNICONS_PS && set != BTNICONS_XBOX) || !ext_menu_faces(face)) return w;
+    uint16_t o = (uint16_t)(w & ~(MDRT_PAD_A | MDRT_PAD_B | MDRT_PAD_C));
+    if (w & MDRT_PAD_B) o |= face[0];
+    if (w & MDRT_PAD_C) o |= face[1];
+    if (w & MDRT_PAD_A) o |= face[2];
+    return o;
 }
 
 static struct {
@@ -1001,7 +1017,8 @@ static const struct { int rule; const char *key; int group; } cd_rows[] = {
 #define CD_RINKLINES (CD_ROWS + 28)                    /* (the rink markings: the cartridge's, solid or today's, rinklines.c) */
 #define CD_NOSE (CD_ROWS + 29)                          /* (the NOSE4Web fixes: Off, Recommended, All or Custom; src/rules.h RULE_FIXES_1-3) */
 #define CD_FIX0 (CD_ROWS + 30)                          /* (each fix's own row, FIX_x: shown while the NOSE4Web row is Custom) */
-#define CD_OPTS (CD_FIX0 + FIX_COUNT)
+#define CD_BTNICONS (CD_FIX0 + FIX_COUNT)               /* (the buttons the screens name: Genesis, PlayStation, Xbox or the pad in use, btnicons.c) */
+#define CD_OPTS (CD_BTNICONS + 1)
 /* a section's "X of Y": a row counts as on when it is not the cartridge's (the Cartridge preset's value); the NOSE4Web row is
  * the switch for the fix rows below it, not counted */
 static const signed char *page_cartridge;
@@ -1147,17 +1164,27 @@ static const struct { const char *key, *label; int recommended; const char *help
     [FIX_SHORTHANDED] = { "fix_short_handed", "Three skaters at least", 1, "A team always keeps at least three skaters, however many of its players go to the box." },
     [FIX_ROCKETPASS] = { "fix_rocket_pass", "Rocket pass", 1, "Passes travel at their proper speed: the time to the receiver is worked out in 1/64 s, not in whole eighths cut down (which sent some passes at nearly twice their speed)." },
     [FIX_ORGAN] = { "fix_organ_after_pause", "Organ after a pause", 1, "The organ carries on with its song after a pause, from where it was." },
-    [FIX_FODOTS] = { "fix_faceoff_dots", "Faceoffs on the dots", 0, "Every faceoff on one of the nine dots, as today: centre ice after a goal, the penalised team's end after a penalty, else the nearest dot. A league rule (a league's format.ini faceoff_dots)." },
-    [FIX_HYBRIDICING] = { "fix_hybrid_icing", "Hybrid icing", 0, "Icing decided as the puck crosses the goal line, by who is nearer the end zone dot. A league rule (a league's format.ini icing = hybrid)." },
+    [FIX_FODOTS] = { "faceoff_dots", "Faceoffs on the dots", 0, "Every faceoff on one of the nine dots, as today: centre ice after a goal, the penalised team's end after a penalty, else the nearest dot. A league rule. League's: as the roster set's format.ini says (faceoff_dots; the cartridge's rosters: off); Off or On whatever the set says." },
+    [FIX_HYBRIDICING] = { "icing", "Icing", 0, "Touch: the cartridge's icing, called when a defender touches the puck. Hybrid: decided as the puck crosses the goal line, by who is nearer the end zone dot. A league rule. League's: as the roster set's format.ini says (icing; the cartridge's rosters: touch)." },
     [FIX_INSTIGATOR] = { "fix_instigator", "Instigator serves his minor", 0, "With Fighting on: the instigator's minor goes to the player who started the fight, not to a teammate." },
 };
 _Static_assert(FIX_COUNT == 20, "the Game page's layout lists 20 fix rows");
 static const char *const nose_names[4] = { "off", "recommended", "all", "custom" };
 /* the fix rows' values into the rule bytes (settings.ini rules.fixes_1-3, and this game's rules from now on) */
+static int league_row(int f) { return f == FIX_FODOTS || f == FIX_HYBRIDICING; }   /* (league's / off / on: not a bit) */
 static void fixes_from_rows(void)
 {
     uint8_t b[3] = { 0, 0, 0 };
-    for (int f = 0; f < FIX_COUNT; f++) if (ob_game_get(&host, CD_FIX0 + f)) b[f / 8] |= (uint8_t)(1 << (f % 8));
+    int dots, hybrid;                                     /* (the league rules: "league's" plays the next game's roster set's format.ini) */
+    char dir[600] = "";
+    int ri = F.opt_values ? option_index("rules.rosters") : -1;   /* (the Rosters row's set: the next game's) */
+    if (ri >= 0) rosters_list_dir(F.opt_values[ri], dir, sizeof dir);
+    league_rules(ri >= 0 ? dir : rosters_next_dir(), &dots, &hybrid);
+    for (int f = 0; f < FIX_COUNT; f++) {
+        int v = ob_game_get(&host, CD_FIX0 + f);
+        if (league_row(f)) v = v == 2 || (v == 0 && (f == FIX_FODOTS ? dots : hybrid));
+        if (v) b[f / 8] |= (uint8_t)(1 << (f % 8));
+    }
     if (!F.opt_values) return;
     int changed = 0;
     for (int k = 0; k < 3; k++) {
@@ -1180,7 +1207,7 @@ static void nose_row(int value)
 {
     for (int f = 0; f < FIX_COUNT; f++) {
         if (value < 3) {
-            int v = value == 2 || (value == 1 && fix_rows[f].recommended);
+            int v = league_row(f) ? (value == 2 ? 2 : 0) : value == 2 || (value == 1 && fix_rows[f].recommended);
             if (ob_game_get(&host, CD_FIX0 + f) != v) ob_game_set(&host, CD_FIX0 + f, v);
         }
     }
@@ -1194,6 +1221,7 @@ static void cd_changed(void *ctx, int index, int value)
         int off = 1, all = 1, rec = 1;
         for (int f = 0; f < FIX_COUNT; f++) {
             int v = ob_game_get(&host, CD_FIX0 + f);
+            if (league_row(f)) { off &= v == 0; rec &= v == 0; all &= v == 2; continue; }   /* (the league's: as Off and Recommended leave it) */
             off &= !v; all &= v; rec &= v == fix_rows[f].recommended;
         }
         int n = off ? 0 : rec ? 1 : all ? 2 : 3;
@@ -1221,6 +1249,7 @@ static void cd_changed(void *ctx, int index, int value)
     if (index == CD_WHITEICE) { whiteice_set(value); return; }
     if (index == CD_BENCHFLOOR) { benchfloor_set(value); return; }
     if (index == CD_RINKLINES) { rinklines_set(value); return; }
+    if (index == CD_BTNICONS) { btnicons_set(value); return; }
     if (index == CD_FIGHTCHEAT) { SDL_AtomicSet(&fight_cheat_on, value); return; }
     if (index == CD_DEBUGPER) { debugcodes_period(value); return; }
     if (index == CD_WIDESCREEN) { host.widescreen = value != 0; return; }   /* (hook_frame keeps the two rows alike) */
@@ -1235,6 +1264,7 @@ static void cd_changed(void *ctx, int index, int value)
         settings_write();
         if (F.session) return;
         if (F.o->options_use) F.o->options_use(F.opt_values, F.user);
+        fixes_from_rows();                                /* (the league rules follow the new set's format.ini) */
         cd_restart = F.thread != NULL;
         return;
     }
@@ -1496,9 +1526,14 @@ static void game_page_init(void)
     cd_opts[CD_BENCHFLOOR] = (ob_game_opt){ "bench_floor", "Bench/box floor", floor_look, 2, 0, 0, 4 };   /* (picture only: each machine its own) */   /* (the PC games' white rink in place of the cartridge's pale cyan) */
     static const char *const line_look[3] = { "cartridge", "solid", "today's" };
     cd_opts[CD_RINKLINES] = (ob_game_opt){ "rink_lines", "Rink lines", line_look, 3, 0, 0, 4 };   /* (picture only: each machine its own) */
+    static const char *const btn_sets[4] = { "Genesis", "PlayStation", "Xbox", "Auto" };
+    cd_opts[CD_BTNICONS] = (ob_game_opt){ "button_icons", "Button icons", btn_sets, 4, 0, 0, 4 };   /* (picture only: each machine its own) */
     static const char *const shape[2] = { "4:3", "16:9" };
     cd_opts[CD_NOSE] = (ob_game_opt){ "nose4web", "NOSE4Web fixes", nose_names, 4, 0, 1, 1 };   /* (the fixes: their rows' values make the rule bytes) */
     for (int f = 0; f < FIX_COUNT; f++) cd_opts[CD_FIX0 + f] = (ob_game_opt){ fix_rows[f].key, fix_rows[f].label, cd_off_on, 2, 0, 1, 1 };   /* (on the NOSE4Web pages) */
+    static const char *const dots_names[3] = { "league's", "off", "on" }, *const icing_names[3] = { "league's", "touch", "hybrid" };
+    cd_opts[CD_FIX0 + FIX_FODOTS].choices = dots_names; cd_opts[CD_FIX0 + FIX_FODOTS].nchoices = 3;      /* (the league rules: the roster set's */
+    cd_opts[CD_FIX0 + FIX_HYBRIDICING].choices = icing_names; cd_opts[CD_FIX0 + FIX_HYBRIDICING].nchoices = 3;   /* format.ini [rules] unless set) */
     cd_opts[CD_WIDESCREEN] = (ob_game_opt){ "widescreen", "Widescreen", shape, 2, host.widescreen ? 1 : 0, 0, 4 };   /* (each machine its own: wide.c) */
     static const char *const photo_kinds[4] = { "off", "Genesis colours", "full colour", "cartridge colours" };
     cd_opts[CD_PCPHOTOS] = (ob_game_opt){ "pc_photos", "Colour player photos", photo_kinds, 4, 1, 0, 4 };
@@ -1506,6 +1541,7 @@ static void game_page_init(void)
         game_help[CD_DEBUGPER] = "A debug aid: with this on, the setup menu's Per. Length also offers 30 Seconds and 5 Seconds. Off in online play.";
         game_help[CD_WHITEICE] = "The PC games' white rink instead of the pale cyan one.";
         game_help[CD_BENCHFLOOR] = "The floors of the benches, the penalty boxes and the timekeeper's stall: the Genesis's (the ice's colour) or NHL 95 PC's greys. Drawn only: play is unchanged.";
+        game_help[CD_BTNICONS] = "The buttons the game's screens show (the instant replay's panel and its options, the line change box, name entry, the roster's Switch Teams): the Genesis pad's, a PlayStation's or an Xbox's, by position (A is Square / X, B Cross / A, C Circle / B, Start Options / Menu). Auto: as the pad last pressed (a keyboard or a Sega pad: Genesis). Drawn only: play is unchanged.";
         game_help[CD_RINKLINES] = "The rink's markings. Cartridge: as the game draws them (dotted red and blue lines, dithered crease). Solid: the same lines and circles drawn solid, the crease a plain light blue. Today's: solid, with today's end zones (hash marks, L marks at the dots, the trapezoid behind the net, the crease cut straight at the posts). Drawn only: play is unchanged.";
         game_help[CD_PCPHOTOS] = "Player photos in colour. Genesis colours: as a Genesis could show them (the Genesis greys in colour, as the cartridge's colour faces). Full colour: a roster set's full-colour photos where it has them (art/photos/full), else the Genesis colour ones. Cartridge colours: what one Genesis palette line can show (15 colours: 12 for the player, 3 for the backdrop, dithered), from a roster set's art/photos/cart, else the Genesis colour ones.";
     cd_opts[CD_BOX] = (ob_game_opt){ "box_intro", "Box at start (experimental)", ob_box_show_names, 3, 1, 0, 4 };
@@ -1573,13 +1609,15 @@ static void game_page_init(void)
     pv[1][CD_FIGHTCHEAT] = 0;                                                  /* (the debug aid: off in every preset) */
     pv[0][CD_DEBUGPER] = pv[1][CD_DEBUGPER] = pv[2][CD_DEBUGPER] = 0;
     pv[0][CD_BENCHFLOOR] = pv[1][CD_BENCHFLOOR] = 0; pv[2][CD_BENCHFLOOR] = 1;   /* (NHL 95 PC's floors: on in Recommended only) */
-    pv[0][CD_RINKLINES] = pv[1][CD_RINKLINES] = pv[2][CD_RINKLINES] = 0;   /* (the cartridge's markings in every preset) */
+    pv[0][CD_RINKLINES] = pv[1][CD_RINKLINES] = pv[2][CD_RINKLINES] = 0;
+    pv[0][CD_BTNICONS] = pv[1][CD_BTNICONS] = 0; pv[2][CD_BTNICONS] = 3;   /* (the Genesis's in the originals, the pad in use in Recommended) */   /* (the cartridge's markings in every preset) */
     pv[0][CD_ARENAS] = pv[1][CD_ARENAS] = pv[2][CD_ARENAS] = 0;   /* (the cartridge's rink for every team in every preset) */
     pv[0][CD_SCORE92] = pv[1][CD_SCORE92] = 0; pv[2][CD_SCORE92] = 1;   /* (NHL 92's score box: on in Recommended, as the ROM's all-mods build) */
     pv[0][CD_PCSPRITES] = pv[1][CD_PCSPRITES] = 0; pv[2][CD_PCSPRITES] = 1;   /* (the ROM's PC sprites: off in Cartridge and Sega CD, on in Recommended) */
     pv[0][CD_CPU] = pv[1][CD_CPU] = pv[2][CD_CPU] = 0;            /* (the cartridge's computer player in every preset) */
     pv[0][CD_NOSE] = pv[1][CD_NOSE] = 0; pv[2][CD_NOSE] = 1;      /* (the NOSE4Web fixes: the recommended ones in Recommended, none in the originals) */
     for (int f = 0; f < FIX_COUNT; f++) { pv[0][CD_FIX0 + f] = pv[1][CD_FIX0 + f] = 0; pv[2][CD_FIX0 + f] = (signed char)fix_rows[f].recommended; }
+    pv[2][CD_FIX0 + FIX_FODOTS] = pv[2][CD_FIX0 + FIX_HYBRIDICING] = 0;   /* (the league rules: the league's in every preset) */
     pv[1][CD_WHITEICE] = 0;                                                    /* (the PC games' look: not the Sega CD's; off in Recommended too, it is a taste) */
     pv[2][CD_PCPHOTOS] = 1;
     pv[0][CD_BOX] = pv[1][CD_BOX] = 0; pv[2][CD_BOX] = 1;                     /* (Box at start: off as the originals, first launch in Recommended) */
@@ -1642,7 +1680,7 @@ static void game_page_init(void)
         [S_ROSTERS] = { "Rosters and season", -1, "Which players, and the season mode." },
         [S_GAMEPLAY] = { "Gameplay", -1, "Moves, lines and controls, fighting and the computer player." },
         [S_MOVES] = { "Moves", S_GAMEPLAY, "Moves from the later games: fake shot, drop pass, shot blocking." },
-        [S_LINES] = { "Lines and controls", S_GAMEPLAY, "Line set-ups and the extra buttons of a six-button pad." },
+        [S_LINES] = { "Lines and controls", S_GAMEPLAY, "Line set-ups, the extra buttons of a six-button pad and the button icons." },
         [S_FIGHTING] = { "Fighting", S_GAMEPLAY, "Fights, their ratings and the instigator's penalty." },
         [S_COMPUTER] = { "Computer", S_GAMEPLAY, "How the computer opponent plays." },
         [S_REFEREE] = { "Referee", S_GAMEPLAY, "The referee's calls." },
@@ -1655,7 +1693,7 @@ static void game_page_init(void)
         [S_N4W_SKATING] = { "Skating and passing", S_NOSE, NULL },
         [S_N4W_TEAMS] = { "Team ratings", S_NOSE, NULL },
         [S_N4W_SOUND] = { "Sound", S_NOSE, NULL },
-        [S_N4W_LEAGUE] = { "League rules", S_NOSE, "Today's rules: off in every preset (a league's format.ini can ask for them)." },
+        [S_N4W_LEAGUE] = { "League rules", S_NOSE, "Today's rules: the League's in every preset (the roster set's format.ini [rules] says)." },
         [S_RINK] = { "Rink and players", -1, "The ice, the players' look and the screen's shape." },
         [S_RINK_ICE] = { "Ice and markings", S_RINK, NULL },
         [S_RINK_PLAYERS] = { "Players", S_RINK, NULL },
@@ -1694,7 +1732,7 @@ static void game_page_init(void)
     static const struct { int row, group, sec; } layout[] = {
         { CD_ROSTERS, 0, S_ROSTERS }, { CD_ROSTERMENU, 0, S_ROSTERS }, { CD_SEASON, 0, S_ROSTERS },
         { CD_FAKESHOT, 1, S_MOVES }, { CD_FAKESHOT + 1, 1, S_MOVES }, { CD_SHOTBLOCK, 1, S_MOVES },
-        { CD_LINES, 1, S_LINES }, { CD_EXTRABTN, 1, S_LINES },
+        { CD_LINES, 1, S_LINES }, { CD_EXTRABTN, 1, S_LINES }, { CD_BTNICONS, 1, S_LINES },
         { CD_FIGHT, 1, S_FIGHTING }, { CD_FIGHTRATE, 1, S_FIGHTING }, { CD_FIX0 + FIX_INSTIGATOR, 1, S_FIGHTING },
         { CD_CPU, 1, S_COMPUTER },
         { CD_WEIGHT, 1, S_CARTBUGS },
@@ -1766,6 +1804,7 @@ static void game_page_init(void)
     page_setting_up = 1;
     ob_game_set_ops(&host, &ops);
     page_setting_up = 0;
+    fixes_from_rows();                                    /* (the league rules at start: the set's format.ini, as it may have changed since) */
     ob_box_set_show(ob_game_get(&host, CD_BOX));          /* (the row's value at start, an ini's or its default: before ob_box_init) */
 }
 
@@ -2147,7 +2186,7 @@ int mdrt_sdl_run(mdrt_config *cfg, const mdrt_sdl_options *o, mdrt_game_fn game,
     native_game_start_hook = game_starting;
     rm_init((rm_bits){ .a = MDRT_PAD_A, .b = MDRT_PAD_B, .c = MDRT_PAD_C, .start = MDRT_PAD_START });
     native_replay_pass_hook = replaycam_pass;          /* (the game's thread; never online: replaycam.c) */
-    { extern uint8_t scout_b_back; scout_b_back = 1; }    /* (the scouting report: C the next matchup, B the one before) */
+    { extern uint8_t scout_b_back; scout_b_back = 1; }    /* (the scouting report: C or Right the next matchup, B or Left the one before) */
     test_aid_arm();
     while (!SDL_AtomicGet(&F.quit)) {
         test_aid_tick();
@@ -2249,11 +2288,21 @@ int mdrt_sdl_run(mdrt_config *cfg, const mdrt_sdl_options *o, mdrt_game_fn game,
         }
         for (int p = 0; p < MDRT_PADS; p++) {
             int src = seat_n ? (p < seat_n ? seat_pad[p] : -1) : p;       /* (after the select-sides screen the pads are the seated players') */
-            SDL_AtomicSet(&F.buttons[p], src >= 0 ? (int)pad_word(ob_pads_read(src)) : 0);
+            SDL_AtomicSet(&F.buttons[p], src >= 0 ? (int)menu_faces(src, pad_word(ob_pads_read(src))) : 0);
+        }
+        {   static uint32_t was[4];                       /* (Button icons' Auto: the kind of the pad last pressed; player 1's till one is) */
+            static int pressed;
+            for (int p = 0; p < 4 && p < MDRT_PADS; p++) {
+                if (!ob_pads_seated(p) || p == ob_pads_mouse_player()) continue;
+                uint32_t b = ob_pads_read(p);
+                if (b & ~was[p]) { btnicons_pad(btnicons_pad_kind(ob_pads_controller(p))); pressed = 1; }
+                was[p] = b;
+            }
+            if (!pressed) btnicons_pad(btnicons_pad_kind(ob_pads_controller(0)));
         }
         if (!in_play) {      /* in the menus any seated device (the keyboard too) drives the game's first pad, wherever the seating put it */
             int any = 0;
-            for (int p = 0; p < 4 && p < MDRT_PADS; p++) if (ob_pads_seated(p) && p != ob_pads_mouse_player()) any |= (int)(ob_pads_read(p) & 0xFFF);
+            for (int p = 0; p < 4 && p < MDRT_PADS; p++) if (ob_pads_seated(p) && p != ob_pads_mouse_player()) any |= (int)menu_faces(p, (uint16_t)(ob_pads_read(p) & 0xFFF));
             SDL_AtomicSet(&F.buttons[0], SDL_AtomicGet(&F.buttons[0]) & 0xFFF);   /* (no extra button in the menus) */
             SDL_AtomicSet(&F.buttons[0], SDL_AtomicGet(&F.buttons[0]) | any);
         }

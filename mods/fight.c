@@ -428,6 +428,12 @@ int (*fight_cheat_hook)(void);
 
 int fight_mode(void) { return rules[RULE_FIGHT] && !fight_opt() ? rules[RULE_FIGHT] : 0; }
 
+static int fight_away(const struct SortObj *p)
+{
+    int job = p->asslist[p->assnum];
+    return job == abench || job == aeben || job == apenalty || job == adopen || job == aepen;
+}
+
 void checkfight(struct SortObj *a2, struct SortObj *a3)
 {
     int mode = fight_mode();                               /* (the setup menu's Fighting line Off: none this game) */
@@ -443,6 +449,8 @@ void checkfight(struct SortObj *a2, struct SortObj *a3)
     struct SortObj *puck = sortobj(puckscnum);
     if (puck->pflags2 & (1 << pf2fight)) return;
     if (puck->asslist[puck->assnum >> 0] == pfaceoff) return;
+    if (fight_away(a3) || fight_away(a2)) return;          /* (NOSE4Web N46: no fight with a player going to or from the bench or the box,
+                                                         * an injured one skating off among them; the ROM's fight mod .away) */
     if (fight_cheat_hook && fight_cheat_hook()) {          /* (debug: FIGHT was typed: this check starts one, whatever the hit) */
         a3->pflags2 |= 1 << pf2fight;
         a2->pflags2 |= 1 << pf2fight;
