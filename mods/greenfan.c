@@ -3,6 +3,7 @@
  * the ROM still has the cartridge values (port-only or stock ROM). */
 #include "game.h"
 #include "greenfan.h"
+#include "hal.h"
 #include "rules.h"
 #include "rom.h"
 
