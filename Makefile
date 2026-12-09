@@ -41,12 +41,12 @@ PY      := python3 -I
 
 build/captest: $(SRC) $(HDR) $(TESTSRC) test/replay.h test/ports.h
 	@mkdir -p build
-	$(CC) $(CFLAGS) -Isrc -Itest -o $@ $(SRC) $(TESTSRC)
+	$(CC) $(CFLAGS) -Isrc -Imods -Itest -o $@ $(SRC) $(TESTSRC)
 
 # the game rules on the game's routines, RAM set up by hand (test/rules_test.c)
 build/rulestest: $(SRC) $(HDR) test/rules_test.c test/hal_null.c native/ratings.c native/rules.c native/ext_none.c
 	@mkdir -p build
-	$(CC) $(CFLAGS) -Isrc -Itest -Inative -I$(MDRT)/include -o $@ $(SRC) test/rules_test.c test/hal_null.c native/ratings.c native/rules.c native/ext_none.c
+	$(CC) $(CFLAGS) -Isrc -Imods -Itest -Inative -I$(MDRT)/include -o $@ $(SRC) test/rules_test.c test/hal_null.c native/ratings.c native/rules.c native/ext_none.c
 rulestest: build/rulestest
 	./build/rulestest
 build/fightratetest: test/fightrate_test.c native/fightrate.c native/fightrate.h native/fightrate_pim.inc
@@ -181,7 +181,7 @@ OVERBAR_DIR := native/overbar
 OVERBARO := $(OVERBAR_LIB_NAMES:%=$(OBJ)/native/overbar/%.o) $(OBJ)/native/overbar/pulseman_menu.o
 # (native/pulseman/include and Overbar's include come before PulseMan's: the SDL2 header with the
 # host hooks, and the menu header with mdrt_menu_at)
-NFLAGS  = $(CFLAGS) $(SANITIZE) -O2 -Isrc -Inative -Inative/pulseman/include $(OVERBAR_INC) -I$(MDRT)/include $(shell pkg-config --cflags sdl2)
+NFLAGS  = $(CFLAGS) $(SANITIZE) -O2 -Isrc -Imods -Inative -Inative/pulseman/include $(OVERBAR_INC) -I$(MDRT)/include $(shell pkg-config --cflags sdl2)
 MDRTHDR := $(wildcard $(MDRT)/include/mdrt/*.h)
 nhl94: $(BIN)
 $(OBJ)/src/%.o: src/%.c $(HDR) $(MDRTHDR)
