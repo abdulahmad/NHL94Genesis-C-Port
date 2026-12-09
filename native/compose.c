@@ -5,6 +5,7 @@
 #include "native.h"
 #include "wide.h"
 #include "layers.h"
+#include "logocolor.h"
 #include "cardcolor.h"
 #include "btnicons.h"
 #include "ext.h"
@@ -43,6 +44,9 @@ static void compose_layers_(const mdrt_vdp *v, const uint16_t *px, int stride, u
     if (w > 320 || h > 240) return;
     ext_compose(EXT_COMPOSE_FIRST, v, px, stride, pic, w, h, 320);
     pclayers_present(v, px, stride, pic, w, h, 320);     /* (white ice and an extension's layers, through the fades: layers.c) */
+    layerorder_begin("logocolor", LO_ICE | LO_RECOLOUR, pic, 320);
+    logocolor_present(v, pic, w, h, 320);               /* (full-colour logos and centre ice: under an extension's men) */
+    layerorder_end(pic, 320, NULL);
     ext_compose(EXT_COMPOSE_UNDER_MEN, v, px, stride, pic, w, h, 320);
     ext_compose(EXT_COMPOSE_SHADOWS, v, px, stride, pic, w, h, 320);
     ext_compose(EXT_COMPOSE_OVER_MEN, v, px, stride, pic, w, h, 320);
