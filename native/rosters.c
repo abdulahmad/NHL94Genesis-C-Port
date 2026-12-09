@@ -1855,16 +1855,29 @@ static int build(struct folder *L, const uint8_t *c, struct built *B)
         }
         if (T->has_ice) {
             int w, h;
-            if (art_ice(cs, T->art, px, &w, &h, pal) < 0 || art_ice_make(cs, T->ice, w, h, asset) < 0) {
+            const int full = !strcmp(rosters_ice_kind, "ice/full");
+            static uint8_t ice_full[ART_ICE_BYTES_FULL];
+            size_t ice_len = 0;
+            const uint8_t *ice_bytes = asset;
+            size_t ice_rom = ART_ICE_BYTES;
+            if (full) {
+                if (art_ice(cs, T->art, px, &w, &h, pal) < 0
+                    || art_ice_make_full(cs, T->ice, w, h, T->ice_crowd, ice_full, sizeof ice_full, &ice_len) < 0) {
+                    free(photo_at);
+                    free(b.b);
+                    return fail("%s: %s", T->abbr, art_error());
+                }
+                ice_bytes = ice_full;
+                ice_rom = ice_len;
+            } else if (art_ice(cs, T->art, px, &w, &h, pal) < 0 || art_ice_make(cs, T->ice, w, h, asset) < 0) {
                 free(photo_at);
                 free(b.b);
                 return fail("%s: %s", T->abbr, art_error());
-            }
-            if (T->ice_crowd) asset[0] = ART_ICE_CROWD;
-            if (memcmp(asset, c + ice_at[t], ART_ICE_BYTES)) {
-                dma_align(&b, ART_ICE_BYTES);
+            } else if (T->ice_crowd) asset[0] = ART_ICE_CROWD;
+            if (memcmp(ice_bytes, c + ice_at[t], ice_rom)) {
+                dma_align(&b, (uint32_t)ice_rom);
                 ice_at[t] = at(&b);
-                put(&b, asset, ART_ICE_BYTES);
+                put(&b, ice_bytes, ice_rom);
             }
         }
     }
