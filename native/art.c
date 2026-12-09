@@ -434,7 +434,9 @@ int art_ice_make_full(const struct romsrc *s, const uint8_t *px, int w, int h, i
     for (int i = 0; i < ncell; i++) {
         const struct ice_full_slot *sl = &slots[cell[i].slot];
         int ch = sl->pool == 0 ? main_base + sl->slot : sl->pool == 1 ? 0x6F0 + sl->slot : 0x7C0 + sl->slot;
-        cell[i].neww = (uint16_t)((cell[i].oldw & 0xF800) | (ch & 0x7FF));
+        /* line 2 for every crest cell, including where the centre line crosses. The picture
+         * keeps the crest's own indices there and draws only the line's red marks in home colours. */
+        cell[i].neww = (uint16_t)((cell[i].oldw & 0x9800) | 0x4000 | (ch & 0x7FF));
     }
 
     int npatch = 0;
