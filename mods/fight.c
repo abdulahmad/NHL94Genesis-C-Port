@@ -437,7 +437,7 @@ static int fight_away(const struct SortObj *p)
 void checkfight(struct SortObj *a2, struct SortObj *a3)
 {
     int mode = fight_mode();                               /* (the setup menu's Fighting line Off: none this game) */
-    if (!mode) return;                          /* 1 NHL 93's, 2 NHL 92's, 3 the two together */
+    if (!mode) return;                          /* 1 NHL 93's, 2 NHL 92's, 3 hybrid: either one */
     if (PFLAG(a3, pfalock) || PFLAG(a2, pfalock)) return;
     if ((a3->pflags2 & (1 << pf2pen)) || (a2->pflags2 & (1 << pf2pen))) return;
     if (a3->position == 0 || a2->position == 0) return;
@@ -455,22 +455,29 @@ void checkfight(struct SortObj *a2, struct SortObj *a3)
         a3->pflags2 |= 1 << pf2fight;
         a2->pflags2 |= 1 << pf2fight;
         if (mode != 1 && g.OptPen) { inst92(a3); inst92(a2); }
-    } else if (mode != 2 && (a3->impact < 10 || a2->impact < 10)) return;
-    else if (mode == 1) {
-        int16_t need = (int16_t)(0x28 - g.ChkCnt);
-        if (need < 0) need = 0;
-        need = (int16_t)((need >> 2) + 0xA);
-        SetInst((uint16_t)need, a2, a3);
-        SetInst((uint16_t)need, a3, a2);
-        if (!(a3->pflags2 & (1 << pf2fight))) return;
-    } else {                                              /* 92's roll: the more aggressive the two and the harder the hit, the likelier */
-        if (mode == 3 && ((int8_t)a3->fighting < 2 || (int8_t)a2->fighting < 2)) return;   /* (hybrid: only between players who can fight) */
-        uint16_t range = (uint16_t)((0x28 - (int8_t)a3->aggress - (int8_t)a2->aggress) << 7);
-        uint16_t roll = (uint16_t)(randomd0(range) + 64);
-        if (roll > (uint16_t)(a3->impact + a2->impact)) return;
-        a3->pflags2 |= 1 << pf2fight;
-        a2->pflags2 |= 1 << pf2fight;
-        if (g.OptPen) { inst92(a3); inst92(a2); }
+    } else {
+        int fight = 0;
+        if (mode != 2 && a3->impact >= 10 && a2->impact >= 10) {   /* 93's: both hit hard, then the fight ratings against the checks so far */
+            int16_t need = (int16_t)(0x28 - g.ChkCnt);
+            if (need < 0) need = 0;
+            need = (int16_t)((need >> 2) + 0xA);
+            SetInst((uint16_t)need, a2, a3);
+            SetInst((uint16_t)need, a3, a2);
+            fight = (a3->pflags2 & (1 << pf2fight)) != 0;
+        }
+        /* 92's roll: the more aggressive the two and the harder the hit, the likelier. Hybrid: either one starts a
+         * fight (Abdul 2026-12-08: 93's test, else 92's roll), the roll only between players who can fight */
+        if (!fight && mode != 1 && !(mode == 3 && ((int8_t)a3->fighting < 2 || (int8_t)a2->fighting < 2))) {
+            uint16_t range = (uint16_t)((0x28 - (int8_t)a3->aggress - (int8_t)a2->aggress) << 7);
+            uint16_t roll = (uint16_t)(randomd0(range) + 64);
+            if (roll <= (uint16_t)(a3->impact + a2->impact)) {
+                a3->pflags2 |= 1 << pf2fight;
+                a2->pflags2 |= 1 << pf2fight;
+                if (g.OptPen) { inst92(a3); inst92(a2); }
+                fight = 1;
+            }
+        }
+        if (!fight) return;
     }
     g.ChkCnt = 0;
     for (int i = 0; i < 26; i++) { team_struct(0)->pchecks[i] = 0; team_struct(1)->pchecks[i] = 0; }
