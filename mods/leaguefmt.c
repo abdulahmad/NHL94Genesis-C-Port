@@ -104,8 +104,8 @@ int league_format_names(const char *dir, int teams, int (*team_of)(const char *a
             if (same(sec, "season")) {
                 if (same(k, "games")) { F.games = atoi(v); if (F.games < 1 || F.games > 120) { fclose(fi); if (fd) fclose(fd); BAD("format.ini: games %s: 1 to 120", v); } }
                 else if (same(k, "overtime")) {
-                    F.overtime = same(v, "tie") ? 0 : same(v, "shootout") ? 2 : -1;
-                    if (F.overtime < 0) { fclose(fi); if (fd) fclose(fd); BAD("format.ini: overtime %s: tie or shootout", v); }
+                    F.overtime = same(v, "tie") ? 0 : same(v, "tie-otl") ? 1 : same(v, "shootout") ? 2 : -1;
+                    if (F.overtime < 0) { fclose(fi); if (fd) fclose(fd); BAD("format.ini: overtime %s: tie, tie-otl or shootout", v); }
                 }
             } else if (same(sec, "playoffs")) {
                 if (same(k, "teams") && atoi(v) != 16) { fclose(fi); if (fd) fclose(fd); BAD("format.ini: playoffs teams %s: 16", v); }
