@@ -438,10 +438,7 @@ void checkfight(struct SortObj *a2, struct SortObj *a3)
 {
     int mode = fight_mode();                               /* (the setup menu's Fighting line Off: none this game) */
     if (!mode) return;                          /* 1 NHL 93's, 2 NHL 92's, 3 hybrid: either one */
-    if (PFLAG(a3, pfalock) || PFLAG(a2, pfalock)) return;
     if ((a3->pflags2 & (1 << pf2pen)) || (a2->pflags2 & (1 << pf2pen))) return;
-    if (a3->position == 0 || a2->position == 0) return;
-    if (g.gmode & (1 << gmclock)) return;
     if (g.gmode & (1 << gmhl)) return;
     if (hold_skating() || hold_skate_pending() || hold_anthem_pending()) return;   /* (an extension's: the skate to the face off spots, the anthem
                                                          * before it: no play, so no fight from who bumps whom; "almost always at the start
@@ -451,13 +448,19 @@ void checkfight(struct SortObj *a2, struct SortObj *a3)
     if (puck->asslist[puck->assnum >> 0] == pfaceoff) return;
     if (fight_away(a3) || fight_away(a2)) return;          /* (NOSE4Web N46: no fight with a player going to or from the bench or the box,
                                                          * an injured one skating off among them; the ROM's fight mod .away) */
-    if (fight_cheat_hook && fight_cheat_hook()) {          /* (debug: FIGHT was typed: this check starts one, whatever the hit) */
+    /* each game's own tests: 93's (hockey93.asm checkfight) no one knocked down (anim lock), no goalie, the clock
+     * running; 92's (hockey.asm checkfight) only its positions test, the two positions ANDed (0: a goalie, and
+     * 92's pairs such as centre and a defenceman): knocked down players, and the checks after the whistle that
+     * checkcheck makes $100 each, start most of 92's fights */
+    int ok93 = !PFLAG(a3, pfalock) && !PFLAG(a2, pfalock) && a3->position != 0 && a2->position != 0 && !(g.gmode & (1 << gmclock));
+    int ok92 = (a3->position & a2->position) != 0;
+    if (fight_cheat_hook && ok93 && fight_cheat_hook()) {  /* (debug: FIGHT was typed: this check starts one, whatever the hit) */
         a3->pflags2 |= 1 << pf2fight;
         a2->pflags2 |= 1 << pf2fight;
         if (mode != 1 && g.OptPen) { inst92(a3); inst92(a2); }
     } else {
         int fight = 0;
-        if (mode != 2 && a3->impact >= 10 && a2->impact >= 10) {   /* 93's: both hit hard, then the fight ratings against the checks so far */
+        if (mode != 2 && ok93 && a3->impact >= 10 && a2->impact >= 10) {   /* 93's: both hit hard, then the fight ratings against the checks so far */
             int16_t need = (int16_t)(0x28 - g.ChkCnt);
             if (need < 0) need = 0;
             need = (int16_t)((need >> 2) + 0xA);
@@ -465,9 +468,9 @@ void checkfight(struct SortObj *a2, struct SortObj *a3)
             SetInst((uint16_t)need, a3, a2);
             fight = (a3->pflags2 & (1 << pf2fight)) != 0;
         }
-        /* 92's roll: the more aggressive the two and the harder the hit, the likelier. Hybrid: either one starts a
-         * fight (Abdul 2026-12-08: 93's test, else 92's roll), the roll only between players who can fight */
-        if (!fight && mode != 1 && !(mode == 3 && ((int8_t)a3->fighting < 2 || (int8_t)a2->fighting < 2))) {
+        /* 92's roll: the more aggressive the two and the harder the hit, the likelier. Hybrid: either way starts a
+         * fight (Abdul 2026-12-08/11: 93's test, else 92's roll, each with its own game's tests) */
+        if (!fight && mode != 1 && ok92) {
             uint16_t range = (uint16_t)((0x28 - (int8_t)a3->aggress - (int8_t)a2->aggress) << 7);
             uint16_t roll = (uint16_t)(randomd0(range) + 64);
             if (roll <= (uint16_t)(a3->impact + a2->impact)) {
