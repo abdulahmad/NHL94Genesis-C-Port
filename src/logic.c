@@ -339,7 +339,7 @@ void updateplayers(void)
             if (o->SPA != SYM_SPAinjuryfall && o->SPA != SYM_SPAinjury1) {
                 uint16_t d4 = (uint16_t)((g.PalMode ? 0x16 : 0x11) * (uint16_t)elapsed);
                 if (o->Zpos == 0) {                               /* deceleration on the ice */
-                    int d2 = (o->pflags & (1 << pfdoff)) ? 9 : 6;
+                    int d2 = (o->pflags & (1 << pfdoff)) ? N4W(RULE_N4W_PUCK_FRICTION, 9) : 6;   /* (rules: NOSE4Web's puck friction) */
                     assign_d2 = (uint32_t)d2;
                     int16_t d0 = o->Xvel;
                     if (d0 != 0) {
@@ -383,8 +383,7 @@ void updateplayers(void)
                 g.holdreset--;
                 if ((int16_t)g.holdreset <= 0) {
                     g.holdreset = 0;
-                    g.bholdtimer = 0x1111;
-                    g.bholdtimer34 = 0x1111;
+                    g.bholdtimer = g.bholdtimer34 = (uint16_t)(N4W(RULE_N4W_GOALIE_DELAY, 0x11) * 0x101);   /* (rules: NOSE4Web's goalie control delay) */
                 }
             }
             uint16_t d0, d1, d2, d3;
@@ -571,7 +570,7 @@ void doinput(uint16_t d0, uint16_t d1, uint16_t d2, uint16_t d3, int16_t d4, str
             int was = o->pflags3 & 0x40;
             o->pflags3 &= (uint8_t)~0x40;
             if (was) {
-                TIMER_SET(g.bholdtimer, d4, 0x11);
+                TIMER_SET(g.bholdtimer, d4, N4W(RULE_N4W_GOALIE_DELAY, 0x11));
                 d2 &= (uint16_t)~BUT_B;
             }
         }
@@ -634,14 +633,14 @@ void doinput(uint16_t d0, uint16_t d1, uint16_t d2, uint16_t d3, int16_t d4, str
     }
 bpress:
     if (d1 & BUT_B) {
-        TIMER_SET(g.bholdtimer, d4, 0x11);
+        TIMER_SET(g.bholdtimer, d4, N4W(RULE_N4W_GOALIE_DELAY, 0x11));
         goto noswitch;
     }
     if (!(d2 & BUT_B)) goto noswitch;
     if (d3 & BUT_B) goto noswitch;
     {
         uint16_t t = g.bholdtimer;                        /* released: a short press switches */
-        TIMER_SET(g.bholdtimer, d4, 0x11);
+        TIMER_SET(g.bholdtimer, d4, N4W(RULE_N4W_GOALIE_DELAY, 0x11));
         t &= d4 ? 0xFF : 0xFF00;
         if (t != 0 || goaliemode(d4) != 0) { changeplayer((uint16_t)d4, o); return; }
     }
@@ -4461,7 +4460,7 @@ void playeracc(int16_t dir, struct SortObj *o)
         o->Xvel = d0;
         o->Yvel = d1;
     }
-    if (g.OptLine != 0) return;
+    if (g.OptLine != 0 || RULE(RULE_N4W_SKATE_DRAIN)) return;   /* (rules: NOSE4Web's skating costs no energy) */
     if (vdp_hv16() & 0x7F) return;
     struct Team *tm = own_team(o);
     int16_t pd1 = (int16_t)((int8_t)o->pnum * 2);

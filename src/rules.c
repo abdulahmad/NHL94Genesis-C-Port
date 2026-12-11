@@ -21,7 +21,7 @@ void cd_colours(uint16_t art, int away, uint16_t c[16])
 /* the NOSE4Web number rules' numbers, choice 1 on (choice 0: the cartridge's, at the place that reads it) */
 int n4w_number(int rule, int choice)
 {
-    static const int16_t n[RULE_N4W_HOT_COLD - RULE_N4W_GOALIE_HOLD + 1][4] = {
+    static const int16_t n[RULE_N4W_LAST - RULE_N4W_GOALIE_HOLD + 1][4] = {
         [RULE_N4W_GOALIE_HOLD - RULE_N4W_GOALIE_HOLD] = { 90, 180, 300 },
         [RULE_N4W_GOALIE_DIVE - RULE_N4W_GOALIE_HOLD] = { 60, 120 },
         [RULE_N4W_GOALIE_WIDTH - RULE_N4W_GOALIE_HOLD] = { 24, 48 },
@@ -35,6 +35,11 @@ int n4w_number(int rule, int choice)
         [RULE_N4W_PENALTY_SECONDS - RULE_N4W_GOALIE_HOLD] = { 45, 40, 30, 20 },
         [RULE_N4W_LINE_BOX - RULE_N4W_GOALIE_HOLD] = { 360, 480, 600 },
         [RULE_N4W_HOT_COLD - RULE_N4W_GOALIE_HOLD] = { 6, 3, 1 },
+        [RULE_N4W_GOALIE_DELAY - RULE_N4W_GOALIE_HOLD] = { 8, 12, 24, 34 },
+        [RULE_N4W_STAMINA - RULE_N4W_GOALIE_HOLD] = { 1 },
+        [RULE_N4W_SKATE_DRAIN - RULE_N4W_GOALIE_HOLD] = { 1 },
+        [RULE_N4W_PUCK_FRICTION - RULE_N4W_GOALIE_HOLD] = { 8, 10, 11 },
+        [RULE_N4W_BASE_WEIGHT - RULE_N4W_GOALIE_HOLD] = { 150, 160, 170 },
     };
     return n[rule - RULE_N4W_GOALIE_HOLD][choice - 1];
 }

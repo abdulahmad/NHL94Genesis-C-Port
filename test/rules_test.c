@@ -71,7 +71,7 @@ static void nose4web(void)
     rules[RULE_N4W_PENALTY_SECONDS] = 3; rules[RULE_N4W_GOALIE_HOLD] = 3; rules[RULE_N4W_HOT_COLD] = 3; rules[RULE_N4W_BURST_PUSH] = 1;
     CHECK(N4W(RULE_N4W_PENALTY_SECONDS, 0x3C) == 30 && N4W(RULE_N4W_GOALIE_HOLD, 0x8C) == 300 && N4W(RULE_N4W_HOT_COLD, 9) == 1
           && N4W(RULE_N4W_BURST_PUSH, 0) == 32);
-    for (int r = RULE_N4W_GOALIE_HOLD; r <= RULE_N4W_HOT_COLD; r++)   /* (every choice a number, and as many numbers as choices) */
+    for (int r = RULE_N4W_GOALIE_HOLD; r <= RULE_N4W_LAST; r++)   /* (every choice a number, and as many numbers as choices) */
         for (int c = 1; c < rule_options[r].count; c++) CHECK(n4w_number(r, c) > 0 || (r == RULE_N4W_BURST_COST && c == 2));
     classic_rules();
     struct Team tm;

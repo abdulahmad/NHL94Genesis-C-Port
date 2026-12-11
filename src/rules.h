@@ -104,6 +104,12 @@ enum {
     RULE_N4W_PENALTY_SECONDS,   /* seconds in the box a penalty minute: 60, 45, 40, 30, 20 */
     RULE_N4W_LINE_BOX,          /* the faceoff line change box's frames, both teams: the cartridge's (home 600, visitors 360), 360, 480, 600 */
     RULE_N4W_HOT_COLD,          /* the hot / cold roll's limit (-n to n - 1): 9, 6, 3, 1 */
+    RULE_N4W_GOALIE_DELAY,      /* B held this long takes the goalie (the pad's hold timer count): 17, 8, 12, 24, 34 */
+    RULE_N4W_STAMINA,           /* 1: no energy is ever lost (setpde keeps nothing) */
+    RULE_N4W_SKATE_DRAIN,       /* 1: skating costs no energy (playeracc's drain never runs) */
+    RULE_N4W_PUCK_FRICTION,     /* a gliding object (the puck) loses 1 / 2^n of its speed a frame: 9, 8, 10, 11 */
+    RULE_N4W_BASE_WEIGHT,       /* the lb the lightest weight shows as (screens only): 140, 150, 160, 170 */
+#define RULE_N4W_LAST RULE_N4W_BASE_WEIGHT
     RULE_SPARE_69,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_COUNT
 };

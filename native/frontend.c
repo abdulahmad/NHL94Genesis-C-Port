@@ -977,8 +977,10 @@ static const struct { int rule; const char *key; int group; } cd_rows[] = {
     { RULE_N4W_DRAIN, "n4w_drain", 1 }, { RULE_N4W_RECOVERY, "n4w_recovery", 1 }, { RULE_N4W_BURST_COST, "n4w_burst_cost", 1 },
     { RULE_N4W_BURST_PUSH, "n4w_burst_push", 1 }, { RULE_N4W_TURN, "n4w_turn", 1 },
     { RULE_N4W_PENALTY_SECONDS, "n4w_penalty_seconds", 1 }, { RULE_N4W_LINE_BOX, "n4w_line_box", 1 }, { RULE_N4W_HOT_COLD, "n4w_hot_cold", 1 },
+    { RULE_N4W_GOALIE_DELAY, "n4w_goalie_delay", 1 }, { RULE_N4W_STAMINA, "n4w_stamina", 1 }, { RULE_N4W_SKATE_DRAIN, "n4w_skate_drain", 1 },
+    { RULE_N4W_PUCK_FRICTION, "n4w_puck_friction", 1 }, { RULE_N4W_BASE_WEIGHT, "n4w_base_weight", 1 },
 };
-#define CD_N4WVAL 23                                       /* (RULE_N4W_GOALIE_HOLD, then the 12 after it, in src/rules.h's order) */
+#define CD_N4WVAL 23                                       /* (RULE_N4W_GOALIE_HOLD, then the 17 after it, in src/rules.h's order) */
 #define CD_ROWS ((int)(sizeof cd_rows / sizeof cd_rows[0]))
 #define CD_FIGHT 9                                        /* (RULE_FIGHT) */
 #define CD_FIGHTRATE 10                                    /* (RULE_FIGHT_RATINGS) */
@@ -1443,7 +1445,9 @@ static void game_page_init(void)
                                                   "Goalie hold before the whistle", "Goalie hold after a dive catch", "Pad goalie: to each side",
                                                   "Pad goalie: out of the net", "Pad goalie: carry the puck to", "Tiring on the ice",
                                                   "Rest on the bench", "Speed burst costs", "Speed burst gives", "Stopping and turning",
-                                                  "A penalty minute", "Line change box", "Hot and cold swing" };
+                                                  "A penalty minute", "Line change box", "Hot and cold swing",
+                                                  "Hold B to take the goalie", "Unlimited stamina", "Skating costs energy", "Puck friction",
+                                                  "Base weight" };
     for (int k = 0; k < CD_ROWS; k++) {
         char key[64];
         snprintf(key, sizeof key, "rules.%s", cd_rows[k].key);
@@ -1524,7 +1528,12 @@ static void game_page_init(void)
             "How much speed a stopping skater loses each frame (the cartridge's 150): more stops and turns sharper, less slides longer.",
             "How many seconds each penalty minute keeps a player in the box, for shorter periods. The statistics still show the usual minutes.",
             "How long the line change box before a faceoff stays open, the same for both teams (the cartridge: the home team 10 s, the visitors 6 s).",
-            "How far hot and cold swing a player's ratings each game (the cartridge rolls -9 to +8 for each)." };
+            "How far hot and cold swing a player's ratings each game (the cartridge rolls -9 to +8 for each).",
+            "How long B is held before you take the goalie, in the pad's hold timer counts (the cartridge's 17).",
+            "With line changes on: no energy is ever lost, from skating, hits or holds.",
+            "With line changes on: skating on the ice costs no energy; hits, holds and speed bursts still can.",
+            "How far the puck slides: it loses 1/512 of its speed a frame in the cartridge (1/256 less far, 1/1024 farther, 1/2048 much farther).",
+            "The weight the lightest players show as, plus 8 lb a step (140 to 260 in the cartridge), for rosters of another era. The screens only." };
         for (int k = 0; k < CD_ROWS; k++) game_help[k] = hp[k];
         game_help[CD_ROSTERS] = "Who plays: the cartridge's rosters (1992-93 at the trade deadline), the Sega CD's (1992-93 after the expansion draft), or 1993-94's on opening night or after the trade deadline, or a set of rosters in the rosters folder (the game restarts to change them).";
         game_help[CD_ROSTERMENU] = "A Rosters line on the game's own setup menu, under Play Mode, to choose the rosters there (not in an online game).";
@@ -1794,6 +1803,8 @@ static void game_page_init(void)
         { CD_N4WVAL + 5, 1, S_N4W_SKATING }, { CD_N4WVAL + 6, 1, S_N4W_SKATING }, { CD_N4WVAL + 7, 1, S_N4W_SKATING },
         { CD_N4WVAL + 8, 1, S_N4W_SKATING }, { CD_N4WVAL + 9, 1, S_N4W_SKATING },
         { CD_N4WVAL + 10, 1, S_N4W_PENALTIES }, { CD_N4WVAL + 11, 1, S_N4W_LINES }, { CD_N4WVAL + 12, 1, S_N4W_TEAMS },
+        { CD_N4WVAL + 13, 1, S_N4W_GOALIES }, { CD_N4WVAL + 14, 1, S_N4W_SKATING }, { CD_N4WVAL + 15, 1, S_N4W_SKATING },
+        { CD_N4WVAL + 16, 1, S_N4W_SKATING }, { CD_N4WVAL + 17, 1, S_N4W_TEAMS },
         { CD_WHITEICE, 3, S_RINK_ICE }, { CD_RINKLINES, 3, S_RINK_ICE }, { CD_ARENAS, 3, S_RINK_ICE }, { CD_BENCHFLOOR, 3, S_RINK_ICE },
         { CD_PCSPRITES, 3, S_RINK_PLAYERS }, { CD_PCPHOTOS, 3, S_RINK_PLAYERS },
         { CD_WIDESCREEN, 3, S_RINK_SCREEN },
