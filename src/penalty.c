@@ -223,6 +223,7 @@ void InProgress(void)
         a2->ppim[p] += d2;                                        /* his penalty minutes */
         p = (int16_t)(p * 2);
         d2 = (uint16_t)((uint16_t)(int8_t)d2 * N4W(RULE_N4W_PENALTY_SECONDS, 0x3C));   /* (rules: NOSE4Web's penalty time) */
+        if ((g.sflags5 & 0x20) && RULE(RULE_N4W_FIGHT_SECONDS)) d2 = (uint16_t)N4W(RULE_N4W_FIGHT_SECONDS, 0);   /* (a major: fighters sit) */
         d2 |= 0x2000;
         uint16_t old = a2->tmpdst[p / 2];
         if ((int16_t)old >= 0 && (old & 0x1000)) d2 |= 0x1000;   /* keep bit 12 of an old time */
@@ -231,6 +232,7 @@ void InProgress(void)
         for (int16_t d1 = 0x32; d1 >= 0; d1 -= 2) {       /* the same time on the other team: coincidental */
             if ((a1->tmpdst[d1 / 2] & 0xEFFF) != d2) continue;
             if (!(g.sflags5 & 0x20)) continue;
+            if (RULE(RULE_N4W_FIGHTS_FOUR)) continue;            /* (rules: NOSE4Web's fights 4 on 4: majors never cancel out) */
             a1->tmpdst[d1 / 2] |= 0x4000;
             a2->tmpdst[p / 2] |= 0x4000;
             break;
