@@ -685,7 +685,7 @@ void AttribHanded(uint16_t v)
 /* stats94.asm:AttribWeight. Weight: 140 + 8 x the rating, in lb. */
 void AttribWeight(uint16_t v)
 {
-    print(PushNumber((uint16_t)((v << 3) + 0x8C)));
+    print(PushNumber((uint16_t)((v << 3) + N4W(RULE_N4W_BASE_WEIGHT, 0x8C))));   /* (rules: NOSE4Web's base weight) */
     printz(str_AttribWeight_1, sizeof str_AttribWeight_1);
 }
 

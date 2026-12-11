@@ -85,7 +85,7 @@ enum {
     RULE_FIXES_1,               /* the NOSE4Web fixes (the NHL 94 Genesis ROM's nose4web mods, our own code): one bit a fix, FIX_x below; */
     RULE_FIXES_2,               /* bit f of the three bytes together (FIX(f)) on plays by the fix, off by the cartridge. */
     RULE_FIXES_3,
-    RULE_SPARE_54,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
+    RULE_FIXES_4,               /* (the fourth byte of the fix bits; was a free spare, which no extension used) */
     RULE_ARENAS,                /* 1: the old arenas' shorter rinks (mods/arenas.c, the NHL 94 Genesis ROM's arenas mod): with Boston Garden,
                                  * Buffalo's Memorial Auditorium or Chicago Stadium as the home team's arena, whole tile rows of ice are left
                                  * out (rink_size's cut), so the rink is shorter; every other arena the cartridge's */
@@ -104,6 +104,12 @@ enum {
     RULE_N4W_PENALTY_SECONDS,   /* seconds in the box a penalty minute: 60, 45, 40, 30, 20 */
     RULE_N4W_LINE_BOX,          /* the faceoff line change box's frames, both teams: the cartridge's (home 600, visitors 360), 360, 480, 600 */
     RULE_N4W_HOT_COLD,          /* the hot / cold roll's limit (-n to n - 1): 9, 6, 3, 1 */
+    RULE_N4W_GOALIE_DELAY,      /* B held this long takes the goalie (the pad's hold timer count): 17, 8, 12, 24, 34 */
+    RULE_N4W_STAMINA,           /* 1: no energy is ever lost (setpde keeps nothing) */
+    RULE_N4W_SKATE_DRAIN,       /* 1: skating costs no energy (playeracc's drain never runs) */
+    RULE_N4W_PUCK_FRICTION,     /* a gliding object (the puck) loses 1 / 2^n of its speed a frame: 9, 8, 10, 11 */
+    RULE_N4W_BASE_WEIGHT,       /* the lb the lightest weight shows as (screens only): 140, 150, 160, 170 */
+#define RULE_N4W_LAST RULE_N4W_BASE_WEIGHT
     RULE_SPARE_69,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_COUNT
 };
@@ -133,6 +139,13 @@ enum {
     FIX_GREENFAN,       /* penalty screen IceRinkHor: the fan in green gets his own arm and leg tiles */
     FIX_NOICING,        /* icing never called */
     FIX_OFFLINESC1,     /* line changes Off / Auto: line 1 is the Sc1 line, not the NLC line */
+    FIX_SNIPING,        /* doshot: our own goalie off is no sure shot (the accuracy roll as ever) */
+    FIX_SHOTSCATTER,    /* doshot: shots at the bottom net scatter up and down as at the top net */
+    FIX_CENTREDEF,      /* asscenterd: the computer centre covers between puck and net at both ends */
+    FIX_GOALIETURN,     /* AdjustFacingDirection: the bottom goalie never turns through his net (facing 2 tested, not 1) */
+    FIX_GOALIEBLADE,    /* GetHot: the bottom goalie's facing-up stick spots mirror his facing-down ones */
+    FIX_BLINDRING,      /* checkpuckcoll: a goalie's body plays a loose puck 8-14 from his blade */
+    FIX_CROWD,          /* the crowd's +2 Agility/Speed only while the meter is past its record */
     FIX_COUNT
 };
 #define FIX(f) ((RULE(RULE_FIXES_1 + (f) / 8) >> ((f) % 8)) & 1)

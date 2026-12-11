@@ -61,12 +61,17 @@ static void nose4web(void)
     CHECK(FIX(FIX_GREENFAN) && !FIX(FIX_INSTIGATOR));
     rules[RULE_FIXES_3] = (uint8_t)(1 << (FIX_OFFLINESC1 - 16));
     CHECK(FIX(FIX_OFFLINESC1) && !FIX(FIX_NOICING));
+    rules[RULE_FIXES_3] = 0;
+    rules[RULE_FIXES_4] = (uint8_t)(1 << (FIX_GOALIEBLADE - 24));   /* (the fourth byte) */
+    CHECK(FIX(FIX_GOALIEBLADE) && !FIX(FIX_SNIPING) && !FIX(FIX_CROWD) && !FIX(FIX_OFFLINESC1));
+    rules[RULE_FIXES_4] = (uint8_t)(1 << (FIX_CROWD - 24));
+    CHECK(FIX(FIX_CROWD) && !FIX(FIX_GOALIEBLADE));
     classic_rules();
     CHECK(N4W(RULE_N4W_PENALTY_SECONDS, 0x3C) == 0x3C && N4W(RULE_N4W_GOALIE_HOLD, 0x8C) == 0x8C);   /* (NOSE4Web's numbers: the cartridge's at 0) */
     rules[RULE_N4W_PENALTY_SECONDS] = 3; rules[RULE_N4W_GOALIE_HOLD] = 3; rules[RULE_N4W_HOT_COLD] = 3; rules[RULE_N4W_BURST_PUSH] = 1;
     CHECK(N4W(RULE_N4W_PENALTY_SECONDS, 0x3C) == 30 && N4W(RULE_N4W_GOALIE_HOLD, 0x8C) == 300 && N4W(RULE_N4W_HOT_COLD, 9) == 1
           && N4W(RULE_N4W_BURST_PUSH, 0) == 32);
-    for (int r = RULE_N4W_GOALIE_HOLD; r <= RULE_N4W_HOT_COLD; r++)   /* (every choice a number, and as many numbers as choices) */
+    for (int r = RULE_N4W_GOALIE_HOLD; r <= RULE_N4W_LAST; r++)   /* (every choice a number, and as many numbers as choices) */
         for (int c = 1; c < rule_options[r].count; c++) CHECK(n4w_number(r, c) > 0 || (r == RULE_N4W_BURST_COST && c == 2));
     classic_rules();
     struct Team tm;

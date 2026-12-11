@@ -29,6 +29,9 @@ static const char *const n4w_cost[3] = { "5%", "2.5%", "nothing" }, *const n4w_p
 static const char *const n4w_turn[3] = { "150", "225", "100" }, *const n4w_pen[5] = { "60 s", "45 s", "40 s", "30 s", "20 s" };
 static const char *const n4w_box[4] = { "home 10 s, visitors 6 s", "6 s each", "8 s each", "10 s each" };
 static const char *const n4w_hot[4] = { "-9 to 8", "-6 to 5", "-3 to 2", "-1 to 0" };
+static const char *const n4w_delay[5] = { "17", "8 (sooner)", "12", "24", "34 (later)" }, *const n4w_drainyn[2] = { "yes", "no" };
+static const char *const n4w_fric[4] = { "as the cartridge", "less far", "farther", "much farther" };
+static const char *const n4w_weight[4] = { "140 lb", "150 lb", "160 lb", "170 lb" };
 static const char *const ticker_names[2] = { "cartridge", "from the pregame" };   /* (RULE_TICKER_HL: mods/ticker.c) */
 
 /* the rules (the numbers src/rules.h leaves free: an extension's, native/ext.h ext_rules) */
@@ -61,6 +64,7 @@ mdrt_sdl_option rule_options[RULE_COUNT] = {
     [RULE_FIXES_1] = { "rules.fixes_1", "Fixes 1", 0, NULL, NULL, 0, 255, 1, 0, NULL, NULL, NULL },
     [RULE_FIXES_2] = { "rules.fixes_2", "Fixes 2", 0, NULL, NULL, 0, 255, 1, 0, NULL, NULL, NULL },
     [RULE_FIXES_3] = { "rules.fixes_3", "Fixes 3", 0, NULL, NULL, 0, 255, 1, 0, NULL, NULL, NULL },
+    [RULE_FIXES_4] = { "rules.fixes_4", "Fixes 4", 0, NULL, NULL, 0, 255, 1, 0, NULL, NULL, NULL },
     [RULE_ARENAS] = { "rules.arena_rinks", "Arena rinks", 2, off_on, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_N4W_GOALIE_HOLD] = { "rules.n4w_goalie_hold", "Goalie hold", 4, n4w_hold, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_N4W_GOALIE_DIVE] = { "rules.n4w_goalie_dive", "Goalie dive hold", 3, n4w_dive, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
@@ -75,6 +79,11 @@ mdrt_sdl_option rule_options[RULE_COUNT] = {
     [RULE_N4W_PENALTY_SECONDS] = { "rules.n4w_penalty_seconds", "Penalty minute", 5, n4w_pen, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_N4W_LINE_BOX] = { "rules.n4w_line_box", "Line change box", 4, n4w_box, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_N4W_HOT_COLD] = { "rules.n4w_hot_cold", "Hot and cold", 4, n4w_hot, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_N4W_GOALIE_DELAY] = { "rules.n4w_goalie_delay", "Goalie control delay", 5, n4w_delay, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_N4W_STAMINA] = { "rules.n4w_stamina", "Unlimited stamina", 2, off_on, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_N4W_SKATE_DRAIN] = { "rules.n4w_skate_drain", "Skating costs energy", 2, n4w_drainyn, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_N4W_PUCK_FRICTION] = { "rules.n4w_puck_friction", "Puck friction", 4, n4w_fric, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_N4W_BASE_WEIGHT] = { "rules.n4w_base_weight", "Base weight", 4, n4w_weight, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
 };
 
 /* the extension's rules put in their slots, once (native/ext.h: none in this game's own build) */

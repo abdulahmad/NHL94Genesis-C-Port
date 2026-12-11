@@ -1026,7 +1026,10 @@ static void ccx(unsigned obj2, struct SortObj *puck)
                 uint32_t lim = 0xC4;                       /* stick reach squared */
                 if ((int8_t)puck->nopuck[0] > 0)
                     lim >>= 2;
-                if (dsq <= lim) { puckstick(p, puck, dsq); return; }
+                if (dsq <= lim && !(FIX(FIX_BLINDRING) && p->position == 0 && (int16_t)puck_carrier() < 0 && !(g.gmode & (1 << gmhl)) && dsq > 0x40)) {
+                    puckstick(p, puck, dsq);                   /* (FIX_BLINDRING: a goalie's loose puck past 8 from the blade goes to his body test) */
+                    return;
+                }
             }
         }
     }
@@ -1352,6 +1355,7 @@ void setpde(struct Team *team, int16_t d1, int16_t e)
 {
     if (e < 0)
         e = 0;
+    if (RULE(RULE_N4W_STAMINA)) return;                   /* (rules: NOSE4Web's unlimited stamina, nothing kept) */
     team->tmpde[d1 / 2] = (uint16_t)e;
 }
 

@@ -309,7 +309,8 @@ void updateplayers(void)
     }
     g.sflags7 &= (uint8_t)~0x40;                                  /* the crowd meter record bit */
     if (!((int16_t)g.CurCrowdMeter < (int16_t)g.CrowdRecord)) g.sflags7 |= 0x40;
-    SetSflags8Bit1();
+    if (FIX(FIX_CROWD)) g.sflags8 &= (uint8_t)~2;                    /* (FIX_CROWD: the bonus follows the crowd meter, sflags7 bit 6) */
+    else SetSflags8Bit1();
     if ((int16_t)puck_carrier() >= 0) {
         g.sflags8 &= (uint8_t)~0x80;
         g.sflags6 &= (uint16_t)~HI(1);
@@ -338,7 +339,7 @@ void updateplayers(void)
             if (o->SPA != SYM_SPAinjuryfall && o->SPA != SYM_SPAinjury1) {
                 uint16_t d4 = (uint16_t)((g.PalMode ? 0x16 : 0x11) * (uint16_t)elapsed);
                 if (o->Zpos == 0) {                               /* deceleration on the ice */
-                    int d2 = (o->pflags & (1 << pfdoff)) ? 9 : 6;
+                    int d2 = (o->pflags & (1 << pfdoff)) ? N4W(RULE_N4W_PUCK_FRICTION, 9) : 6;   /* (rules: NOSE4Web's puck friction) */
                     assign_d2 = (uint32_t)d2;
                     int16_t d0 = o->Xvel;
                     if (d0 != 0) {
@@ -382,8 +383,7 @@ void updateplayers(void)
                 g.holdreset--;
                 if ((int16_t)g.holdreset <= 0) {
                     g.holdreset = 0;
-                    g.bholdtimer = 0x1111;
-                    g.bholdtimer34 = 0x1111;
+                    g.bholdtimer = g.bholdtimer34 = (uint16_t)(N4W(RULE_N4W_GOALIE_DELAY, 0x11) * 0x101);   /* (rules: NOSE4Web's goalie control delay) */
                 }
             }
             uint16_t d0, d1, d2, d3;
@@ -570,7 +570,7 @@ void doinput(uint16_t d0, uint16_t d1, uint16_t d2, uint16_t d3, int16_t d4, str
             int was = o->pflags3 & 0x40;
             o->pflags3 &= (uint8_t)~0x40;
             if (was) {
-                TIMER_SET(g.bholdtimer, d4, 0x11);
+                TIMER_SET(g.bholdtimer, d4, N4W(RULE_N4W_GOALIE_DELAY, 0x11));
                 d2 &= (uint16_t)~BUT_B;
             }
         }
@@ -633,14 +633,14 @@ void doinput(uint16_t d0, uint16_t d1, uint16_t d2, uint16_t d3, int16_t d4, str
     }
 bpress:
     if (d1 & BUT_B) {
-        TIMER_SET(g.bholdtimer, d4, 0x11);
+        TIMER_SET(g.bholdtimer, d4, N4W(RULE_N4W_GOALIE_DELAY, 0x11));
         goto noswitch;
     }
     if (!(d2 & BUT_B)) goto noswitch;
     if (d3 & BUT_B) goto noswitch;
     {
         uint16_t t = g.bholdtimer;                        /* released: a short press switches */
-        TIMER_SET(g.bholdtimer, d4, 0x11);
+        TIMER_SET(g.bholdtimer, d4, N4W(RULE_N4W_GOALIE_DELAY, 0x11));
         t &= d4 ? 0xFF : 0xFF00;
         if (t != 0 || goaliemode(d4) != 0) { changeplayer((uint16_t)d4, o); return; }
     }
@@ -1385,7 +1385,7 @@ void doshot(struct SortObj *o)
     int perfect = 0;
     if (g.gmode & (1 << gmhl)) perfect = 1;
     else if ((uint16_t)d3 <= 0xC8) {
-        if (ReadGoaliePulled(o) & CCR_N) perfect = 1;
+        if (!FIX(FIX_SNIPING) && (ReadGoaliePulled(o) & CCR_N)) perfect = 1;   /* (FIX_SNIPING: our own goalie off, the roll as ever) */
         else if (g.gmode2 & HI(0)) perfect = 1;
         else if (randomd0((uint16_t)((0x10 + o->shotacc) & 0xFF)) > 0xE) perfect = 1;
     }
@@ -1400,7 +1400,7 @@ void doshot(struct SortObj *o)
         dx = (int16_t)(dx + (int16_t)randomd0s(a));
         if (a > 0x3C) a = 0x3C;
         uint16_t ay = a;
-        if (dy < 0) ay = (uint16_t)(ay >> 1);
+        if (dy < 0 && !FIX(FIX_SHOTSCATTER)) ay = (uint16_t)(ay >> 1);   /* (the bottom net's halved; FIX_SHOTSCATTER: as the top net's) */
         dy = (int16_t)(dy + (int16_t)randomd0s(ay));
         dz = (int16_t)(dz + (int16_t)randomd0((uint16_t)(a >> 1)));
     }
@@ -1992,7 +1992,7 @@ void asscenterd(struct Team *tm, struct SortObj *o)
     if (!PFLAG(o, pfgoal)) d2 = (int16_t)-d2;
     int16_t d1 = -128;                                    /* own high slot */
     if (d2 >= -BL(0x58))                                      /* puck not in the defensive zone */
-        d1 = (int16_t)((int16_t)(d1 + pucky()) >> 1);
+        d1 = (int16_t)((int16_t)(d1 + (FIX(FIX_CENTREDEF) ? d2 : pucky())) >> 1);   /* (FIX_CENTREDEF: the puck's y turned for his end) */
     if (!PFLAG(o, pfgoal)) d1 = (int16_t)-d1;
     if (CPU_EXT) cpu_ext->defend_to(o, &d0, &d1);         /* (an extension's smarter computer: where he defends) */
     skateto(d0, d1, NULL, o);
@@ -2311,7 +2311,7 @@ void AdjustFacingDirection(int16_t dir, struct SortObj *o)
     if (d0 == 0) return;
     d0 = (int16_t)(((-d0) & 4) >> 1);
     d0 = (int16_t)(d0 - 1);                               /* +1 / -1 */
-    if (!PFLAG(o, pfjoycon) && ((0x42 >> (d1 & 7)) & 1)) {
+    if (!PFLAG(o, pfjoycon) && (((FIX(FIX_GOALIETURN) ? 0x44 : 0x42) >> (d1 & 7)) & 1)) {   /* (facing 1 or 6; FIX_GOALIETURN: 2 or 6) */
         d1 = (int16_t)(d1 + d0);
         unsigned mask = PFLAG(o, pfgoal) ? 0x38 : 0x83;
         if ((mask >> (d1 & 7)) & 1)
@@ -4205,9 +4205,15 @@ void GetHot(const struct SortObj *o, int16_t *hx, int16_t *hy)
 {
     int16_t x = 0, y = 0;
     if ((int16_t)o->frame > 0) {
-        const uint8_t *hot = rom_ptr(SYM_HotList) + mod_frame(o->frame) * 2;   /* (a mod frame: its cartridge frame's, mods/anims.c) */
+        int f = mod_frame(o->frame), up = 0;               /* (a mod frame: its cartridge frame's, mods/anims.c) */
+        if (FIX(FIX_GOALIEBLADE)) {                        /* the bottom goalie's facing-up frames take their facing-down partner's spot, y turned */
+            static const int16_t fup[9] = { 407, 408, 409, 410, 411, 412, 428, 429, 430 }, fdn[9] = { 419, 421, 420, 416, 418, 417, 422, 424, 423 };
+            for (int i = 0; i < 9; i++) if (f == fup[i]) { f = fdn[i]; up = 1; break; }
+        }
+        const uint8_t *hot = rom_ptr(SYM_HotList) + f * 2;
         x = (int8_t)hot[0];
         y = (int8_t)hot[1];
+        if (up) y = (int16_t)-y;
         if (o->attribute & HI(3)) x = (int16_t)-x;          /* x flip */
         if (!(o->attribute & HI(4))) y = (int16_t)-y;       /* no y flip */
         if (g.sflags & HI(sfhor)) { int16_t t = x; x = y; y = (int16_t)-t; }
@@ -4454,7 +4460,7 @@ void playeracc(int16_t dir, struct SortObj *o)
         o->Xvel = d0;
         o->Yvel = d1;
     }
-    if (g.OptLine != 0) return;
+    if (g.OptLine != 0 || RULE(RULE_N4W_SKATE_DRAIN)) return;   /* (rules: NOSE4Web's skating costs no energy) */
     if (vdp_hv16() & 0x7F) return;
     struct Team *tm = own_team(o);
     int16_t pd1 = (int16_t)((int8_t)o->pnum * 2);

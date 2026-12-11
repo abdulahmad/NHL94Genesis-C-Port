@@ -977,8 +977,10 @@ static const struct { int rule; const char *key; int group; } cd_rows[] = {
     { RULE_N4W_DRAIN, "n4w_drain", 1 }, { RULE_N4W_RECOVERY, "n4w_recovery", 1 }, { RULE_N4W_BURST_COST, "n4w_burst_cost", 1 },
     { RULE_N4W_BURST_PUSH, "n4w_burst_push", 1 }, { RULE_N4W_TURN, "n4w_turn", 1 },
     { RULE_N4W_PENALTY_SECONDS, "n4w_penalty_seconds", 1 }, { RULE_N4W_LINE_BOX, "n4w_line_box", 1 }, { RULE_N4W_HOT_COLD, "n4w_hot_cold", 1 },
+    { RULE_N4W_GOALIE_DELAY, "n4w_goalie_delay", 1 }, { RULE_N4W_STAMINA, "n4w_stamina", 1 }, { RULE_N4W_SKATE_DRAIN, "n4w_skate_drain", 1 },
+    { RULE_N4W_PUCK_FRICTION, "n4w_puck_friction", 1 }, { RULE_N4W_BASE_WEIGHT, "n4w_base_weight", 1 },
 };
-#define CD_N4WVAL 23                                       /* (RULE_N4W_GOALIE_HOLD, then the 12 after it, in src/rules.h's order) */
+#define CD_N4WVAL 23                                       /* (RULE_N4W_GOALIE_HOLD, then the 17 after it, in src/rules.h's order) */
 #define CD_ROWS ((int)(sizeof cd_rows / sizeof cd_rows[0]))
 #define CD_FIGHT 9                                        /* (RULE_FIGHT) */
 #define CD_FIGHTRATE 10                                    /* (RULE_FIGHT_RATINGS) */
@@ -1177,14 +1179,22 @@ static const struct { const char *key, *label; int recommended; const char *help
     [FIX_GREENFAN] = { "fix_greenfan", "The fan in green", 1, "On the penalty screen's side-on rink: the crowd fan beside the stairs gets his own arm and leg tiles back (the cartridge's map used pieces of other fans)." },
     [FIX_NOICING] = { "fix_no_icing", "No icing", 0, "Icing is never called." },
     [FIX_OFFLINESC1] = { "fix_off_plays_sc1", "Line changes Off: Sc1", 0, "With line changes Off (or Auto), the teams play their Sc1 line all game, not the NLC (no line change) line." },
+    [FIX_SNIPING] = { "fix_sniping", "Pulled-goalie sniping", 0, "With a team's own goalie off the ice (a delayed penalty or a late pull), its shots from close in were always dead on target. They now take the usual accuracy roll. Some leagues like the sniping, so it is off in Recommended." },
+    [FIX_SHOTSCATTER] = { "fix_shot_scatter", "Bottom net shot aim", 0, "Shots at the bottom net miss as often as shots at the top net (the cartridge halved their up-and-down scatter)." },
+    [FIX_CENTREDEF] = { "fix_centre_defence", "Computer centre's defence", 0, "Outside its zone a computer centre on defence covers between the puck and its own net at both ends (the cartridge had it mirrored for the team shooting at the bottom net)." },
+    [FIX_GOALIETURN] = { "fix_goalie_turn", "Goalie turning", 0, "A computer goalie never turns round through his own net (the cartridge checked only the top goalie's side)." },
+    [FIX_GOALIEBLADE] = { "fix_goalie_blade", "Bottom goalie's stick", 0, "The bottom goalie's stick blade sits where the top goalie's does, mirrored (in the cartridge it sat nearer his body)." },
+    [FIX_BLINDRING] = { "fix_blind_ring", "Five-hole blind spot", 0, "A loose puck 8 to 14 from a goalie's blade touched nothing (too near for his body test, too far for his stick). His body now stops it." },
+    [FIX_CROWD] = { "fix_crowd_bonus", "Crowd bonus", 0, "The crowd's +2 Agility and Speed come only while the crowd meter is past its record (the cartridge gave them all game). With Sega CD skating, its doubled boost follows the meter too." },
 };
-_Static_assert(FIX_COUNT == 23, "the Game page's layout lists 23 fix rows");
+_Static_assert(FIX_COUNT == 30, "the Game page's layout lists 30 fix rows");
+_Static_assert(FIX_COUNT <= 32, "four rule bytes of fix bits (RULE_FIXES_1-4)");
 static const char *const nose_names[4] = { "off", "recommended", "all", "custom" };
 /* the fix rows' values into the rule bytes (settings.ini rules.fixes_1-3, and this game's rules from now on) */
 static int league_row(int f) { return f == FIX_FODOTS || f == FIX_HYBRIDICING; }   /* (league's / off / on: not a bit) */
 static void fixes_from_rows(void)
 {
-    uint8_t b[3] = { 0, 0, 0 };
+    uint8_t b[4] = { 0, 0, 0, 0 };
     int dots, hybrid;                                     /* (the league rules: "league's" plays the next game's roster set's format.ini) */
     char dir[600] = "";
     int ri = F.opt_values ? option_index("rules.rosters") : -1;   /* (the Rosters row's set: the next game's) */
@@ -1197,7 +1207,7 @@ static void fixes_from_rows(void)
     }
     if (!F.opt_values) return;
     int changed = 0;
-    for (int k = 0; k < 3; k++) {
+    for (int k = 0; k < 4; k++) {
         char key[32], v[8];
         snprintf(key, sizeof key, "rules.fixes_%d", k + 1);
         int i = option_index(key);
@@ -1435,7 +1445,9 @@ static void game_page_init(void)
                                                   "Goalie hold before the whistle", "Goalie hold after a dive catch", "Pad goalie: to each side",
                                                   "Pad goalie: out of the net", "Pad goalie: carry the puck to", "Tiring on the ice",
                                                   "Rest on the bench", "Speed burst costs", "Speed burst gives", "Stopping and turning",
-                                                  "A penalty minute", "Line change box", "Hot and cold swing" };
+                                                  "A penalty minute", "Line change box", "Hot and cold swing",
+                                                  "Hold B to take the goalie", "Unlimited stamina", "Skating costs energy", "Puck friction",
+                                                  "Base weight" };
     for (int k = 0; k < CD_ROWS; k++) {
         char key[64];
         snprintf(key, sizeof key, "rules.%s", cd_rows[k].key);
@@ -1516,7 +1528,12 @@ static void game_page_init(void)
             "How much speed a stopping skater loses each frame (the cartridge's 150): more stops and turns sharper, less slides longer.",
             "How many seconds each penalty minute keeps a player in the box, for shorter periods. The statistics still show the usual minutes.",
             "How long the line change box before a faceoff stays open, the same for both teams (the cartridge: the home team 10 s, the visitors 6 s).",
-            "How far hot and cold swing a player's ratings each game (the cartridge rolls -9 to +8 for each)." };
+            "How far hot and cold swing a player's ratings each game (the cartridge rolls -9 to +8 for each).",
+            "How long B is held before you take the goalie, in the pad's hold timer counts (the cartridge's 17).",
+            "With line changes on: no energy is ever lost, from skating, hits or holds.",
+            "With line changes on: skating on the ice costs no energy; hits, holds and speed bursts still can.",
+            "How far the puck slides: it loses 1/512 of its speed a frame in the cartridge (1/256 less far, 1/1024 farther, 1/2048 much farther).",
+            "The weight the lightest players show as, plus 8 lb a step (140 to 260 in the cartridge), for rosters of another era. The screens only." };
         for (int k = 0; k < CD_ROWS; k++) game_help[k] = hp[k];
         game_help[CD_ROSTERS] = "Who plays: the cartridge's rosters (1992-93 at the trade deadline), the Sega CD's (1992-93 after the expansion draft), or 1993-94's on opening night or after the trade deadline, or a set of rosters in the rosters folder (the game restarts to change them).";
         game_help[CD_ROSTERMENU] = "A Rosters line on the game's own setup menu, under Play Mode, to choose the rosters there (not in an online game).";
@@ -1778,11 +1795,16 @@ static void game_page_init(void)
         { CD_FIX0 + FIX_FODOTS, 1, S_N4W_LEAGUE }, { CD_FIX0 + FIX_HYBRIDICING, 1, S_N4W_LEAGUE },
         { CD_FIX0 + FIX_GREENFAN, 1, S_N4W_LOOKS },
         { CD_FIX0 + FIX_NOICING, 1, S_N4W_LEAGUE }, { CD_FIX0 + FIX_OFFLINESC1, 1, S_N4W_LINES },
+        { CD_FIX0 + FIX_SNIPING, 1, S_N4W_SCORING }, { CD_FIX0 + FIX_SHOTSCATTER, 1, S_N4W_SCORING },
+        { CD_FIX0 + FIX_GOALIETURN, 1, S_N4W_GOALIES }, { CD_FIX0 + FIX_GOALIEBLADE, 1, S_N4W_GOALIES }, { CD_FIX0 + FIX_BLINDRING, 1, S_N4W_GOALIES },
+        { CD_FIX0 + FIX_CENTREDEF, 1, S_N4W_SKATING }, { CD_FIX0 + FIX_CROWD, 1, S_N4W_SKATING },
         { CD_N4WVAL + 0, 1, S_N4W_GOALIES }, { CD_N4WVAL + 1, 1, S_N4W_GOALIES }, { CD_N4WVAL + 2, 1, S_N4W_GOALIES },
         { CD_N4WVAL + 3, 1, S_N4W_GOALIES }, { CD_N4WVAL + 4, 1, S_N4W_GOALIES },
         { CD_N4WVAL + 5, 1, S_N4W_SKATING }, { CD_N4WVAL + 6, 1, S_N4W_SKATING }, { CD_N4WVAL + 7, 1, S_N4W_SKATING },
         { CD_N4WVAL + 8, 1, S_N4W_SKATING }, { CD_N4WVAL + 9, 1, S_N4W_SKATING },
         { CD_N4WVAL + 10, 1, S_N4W_PENALTIES }, { CD_N4WVAL + 11, 1, S_N4W_LINES }, { CD_N4WVAL + 12, 1, S_N4W_TEAMS },
+        { CD_N4WVAL + 13, 1, S_N4W_GOALIES }, { CD_N4WVAL + 14, 1, S_N4W_SKATING }, { CD_N4WVAL + 15, 1, S_N4W_SKATING },
+        { CD_N4WVAL + 16, 1, S_N4W_SKATING }, { CD_N4WVAL + 17, 1, S_N4W_TEAMS },
         { CD_WHITEICE, 3, S_RINK_ICE }, { CD_RINKLINES, 3, S_RINK_ICE }, { CD_ARENAS, 3, S_RINK_ICE }, { CD_BENCHFLOOR, 3, S_RINK_ICE },
         { CD_PCSPRITES, 3, S_RINK_PLAYERS }, { CD_PCPHOTOS, 3, S_RINK_PLAYERS },
         { CD_WIDESCREEN, 3, S_RINK_SCREEN },
