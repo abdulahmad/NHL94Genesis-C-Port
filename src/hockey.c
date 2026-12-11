@@ -255,7 +255,7 @@ void RestoreBenchEnergy(void)
         struct Team *tm = team_struct(t);
         for (int16_t d0 = 0x32; d0 >= 0; d0 -= 2) {
             if (tm->tmpdst[d0 / 2] != 0xFFFE) continue;
-            uint16_t e = (uint16_t)(tm->tmpde[d0 / 2] + 9);
+            uint16_t e = (uint16_t)(tm->tmpde[d0 / 2] + N4W(RULE_N4W_RECOVERY, 9));   /* (rules: NOSE4Web's bench rest) */
             if ((int16_t)e >= 0x1000) e = 0x1000;
             tm->tmpde[d0 / 2] = e;
         }

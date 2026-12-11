@@ -126,7 +126,7 @@ void HotColdLoop(struct Team *tm, int16_t d1)
 {
     uint8_t *hc = tm->tmHotCold[0];                         /* (the table, row after row) */
     for (; d1 >= 0; d1--)
-        hc[d1] = (uint8_t)randomd0s(9);
+        hc[d1] = (uint8_t)randomd0s((uint16_t)N4W(RULE_N4W_HOT_COLD, 9));   /* (rules: NOSE4Web's hot / cold range) */
 }
 
 /* crowd94.asm:Clamp0to100. Unused. */

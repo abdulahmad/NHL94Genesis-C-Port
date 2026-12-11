@@ -222,7 +222,7 @@ void InProgress(void)
         int16_t p = (int8_t)pl->pnum;
         a2->ppim[p] += d2;                                        /* his penalty minutes */
         p = (int16_t)(p * 2);
-        d2 = (uint16_t)((uint16_t)(int8_t)d2 * 0x3C);
+        d2 = (uint16_t)((uint16_t)(int8_t)d2 * N4W(RULE_N4W_PENALTY_SECONDS, 0x3C));   /* (rules: NOSE4Web's penalty time) */
         d2 |= 0x2000;
         uint16_t old = a2->tmpdst[p / 2];
         if ((int16_t)old >= 0 && (old & 0x1000)) d2 |= 0x1000;   /* keep bit 12 of an old time */

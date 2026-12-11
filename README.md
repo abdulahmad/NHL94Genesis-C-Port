@@ -253,7 +253,12 @@ keeps its game's rules. Off, the game is the original exactly.
   instigator serving his own minor. The two league rules, *Faceoffs on the dots* and *Icing*, are *League's* in every
   preset: the roster set's `format.ini` `[rules]` says (`faceoff_dots`, `icing`; the cartridge's rosters: neither),
   else *Off*/*On* or *Touch*/*Hybrid* by hand; *All* sets them on. Game rules (online, the host's), kept in saved games as three bytes, a bit a fix
-  (`rules.fixes_1` to `rules.fixes_3`, src/rules.h `FIX_x`).
+  (`rules.fixes_1` to `rules.fixes_3`, src/rules.h `FIX_x`). Not in Recommended (off unless set): *No icing* (League rules) and
+  *Line changes Off: Sc1* (Lines). NOSE4Web's number settings are rows of their own, the cartridge's number in every preset (the
+  ROM's nose4webgoalie, nose4webenergy, nose4webpenaltytime, nose4weblinebox and nose4webhotcold mods' settings, `rules.n4w_*`,
+  src/rules.h `RULE_N4W_*`): Goalies (hold before the whistle, after a dive catch; a pad goalie's width, how far out, how far he
+  carries the puck), Skating and passing (tiring, bench rest, a burst's cost and push, stopping and turning), Penalties (seconds a
+  penalty minute), Lines (the faceoff line change box) and Team ratings (hot and cold swing).
 - **Shot blocking** (Game page row, Gameplay; NHL 95 PC in Recommended, off in Cartridge and Sega CD): NHL 95's shot blocks.
   *NHL 95 PC*: A with nobody in reach as a shot comes dives, slides or kneels in front of it, and defenders do it themselves (by their
   defence rating). *NHL 95 Genesis*: A while a shooter winds up (or just after the shot) kneels to block, and computer defenders in the
