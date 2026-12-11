@@ -1075,7 +1075,11 @@ static int read_art(const char *dir, struct folder *L)
             return -1;
         if (r) {
             snprintf(path, sizeof path, "%s/art/%s/%s.png", dir, ik, T->abbr);
-            r = art_indexes(path, &p, 0, 0, p.width, p.height, ice_pal, 16, 0, T->ice);
+            /* (a full circle may be indexed in 32 colours: 0-15 the home jersey's line, 16-31 the rink's line 0, a cell
+             * all of one line: art_ice_make_full keeps the rink line's cells on line 0, so the red line stays the rink's) */
+            uint16_t pal32[32];
+            for (int k = 0; k < 32; k++) pal32[k] = k < 16 ? ice_pal[k] : 0xFFFF;
+            r = art_indexes(path, &p, 0, 0, p.width, p.height, !strcmp(ik, "ice/full") ? pal32 : ice_pal, !strcmp(ik, "ice/full") ? 32 : 16, 0, T->ice);
             T->ice_crowd = r == 0 && art_ice_crowd(cs, &p);
             mdrt_png_free(&p);
             if (r < 0) return fail("%s", art_error());
