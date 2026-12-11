@@ -341,6 +341,16 @@ static int ice_cell_opaque(const uint8_t *px, int w, int icx, int icy)
     return 0;
 }
 
+/* a cell of nothing but colour 16 (the rink line's colour 0): the ice, in a changed cell (Studio writes it where the stock
+ * circle is cleared inside a bigger logo ring); it gets a blank tile on the home line, so the stock art there is replaced */
+static int ice_cell_blank(const uint8_t *px, int w, int icx, int icy)
+{
+    for (int y = 0; y < 8; y++)
+        for (int x = 0; x < 8; x++)
+            if (px[(icy * 8 + y) * w + icx * 8 + x] != 16) return 0;
+    return 1;
+}
+
 static void ice_cell_tile(const uint8_t *px, int w, int icx, int icy, uint16_t word, uint8_t t[32])
 {
     memset(t, 0, 32);
@@ -409,7 +419,12 @@ int art_ice_make_full(const struct romsrc *s, const uint8_t *px, int w, int h, i
     /* (cells on the rink's line 0: their tiles go only to $7C0, which the loader sends unchanged; the home line's to the main
      * band and $6F0, which go through the PC sprites' slot table when that mod is in: NHL94Genesis XIceDma) */
     int anyrink = 0;
-    for (int i = 0; i < w * h; i++) if (px[i] >= 16) anyrink = 1;
+    for (int icy = 0; icy < fch; icy++)
+        for (int icx = 0; icx < fcw; icx++) {
+            if (ice_cell_blank(px, w, icx, icy)) continue;
+            for (int y = 0; y < 8; y++)
+                for (int x = 0; x < 8; x++) if (px[(icy * 8 + y) * w + icx * 8 + x] >= 16) anyrink = 1;
+        }
     for (int icy = 0; icy < fch; icy++)
         for (int icx = 0; icx < fcw; icx++) {
             if (!ice_cell_opaque(px, w, icx, icy)) continue;
@@ -417,7 +432,8 @@ int art_ice_make_full(const struct romsrc *s, const uint8_t *px, int w, int h, i
             if (mx < 0 || my < 0 || mx >= rink.w || my >= rink.h) continue;
             uint16_t oldw = rs16(s, rink.map + 4 + 2u * (uint32_t)(my * rink.w + mx));
             int hi = 0, lo = 0;                        /* (colours 16-31: the rink's line 0; 1-15: the home line) */
-            for (int y = 0; y < 8; y++)
+            const int blank = ice_cell_blank(px, w, icx, icy);
+            for (int y = 0; y < 8 && !blank; y++)
                 for (int x = 0; x < 8; x++) { int v = px[(icy * 8 + y) * w + icx * 8 + x]; if (v >= 16) hi = 1; else if (v) lo = 1; }
             if (hi && lo) return fail("the full-circle centre ice cell at %d, %d has colours of both lines (home 1-15, rink 16-31)", icx * 8, icy * 8);
             uint8_t t[32], m[32];
