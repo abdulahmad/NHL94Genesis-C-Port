@@ -109,7 +109,19 @@ enum {
     RULE_N4W_SKATE_DRAIN,       /* 1: skating costs no energy (playeracc's drain never runs) */
     RULE_N4W_PUCK_FRICTION,     /* a gliding object (the puck) loses 1 / 2^n of its speed a frame: 9, 8, 10, 11 */
     RULE_N4W_BASE_WEIGHT,       /* the lb the lightest weight shows as (screens only): 140, 150, 160, 170 */
-#define RULE_N4W_LAST RULE_N4W_BASE_WEIGHT
+    RULE_N4W_REFEREES,          /* checkagr's range multiplier (fewer calls the larger): 13, 26, 17, 9, 6; goalie interference's
+                                 * threshold with it: 4, 2, 3, 6, 10 */
+    RULE_N4W_DELAYED_CALLS,     /* 1: a team can be called while the other's penalty is delayed (checkagr's .teamchk skipped) */
+    RULE_N4W_SHOOTOUT_SC1,      /* 1: the shootout's shooters from line 2 (Sc1), not line 1 (NLC) */
+    RULE_N4W_HIT_ENERGY,        /* energy a knocked-down skater loses: 0, 204, 410, 1365 (of $1000) */
+    RULE_N4W_HOLD_ENERGY,       /* energy a held or hooked skater loses: 0, 102, 204, 682 */
+    RULE_N4W_INJURIES,          /* a hit that would injure: 0 the cartridge's, 1 never (a fall), 2 for the period, 3 for the game,
+                                 * 4 the penalty with no injury */
+    RULE_N4W_RESTED_LINES,      /* 1: at even strength the computer sends its most rested of lines 0-2 (CompLine) */
+    RULE_N4W_CLUTCH,            /* 1: the last 2:00 of a close 3rd period, +3 to every working rating but Aggression (AttributeCalc) */
+    RULE_N4W_CHOPPY_ICE,        /* 1: the puck on the ice slows up to a quarter more as the period goes on */
+    RULE_N4W_REAL_TIME,         /* 1: the game, penalty and shootout clocks count true seconds (1/60 s a frame, not 1/24) */
+#define RULE_N4W_LAST RULE_N4W_REAL_TIME
     RULE_SPARE_69,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_COUNT
 };

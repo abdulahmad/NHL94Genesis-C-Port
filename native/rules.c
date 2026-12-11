@@ -32,6 +32,10 @@ static const char *const n4w_hot[4] = { "-9 to 8", "-6 to 5", "-3 to 2", "-1 to 
 static const char *const n4w_delay[5] = { "17", "8 (sooner)", "12", "24", "34 (later)" }, *const n4w_drainyn[2] = { "yes", "no" };
 static const char *const n4w_fric[4] = { "as the cartridge", "less far", "farther", "much farther" };
 static const char *const n4w_weight[4] = { "140 lb", "150 lb", "160 lb", "170 lb" };
+static const char *const n4w_ref[5] = { "as the cartridge", "very lenient", "lenient", "strict", "very strict" };
+static const char *const n4w_delayed[2] = { "never", "as at any time" };
+static const char *const n4w_inj[5] = { "as the cartridge", "never", "for the period", "for the game", "penalty, no injury" };
+static const char *const n4w_hit[4] = { "nothing", "5% of full", "10%", "a third" }, *const n4w_holde[4] = { "nothing", "2.5% of full", "5%", "a sixth" };
 static const char *const ticker_names[2] = { "cartridge", "from the pregame" };   /* (RULE_TICKER_HL: mods/ticker.c) */
 
 /* the rules (the numbers src/rules.h leaves free: an extension's, native/ext.h ext_rules) */
@@ -84,6 +88,16 @@ mdrt_sdl_option rule_options[RULE_COUNT] = {
     [RULE_N4W_SKATE_DRAIN] = { "rules.n4w_skate_drain", "Skating costs energy", 2, n4w_drainyn, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_N4W_PUCK_FRICTION] = { "rules.n4w_puck_friction", "Puck friction", 4, n4w_fric, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_N4W_BASE_WEIGHT] = { "rules.n4w_base_weight", "Base weight", 4, n4w_weight, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_N4W_REFEREES] = { "rules.n4w_referees", "Referees", 5, n4w_ref, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_N4W_DELAYED_CALLS] = { "rules.n4w_delayed_calls", "Calls on a delayed penalty", 2, n4w_delayed, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_N4W_SHOOTOUT_SC1] = { "rules.n4w_shootout_sc1", "Shootout shooters from Sc1", 2, off_on, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_N4W_HIT_ENERGY] = { "rules.n4w_hit_energy", "Energy lost to a knockdown", 4, n4w_hit, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_N4W_HOLD_ENERGY] = { "rules.n4w_hold_energy", "Energy lost to a hold", 4, n4w_holde, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_N4W_INJURIES] = { "rules.n4w_injuries", "Injuries", 5, n4w_inj, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_N4W_RESTED_LINES] = { "rules.n4w_rested_lines", "Computer's most rested line", 2, off_on, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_N4W_CLUTCH] = { "rules.n4w_clutch", "Clutch time", 2, off_on, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_N4W_CHOPPY_ICE] = { "rules.n4w_choppy_ice", "Choppy ice", 2, off_on, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_N4W_REAL_TIME] = { "rules.n4w_real_time", "Real-time clock", 2, off_on, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
 };
 
 /* the extension's rules put in their slots, once (native/ext.h: none in this game's own build) */

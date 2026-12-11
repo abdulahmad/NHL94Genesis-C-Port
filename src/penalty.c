@@ -552,7 +552,7 @@ void updatepentime(void)
     if (g.gmode & (1 << gmclock)) return;
     g.Penaltytimer = (uint16_t)(g.Penaltytimer - elapsed);
     if ((int16_t)g.Penaltytimer >= 0) return;
-    g.Penaltytimer += 0x18;
+    g.Penaltytimer += RULE(RULE_N4W_REAL_TIME) ? 60 : 0x18;   /* (rules: NOSE4Web's real-time clock) */
     g.sflags3 |= 0x40;
     chkatop();
     updatePPTeamTime();
