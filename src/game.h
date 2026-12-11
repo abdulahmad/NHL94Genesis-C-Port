@@ -125,6 +125,7 @@ void SegaInit(void);
 void ValidationRoutine(void);
 
 /* ---- middle94.asm: shared helpers: palettes, random numbers, joysticks, VRAM ---- */
+uint32_t pen_addr(uint16_t pen);          /* penalty.c: the ROM address of penalty pen's data (Penaltylist's entry) */
 uint16_t randomd0(uint16_t range);        /* d0 = range -> d0 = random 0..range-1; advances seed */
 uint16_t randomd0s(uint16_t range);       /* d0 -> d0, signed random */
 void sfx(int16_t n);                       /* word on stack: sound effect, -1 = none */

@@ -985,8 +985,9 @@ static const struct { int rule; const char *key; int group; } cd_rows[] = {
     { RULE_N4W_REAL_TIME, "n4w_real_time", 1 },
     { RULE_N4W_INSTIGATOR, "n4w_instigator", 1 }, { RULE_N4W_FIGHT_LIMIT, "n4w_fight_limit", 1 }, { RULE_N4W_FIGHT_INJURIES, "n4w_fight_injuries", 1 },
     { RULE_N4W_FIGHT_SECONDS, "n4w_fight_seconds", 1 }, { RULE_N4W_FIGHTS_FOUR, "n4w_fights_four", 1 }, { RULE_N4W_FIGHT_MOMENTUM, "n4w_fight_momentum", 1 },
+    { RULE_N4W_INJURY_NAMES, "n4w_injury_names", 1 }, { RULE_N4W_SHOOTOUT_INJ, "n4w_shootout_injured", 1 },
 };
-#define CD_N4WVAL 23                                       /* (RULE_N4W_GOALIE_HOLD, then the 33 after it, in src/rules.h's order) */
+#define CD_N4WVAL 23                                       /* (RULE_N4W_GOALIE_HOLD, then the 35 after it, in src/rules.h's order) */
 #define CD_ROWS ((int)(sizeof cd_rows / sizeof cd_rows[0]))
 #define CD_FIGHT 9                                        /* (RULE_FIGHT) */
 #define CD_FIGHTRATE 10                                    /* (RULE_FIGHT_RATINGS) */
@@ -1457,7 +1458,7 @@ static void game_page_init(void)
                                                   "A knockdown costs", "A hold or hook costs", "Injuries",
                                                   "Computer's most rested line", "Clutch time", "Choppy ice", "Real-time clock",
                                                   "Instigator minor", "Fights a game", "Fight loser hurt", "Fighters sit", "Fights 4 on 4",
-                                                  "Fight momentum" };
+                                                  "Fight momentum", "Injury penalty names", "Injured sit out the shootout" };
     for (int k = 0; k < CD_ROWS; k++) {
         char key[64];
         snprintf(key, sizeof key, "rules.%s", cd_rows[k].key);
@@ -1559,7 +1560,9 @@ static void game_page_init(void)
             "With Fighting on: how often the fight's loser is hurt. By checking = as Fighting has it (the winner's Checking out of 60).",
             "With Fighting on: how long a fighter sits in the box, whatever the 5 minutes the statistics show.",
             "With Fighting on: the two fighting majors no longer cancel out, so each team plays a skater short while its fighter sits (4 on 4).",
-            "With Fighting on: the fight's winner's team plays better at Agility and Speed for 90 seconds of game clock, from the next faceoff or change." };
+            "With Fighting on: the fight's winner's team plays better at Agility and Speed for 90 seconds of game clock, from the next faceoff or change.",
+            "A hit that injures a player is called Elbowing, Kneeing or Boarding, at random, not always Roughing. The same 2 minutes; the statistics show the name.",
+            "A skater out injured is not one of his team's shootout shooters: the same place on the next line takes his turn." };
         for (int k = 0; k < CD_ROWS; k++) game_help[k] = hp[k];
         game_help[CD_ROSTERS] = "Who plays: the cartridge's rosters (1992-93 at the trade deadline), the Sega CD's (1992-93 after the expansion draft), or 1993-94's on opening night or after the trade deadline, or a set of rosters in the rosters folder (the game restarts to change them).";
         game_help[CD_ROSTERMENU] = "A Rosters line on the game's own setup menu, under Play Mode, to choose the rosters there (not in an online game).";
@@ -1837,6 +1840,7 @@ static void game_page_init(void)
         { CD_N4WVAL + 27, 1, S_N4W_LEAGUE },
         { CD_N4WVAL + 28, 1, S_FIGHTING }, { CD_N4WVAL + 29, 1, S_FIGHTING }, { CD_N4WVAL + 30, 1, S_FIGHTING },
         { CD_N4WVAL + 31, 1, S_FIGHTING }, { CD_N4WVAL + 32, 1, S_FIGHTING }, { CD_N4WVAL + 33, 1, S_FIGHTING },
+        { CD_N4WVAL + 34, 1, S_N4W_PENALTIES }, { CD_N4WVAL + 35, 1, S_N4W_SCORING },
         { CD_WHITEICE, 3, S_RINK_ICE }, { CD_RINKLINES, 3, S_RINK_ICE }, { CD_ARENAS, 3, S_RINK_ICE }, { CD_BENCHFLOOR, 3, S_RINK_ICE },
         { CD_PCSPRITES, 3, S_RINK_PLAYERS }, { CD_PCPHOTOS, 3, S_RINK_PLAYERS },
         { CD_WIDESCREEN, 3, S_RINK_SCREEN },

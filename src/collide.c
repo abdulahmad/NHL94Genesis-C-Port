@@ -510,7 +510,7 @@ hitter:
                 AddPenalty2(0x14, a3);
                 return;
             }
-            AddPenalty2(0x12, a3);                         /* roughing */
+            AddPenalty2(RULE(RULE_N4W_INJURY_NAMES) ? (uint16_t)(0x3E + 2 * randomd0(3)) : 0x12, a3);   /* roughing (rules: NOSE4Web's injury names) */
             Stop4Pen(rp_addr(team_place(team_struct(a2->pflags & (1 << pfteam)))), a3);   /* a0 is still setInjuryType's team struct */
             return;
         }

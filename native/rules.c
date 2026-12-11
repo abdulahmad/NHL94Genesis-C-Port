@@ -107,6 +107,8 @@ mdrt_sdl_option rule_options[RULE_COUNT] = {
     [RULE_N4W_FIGHT_SECONDS] = { "rules.n4w_fight_seconds", "Fighters sit", 4, n4w_fsec, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_N4W_FIGHTS_FOUR] = { "rules.n4w_fights_four", "Fights 4 on 4", 2, off_on, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_N4W_FIGHT_MOMENTUM] = { "rules.n4w_fight_momentum", "Fight momentum", 3, n4w_fmom, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_N4W_INJURY_NAMES] = { "rules.n4w_injury_names", "Injury penalty names", 2, off_on, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_N4W_SHOOTOUT_INJ] = { "rules.n4w_shootout_injured", "Injured sit out the shootout", 2, off_on, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
 };
 
 /* the extension's rules put in their slots, once (native/ext.h: none in this game's own build) */
