@@ -74,6 +74,19 @@ static inline int16_t pucky(void) { return (int16_t)g.pucky; }
 static inline int16_t puckvy(void) { return (int16_t)g.puckvy; }
 static inline int16_t puckc(void) { return (int16_t)puck_carrier(); }
 static inline struct Team *own_team(const struct SortObj *o) { return team_struct(PFLAG(o, pfteam)); }
+/* NOSE4Web's choppy ice (RULE_N4W_CHOPPY_ICE; the ROM's nose4webchoppyice N4WChoppyIce): the puck on the ice loses
+ * (its speed >> d2) x L / 16 more, L the quarters of the period gone (0-4), rounded by its x position's fraction */
+static void n4w_choppy(struct SortObj *o, int d2)
+{
+    uint16_t total = g.PerTimeTotal;
+    if (!total || g.gameclock >= total) return;
+    uint16_t l = (uint16_t)(((uint32_t)(total - g.gameclock) * 4) / total);
+    if (!l) return;
+    int r = (uint16_t)o->Xfrac & 0xF;
+    int16_t vx = (int16_t)((int16_t)(o->Xvel >> d2) * (int16_t)l), vy = (int16_t)((int16_t)(o->Yvel >> d2) * (int16_t)l);
+    o->Xvel = (int16_t)(o->Xvel - ((vx + (vx < 0 ? -r : r)) >> 4));
+    o->Yvel = (int16_t)(o->Yvel - ((vy + (vy < 0 ? -r : r)) >> 4));
+}
 static inline struct SortObj *opponents(const struct SortObj *o) { return sortobj(o->SCnum >= 6 ? 0 : 6); }
 /* the other team has the puck carrier (puckc - 6 and SCnum - 6 differ in sign) */
 static inline int carrier_is_opponent(int16_t carrier, const struct SortObj *o) { return (int16_t)((carrier - 6) ^ (o->SCnum - 6)) < 0; }
@@ -353,6 +366,7 @@ void updateplayers(void)
                         if (d0 == 0) d0 = 1;
                         o->Yvel = (int16_t)(o->Yvel - d0);
                     }
+                    if (RULE(RULE_N4W_CHOPPY_ICE) && o == puck_obj()) n4w_choppy(o, d2);   /* (rules: NOSE4Web's choppy ice) */
                 }
                 if (o->Xvel != 0) ADD_POS32(o, Xpos, Xfrac, rink_xs(o, (int32_t)o->Xvel * (int16_t)d4));
                 if (o->Yvel != 0) { int16_t y0_ = o->Ypos; ADD_POS32(o, Ypos, Yfrac, (int32_t)o->Yvel * (int16_t)d4); o->Ypos = rink_cut(y0_, o->Ypos); }
@@ -3415,6 +3429,12 @@ void CompLine(struct Team *a2, struct Team *a1)
         uint16_t e2 = getlinee((uint16_t)(d0 + 1), a2);
         if ((int16_t)e1 < (int16_t)e2) d0++;
         a2->tmline = d0;
+        return;
+    }
+    if (RULE(RULE_N4W_RESTED_LINES)) {                    /* (rules: NOSE4Web's most rested line, on a tie the lower) */
+        uint16_t best = 0, e = getlinee(0, a2);
+        for (uint16_t k = 1; k < 3; k++) { uint16_t ek = getlinee(k, a2); if (ek > e) { e = ek; best = k; } }
+        a2->tmline = best;
         return;
     }
     if (a2 == team_struct(0)) {

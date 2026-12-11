@@ -94,6 +94,9 @@ mdrt_sdl_option rule_options[RULE_COUNT] = {
     [RULE_N4W_HIT_ENERGY] = { "rules.n4w_hit_energy", "Energy lost to a knockdown", 4, n4w_hit, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_N4W_HOLD_ENERGY] = { "rules.n4w_hold_energy", "Energy lost to a hold", 4, n4w_holde, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_N4W_INJURIES] = { "rules.n4w_injuries", "Injuries", 5, n4w_inj, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_N4W_RESTED_LINES] = { "rules.n4w_rested_lines", "Computer's most rested line", 2, off_on, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_N4W_CLUTCH] = { "rules.n4w_clutch", "Clutch time", 2, off_on, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_N4W_CHOPPY_ICE] = { "rules.n4w_choppy_ice", "Choppy ice", 2, off_on, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
 };
 
 /* the extension's rules put in their slots, once (native/ext.h: none in this game's own build) */
