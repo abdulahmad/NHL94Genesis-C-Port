@@ -1626,6 +1626,50 @@ static unsigned cell_line(const uint8_t *own, int c)
  * them for the playoff tree), and every team's TeamBitmaps banner (the setup screen draws them
  * one at a time) */
 const char *rosters_ice_kind = "ice";                   /* (romleague --ice turned: a set's art/ice/turned crests when it has them) */
+int rosters_rom_photos_cart;
+uint8_t *rosters_cphotos;
+size_t rosters_cphotos_n;
+
+/* a photo in the colourcards mod's format from a 48 x 48 RGB picture with the cartridge's colours (art/photos/cart):
+ * its colours (3 bits each; past 15 the rarest go to the nearest of the 15), the pixels 1-15, 36 tiles across then down */
+static void cart_photo_record(const uint32_t *rgba, uint8_t out[ART_CPHOTO_BYTES])
+{
+    int lv[ART_LOGO * ART_LOGO][3], cnt[512] = { 0 }, pal[15][3], np = 0;
+    for (int i = 0; i < ART_LOGO * ART_LOGO; i++) {
+        uint32_t c = rgba[i];
+        int v[3] = { (int)(c >> 16 & 255), (int)(c >> 8 & 255), (int)(c & 255) };
+        for (int k = 0; k < 3; k++) lv[i][k] = (v[k] * 7 + 127) / 255;
+        cnt[lv[i][0] << 6 | lv[i][1] << 3 | lv[i][2]]++;
+    }
+    for (; np < 15; np++) {                                   /* (the most used first) */
+        int best = -1;
+        for (int c = 0; c < 512; c++) if (cnt[c] > 0 && (best < 0 || cnt[c] > cnt[best])) best = c;
+        if (best < 0) break;
+        pal[np][0] = best >> 6; pal[np][1] = best >> 3 & 7; pal[np][2] = best & 7;
+        cnt[best] = -1;
+    }
+    if (!np) { pal[0][0] = pal[0][1] = pal[0][2] = 0; np = 1; }
+    memset(out, 0, ART_CPHOTO_BYTES);
+    memcpy(out, "CCLR", 4);
+    for (int k = 0; k < 15; k++) {
+        const int *gc = pal[k < np ? k : np - 1];
+        unsigned w = (unsigned)(gc[2] << 9 | gc[1] << 5 | gc[0] << 1);
+        out[8 + 2 * k] = (uint8_t)(w >> 8); out[9 + 2 * k] = (uint8_t)w;
+    }
+    out[8 + 30] = 0; out[8 + 31] = 0x24;
+    for (int t = 0; t < 36; t++)
+        for (int y = 0; y < 8; y++)
+            for (int x = 0; x < 8; x++) {
+                const int *p = lv[(t / 6 * 8 + y) * ART_LOGO + t % 6 * 8 + x];
+                int bi = 0, bd = 1 << 30;
+                for (int k = 0; k < np; k++) {
+                    int d = (p[0] - pal[k][0]) * (p[0] - pal[k][0]) + (p[1] - pal[k][1]) * (p[1] - pal[k][1]) + (p[2] - pal[k][2]) * (p[2] - pal[k][2]);
+                    if (d < bd) { bd = d; bi = k; }
+                }
+                uint8_t *o = out + 8 + 32 + t * 32 + y * 4 + x / 2;
+                *o |= (uint8_t)((bi + 1) << (x & 1 ? 0 : 4));
+            }
+}
 int rosters_banners_always;                             /* (romleague: the cartridge's league draws every team's banners one at a time) */
 static void put_banners(struct buf *b, struct folder *L, const uint8_t *c, uint8_t *const own_px[], struct rosters *rs)
 {
@@ -1887,9 +1931,27 @@ static int build(struct folder *L, const uint8_t *c, struct built *B)
         }
     }
     if (shared_build(&b, L, rs) < 0) { free(photo_at); free(b.b); return -1; }
+    if (rosters_rom_photos_cart) { free(rosters_cphotos); rosters_cphotos = NULL; rosters_cphotos_n = 0; }
     for (int k = 0; k < L->photos; k++) {
         uint8_t px[ART_LOGO * ART_LOGO], asset[ART_PHOTO_BYTES];
         uint32_t pic = picture_named(L->photo[k].name);
+        if (rosters_rom_photos_cart) {                     /* (romleague --photos cart: the colour one, else the grey one, in rosters_cphotos) */
+            mdrt_png p;
+            uint8_t rec[ART_CPHOTO_BYTES];
+            size_t len = 0;
+            int r = art_png(L->dir, "photos/cart", L->photo[k].name, &p, ART_LOGO, ART_LOGO);
+            if (r > 0) { cart_photo_record(p.rgba, rec); mdrt_png_free(&p); len = sizeof rec; }
+            else if (pic && art_photo(cs, pic, px) == 0 && !memcmp(px, L->photo[k].px, sizeof px)) { photo_at[k] = pic; continue; }
+            else if (art_photo_make(L->photo[k].px, rec) == 0) len = ART_PHOTO_BYTES;
+            if (!len) { free(photo_at); free(b.b); return fail("art/photos/%s.png: a photo has 8 shades, colours 5 to 12 of its palette", L->photo[k].name); }
+            uint8_t *q = realloc(rosters_cphotos, rosters_cphotos_n + len);
+            if (!q) { free(photo_at); free(b.b); return fail("out of memory"); }
+            rosters_cphotos = q;
+            memcpy(q + rosters_cphotos_n, rec, len);
+            photo_at[k] = ROSTERS_PHOTO_BASE + (uint32_t)rosters_cphotos_n;
+            rosters_cphotos_n += len;
+            continue;
+        }
         if (pic && art_photo(cs, pic, px) == 0 && !memcmp(px, L->photo[k].px, sizeof px)) { photo_at[k] = pic; continue; }
         if (art_photo_make(L->photo[k].px, asset) < 0) {
             free(photo_at);
