@@ -61,6 +61,7 @@ mdrt_sdl_option rule_options[RULE_COUNT] = {
     [RULE_FIXES_1] = { "rules.fixes_1", "Fixes 1", 0, NULL, NULL, 0, 255, 1, 0, NULL, NULL, NULL },
     [RULE_FIXES_2] = { "rules.fixes_2", "Fixes 2", 0, NULL, NULL, 0, 255, 1, 0, NULL, NULL, NULL },
     [RULE_FIXES_3] = { "rules.fixes_3", "Fixes 3", 0, NULL, NULL, 0, 255, 1, 0, NULL, NULL, NULL },
+    [RULE_FIXES_4] = { "rules.fixes_4", "Fixes 4", 0, NULL, NULL, 0, 255, 1, 0, NULL, NULL, NULL },
     [RULE_ARENAS] = { "rules.arena_rinks", "Arena rinks", 2, off_on, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_N4W_GOALIE_HOLD] = { "rules.n4w_goalie_hold", "Goalie hold", 4, n4w_hold, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_N4W_GOALIE_DIVE] = { "rules.n4w_goalie_dive", "Goalie dive hold", 3, n4w_dive, NULL, 0, 0, 0, 0, NULL, NULL, NULL },

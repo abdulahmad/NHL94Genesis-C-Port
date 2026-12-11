@@ -85,7 +85,7 @@ enum {
     RULE_FIXES_1,               /* the NOSE4Web fixes (the NHL 94 Genesis ROM's nose4web mods, our own code): one bit a fix, FIX_x below; */
     RULE_FIXES_2,               /* bit f of the three bytes together (FIX(f)) on plays by the fix, off by the cartridge. */
     RULE_FIXES_3,
-    RULE_SPARE_54,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
+    RULE_FIXES_4,               /* (the fourth byte of the fix bits; was a free spare, which no extension used) */
     RULE_ARENAS,                /* 1: the old arenas' shorter rinks (mods/arenas.c, the NHL 94 Genesis ROM's arenas mod): with Boston Garden,
                                  * Buffalo's Memorial Auditorium or Chicago Stadium as the home team's arena, whole tile rows of ice are left
                                  * out (rink_size's cut), so the rink is shorter; every other arena the cartridge's */
@@ -133,6 +133,13 @@ enum {
     FIX_GREENFAN,       /* penalty screen IceRinkHor: the fan in green gets his own arm and leg tiles */
     FIX_NOICING,        /* icing never called */
     FIX_OFFLINESC1,     /* line changes Off / Auto: line 1 is the Sc1 line, not the NLC line */
+    FIX_SNIPING,        /* doshot: our own goalie off is no sure shot (the accuracy roll as ever) */
+    FIX_SHOTSCATTER,    /* doshot: shots at the bottom net scatter up and down as at the top net */
+    FIX_CENTREDEF,      /* asscenterd: the computer centre covers between puck and net at both ends */
+    FIX_GOALIETURN,     /* AdjustFacingDirection: the bottom goalie never turns through his net (facing 2 tested, not 1) */
+    FIX_GOALIEBLADE,    /* GetHot: the bottom goalie's facing-up stick spots mirror his facing-down ones */
+    FIX_BLINDRING,      /* checkpuckcoll: a goalie's body plays a loose puck 8-14 from his blade */
+    FIX_CROWD,          /* the crowd's +2 Agility/Speed only while the meter is past its record */
     FIX_COUNT
 };
 #define FIX(f) ((RULE(RULE_FIXES_1 + (f) / 8) >> ((f) % 8)) & 1)

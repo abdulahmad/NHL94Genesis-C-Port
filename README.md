@@ -253,7 +253,7 @@ keeps its game's rules. Off, the game is the original exactly.
   instigator serving his own minor. The two league rules, *Faceoffs on the dots* and *Icing*, are *League's* in every
   preset: the roster set's `format.ini` `[rules]` says (`faceoff_dots`, `icing`; the cartridge's rosters: neither),
   else *Off*/*On* or *Touch*/*Hybrid* by hand; *All* sets them on. Game rules (online, the host's), kept in saved games as three bytes, a bit a fix
-  (`rules.fixes_1` to `rules.fixes_3`, src/rules.h `FIX_x`). Not in Recommended (off unless set): *No icing* (League rules) and
+  (`rules.fixes_1` to `rules.fixes_4`, src/rules.h `FIX_x`). Not in Recommended (off unless set): *No icing* (League rules) and
   *Line changes Off: Sc1* (Lines). NOSE4Web's number settings are rows of their own, the cartridge's number in every preset (the
   ROM's nose4webgoalie, nose4webenergy, nose4webpenaltytime, nose4weblinebox and nose4webhotcold mods' settings, `rules.n4w_*`,
   src/rules.h `RULE_N4W_*`): Goalies (hold before the whistle, after a dive catch; a pad goalie's width, how far out, how far he

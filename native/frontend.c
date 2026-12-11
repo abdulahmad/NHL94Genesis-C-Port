@@ -1177,14 +1177,22 @@ static const struct { const char *key, *label; int recommended; const char *help
     [FIX_GREENFAN] = { "fix_greenfan", "The fan in green", 1, "On the penalty screen's side-on rink: the crowd fan beside the stairs gets his own arm and leg tiles back (the cartridge's map used pieces of other fans)." },
     [FIX_NOICING] = { "fix_no_icing", "No icing", 0, "Icing is never called." },
     [FIX_OFFLINESC1] = { "fix_off_plays_sc1", "Line changes Off: Sc1", 0, "With line changes Off (or Auto), the teams play their Sc1 line all game, not the NLC (no line change) line." },
+    [FIX_SNIPING] = { "fix_sniping", "Pulled-goalie sniping", 0, "With a team's own goalie off the ice (a delayed penalty or a late pull), its shots from close in were always dead on target. They now take the usual accuracy roll. Some leagues like the sniping, so it is off in Recommended." },
+    [FIX_SHOTSCATTER] = { "fix_shot_scatter", "Bottom net shot aim", 0, "Shots at the bottom net miss as often as shots at the top net (the cartridge halved their up-and-down scatter)." },
+    [FIX_CENTREDEF] = { "fix_centre_defence", "Computer centre's defence", 0, "Outside its zone a computer centre on defence covers between the puck and its own net at both ends (the cartridge had it mirrored for the team shooting at the bottom net)." },
+    [FIX_GOALIETURN] = { "fix_goalie_turn", "Goalie turning", 0, "A computer goalie never turns round through his own net (the cartridge checked only the top goalie's side)." },
+    [FIX_GOALIEBLADE] = { "fix_goalie_blade", "Bottom goalie's stick", 0, "The bottom goalie's stick blade sits where the top goalie's does, mirrored (in the cartridge it sat nearer his body)." },
+    [FIX_BLINDRING] = { "fix_blind_ring", "Five-hole blind spot", 0, "A loose puck 8 to 14 from a goalie's blade touched nothing (too near for his body test, too far for his stick). His body now stops it." },
+    [FIX_CROWD] = { "fix_crowd_bonus", "Crowd bonus", 0, "The crowd's +2 Agility and Speed come only while the crowd meter is past its record (the cartridge gave them all game). With Sega CD skating, its doubled boost follows the meter too." },
 };
-_Static_assert(FIX_COUNT == 23, "the Game page's layout lists 23 fix rows");
+_Static_assert(FIX_COUNT == 30, "the Game page's layout lists 30 fix rows");
+_Static_assert(FIX_COUNT <= 32, "four rule bytes of fix bits (RULE_FIXES_1-4)");
 static const char *const nose_names[4] = { "off", "recommended", "all", "custom" };
 /* the fix rows' values into the rule bytes (settings.ini rules.fixes_1-3, and this game's rules from now on) */
 static int league_row(int f) { return f == FIX_FODOTS || f == FIX_HYBRIDICING; }   /* (league's / off / on: not a bit) */
 static void fixes_from_rows(void)
 {
-    uint8_t b[3] = { 0, 0, 0 };
+    uint8_t b[4] = { 0, 0, 0, 0 };
     int dots, hybrid;                                     /* (the league rules: "league's" plays the next game's roster set's format.ini) */
     char dir[600] = "";
     int ri = F.opt_values ? option_index("rules.rosters") : -1;   /* (the Rosters row's set: the next game's) */
@@ -1197,7 +1205,7 @@ static void fixes_from_rows(void)
     }
     if (!F.opt_values) return;
     int changed = 0;
-    for (int k = 0; k < 3; k++) {
+    for (int k = 0; k < 4; k++) {
         char key[32], v[8];
         snprintf(key, sizeof key, "rules.fixes_%d", k + 1);
         int i = option_index(key);
@@ -1778,6 +1786,9 @@ static void game_page_init(void)
         { CD_FIX0 + FIX_FODOTS, 1, S_N4W_LEAGUE }, { CD_FIX0 + FIX_HYBRIDICING, 1, S_N4W_LEAGUE },
         { CD_FIX0 + FIX_GREENFAN, 1, S_N4W_LOOKS },
         { CD_FIX0 + FIX_NOICING, 1, S_N4W_LEAGUE }, { CD_FIX0 + FIX_OFFLINESC1, 1, S_N4W_LINES },
+        { CD_FIX0 + FIX_SNIPING, 1, S_N4W_SCORING }, { CD_FIX0 + FIX_SHOTSCATTER, 1, S_N4W_SCORING },
+        { CD_FIX0 + FIX_GOALIETURN, 1, S_N4W_GOALIES }, { CD_FIX0 + FIX_GOALIEBLADE, 1, S_N4W_GOALIES }, { CD_FIX0 + FIX_BLINDRING, 1, S_N4W_GOALIES },
+        { CD_FIX0 + FIX_CENTREDEF, 1, S_N4W_SKATING }, { CD_FIX0 + FIX_CROWD, 1, S_N4W_SKATING },
         { CD_N4WVAL + 0, 1, S_N4W_GOALIES }, { CD_N4WVAL + 1, 1, S_N4W_GOALIES }, { CD_N4WVAL + 2, 1, S_N4W_GOALIES },
         { CD_N4WVAL + 3, 1, S_N4W_GOALIES }, { CD_N4WVAL + 4, 1, S_N4W_GOALIES },
         { CD_N4WVAL + 5, 1, S_N4W_SKATING }, { CD_N4WVAL + 6, 1, S_N4W_SKATING }, { CD_N4WVAL + 7, 1, S_N4W_SKATING },
