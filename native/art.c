@@ -352,13 +352,24 @@ static void ice_cell_tile(const uint8_t *px, int w, int icx, int icy, uint16_t w
         }
 }
 
-struct ice_full_slot { uint8_t tile[32]; int pool, slot; };   /* pool: 0 main, 1 $6F0, 2 $7C0 */
+struct ice_full_slot { uint8_t tile[32]; int pool, slot, rinkline; };   /* pool: 0 main, 1 $6F0, 2 $7C0 */
 
-static int ice_full_slot_of(struct ice_full_slot *tab, int n, const uint8_t t[32])
+static int ice_full_slot_of(struct ice_full_slot *tab, int n, const uint8_t t[32], int rinkline)
 {
     for (int i = 0; i < n; i++)
-        if (!memcmp(tab[i].tile, t, 32)) return i;
+        if (tab[i].rinkline == rinkline && !memcmp(tab[i].tile, t, 32)) return i;
     return -1;
+}
+
+/* t (a tile as the cell shows it, 4 bpp rows) mirrored: f bit 0 across (the map word's $800), bit 1 up-down ($1000) */
+static void ice_tile_flip(const uint8_t t[32], int f, uint8_t o[32])
+{
+    memset(o, 0, 32);
+    for (int y = 0; y < 8; y++)
+        for (int x = 0; x < 8; x++) {
+            int c = t[y * 4 + x / 2] >> (x & 1 ? 0 : 4) & 0xF, ox = f & 1 ? 7 - x : x, oy = f & 2 ? 7 - y : y;
+            o[oy * 4 + ox / 2] |= (uint8_t)(c << (ox & 1 ? 0 : 4));
+        }
 }
 
 /* a full-circle crest for the expansion ROM (ART_ICE_FULL, NHL94Genesis docs/CENTRE_ICE_ROM.md) */
@@ -390,31 +401,48 @@ int art_ice_make_full(const struct romsrc *s, const uint8_t *px, int w, int h, i
     struct {
         int mx, my, icx, icy;
         uint16_t oldw, neww;
-        int slot;
+        int slot, flip, rinkline;
     } cell[512];
     struct ice_full_slot slots[ART_ICE_MAIN_MAX + ART_ICE_6F0_MAX + ART_ICE_7C0_MAX];
-    int nslots = 0, nmain = 0, n6 = 0, n7 = 0, ncell = 0;
+    int nslots = 0, nmain = 0, n6 = 0, n7 = 0, ncell = 0, rinklines = 0;
 
+    /* (cells on the rink's line 0: their tiles go only to $7C0, which the loader sends unchanged; the home line's to the main
+     * band and $6F0, which go through the PC sprites' slot table when that mod is in: NHL94Genesis XIceDma) */
+    int anyrink = 0;
+    for (int i = 0; i < w * h; i++) if (px[i] >= 16) anyrink = 1;
     for (int icy = 0; icy < fch; icy++)
         for (int icx = 0; icx < fcw; icx++) {
             if (!ice_cell_opaque(px, w, icx, icy)) continue;
             const int mx = mx0 + icx, my = my0 + icy;
             if (mx < 0 || my < 0 || mx >= rink.w || my >= rink.h) continue;
             uint16_t oldw = rs16(s, rink.map + 4 + 2u * (uint32_t)(my * rink.w + mx));
-            uint8_t t[32];
-            ice_cell_tile(px, w, icx, icy, oldw, t);
-            int si = ice_full_slot_of(slots, nslots, t);
+            int hi = 0, lo = 0;                        /* (colours 16-31: the rink's line 0; 1-15: the home line) */
+            for (int y = 0; y < 8; y++)
+                for (int x = 0; x < 8; x++) { int v = px[(icy * 8 + y) * w + icx * 8 + x]; if (v >= 16) hi = 1; else if (v) lo = 1; }
+            if (hi && lo) return fail("the full-circle centre ice cell at %d, %d has colours of both lines (home 1-15, rink 16-31)", icx * 8, icy * 8);
+            uint8_t t[32], m[32];
+            ice_cell_tile(px, w, icx, icy, 0, t);   /* (as the cell shows it: a tile already packed mirrored is reused, flip bits) */
+            int si = -1, flip = 0;
+            for (int f = 0; f < 4 && si < 0; f++) {
+                ice_tile_flip(t, f, m);
+                if ((si = ice_full_slot_of(slots, nslots, m, hi)) >= 0) flip = f;
+            }
             if (si < 0) {
                 if (nslots >= (int)(sizeof slots / sizeof slots[0])) return fail("too many unique centre ice tiles");
                 si = nslots++;
                 memcpy(slots[si].tile, t, 32);
-                if (nmain < ART_ICE_MAIN_MAX) {
+                slots[si].rinkline = hi;
+                if (anyrink && hi) {
+                    if (n7 >= ART_ICE_7C0_MAX) return fail("full-circle centre ice: more than %d tiles on the rink's line", ART_ICE_7C0_MAX);
+                    slots[si].pool = 2;
+                    slots[si].slot = n7++;
+                } else if (nmain < ART_ICE_MAIN_MAX) {
                     slots[si].pool = 0;
                     slots[si].slot = nmain++;
                 } else if (n6 < ART_ICE_6F0_MAX) {
                     slots[si].pool = 1;
                     slots[si].slot = n6++;
-                } else if (n7 < ART_ICE_7C0_MAX) {
+                } else if (!anyrink && n7 < ART_ICE_7C0_MAX) {
                     slots[si].pool = 2;
                     slots[si].slot = n7++;
                 } else
@@ -426,6 +454,9 @@ int art_ice_make_full(const struct romsrc *s, const uint8_t *px, int w, int h, i
             cell[ncell].icx = icx;
             cell[ncell].icy = icy;
             cell[ncell].oldw = oldw;
+            cell[ncell].flip = flip;
+            cell[ncell].rinkline = hi;
+            if (hi) rinklines = 1;
             cell[ncell].slot = si;
             ncell++;
         }
@@ -434,7 +465,8 @@ int art_ice_make_full(const struct romsrc *s, const uint8_t *px, int w, int h, i
     for (int i = 0; i < ncell; i++) {
         const struct ice_full_slot *sl = &slots[cell[i].slot];
         int ch = sl->pool == 0 ? main_base + sl->slot : sl->pool == 1 ? 0x6F0 + sl->slot : 0x7C0 + sl->slot;
-        cell[i].neww = (uint16_t)((cell[i].oldw & 0xF800) | (ch & 0x7FF));
+        /* (line: 2 the home jersey's (the loader makes it 1 for a crowd crest), or 0 the rink's; priority as the rink's) */
+        cell[i].neww = (uint16_t)((cell[i].oldw & 0x8000) | (cell[i].rinkline ? 0 : 0x4000) | (cell[i].flip & 1 ? 0x800 : 0) | (cell[i].flip & 2 ? 0x1000 : 0) | (ch & 0x7FF));
     }
 
     int npatch = 0;
@@ -446,7 +478,7 @@ int art_ice_make_full(const struct romsrc *s, const uint8_t *px, int w, int h, i
     if (out_cap < need) return fail("internal buffer too small for ART_ICE_FULL");
     memset(out, 0, need);
     out[0] = ART_ICE_FULL;
-    out[1] = (uint8_t)(crowd ? 1 : 0);
+    out[1] = (uint8_t)((crowd ? 1 : 0) | (rinklines ? 2 : 0));   /* (2: cells on line 0 keep it: XIcePatch) */
     out[2] = (uint8_t)nmain;
     out[3] = 0;
     out[4] = (uint8_t)n6;
