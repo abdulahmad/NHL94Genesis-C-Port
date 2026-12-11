@@ -45,6 +45,7 @@ int n4w_number(int rule, int choice)
         [RULE_N4W_SHOOTOUT_SC1 - RULE_N4W_GOALIE_HOLD] = { 1 },
         [RULE_N4W_HIT_ENERGY - RULE_N4W_GOALIE_HOLD] = { 204, 410, 1365 },
         [RULE_N4W_HOLD_ENERGY - RULE_N4W_GOALIE_HOLD] = { 102, 204, 682 },
+        [RULE_N4W_INJURIES - RULE_N4W_GOALIE_HOLD] = { 1, 2, 3, 4 },
     };
     return n[rule - RULE_N4W_GOALIE_HOLD][choice - 1];
 }

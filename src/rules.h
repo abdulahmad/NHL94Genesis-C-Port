@@ -115,7 +115,9 @@ enum {
     RULE_N4W_SHOOTOUT_SC1,      /* 1: the shootout's shooters from line 2 (Sc1), not line 1 (NLC) */
     RULE_N4W_HIT_ENERGY,        /* energy a knocked-down skater loses: 0, 204, 410, 1365 (of $1000) */
     RULE_N4W_HOLD_ENERGY,       /* energy a held or hooked skater loses: 0, 102, 204, 682 */
-#define RULE_N4W_LAST RULE_N4W_HOLD_ENERGY
+    RULE_N4W_INJURIES,          /* a hit that would injure: 0 the cartridge's, 1 never (a fall), 2 for the period, 3 for the game,
+                                 * 4 the penalty with no injury */
+#define RULE_N4W_LAST RULE_N4W_INJURIES
     RULE_SPARE_69,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_COUNT
 };

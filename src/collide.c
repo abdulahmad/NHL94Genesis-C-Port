@@ -498,13 +498,14 @@ hitter:
     puck_loose();                                                    /* the puck carrier lost it */
     if (!(g.gmode & (1 << gmhl)) && a2->SPA == SPAfallback && (a2->facedir & 3) == 0 && !(a2->pflags2 & (1 << 4))) {
         uint16_t r = randomd0(0xA0);
-        if ((int16_t)r <= a2->impact && !(g.gmode & (1 << gmclock))) {
+        if ((int16_t)r <= a2->impact && !(g.gmode & (1 << gmclock)) && RULE(RULE_N4W_INJURIES) != 1) {   /* (rules: NOSE4Web's injuries, 1 never) */
             SetSPA(a2, SPAinjuryfall);
-            setInjuryType(a2, a3, r);
+            if (RULE(RULE_N4W_INJURIES) != 4)                  /* (4: the penalty with no injury) */
+                setInjuryType(a2, a3, r);
             fight_game_injury(a2);                                   /* (out for the game with fighting: he lies bleeding, fight.c) */
             if (!(g.sflags7 & (1 << 5)))
                 SetSPA(a2, SPAinjury1);
-            g.InjCntDown = 4;
+            if (RULE(RULE_N4W_INJURIES) != 4) g.InjCntDown = 4;
             if (a3->position == 0 || g.OptPen == 0) {
                 AddPenalty2(0x14, a3);
                 return;
@@ -543,6 +544,8 @@ void setInjuryType(struct SortObj *a2, struct SortObj *a3, uint16_t d0)
     g.TempPlOffset = d1;
     int16_t slot = (int8_t)(uint8_t)d1;
     uint16_t f = RULE(RULE_SEASON) ? season_fgtbyte(a3, a2, d0) : getFgtbyte(a3, a2);   /* (SEASON=1: jsr SeasonFgtbyte) */
+    if (RULE(RULE_N4W_INJURIES) == 2) f = 0;               /* (rules: NOSE4Web's injuries: every one for the period, */
+    if (RULE(RULE_N4W_INJURIES) == 3) f = 3;               /*  or for the game) */
     if (f == 0) {
         g.sflags7 &= (uint8_t)~(1 << 5);
         tm->tmpdst[slot] = 0xFFFD;
