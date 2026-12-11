@@ -982,8 +982,9 @@ static const struct { int rule; const char *key; int group; } cd_rows[] = {
     { RULE_N4W_REFEREES, "n4w_referees", 1 }, { RULE_N4W_DELAYED_CALLS, "n4w_delayed_calls", 1 }, { RULE_N4W_SHOOTOUT_SC1, "n4w_shootout_sc1", 1 },
     { RULE_N4W_HIT_ENERGY, "n4w_hit_energy", 1 }, { RULE_N4W_HOLD_ENERGY, "n4w_hold_energy", 1 }, { RULE_N4W_INJURIES, "n4w_injuries", 1 },
     { RULE_N4W_RESTED_LINES, "n4w_rested_lines", 1 }, { RULE_N4W_CLUTCH, "n4w_clutch", 1 }, { RULE_N4W_CHOPPY_ICE, "n4w_choppy_ice", 1 },
+    { RULE_N4W_REAL_TIME, "n4w_real_time", 1 },
 };
-#define CD_N4WVAL 23                                       /* (RULE_N4W_GOALIE_HOLD, then the 26 after it, in src/rules.h's order) */
+#define CD_N4WVAL 23                                       /* (RULE_N4W_GOALIE_HOLD, then the 27 after it, in src/rules.h's order) */
 #define CD_ROWS ((int)(sizeof cd_rows / sizeof cd_rows[0]))
 #define CD_FIGHT 9                                        /* (RULE_FIGHT) */
 #define CD_FIGHTRATE 10                                    /* (RULE_FIGHT_RATINGS) */
@@ -1452,7 +1453,7 @@ static void game_page_init(void)
                                                   "Hold B to take the goalie", "Unlimited stamina", "Skating costs energy", "Puck friction",
                                                   "Base weight", "Referees", "Calls on a delayed penalty", "Shootout shooters from Sc1",
                                                   "A knockdown costs", "A hold or hook costs", "Injuries",
-                                                  "Computer's most rested line", "Clutch time", "Choppy ice" };
+                                                  "Computer's most rested line", "Clutch time", "Choppy ice", "Real-time clock" };
     for (int k = 0; k < CD_ROWS; k++) {
         char key[64];
         snprintf(key, sizeof key, "rules.%s", cd_rows[k].key);
@@ -1547,7 +1548,8 @@ static void game_page_init(void)
             "What a hit that would injure does: the cartridge's (the checker's Fighting picks period or game), never (just a fall), every injury for the period, every one for the game, or the penalty with no injury (he lies down a while and skates on).",
             "With line changes on, at even strength the computer sends out its most rested of its three lines, whatever the other team has on (the cartridge matches lines, so its Chk line hardly plays).",
             "In the last 2:00 of a close third period (within a goal) everyone on the ice plays half a rating point better, Aggression aside. It starts and ends at the next faceoff or change.",
-            "The ice wears through each period: the puck slows a little more as the period goes on, up to a quarter more at its end, fresh after each intermission." };
+            "The ice wears through each period: the puck slows a little more as the period goes on, up to a quarter more at its end, fresh after each intermission.",
+            "The game clock, the penalty clocks and the shootout clock count true seconds, not the cartridge's 2.5 times as fast: a 20-minute period takes 20 minutes." };
         for (int k = 0; k < CD_ROWS; k++) game_help[k] = hp[k];
         game_help[CD_ROSTERS] = "Who plays: the cartridge's rosters (1992-93 at the trade deadline), the Sega CD's (1992-93 after the expansion draft), or 1993-94's on opening night or after the trade deadline, or a set of rosters in the rosters folder (the game restarts to change them).";
         game_help[CD_ROSTERMENU] = "A Rosters line on the game's own setup menu, under Play Mode, to choose the rosters there (not in an online game).";
@@ -1822,6 +1824,7 @@ static void game_page_init(void)
         { CD_N4WVAL + 18, 1, S_N4W_PENALTIES }, { CD_N4WVAL + 19, 1, S_N4W_PENALTIES }, { CD_N4WVAL + 20, 1, S_N4W_LINES },
         { CD_N4WVAL + 21, 1, S_N4W_SKATING }, { CD_N4WVAL + 22, 1, S_N4W_SKATING }, { CD_N4WVAL + 23, 1, S_N4W_CHECKING },
         { CD_N4WVAL + 24, 1, S_N4W_LINES }, { CD_N4WVAL + 25, 1, S_N4W_SKATING }, { CD_N4WVAL + 26, 1, S_N4W_SKATING },
+        { CD_N4WVAL + 27, 1, S_N4W_LEAGUE },
         { CD_WHITEICE, 3, S_RINK_ICE }, { CD_RINKLINES, 3, S_RINK_ICE }, { CD_ARENAS, 3, S_RINK_ICE }, { CD_BENCHFLOOR, 3, S_RINK_ICE },
         { CD_PCSPRITES, 3, S_RINK_PLAYERS }, { CD_PCPHOTOS, 3, S_RINK_PLAYERS },
         { CD_WIDESCREEN, 3, S_RINK_SCREEN },

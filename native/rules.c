@@ -97,6 +97,7 @@ mdrt_sdl_option rule_options[RULE_COUNT] = {
     [RULE_N4W_RESTED_LINES] = { "rules.n4w_rested_lines", "Computer's most rested line", 2, off_on, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_N4W_CLUTCH] = { "rules.n4w_clutch", "Clutch time", 2, off_on, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_N4W_CHOPPY_ICE] = { "rules.n4w_choppy_ice", "Choppy ice", 2, off_on, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_N4W_REAL_TIME] = { "rules.n4w_real_time", "Real-time clock", 2, off_on, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
 };
 
 /* the extension's rules put in their slots, once (native/ext.h: none in this game's own build) */

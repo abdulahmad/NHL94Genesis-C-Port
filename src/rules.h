@@ -120,7 +120,8 @@ enum {
     RULE_N4W_RESTED_LINES,      /* 1: at even strength the computer sends its most rested of lines 0-2 (CompLine) */
     RULE_N4W_CLUTCH,            /* 1: the last 2:00 of a close 3rd period, +3 to every working rating but Aggression (AttributeCalc) */
     RULE_N4W_CHOPPY_ICE,        /* 1: the puck on the ice slows up to a quarter more as the period goes on */
-#define RULE_N4W_LAST RULE_N4W_CHOPPY_ICE
+    RULE_N4W_REAL_TIME,         /* 1: the game, penalty and shootout clocks count true seconds (1/60 s a frame, not 1/24) */
+#define RULE_N4W_LAST RULE_N4W_REAL_TIME
     RULE_SPARE_69,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_COUNT
 };
