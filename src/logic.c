@@ -720,9 +720,10 @@ void doinput_chkanim(struct SortObj *o)
     if (o->pflags2 & 2) return;
     if (o->position != 0) { doplayeracc(g.TempWord1, o); return; }
     g.BA_PS_flags &= (uint16_t)~HI(1);
-    if (o->Xpos > 0x24 && o->Xvel > 0) { g.BA_PS_flags |= HI(1); o->Xvel = 0; }
-    if (o->Xpos < -0x24 && o->Xvel < 0) { g.BA_PS_flags |= HI(1); o->Xvel = 0; }
-    if (o->Ypos <= 0xE7 && o->Ypos > -0xE7) {
+    int16_t gw = (int16_t)N4W(RULE_N4W_GOALIE_WIDTH, 0x24), go = (int16_t)N4W(RULE_N4W_GOALIE_OUT, 0xE7);   /* (rules: NOSE4Web's pad goalie limits) */
+    if (o->Xpos > gw && o->Xvel > 0) { g.BA_PS_flags |= HI(1); o->Xvel = 0; }
+    if (o->Xpos < -gw && o->Xvel < 0) { g.BA_PS_flags |= HI(1); o->Xvel = 0; }
+    if (o->Ypos <= go && o->Ypos > -go) {
         if ((int16_t)(o->Ypos ^ o->Yvel) < 0 && o->Yvel != 0) { g.BA_PS_flags |= HI(1); o->Yvel = 0; }
     }
     if (g.BA_PS_flags & HI(1)) return;
@@ -970,11 +971,11 @@ void burst(struct SortObj *o)
 {
     int16_t e = getpde(o);
     if (g.OptLine == 0) {
-        e = (int16_t)(e - 0xCC);
+        e = (int16_t)(e - N4W(RULE_N4W_BURST_COST, 0xCC));   /* (rules: NOSE4Web's burst cost) */
         setpde(team_struct(PFLAG(o, pfteam)), (int16_t)((int8_t)o->pnum * 2), e);
         if (g.sflags7 & 0x10) e = 0x1000;
     }
-    uint16_t d0 = (uint16_t)e >> 7;
+    uint16_t d0 = RULE(RULE_N4W_BURST_PUSH) ? (uint16_t)N4W(RULE_N4W_BURST_PUSH, 0) : (uint16_t)e >> 7;   /* (rules: NOSE4Web's same push for all) */
     uint16_t d1 = d0;
     unsigned idx = (unsigned)o->facedir * 2;
     o->Xvel = (int16_t)(o->Xvel + (int16_t)((int32_t)(int16_t)d0 * (int16_t)dirtab[idx]));
@@ -2044,7 +2045,8 @@ void assgoaliectrl(struct Team *tm, struct SortObj *o)
     if (!PFLAG(o, pfjoycon)) { assexit(o); return; }
     if (!PFLAG(o, pfna)) {
         int16_t d0 = o->Xpos, d1 = o->Ypos;
-        if (d1 <= 0xAA && d1 >= -0xAA && !(g.gmode & (1 << gmclock)))
+        int16_t gl = (int16_t)N4W(RULE_N4W_GOALIE_LINE, 0xAA);   /* (rules: NOSE4Web's carry line) */
+        if (d1 <= gl && d1 >= -gl && !(g.gmode & (1 << gmclock)))
             AddPenalty2(8, o);                            /* stoppage: goalie out of range */
         d0 = (int16_t)(d0 - (int16_t)g.Hpos);
         d1 = (int16_t)(d1 - (int16_t)g.Vpos);
@@ -3314,10 +3316,10 @@ void StartFaceoffLineChange(uint16_t obj, struct SortObj *puck)
     SetLCmode(pl);
     if (!(pl->pflags2 & 8)) return;
     if (PFLAG(pl, pfteam)) {
-        puck->temp2 = 0x168;
+        puck->temp2 = (int16_t)N4W(RULE_N4W_LINE_BOX, 0x168);   /* (rules: NOSE4Web's line box time) */
         puck->temp4 = pl->SCnum;
     } else {
-        puck->temp1 = 0x258;
+        puck->temp1 = (int16_t)N4W(RULE_N4W_LINE_BOX, 0x258);
         puck->temp3 = pl->SCnum;
     }
 }
@@ -3942,7 +3944,7 @@ void a2touchpuck(struct SortObj *pl, struct SortObj *puck)
     touch_list(a0, d0);
     g.sflags2 &= (uint16_t)~HI(sf2shot);
     a2offsides(pl, puck);
-    if ((g.iflags & 4) && (g.iflags & 1) && pl->position != 0) {
+    if (!FIX(FIX_NOICING) && (g.iflags & 4) && (g.iflags & 1) && pl->position != 0) {   /* (FIX_NOICING: never called) */
         int icing = (g.iflags & 2) ? !PFLAG(pl, pfgoal) : PFLAG(pl, pfgoal) != 0;
         if (icing) {
             AddPenalty(0xC, sortobj(g.icingPlayer));   /* PenIcing on the player who shot it */
@@ -4456,7 +4458,7 @@ void playeracc(int16_t dir, struct SortObj *o)
     if (vdp_hv16() & 0x7F) return;
     struct Team *tm = own_team(o);
     int16_t pd1 = (int16_t)((int8_t)o->pnum * 2);
-    e = (int16_t)(getpde(o) - 0x21);
+    e = (int16_t)(getpde(o) - N4W(RULE_N4W_DRAIN, 0x21));   /* (rules: NOSE4Web's tiring) */
     if (e < 0xC00) { setpde(tm, pd1, e); return; }
     e = (int16_t)(e + ((uint16_t)(int16_t)(int8_t)o->endurance >> 1));
     setpde(tm, pd1, e);
@@ -4482,18 +4484,19 @@ void dostop(struct SortObj *o)
 /* logic94.asm:stopna. Stop with no animation: slow the velocity toward 0 by $96. */
 void stopna(struct SortObj *o)
 {
+    int16_t t = (int16_t)N4W(RULE_N4W_TURN, 0x96);         /* (rules: NOSE4Web's turning) */
     if (o->Xvel < 0) {
-        o->Xvel = (int16_t)(o->Xvel + 0x96);
+        o->Xvel = (int16_t)(o->Xvel + t);
         if (o->Xvel >= 0) o->Xvel = 0;
     } else {
-        o->Xvel = (int16_t)(o->Xvel - 0x96);
+        o->Xvel = (int16_t)(o->Xvel - t);
         if (o->Xvel < 0) o->Xvel = 0;
     }
     if (o->Yvel < 0) {
-        o->Yvel = (int16_t)(o->Yvel + 0x96);
+        o->Yvel = (int16_t)(o->Yvel + t);
         if (o->Yvel >= 0) o->Yvel = 0;
     } else {
-        o->Yvel = (int16_t)(o->Yvel - 0x96);
+        o->Yvel = (int16_t)(o->Yvel - t);
         if (o->Yvel < 0) o->Yvel = 0;
     }
 }

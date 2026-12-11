@@ -1203,9 +1203,9 @@ void puckglue(struct SortObj *p, struct SortObj *puck)
     g.sflags &= (uint16_t)~(HI(sfspdir) | HI(sfssdir));
     if (p->position == 0) {
         ChkShotStat();
-        p->temp5 = 0x8C;
+        p->temp5 = (int16_t)N4W(RULE_N4W_GOALIE_HOLD, 0x8C);   /* (rules: NOSE4Web's goalie hold) */
         if (p->SPA == SPAgdive)
-            p->temp5 = 5;
+            p->temp5 = (int16_t)N4W(RULE_N4W_GOALIE_DIVE, 5);
     }
     setd0player(d0);
 }

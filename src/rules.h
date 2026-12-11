@@ -89,6 +89,22 @@ enum {
     RULE_ARENAS,                /* 1: the old arenas' shorter rinks (mods/arenas.c, the NHL 94 Genesis ROM's arenas mod): with Boston Garden,
                                  * Buffalo's Memorial Auditorium or Chicago Stadium as the home team's arena, whole tile rows of ice are left
                                  * out (rink_size's cut), so the rink is shorter; every other arena the cartridge's */
+    /* NOSE4Web's number settings (the NHL 94 Genesis ROM's nose4webgoalie, nose4webenergy, nose4webpenaltytime, nose4weblinebox and
+     * nose4webhotcold mods' settings, our own code): each a choice, 0 the cartridge's number; N4W(r, cartridge's) is the number */
+    RULE_N4W_GOALIE_HOLD,       /* frames a goalie holds the puck before the whistle: 140, 90, 180, 300 */
+    RULE_N4W_GOALIE_DIVE,       /* frames after a dive catch: 5, 60, 120 */
+    RULE_N4W_GOALIE_WIDTH,      /* a pad goalie's x limit each side: 36, 24, 48 */
+    RULE_N4W_GOALIE_OUT,        /* a pad goalie's y limit out of the net: 231, 245, 215, 200 */
+    RULE_N4W_GOALIE_LINE,       /* a pad goalie carrying the puck: the whistle past y 170, 200, 140 */
+    RULE_N4W_DRAIN,             /* energy lost on the ice every 128 frames: 33, 24, 48, 16 */
+    RULE_N4W_RECOVERY,          /* energy back a frame on the bench: 9, 6, 14 */
+    RULE_N4W_BURST_COST,        /* a speed burst's energy: 204, 102, 0 */
+    RULE_N4W_BURST_PUSH,        /* a speed burst's push: 0 by energy (the cartridge's), 1 32 for everyone */
+    RULE_N4W_TURN,              /* stopping: the speed lost a frame, 150, 225, 100 */
+    RULE_N4W_PENALTY_SECONDS,   /* seconds in the box a penalty minute: 60, 45, 40, 30, 20 */
+    RULE_N4W_LINE_BOX,          /* the faceoff line change box's frames, both teams: the cartridge's (home 600, visitors 360), 360, 480, 600 */
+    RULE_N4W_HOT_COLD,          /* the hot / cold roll's limit (-n to n - 1): 9, 6, 3, 1 */
+    RULE_SPARE_69,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_COUNT
 };
 /* The NOSE4Web fixes (NHL94Genesis docs/NOSE4WEB.md: found by the NHL94 Match Viewer project, brought to NHL 94 ROMs by
@@ -115,9 +131,14 @@ enum {
     FIX_HYBRIDICING,    /* icing decided at the goal line by who is nearer the dot (a league rule) */
     FIX_INSTIGATOR,     /* fighting: the instigator serves his own minor */
     FIX_GREENFAN,       /* penalty screen IceRinkHor: the fan in green gets his own arm and leg tiles */
+    FIX_NOICING,        /* icing never called */
+    FIX_OFFLINESC1,     /* line changes Off / Auto: line 1 is the Sc1 line, not the NLC line */
     FIX_COUNT
 };
 #define FIX(f) ((RULE(RULE_FIXES_1 + (f) / 8) >> ((f) % 8)) & 1)
+/* a NOSE4Web number rule's number: the cartridge's (choice 0, and always in the vanilla build) or the choice's */
+int n4w_number(int rule, int choice);
+#define N4W(r, cart) (RULE(r) ? n4w_number((r), RULE(r)) : (cart))
 
 /* the original's values */
 #define RULES_CLASSIC { 0 }

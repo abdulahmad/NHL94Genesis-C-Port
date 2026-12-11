@@ -455,7 +455,7 @@ void InitTeamLines(struct Team *tm)
     const uint8_t *src = rosters_team(tm->tmteam)->lines[0];
     uint8_t *dst = tm->tmlines[0];                          /* (the 7 line sets, row after row) */
     if (g.OptLine != 0) {
-        memcpy(dst, src, 8);
+        memcpy(dst, src + (FIX(FIX_OFFLINESC1) ? 8 : 0), 8);   /* (FIX_OFFLINESC1: Sc1 in the NLC line's place) */
         memcpy(dst + 8, src + 16, 12 * 4);
     } else {
         memcpy(dst, src + 8, 14 * 4);
