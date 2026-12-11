@@ -211,6 +211,14 @@ int rosters_export(const char *dir);     /* the cartridge's roster set as a fold
  * file (NHLPA Hockey '93 or NHL '95 for the Genesis, or a hack on the 32-team template): 0, -1 */
 int rosters_export_from(const char *from, const char *dir);
 extern const char *rosters_ice_kind;    /* "ice", or e.g. "ice/turned": the folder under art/ a set's cartridge crests are read from (romleague --ice) */
+/* romleague --photos cart: each photo that has art/photos/cart/NAME.png is written in colour (the cartridge's colourcards
+ * mod: "CCLR", a 0 long, its 15 colours, $24 and 36 tiles of 4 bit pixels 1-15), the grey one for the rest; all of them
+ * go in rosters_cphotos (not the art), at ROSTERS_PHOTO_BASE + offset, which the ROM build moves to where it lays them */
+#define ROSTERS_PHOTO_BASE 0xE00000u
+#define ART_CPHOTO_BYTES (8 + 30 + 2 + 36 * 32)
+extern int rosters_rom_photos_cart;
+extern uint8_t *rosters_cphotos;
+extern size_t rosters_cphotos_n;
 extern int rosters_banners_always;       /* 1: a roster set's banners drawn a team at a time even when all are its art teams' (romleague) */
 /* dir's roster set as a package (zip_path: a zip of its files, to send or keep): 0, -1 */
 int rosters_pack(const char *dir, const char *zip_path);

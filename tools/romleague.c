@@ -1,7 +1,8 @@
 /* A roster set as a cartridge's league: its teams' tables and art in the cartridge's own formats, for a ROM built
  * from the 68000 source with more teams than the cartridge's 28 (the disassembly's expansion build):
  *
- *   romleague [--ice KIND] ROM SET OUT_DIR
+ *   romleague [--photos cart] [--ice KIND] ROM SET OUT_DIR   (--photos cart: art/photos/cart/NAME.png in colour, for the
+ *   cartridge's colourcards mod, in league-photos.bin at LgPhotoBase, which the ROM build moves to where it lays them)
  *       KIND turned: art/ice/turned crests where the set has them, art/ice/ elsewhere
  *       KIND full: art/ice/full/ split full-circle crests (ART_ICE_FULL; NHL94Genesis docs/CENTRE_ICE_ROM.md)
  *       KIND realistic: same files as upright (art/ice/); the ROM mod uses the label for picker only
@@ -48,7 +49,7 @@ static uint32_t here(void) { return ROM_SIZE + n; }
 static void put8(unsigned v) { need(1); img[n++] = (uint8_t)v; }
 static void put16(unsigned v) { put8(v >> 8); put8(v); }
 static void put32(uint32_t v) { put16(v >> 16); put16(v & 0xFFFF); }
-static void put_addr(uint32_t v) { if (v && v < ROM_SIZE) reloc('a', n); put32(v); }   /* (a pointer: moved with the cartridge's) */
+static void put_addr(uint32_t v) { if (v && (v < ROM_SIZE || (v >= ROSTERS_PHOTO_BASE && v < ROSTERS_PHOTO_BASE + 0x200000u))) reloc('a', n); put32(v); }   /* (a pointer: moved with the cartridge's, or to where the build lays the photos) */
 static void even(void) { if (n & 1) put8(0); }
 static void set16(uint32_t a, unsigned v) { img[a - ROM_SIZE] = (uint8_t)(v >> 8); img[a - ROM_SIZE + 1] = (uint8_t)v; }
 static void set32(uint32_t a, uint32_t v) { set16(a, v >> 16); set16(a + 2, v & 0xFFFF); }
@@ -241,6 +242,10 @@ int main(int argc, char **argv)
         return 0;
     }
     rosters_banners_always = 1;                                 /* (the expansion's setup screen takes every team's banner from the league) */
+    if (argc >= 3 && !strcmp(argv[1], "--photos") && !strcmp(argv[2], "cart")) {   /* (romleague --photos cart ...: art/photos/cart in colour, league-photos.bin) */
+        rosters_rom_photos_cart = 1;
+        argv += 2; argc -= 2;
+    }
     if (argc >= 3 && !strcmp(argv[1], "--ice")) {             /* (romleague --ice turned ROM SET OUT_DIR: the set's art/ice/turned crests) */
         static char kind[64];
         snprintf(kind, sizeof kind, "ice/%s", argv[2]);
@@ -367,6 +372,9 @@ int main(int argc, char **argv)
     snprintf(path, sizeof path, "%s/league.bin", argv[3]);
     FILE *f = fopen(path, "wb");
     if (!f || fwrite(img, 1, n, f) != n || fclose(f)) { fprintf(stderr, "cannot write %s\n", path); return 1; }
+    snprintf(path, sizeof path, "%s/league-photos.bin", argv[3]);   /* (--photos cart: the photos, laid by the ROM build; else empty) */
+    f = fopen(path, "wb");
+    if (!f || (rosters_cphotos_n && fwrite(rosters_cphotos, 1, rosters_cphotos_n, f) != rosters_cphotos_n) || fclose(f)) { fprintf(stderr, "cannot write %s\n", path); return 1; }
     snprintf(path, sizeof path, "%s/league.rel", argv[3]);
     f = fopen(path, "w");
     if (!f) { fprintf(stderr, "cannot write %s\n", path); return 1; }
@@ -377,6 +385,7 @@ int main(int argc, char **argv)
     if (!f) { fprintf(stderr, "cannot write %s\n", path); return 1; }
     fprintf(f, ";\tThe league of the roster set %s (%s), written by the port's tools/romleague.c: league.bin goes at $%06X.\n",
             rosters_name(), argv[2], ROM_SIZE);
+    fprintf(f, "LgPhotoBase equ $%06X\nLgPhotoBytes equ $%X\n", ROSTERS_PHOTO_BASE, (unsigned)rosters_cphotos_n);
     fprintf(f, "LgBytes equ $%X\nLgEnd equ $%06X\nLgTeams equ %d\nLgPlayoffTeams equ %d\nLgPlayoffRows equ %d\n", n, here(), teams,
             rosters.playoff_teams, rosters.playoff_rows);
     fprintf(f, "LgTeamList equ $%06X\nLgTeamPalettes equ $%06X\nLgTeamLogoBitmaps equ $%06X\nLgTeamGfxList equ $%06X\n", tl, pals, logos, ice);
