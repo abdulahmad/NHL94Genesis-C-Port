@@ -40,6 +40,11 @@ int n4w_number(int rule, int choice)
         [RULE_N4W_SKATE_DRAIN - RULE_N4W_GOALIE_HOLD] = { 1 },
         [RULE_N4W_PUCK_FRICTION - RULE_N4W_GOALIE_HOLD] = { 8, 10, 11 },
         [RULE_N4W_BASE_WEIGHT - RULE_N4W_GOALIE_HOLD] = { 150, 160, 170 },
+        [RULE_N4W_REFEREES - RULE_N4W_GOALIE_HOLD] = { 26, 17, 9, 6 },
+        [RULE_N4W_DELAYED_CALLS - RULE_N4W_GOALIE_HOLD] = { 1 },
+        [RULE_N4W_SHOOTOUT_SC1 - RULE_N4W_GOALIE_HOLD] = { 1 },
+        [RULE_N4W_HIT_ENERGY - RULE_N4W_GOALIE_HOLD] = { 204, 410, 1365 },
+        [RULE_N4W_HOLD_ENERGY - RULE_N4W_GOALIE_HOLD] = { 102, 204, 682 },
     };
     return n[rule - RULE_N4W_GOALIE_HOLD][choice - 1];
 }
