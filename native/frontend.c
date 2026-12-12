@@ -1708,7 +1708,7 @@ static void game_page_init(void)
                                                                                /*  pad, A no longer the one-timer pass but the PC's line change) */
     pv[1][CD_TICKER] = 0;                                                      /* (pregame highlights: not the Sega CD's; off in Recommended too, it changes the other games' scores) */
     pv[1][CD_FIGHT] = 0;                                                       /* (NHL 93's fights: not the Sega CD's; off in Recommended too until tried) */
-    pv[0][CD_SEASON] = pv[1][CD_SEASON] = pv[2][CD_SEASON] = 0;               /* (season mode: off in every preset for now) */
+    pv[0][CD_SEASON] = pv[1][CD_SEASON] = 0; pv[2][CD_SEASON] = 1;            /* (season mode: on in Recommended, as both ROM Recommendeds) */
     pv[1][CD_EXTRABTN] = 0; pv[2][CD_EXTRABTN] = 1;                            /* (extra buttons: not the disc's; on in Recommended, they do nothing until mapped) */
     pv[1][CD_SFXALL] = 0;                                                      /* (the Sound limit: the cartridge's in Cartridge and Sega CD, all sounds in Recommended) */
     pv[2][CD_SFXALL] = 1;
@@ -1721,7 +1721,7 @@ static void game_page_init(void)
     pv[0][CD_SCORE92] = pv[1][CD_SCORE92] = 0; pv[2][CD_SCORE92] = 1;   /* (NHL 92's score box: on in Recommended, as the ROM's all-mods build) */
     pv[0][CD_PCSPRITES] = pv[1][CD_PCSPRITES] = 0; pv[2][CD_PCSPRITES] = 1;
     pv[0][CD_ICECREST] = pv[1][CD_ICECREST] = pv[2][CD_ICECREST] = 0;   /* (the set's upright crest in every preset, as the ROM's presets) */   /* (the ROM's PC sprites: off in Cartridge and Sega CD, on in Recommended) */
-    pv[0][CD_CPU] = pv[1][CD_CPU] = pv[2][CD_CPU] = 0;            /* (the cartridge's computer player in every preset) */
+    pv[0][CD_CPU] = pv[1][CD_CPU] = 0; pv[2][CD_CPU] = 2;            /* (the cartridge's computer player in the originals, Human-like in Recommended, as the ROM's cpu mod) */
     pv[0][CD_NOSE] = pv[1][CD_NOSE] = 0; pv[2][CD_NOSE] = 1;      /* (the NOSE4Web fixes: the recommended ones in Recommended, none in the originals) */
     for (int f = 0; f < FIX_COUNT; f++) { pv[0][CD_FIX0 + f] = pv[1][CD_FIX0 + f] = 0; pv[2][CD_FIX0 + f] = (signed char)fix_rows[f].recommended; }
     pv[2][CD_FIX0 + FIX_FODOTS] = pv[2][CD_FIX0 + FIX_HYBRIDICING] = 0;   /* (the league rules: the league's in every preset) */
@@ -1740,13 +1740,12 @@ static void game_page_init(void)
     pv[0][CD_ORGAN] = 0; pv[1][CD_ORGAN] = pv[2][CD_ORGAN] = 1;              /* (the organ: the cartridge's in Cartridge, the disc's in Sega CD and Recommended) */   /* (100%; the PC's off in all, its reactions the cartridge's, the organ at the cartridge's moments) */
     pv[2][CD_DEDITHER] = OB_POSTFX_LIVE;                                       /* (the movie without the dither) */
     pv[2][CD_MOVIELOOK] = 1;                                                   /* (its own look: soft CRT unless changed on Scaling (Movie)) */
-    for (int k = 0; k < CD_ROWS; k++) if (!strcmp(cd_rows[k].key, "cd_clear_shots")) pv[2][k] = 1;   /* (the one fix) */
+    for (int k = 0; k < CD_ROWS; k++) if (!strcmp(cd_rows[k].key, "cd_clear_shots") || !strcmp(cd_rows[k].key, "cd_password")) pv[2][k] = 1;   /* (the two fixes, as the ROM's Recommended) */
     /* Recommended = Abdul's own settings (Abdul 2026-12-01: "my current settings should be recommended"; again 2026-12-05 from his
      * settings, the rosters aside: the cartridge's sound effects, its crowd at 100%), but for the Debug rows and the Sega CD's 50/50
      * movie demo, off in every preset */
     static const char *const abdul[][2] = {
-        { "cd_corners", "on" }, { "cd_penalty_shot_box", "on" }, { "cd_colours", "on" }, { "cd_sounds", "on" }, { "cd_songs", "on" },
-        { "cd_period_end", "on" }, { "fighting", "hybrid" },
+        { "cd_corners", "on" }, { "cd_penalty_shot_box", "on" }, { "cd_colours", "on" }, { "fighting", "hybrid" },
         { "fake_shot", "NHL 95 Genesis" }, { "drop_pass", "NHL 95 Genesis" },
         { "ticker_highlights", "from the pregame" },
         { "cd_music", "Sega CD" }, { "cd_voice", "speech and music" }, { "cd_dedither", "cached" },

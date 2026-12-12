@@ -10,7 +10,7 @@ native/frontend.c row_mods[] says which ROM mod a row is. For every row that is 
   - Recommended: the row is set away from the cartridge's choice when, and only when, the ROM's Recommended (either era) has
     the mod; League's rows follow the roster set and are not compared.
 
-Differences Abdul has not decided yet are listed in KNOWN with why; the check fails on any other, and on a KNOWN one that has
+Differences kept on purpose are listed in KNOWN with why; the check fails on any other, and on a KNOWN one that has
 gone (so the list stays true).
 
   python3 -I tools/mods_presets.py [--exe build/nhl94]     CI (smoke.yml) after building build/nhl94
@@ -27,16 +27,10 @@ sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import mods_tree  # noqa: E402
 
 # the choices that are the cartridge's own (a row in one of these is "off")
-OFF = {'off', 'cartridge', '3 lines', 'original', 'genesis'}
-# (row key, what differs): open differences, each waiting on Abdul's pick of which side changes
+OFF = {'off', 'cartridge', '3 lines', 'original', 'genesis', 'upright'}   # (upright: ice_crest's first choice, the expansion's default crest)
+# (row key, what differs): differences kept on purpose, with why
 KNOWN = {
-    ('cpu_opponent', 'rec-off'): "the ROM's Recommended has the cpu mod; the port's keeps the cartridge's computer player",
-    ('drop_pass', 'rec-on'): "the port's Recommended (Abdul's own settings) has NHL 95 Genesis's drop pass; the ROM's has no droppass",
-    ('cd_password', 'rec-off'): "the ROM's Recommended has segacd-fourway-play-fix; the port's Recommended leaves the row off",
-    ('cd_period_end', 'rec-on'): "the port's Recommended (Abdul's own settings) has the Sega CD's period end; the ROM's has no segacd-periodend",
-    ('cd_songs', 'rec-on'): "the port's Recommended (Abdul's own settings) has the Sega CD's songs; the ROM's has no segacd-songs",
-    ('season_mode', 'rec-off'): "the ROM's Recommended has the season mod; the port's Recommended leaves Season mode off (its own save file)",
-    ('cd_sounds', 'rec-on'): "the port's Recommended (Abdul's own settings) has the Sega CD's sounds; the ROM's has no segacd-sounds",
+    ('drop_pass', 'rec-on'): "the ROM's droppass conflicts with its rocket pass fix (both in Recommended), so only the port's Recommended has both (Abdul 2026-12-12: best of both)",
 }
 
 
