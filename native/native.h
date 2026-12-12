@@ -212,6 +212,7 @@ int rosters_export(const char *dir);     /* the cartridge's roster set as a fold
 int rosters_export_from(const char *from, const char *dir);
 int rosters_ice_whole(const char *kind);  /* "ice/full" or "ice/realistic": a 128 x 96 whole-circle picture */
 extern const char *rosters_ice_kind;    /* "ice", or e.g. "ice/turned": the folder under art/ a set's cartridge crests are read from (romleague --ice) */
+extern int (*rosters_ice_rule)(void); /* the game's RULE_ICECREST (NULL in romleague, which sets rosters_ice_kind itself) */
 /* romleague --photos cart: each photo that has art/photos/cart/NAME.png is written in colour (the cartridge's colourcards
  * mod: "CCLR", a 0 long, its 15 colours, $24 and 36 tiles of 4 bit pixels 1-15), the grey one for the rest; all of them
  * go in rosters_cphotos (not the art), at ROSTERS_PHOTO_BASE + offset, which the ROM build moves to where it lays them */

@@ -133,7 +133,11 @@ enum {
     RULE_N4W_OT_SKATERS,        /* overtime skaters fewer: 0, 1 (4 on 4), 2 (3 on 3); a penalty one more, never below 3 (n4w_ot_target) */
     RULE_N4W_OT_LENGTH,         /* a regular season overtime's seconds: 600 (the cartridge's), 300, 180, 1200 */
 #define RULE_N4W_LAST RULE_N4W_OT_LENGTH
-    RULE_SPARE_69,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
+    RULE_ICECREST,              /* the centre ice crest a roster set's teams show, as the NHL 94 Genesis ROM's expansion mod's LEAGUE_CREST
+                                 * setting: 0 upright (art/ice), 1 turned as the arena paints it (art/ice/turned), 2 realistic (art/ice/realistic:
+                                 * the team's real logo in the game's ring), 3 realistic + text (art/ice/full: logo, ring and arena text). A
+                                 * team with no picture of the kind keeps its art/ice crest; the cartridge's roster set: nothing. 2 and 3 are
+                                 * whole-circle crests (mods/icefull.c). Read as the roster set is built (native/rosters.c rosters_power_on) */
     RULE_COUNT
 };
 /* The NOSE4Web fixes (NHL94Genesis docs/NOSE4WEB.md: found by the NHL94 Match Viewer project, brought to NHL 94 ROMs by
@@ -474,6 +478,17 @@ int cup_presenter_pc(void);
 /* mods/crowdice.c: after dodmalist, the rink map's centre ice cells drawn again in the crowd's line when the home team's centre ice
  * is in the crowd's colours (its picture's header); from..to: the DMA list it just ran. The cartridge's centre ices: nothing */
 void crowd_ice_fix(const uint8_t *from, const uint8_t *to);
+/* mods/icefull.c: a whole-circle centre ice (the roster set's TeamGfxList picture with header byte 2, ART_ICE_FULL; RULE_ICECREST 2
+ * and 3), as the NHL 94 Genesis ROM's expansion mod draws it (XLoadHomeTeamGfx, XIceRows: NHL94Genesis docs/CENTRE_ICE_ROM.md).
+ * ice_full_header: the home team's picture when it is one (NULL: the cartridge's way); ice_full_load: LoadHomeTeamGfx for it, its
+ * tiles and map patches -> start (the char after the rink's 24-tile hole, as the stock load gives); ice_full_rows: after dodmalist,
+ * the rink map rows the list just copied get the crest's cells again */
+const uint8_t *ice_full_header(uint32_t *gfx);
+uint16_t ice_full_load(const uint8_t *h, uint32_t gfx, uint16_t start);
+void ice_full_rows(const uint8_t *h, const uint8_t *from, const uint8_t *to);
+/* ShowReplayIcon's 8 x 4 cells of the rink map (map: its map header) just drawn at printx, printy: those naming a rink char the crest
+ * took, at its copy (the ROM's XIceIcon) */
+void ice_full_icon(uint32_t map, uint16_t printx, uint16_t printy);
 
 /* mods/anims.c: the animations the PC's pictures need. Their frames are numbered from MODF_BASE (below the 1024 a replay keeps): mod_frame
  * is the cartridge's frame a mod frame stands for (its art, its hot spot, its save odds; any other frame is itself), mod_frame_pc the PC's
@@ -566,6 +581,7 @@ uint32_t pcs_piece_src(int sc, const uint8_t *piece);
 void pcs_colours(void);
 uint16_t pcs_load_home(uint32_t gfx, uint16_t start);
 uint16_t pcs_load_fo(uint32_t tiles, uint16_t start);
+uint32_t pcs_home_nib(void);                     /* (mods/icefull.c: PcsBenchFix + the home jersey's nibble table, 0 off) */
 void pcs_crowd_reloaded(void);
 const uint8_t *pcs_crowd_frames(int16_t fr);
 #define PCS_BOX_VRAM 0x680                       /* (the box men's chars: VRAM $D000-$D37F, free on the rink screens) */

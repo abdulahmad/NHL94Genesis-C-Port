@@ -349,6 +349,7 @@ int rosters_session_entry(void) { return 0; }
 uint64_t rosters_hash(void) { return 0; }
 const char *rosters_dir(void) { return ""; }
 int rosters_use(const char *dir, uint64_t hash) { (void)dir; (void)hash; return 0; }
+int (*rosters_ice_rule)(void);
 int rosters_fourth_line(uint16_t team, uint8_t f4[3]) { (void)team; (void)f4; return 0; }   /* (mods/lines4.c: no roster set here) */
 int score92_logo(uint16_t team, uint8_t rgb[16 * 16 * 3]) { (void)team; memset(rgb, 0, 16 * 16 * 3); return -1; }   /* (mods/scorebox92.c: no roster set here) */
 const char *rosters_error(void) { return ""; }

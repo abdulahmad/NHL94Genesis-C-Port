@@ -429,6 +429,17 @@ uint16_t pcs_load_home(uint32_t gfx, uint16_t start)
     return c;
 }
 
+/* a whole-circle centre ice's load (mods/icefull.c, the ROM's XLoadHomeTeamGfx): the bench tiles through the pair's table as
+ * pcs_load_home does (PcsBenchFix), and the home jersey's nibble table (PcsNib) -> its bus address, 0 when the row is off */
+uint32_t pcs_home_nib(void)
+{
+    struct side h;
+    if (!on() || !side_now(0, &h)) return 0;
+    if (pair_table()) bench_fix();
+    for (int i = 0; i < 8; i++) misc[MISC_NIB + i] = (uint8_t)((h.lut[2 * i] & 15) << 4 | (h.lut[2 * i + 1] & 15));
+    return PCS_MISC + MISC_NIB;
+}
+
 uint16_t pcs_load_fo(uint32_t tiles, uint16_t start)
 {
     if (!on() || !pair_table()) return DecompressGraphicsPlain(tiles, start);

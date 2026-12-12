@@ -75,6 +75,8 @@ FEATURES = [
     {'name': 'score box 92', 'on': ['--rule', 'score_box=1'], 'keys': ['score_box'],   # (the game's own tiles, in its score box)
      'not': {v: "the cartridge shows no score box there (it comes back with play)" for v in ('penalty', 'pause', 'replay', 'reverse')}},
     {'name': 'pc sprites', 'on': ['--rule', 'pc_sprites=1'], 'keys': ['pc_sprites']},
+    {'name': 'centre ice crest', 'on': ['--rule', 'ice_crest=3'], 'keys': ['ice_crest'],   # (a roster set's whole circle: needs ROSTER_SET
+     'not': {'pause': SIDE, 'penalty': SIDE}},                                              #  with art/ice/full, mods/icefull.c)
     {'name': 'green fan', 'on': ['--rule', 'fixes_3=16'], 'keys': ['fix_greenfan'],
      'not': {v: SIDE for v in ('play', 'pause', 'replay', 'reverse')}},
     {'name': 'button icons', 'on': ['--button-icons', '2'], 'keys': ['button_icons'],   # (the instant replay's panel and its options

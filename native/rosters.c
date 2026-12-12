@@ -2522,10 +2522,22 @@ const char *rosters_dir(void) { return now.dir; }
 int rosters_classic_teams(void) { return !now.dir[0] || is_builtin(now.dir); }
 const char *rosters_name(void) { return now.name[0] ? now.name : "NHL '94"; }
 
+/* RULE_ICECREST: the crest kind the game's roster set is built with (romleague sets rosters_ice_kind itself) */
+int (*rosters_ice_rule)(void);
+static void ice_kind_of_rule(void)
+{
+    static const char *const kind[4] = { "ice", "ice/turned", "ice/realistic", "ice/full" };
+    int v;
+    if (!rosters_ice_rule) return;
+    v = rosters_ice_rule();
+    rosters_ice_kind = kind[v >= 0 && v < 4 ? v : 0];
+}
+
 void rosters_power_on(void)
 {
     struct built B;
     char name[64];
+    ice_kind_of_rule();
     if (!next_dir[0]) { use_cartridge(); return; }
     if (build_dir(next_dir, &B, name, sizeof name) < 0) {
         fprintf(stderr, "%s: %s: the game is played with the cartridge's teams\n", next_dir, err);
@@ -2542,6 +2554,7 @@ int rosters_use(const char *dir, uint64_t hash)
     if (hash == now.hash) return 0;
     if (!hash) { use_cartridge(); return 0; }
     if (!dir || !*dir) return fail("a roster set with no folder");
+    ice_kind_of_rule();
     if (build_dir(dir, &B, name, sizeof name) < 0) return fail("its roster set, %s, is not there: %s", dir, err);
     if (B.hash != hash) { built_free(&B); return fail("its roster set, %s, has changed since", dir); }
     use_built(&B, dir, name);

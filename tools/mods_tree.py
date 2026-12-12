@@ -26,11 +26,11 @@ HEADER = os.path.join(ROOT, 'native', 'mods_tree.h')
 
 # the ROM's mods with no Game row here, and why
 NOT_HERE = {
-    'expansion': 'the roster set is the Rosters row (a League from a roster set is how the ROM gets one)',
     'perf': 'a ROM overlay of the frame time (the port has its own on the Video page)',
     'perfprobe': 'a ROM probe for tools',
     'teamblock': 'ROM VRAM layout only',
     'speed': 'ROM code speed-ups (the port has no frame budget to save)',
+    'packpics': 'ROM room only: the menu pictures packed with EA\'s packer (the port reads them as they are)',
     'segacd-rosters': 'a roster set here (the Rosters row\'s Sega CD set)',
     'segacd-script': 'not in the port yet (the disc\'s Ron Barr text)',
 }

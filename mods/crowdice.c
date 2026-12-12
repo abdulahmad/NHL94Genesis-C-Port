@@ -25,8 +25,11 @@ static int NI map_of(uint32_t list, uint32_t *at, uint32_t *end)
 
 void NI crowd_ice_fix(const uint8_t *from, const uint8_t *to)
 {
+    if (g.sflags & HI(sfhor)) return;
+    const uint8_t *full = ice_full_header(NULL);
+    if (full) { ice_full_rows(full, from, to); return; }  /* (a whole-circle crest: its cells, mods/icefull.c; the ROM's XCrowdIce the same) */
     uint32_t gfx = rosters_team(g.HomeTeam)->ice;
-    if (!gfx || rom_ptr(gfx)[0] != ICE_CROWD || (g.sflags & HI(sfhor))) return;
+    if (!gfx || rom_ptr(gfx)[0] != ICE_CROWD) return;
     uint32_t a[2], e[2];
     if (!map_of(ART(Rinktilelist), &a[0], &e[0]) || !map_of(ART(RevRinkTilelist), &a[1], &e[1])) return;
     uint16_t first = (uint16_t)(g.EASNcset - 0x18), last = g.EASNcset;   /* (LoadHomeTeamGfx's 24, just before EASNcset) */
