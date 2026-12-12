@@ -1976,7 +1976,17 @@ static void game_page_init(void)
         for (int t = 0; t < nsecs; t++) {
             int d = 0; for (int u = secs[t].parent; u >= 0; u = secs[u].parent) d++;
             fprintf(stderr, "%*s[%s] %s\n", 2 * d, "", ids[t], secs[t].title);
-            for (int k = 0; k < norder; k++) if (cd_opts[order[k]].group == t && cd_opts[order[k]].label) fprintf(stderr, "%*s  %s (%s)\n", 2 * d, "", cd_opts[order[k]].label, cd_opts[order[k]].key);
+            for (int k = 0; k < norder; k++) {
+                const ob_game_opt *o = &cd_opts[order[k]];
+                if (o->group != t || !o->label) continue;
+                fprintf(stderr, "%*s  %s (%s)", 2 * d, "", o->label, o->key);
+                if (getenv("NHL94_GAME_TREE")[0] == 'p') {   /* (NHL94_GAME_TREE=presets: each preset's choice, Cartridge | Sega CD | Recommended) */
+                    const signed char *pp[3] = { pv[0], pv[1], pv[2] };
+                    fprintf(stderr, " =");
+                    for (int q = 0; q < 3; q++) { int v = pp[q][order[k]]; fprintf(stderr, "%s%s", q ? " | " : " ", o->choices && v >= 0 && v < o->nchoices ? o->choices[v] : "?"); }
+                }
+                fprintf(stderr, "\n");
+            }
         }
     }
     page_cartridge = pv[0];
@@ -2298,7 +2308,8 @@ int mdrt_sdl_run(mdrt_config *cfg, const mdrt_sdl_options *o, mdrt_game_fn game,
     if (!ob_plat_init(&profile)) return 1;
     F.lock = SDL_CreateMutex();
     settings_load();
-    if (!find_rom(why, sizeof why)) {
+    int tree_only = getenv("NHL94_GAME_TREE") && !find_rom(why, sizeof why);   /* (the tree and its presets need no cartridge: CI's check) */
+    if (!tree_only && !find_rom(why, sizeof why)) {
         char msg[1400];
         snprintf(msg, sizeof msg, "No NHL '94 cartridge found: %s.\n\nPut your NHL '94 Genesis ROM beside the program (any name; .gen, .md, .bin or .smd).",
                  why[0] ? why : o->rom_hint ? o->rom_hint : "");
@@ -2322,6 +2333,7 @@ int mdrt_sdl_run(mdrt_config *cfg, const mdrt_sdl_options *o, mdrt_game_fn game,
     ob_host_load_ini_beside(&host, "overbar.ini");   /* the Overbar settings stay set between runs */
     rules_widescreen(host.widescreen);
     game_page_init();                                 /* (after overbar.ini: its game_ lines are kept until the rows are known) */
+    if (tree_only) return 0;                          /* (NHL94_GAME_TREE with no cartridge: the dump alone, tools/mods_presets.py) */
     {
         extern const bx_scene BOX_GEN94;              /* box_gen94.c: the box on the first launch (experimental) */
         ob_box_init(&host, &BOX_GEN94);
