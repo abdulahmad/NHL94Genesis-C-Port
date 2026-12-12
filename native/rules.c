@@ -36,6 +36,9 @@ static const char *const n4w_ref[5] = { "as the cartridge", "very lenient", "len
 static const char *const n4w_delayed[2] = { "never", "as at any time" };
 static const char *const n4w_inj[5] = { "as the cartridge", "never", "for the period", "for the game", "penalty, no injury" };
 static const char *const n4w_hit[4] = { "nothing", "5% of full", "10%", "a third" }, *const n4w_holde[4] = { "nothing", "2.5% of full", "5%", "a sixth" };
+static const char *const n4w_inst[3] = { "sometimes", "every fight", "never" }, *const n4w_flimit[4] = { "no limit", "one", "two", "three" };
+static const char *const n4w_finj[4] = { "by checking", "twice as often", "always", "never" }, *const n4w_fsec[4] = { "5 minutes", "3 minutes", "2 minutes", "1 minute" };
+static const char *const n4w_fmom[3] = { "as before", "+1 agility, speed", "+2 agility, speed" };
 static const char *const ticker_names[2] = { "cartridge", "from the pregame" };   /* (RULE_TICKER_HL: mods/ticker.c) */
 
 /* the rules (the numbers src/rules.h leaves free: an extension's, native/ext.h ext_rules) */
@@ -98,6 +101,14 @@ mdrt_sdl_option rule_options[RULE_COUNT] = {
     [RULE_N4W_CLUTCH] = { "rules.n4w_clutch", "Clutch time", 2, off_on, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_N4W_CHOPPY_ICE] = { "rules.n4w_choppy_ice", "Choppy ice", 2, off_on, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_N4W_REAL_TIME] = { "rules.n4w_real_time", "Real-time clock", 2, off_on, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_N4W_INSTIGATOR] = { "rules.n4w_instigator", "Instigator minor", 3, n4w_inst, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_N4W_FIGHT_LIMIT] = { "rules.n4w_fight_limit", "Fights a game", 4, n4w_flimit, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_N4W_FIGHT_INJURIES] = { "rules.n4w_fight_injuries", "Fight loser hurt", 4, n4w_finj, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_N4W_FIGHT_SECONDS] = { "rules.n4w_fight_seconds", "Fighters sit", 4, n4w_fsec, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_N4W_FIGHTS_FOUR] = { "rules.n4w_fights_four", "Fights 4 on 4", 2, off_on, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_N4W_FIGHT_MOMENTUM] = { "rules.n4w_fight_momentum", "Fight momentum", 3, n4w_fmom, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_N4W_INJURY_NAMES] = { "rules.n4w_injury_names", "Injury penalty names", 2, off_on, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_N4W_SHOOTOUT_INJ] = { "rules.n4w_shootout_injured", "Injured sit out the shootout", 2, off_on, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
 };
 
 /* the extension's rules put in their slots, once (native/ext.h: none in this game's own build) */

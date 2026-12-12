@@ -177,6 +177,9 @@ uint16_t fight_frame_shown(uint16_t fr, int facedir)
 #define BUT_A 0x40
 #define BUT_B 0x10
 #define BUT_C 0x20
+/* RULE_N4W_FIGHT_MOMENTUM: the last fight's winner's team (1 home, 2 visitors, 0 none), its period, the clock its 90 s end at */
+static int mom_team, mom_gsp, mom_end;
+
 static struct SortObj *opponent(struct SortObj *o) { return sortobj((uint16_t)o->impactp); }
 
 static void clear_message_line(void)
@@ -242,7 +245,13 @@ static void chkhit(struct SortObj *a3, struct SortObj *a0)
     puncher->temp3 = -1;
     g.Crowdlevel = (uint16_t)(g.Crowdlevel + 0x258);
     g.CwdExciteLvl = (uint16_t)(g.CwdExciteLvl + 0x1E);
-    uint16_t d0 = randomd0(0x3C);
+    if (RULE(RULE_N4W_FIGHT_MOMENTUM)) {                   /* (rules: NOSE4Web's fight momentum: the puncher won) */
+        mom_team = (puncher->pflags & (1 << pfteam)) ? 2 : 1;
+        mom_gsp = (int16_t)g.gsp;
+        mom_end = (int16_t)g.gameclock - 90;
+    }
+    int finj = RULE(RULE_N4W_FIGHT_INJURIES);              /* (rules: NOSE4Web's fight injuries: 1 out of 30, 2 always, 3 never) */
+    uint16_t d0 = finj == 2 ? 0 : finj == 3 ? 0x7F : randomd0(finj == 1 ? 0x1E : 0x3C);
     if ((int8_t)d0 > (int8_t)puncher->checking) {         /* no injury: he falls, the crowd cheers a visitor's fall and boos a home player's */
         SetSPA(victim, SPAffall_);
         if (pccrowd_hook) pccrowd_hook(PCC_FIGHTCROWD, 0);              /* (no fights in 95 PC: the cartridge's cheer or boo) */
@@ -376,7 +385,8 @@ static void SetInst(uint16_t need, struct SortObj *a2, struct SortObj *a3)
     if (a3->pflags2 & (1 << pf2fight)) return;             /* a3 was already fighting */
     a3->pflags2 |= 1 << pf2fight;
     if (g.OptPen == 0) return;
-    if ((vdp_hv8() & 3) != 0) return;
+    if (RULE(RULE_N4W_INSTIGATOR) == 2) return;           /* (rules: NOSE4Web's instigator minor, 2 never */
+    if (RULE(RULE_N4W_INSTIGATOR) != 1 && (vdp_hv8() & 3) != 0) return;   /*  1 every fight) */
     if (FIX(FIX_INSTIGATOR)) { AddPenalty2(PenInstigator, a3); return; }   /* (FIX_INSTIGATOR: the instigator serves his own minor) */
     struct SortObj *p = sortobj((a3->pflags & (1 << pfteam)) ? 6 : 0);
     for (int i = 0; i < 6; i++, p++) {
@@ -411,7 +421,8 @@ static void start_fight(struct SortObj *a2, struct SortObj *a3)   /* .sf: a3 aga
  * available skater on his team (not him) gets the instigator's penalty */
 static void inst92(struct SortObj *a3)
 {
-    if (a3->SPA != SPAshoulderchkl && a3->SPA != SPAshoulderchkr) return;
+    if (RULE(RULE_N4W_INSTIGATOR) == 2) return;           /* (rules: NOSE4Web's instigator minor: never, */
+    if (RULE(RULE_N4W_INSTIGATOR) != 1 && a3->SPA != SPAshoulderchkl && a3->SPA != SPAshoulderchkr) return;   /*  every fight: shoulder check or not) */
     if (FIX(FIX_INSTIGATOR)) { AddPenalty2(PenInstigator, a3); return; }   /* (FIX_INSTIGATOR) */
     struct SortObj *p = sortobj((a3->pflags & (1 << pfteam)) ? 6 : 0);
     for (int i = 0; i < 6; i++, p++) {
@@ -427,6 +438,32 @@ static void inst92(struct SortObj *a3)
 int (*fight_cheat_hook)(void);
 
 int fight_mode(void) { return rules[RULE_FIGHT] && !fight_opt() ? rules[RULE_FIGHT] : 0; }
+
+/* RULE_N4W_FIGHT_LIMIT (the ROM's nose4webfightrules N4WFights): the fighting majors the penalty log has for player p */
+static int fights_had(const struct SortObj *p)
+{
+    int n = 0;
+    uint8_t team = (p->pflags & (1 << pfteam)) ? 0x80 : 0;
+    for (int at = 0; at + 4 <= g.PenSumLength && at + 4 <= (int)sizeof g.PenSum; at += 4) {
+        const uint8_t *e = g.PenSum + at;
+        uint8_t pen = (uint8_t)(e[2] ^ team);
+        if (pen & 0x80) continue;                          /* the other team's */
+        if ((pen == PenFighting || pen == PenFighting2) && e[3] == (uint8_t)p->pnum) n++;
+    }
+    return n;
+}
+
+/* RULE_N4W_FIGHT_MOMENTUM (the ROM's N4WMomentum): the last fight's winner's team (1 home, 2 visitors, 0 none), the period and
+ * the clock (seconds left) its 90 seconds end at. hockey.c's game start clears it (fight_momentum_clear) */
+void fight_momentum_clear(void) { mom_team = 0; }
+uint16_t fight_momentum(const struct SortObj *o, uint16_t d3)
+{
+    if (!mom_team || !RULE(RULE_N4W_FIGHT_MOMENTUM)) return d3;
+    if ((int16_t)g.gsp != mom_gsp || (int16_t)g.gameclock <= mom_end) { mom_team = 0; return d3; }
+    if (((o->pflags & (1 << pfteam)) ? 2 : 1) != mom_team) return d3;
+    d3 = (uint16_t)(d3 + 5 * N4W(RULE_N4W_FIGHT_MOMENTUM, 0));
+    return d3 > 0x1E ? 0x1E : d3;
+}
 
 static int fight_away(const struct SortObj *p)
 {
@@ -451,6 +488,8 @@ void checkfight(struct SortObj *a2, struct SortObj *a3)
     if (puck->asslist[puck->assnum >> 0] == pfaceoff) return;
     if (fight_away(a3) || fight_away(a2)) return;          /* (NOSE4Web N46: no fight with a player going to or from the bench or the box,
                                                          * an injured one skating off among them; the ROM's fight mod .away) */
+    if (RULE(RULE_N4W_FIGHT_LIMIT) && (fights_had(a3) >= RULE(RULE_N4W_FIGHT_LIMIT) || fights_had(a2) >= RULE(RULE_N4W_FIGHT_LIMIT)))
+        return;                                            /* (rules: NOSE4Web's fights a game) */
     if (fight_cheat_hook && fight_cheat_hook()) {          /* (debug: FIGHT was typed: this check starts one, whatever the hit) */
         a3->pflags2 |= 1 << pf2fight;
         a2->pflags2 |= 1 << pf2fight;
@@ -473,7 +512,7 @@ void checkfight(struct SortObj *a2, struct SortObj *a3)
             if (roll <= (uint16_t)(a3->impact + a2->impact)) {
                 a3->pflags2 |= 1 << pf2fight;
                 a2->pflags2 |= 1 << pf2fight;
-                if (g.OptPen) { inst92(a3); inst92(a2); }
+                if (g.OptPen) { inst92(a3); if (RULE(RULE_N4W_INSTIGATOR) != 1) inst92(a2); }   /* (every fight: a3, who started it) */
                 fight = 1;
             }
         }

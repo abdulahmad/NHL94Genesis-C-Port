@@ -50,6 +50,14 @@ int n4w_number(int rule, int choice)
         [RULE_N4W_CLUTCH - RULE_N4W_GOALIE_HOLD] = { 1 },
         [RULE_N4W_CHOPPY_ICE - RULE_N4W_GOALIE_HOLD] = { 1 },
         [RULE_N4W_REAL_TIME - RULE_N4W_GOALIE_HOLD] = { 1 },
+        [RULE_N4W_INSTIGATOR - RULE_N4W_GOALIE_HOLD] = { 1, 2 },
+        [RULE_N4W_FIGHT_LIMIT - RULE_N4W_GOALIE_HOLD] = { 1, 2, 3 },
+        [RULE_N4W_FIGHT_INJURIES - RULE_N4W_GOALIE_HOLD] = { 1, 2, 3 },
+        [RULE_N4W_FIGHT_SECONDS - RULE_N4W_GOALIE_HOLD] = { 180, 120, 60 },
+        [RULE_N4W_FIGHTS_FOUR - RULE_N4W_GOALIE_HOLD] = { 1 },
+        [RULE_N4W_FIGHT_MOMENTUM - RULE_N4W_GOALIE_HOLD] = { 1, 2 },
+        [RULE_N4W_INJURY_NAMES - RULE_N4W_GOALIE_HOLD] = { 1 },
+        [RULE_N4W_SHOOTOUT_INJ - RULE_N4W_GOALIE_HOLD] = { 1 },
     };
     return n[rule - RULE_N4W_GOALIE_HOLD][choice - 1];
 }

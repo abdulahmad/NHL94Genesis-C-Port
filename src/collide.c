@@ -510,7 +510,7 @@ hitter:
                 AddPenalty2(0x14, a3);
                 return;
             }
-            AddPenalty2(0x12, a3);                         /* roughing */
+            AddPenalty2(RULE(RULE_N4W_INJURY_NAMES) ? (uint16_t)(0x3E + 2 * randomd0(3)) : 0x12, a3);   /* roughing (rules: NOSE4Web's injury names) */
             Stop4Pen(rp_addr(team_place(team_struct(a2->pflags & (1 << pfteam)))), a3);   /* a0 is still setInjuryType's team struct */
             return;
         }
@@ -1662,8 +1662,8 @@ void setplayer(uint16_t roster, struct SortObj *o)
     o->rostnum = P->number;
     o->weight = (uint8_t)(r[LR_WEIGHT] << 3);
     uint8_t d3;
-    g.TempWord2 = 3;  d3 = AttributeCalc(r[LR_AGILITY], o);  o->legstr = d3;
-    g.TempWord2 = 4;  d3 = AttributeCalc(r[LR_SPEED], o);    o->legspd = d3;
+    g.TempWord2 = 3;  d3 = AttributeCalc(r[LR_AGILITY], o);  o->legstr = RULE(RULE_N4W_FIGHT_MOMENTUM) ? (uint8_t)fight_momentum(o, d3) : d3;   /* (rules: NOSE4Web's fight */
+    g.TempWord2 = 4;  d3 = AttributeCalc(r[LR_SPEED], o);    o->legspd = RULE(RULE_N4W_FIGHT_MOMENTUM) ? (uint8_t)fight_momentum(o, d3) : d3;   /*  momentum) */
     g.TempWord2 = 5;  d3 = AttributeCalc(r[LR_OFF_AWARENESS], o);
     d3 = (uint8_t)(d3 + g.PPBonus + g.PKBonus + g.HmAwBonus + g.ThirdPBonus);
     d3 = ClampNibble(d3); d3 >>= 1; d3 ^= 0xF; d3 = (uint8_t)(d3 + 0xF); d3 >>= 1;

@@ -890,7 +890,7 @@ void DisplayPenaltyEntry(uint16_t at)
     summary_team(e[2]);
     struct Team *tm = team_struct(e[2] & 0x80);
     uint16_t kind = e[2] & 0x7F;
-    uint32_t pen = SYM_Penaltylist + (uint32_t)(int16_t)rd16(rom_ptr(SYM_Penaltylist + kind));
+    uint32_t pen = pen_addr(kind);                         /* (rules: NOSE4Web's injury penalty names, $3E-$42) */
     uint32_t mins = PushNumber(pen_minutes(kind, rom_ptr(pen)[1]));   /* (an extension's: a double minor's 4) */
     g.printx = 0x23;
     print(mins);

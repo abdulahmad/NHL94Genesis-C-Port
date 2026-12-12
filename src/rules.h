@@ -121,7 +121,16 @@ enum {
     RULE_N4W_CLUTCH,            /* 1: the last 2:00 of a close 3rd period, +3 to every working rating but Aggression (AttributeCalc) */
     RULE_N4W_CHOPPY_ICE,        /* 1: the puck on the ice slows up to a quarter more as the period goes on */
     RULE_N4W_REAL_TIME,         /* 1: the game, penalty and shootout clocks count true seconds (1/60 s a frame, not 1/24) */
-#define RULE_N4W_LAST RULE_N4W_REAL_TIME
+    RULE_N4W_INSTIGATOR,        /* with fighting: the instigator's minor 0 the fight mod's (93: 1 in 4; 92: a shoulder checker), 1 every
+                                 * fight (the one who started it), 2 never */
+    RULE_N4W_FIGHT_LIMIT,       /* fights a game a player may have: 0 no limit, 1, 2, 3 (fighting majors in the penalty log) */
+    RULE_N4W_FIGHT_INJURIES,    /* the loser hurt: 0 the winner's checking out of 60, 1 out of 30, 2 always, 3 never */
+    RULE_N4W_FIGHT_SECONDS,     /* the seconds a major (a fight) keeps a fighter in the box: 300 (minutes * 60), 180, 120, 60 */
+    RULE_N4W_FIGHTS_FOUR,       /* 1: majors never cancel out: each team a skater short while its fighter sits (4 on 4) */
+    RULE_N4W_FIGHT_MOMENTUM,    /* the fight's winner's team plays this many Agility and Speed steps better for 90 s: 0, 1, 2 */
+    RULE_N4W_INJURY_NAMES,      /* 1: an injuring hit's penalty is Elbowing, Kneeing or Boarding at random (pen_addr: $3E-$42), not Roughing */
+    RULE_N4W_SHOOTOUT_INJ,      /* 1: a skater out injured gives his shootout turn to the same place on the next line set */
+#define RULE_N4W_LAST RULE_N4W_SHOOTOUT_INJ
     RULE_SPARE_69,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_COUNT
 };

@@ -983,8 +983,11 @@ static const struct { int rule; const char *key; int group; } cd_rows[] = {
     { RULE_N4W_HIT_ENERGY, "n4w_hit_energy", 1 }, { RULE_N4W_HOLD_ENERGY, "n4w_hold_energy", 1 }, { RULE_N4W_INJURIES, "n4w_injuries", 1 },
     { RULE_N4W_RESTED_LINES, "n4w_rested_lines", 1 }, { RULE_N4W_CLUTCH, "n4w_clutch", 1 }, { RULE_N4W_CHOPPY_ICE, "n4w_choppy_ice", 1 },
     { RULE_N4W_REAL_TIME, "n4w_real_time", 1 },
+    { RULE_N4W_INSTIGATOR, "n4w_instigator", 1 }, { RULE_N4W_FIGHT_LIMIT, "n4w_fight_limit", 1 }, { RULE_N4W_FIGHT_INJURIES, "n4w_fight_injuries", 1 },
+    { RULE_N4W_FIGHT_SECONDS, "n4w_fight_seconds", 1 }, { RULE_N4W_FIGHTS_FOUR, "n4w_fights_four", 1 }, { RULE_N4W_FIGHT_MOMENTUM, "n4w_fight_momentum", 1 },
+    { RULE_N4W_INJURY_NAMES, "n4w_injury_names", 1 }, { RULE_N4W_SHOOTOUT_INJ, "n4w_shootout_injured", 1 },
 };
-#define CD_N4WVAL 23                                       /* (RULE_N4W_GOALIE_HOLD, then the 27 after it, in src/rules.h's order) */
+#define CD_N4WVAL 23                                       /* (RULE_N4W_GOALIE_HOLD, then the 35 after it, in src/rules.h's order) */
 #define CD_ROWS ((int)(sizeof cd_rows / sizeof cd_rows[0]))
 #define CD_FIGHT 9                                        /* (RULE_FIGHT) */
 #define CD_FIGHTRATE 10                                    /* (RULE_FIGHT_RATINGS) */
@@ -1453,7 +1456,9 @@ static void game_page_init(void)
                                                   "Hold B to take the goalie", "Unlimited stamina", "Skating costs energy", "Puck friction",
                                                   "Base weight", "Referees", "Calls on a delayed penalty", "Shootout shooters from Sc1",
                                                   "A knockdown costs", "A hold or hook costs", "Injuries",
-                                                  "Computer's most rested line", "Clutch time", "Choppy ice", "Real-time clock" };
+                                                  "Computer's most rested line", "Clutch time", "Choppy ice", "Real-time clock",
+                                                  "Instigator minor", "Fights a game", "Fight loser hurt", "Fighters sit", "Fights 4 on 4",
+                                                  "Fight momentum", "Injury penalty names", "Injured sit out the shootout" };
     for (int k = 0; k < CD_ROWS; k++) {
         char key[64];
         snprintf(key, sizeof key, "rules.%s", cd_rows[k].key);
@@ -1549,7 +1554,15 @@ static void game_page_init(void)
             "With line changes on, at even strength the computer sends out its most rested of its three lines, whatever the other team has on (the cartridge matches lines, so its Chk line hardly plays).",
             "In the last 2:00 of a close third period (within a goal) everyone on the ice plays half a rating point better, Aggression aside. It starts and ends at the next faceoff or change.",
             "The ice wears through each period: the puck slows a little more as the period goes on, up to a quarter more at its end, fresh after each intermission.",
-            "The game clock, the penalty clocks and the shootout clock count true seconds, not the cartridge's 2.5 times as fast: a 20-minute period takes 20 minutes." };
+            "The game clock, the penalty clocks and the shootout clock count true seconds, not the cartridge's 2.5 times as fast: a 20-minute period takes 20 minutes.",
+            "With Fighting on: who gets the instigator's minor. Sometimes = as Fighting has it (NHL 93: one fight in four; NHL 92: a shoulder checker who starts it). Every fight: the player who started it. Never: no instigator minors.",
+            "With Fighting on: how many fights a player may have in a game. Past it he fights no more that game.",
+            "With Fighting on: how often the fight's loser is hurt. By checking = as Fighting has it (the winner's Checking out of 60).",
+            "With Fighting on: how long a fighter sits in the box, whatever the 5 minutes the statistics show.",
+            "With Fighting on: the two fighting majors no longer cancel out, so each team plays a skater short while its fighter sits (4 on 4).",
+            "With Fighting on: the fight's winner's team plays better at Agility and Speed for 90 seconds of game clock, from the next faceoff or change.",
+            "A hit that injures a player is called Elbowing, Kneeing or Boarding, at random, not always Roughing. The same 2 minutes; the statistics show the name.",
+            "A skater out injured is not one of his team's shootout shooters: the same place on the next line takes his turn." };
         for (int k = 0; k < CD_ROWS; k++) game_help[k] = hp[k];
         game_help[CD_ROSTERS] = "Who plays: the cartridge's rosters (1992-93 at the trade deadline), the Sega CD's (1992-93 after the expansion draft), or 1993-94's on opening night or after the trade deadline, or a set of rosters in the rosters folder (the game restarts to change them).";
         game_help[CD_ROSTERMENU] = "A Rosters line on the game's own setup menu, under Play Mode, to choose the rosters there (not in an online game).";
@@ -1825,6 +1838,9 @@ static void game_page_init(void)
         { CD_N4WVAL + 21, 1, S_N4W_SKATING }, { CD_N4WVAL + 22, 1, S_N4W_SKATING }, { CD_N4WVAL + 23, 1, S_N4W_CHECKING },
         { CD_N4WVAL + 24, 1, S_N4W_LINES }, { CD_N4WVAL + 25, 1, S_N4W_SKATING }, { CD_N4WVAL + 26, 1, S_N4W_SKATING },
         { CD_N4WVAL + 27, 1, S_N4W_LEAGUE },
+        { CD_N4WVAL + 28, 1, S_FIGHTING }, { CD_N4WVAL + 29, 1, S_FIGHTING }, { CD_N4WVAL + 30, 1, S_FIGHTING },
+        { CD_N4WVAL + 31, 1, S_FIGHTING }, { CD_N4WVAL + 32, 1, S_FIGHTING }, { CD_N4WVAL + 33, 1, S_FIGHTING },
+        { CD_N4WVAL + 34, 1, S_N4W_PENALTIES }, { CD_N4WVAL + 35, 1, S_N4W_SCORING },
         { CD_WHITEICE, 3, S_RINK_ICE }, { CD_RINKLINES, 3, S_RINK_ICE }, { CD_ARENAS, 3, S_RINK_ICE }, { CD_BENCHFLOOR, 3, S_RINK_ICE },
         { CD_PCSPRITES, 3, S_RINK_PLAYERS }, { CD_PCPHOTOS, 3, S_RINK_PLAYERS },
         { CD_WIDESCREEN, 3, S_RINK_SCREEN },

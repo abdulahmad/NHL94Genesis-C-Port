@@ -71,6 +71,7 @@ void StartGame(void)
     }
     g.ScoreSumbytes = 0;
     g.PenSumLength = 0;
+    if (RULE(RULE_N4W_FIGHT_MOMENTUM)) fight_momentum_clear();                            /* (rules: NOSE4Web's fight momentum: none won yet) */
     g.gsp = 0;
     g.ChkCnt = 0;
     restoreteams();
