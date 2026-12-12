@@ -19,6 +19,8 @@
 
 #include "score92_logos.inc"
 
+#define PAR_H32 (8.0 / 7.0)   /* the 256-wide mode's pixel aspect, width / height (scoreBox92.js PAR_H32) */
+
 static double lin(int c) { double v = c / 255.0; return v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4); }
 static int srgb(double v)
 {
@@ -54,11 +56,14 @@ static void shrink_at(const uint32_t *argb, int w, int h, int n, int inner, int 
         }
     }
     if (x1 < 0) { x0 = 0; x1 = w - 1; y0 = 0; y1 = h - 1; }
-    double side = (double)((x1 - x0 > y1 - y0 ? x1 - x0 : y1 - y0) + 1) * n / inner, cx = (x0 + x1 + 1) / 2.0, cy = (y0 + y1 + 1) / 2.0;
+    /* side: logo pixels down the n rows; sidex = side * PAR_H32 across the n columns (the score box shows in the game's
+     * 256-wide mode, whose pixels are 8:7 wide on a 4:3 screen: the logo is drawn narrower and looks round) */
+    double lw = (x1 - x0 + 1) / PAR_H32, lh = y1 - y0 + 1;
+    double side = (lw > lh ? lw : lh) * n / inner, sidex = side * PAR_H32, cx = (x0 + x1 + 1) / 2.0, cy = (y0 + y1 + 1) / 2.0;
     for (int j = 0; j < G; j++) {
         double Y = cy + ((j + 0.5) / G * side - side / 2) - 0.5, yi = floor(Y), fy = Y - yi;
         for (int i = 0; i < G; i++) {
-            double X = cx + ((i + 0.5) / G * side - side / 2) - 0.5, xi = floor(X), fx = X - xi;
+            double X = cx + ((i + 0.5) / G * sidex - sidex / 2) - 0.5, xi = floor(X), fx = X - xi;
             double *o = g + (j * G + i) * 4;
             for (int dy = 0; dy < 2; dy++)
                 for (int dx = 0; dx < 2; dx++) {
