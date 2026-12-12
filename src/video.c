@@ -207,6 +207,7 @@ void dodmalist(void)
         DoDMA(rd32(a6), rd16(a6 + dmalen), rd16(a6 + dmavram));
     }
     crowd_ice_fix(base, base + (g.DMAlistend - ram_addr(base)));   /* (mods/crowdice.c: a centre ice in the crowd's colours) */
+    pcs_bench_rows(base, base + (g.DMAlistend - ram_addr(base)));  /* (mods/pcsprites.c: the visitors' bench at its own tiles) */
 }
 
 /* video94.asm:SetScroll2. Write Hscroll / Vscroll to the VDP. */
