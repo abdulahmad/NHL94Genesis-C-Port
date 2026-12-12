@@ -31,7 +31,8 @@ int (*scout_city_skip)(uint16_t team);
 
 static uint8_t *img;
 /* the longs that hold a cartridge address (below its 1 MB): a build whose first 1 MB is not the cartridge's moves them
- * (league.rel: "abs OFFSET" the address itself, "rel OFFSET" one counted from the long's own place) */
+ * (league.rel: "abs OFFSET" the address itself, "rel OFFSET" one counted from the long's own place); "own OFFSET": a long
+ * that holds an address in the league itself (NHL94Genesis tools/league/multi.js lays several rosters out alike) */
 static uint32_t rel_at[4096];
 static char rel_kind[4096];
 static int rels;
@@ -49,10 +50,11 @@ static uint32_t here(void) { return ROM_SIZE + n; }
 static void put8(unsigned v) { need(1); img[n++] = (uint8_t)v; }
 static void put16(unsigned v) { put8(v >> 8); put8(v); }
 static void put32(uint32_t v) { put16(v >> 16); put16(v & 0xFFFF); }
-static void put_addr(uint32_t v) { if (v && (v < ROM_SIZE || (v >= ROSTERS_PHOTO_BASE && v < ROSTERS_PHOTO_BASE + 0x200000u))) reloc('a', n); put32(v); }   /* (a pointer: moved with the cartridge's, or to where the build lays the photos) */
+static void put_addr(uint32_t v) { if (v && (v < ROM_SIZE || (v >= ROSTERS_PHOTO_BASE && v < ROSTERS_PHOTO_BASE + 0x200000u))) reloc('a', n); else if (v >= ROM_SIZE) reloc('o', n); put32(v); }   /* (a pointer: moved with the cartridge's, or to where the build lays the photos) */
 static void even(void) { if (n & 1) put8(0); }
 static void set16(uint32_t a, unsigned v) { img[a - ROM_SIZE] = (uint8_t)(v >> 8); img[a - ROM_SIZE + 1] = (uint8_t)v; }
 static void set32(uint32_t a, uint32_t v) { set16(a, v >> 16); set16(a + 2, v & 0xFFFF); }
+static void set_own(uint32_t a, uint32_t v) { reloc('o', a - ROM_SIZE); set32(a, v); }   /* (a long of the league's: an address in it) */
 static void text(const struct RosterText *t)                    /* (a String: its length word, its bytes) */
 {
     unsigned k = (unsigned)t->s[0] << 8 | t->s[1];
@@ -270,8 +272,8 @@ int main(int argc, char **argv)
     int listed = teams < SEASON_TEAMS ? SEASON_TEAMS : teams;     /* (the season reads LeagueTeams' records: a smaller league's
                                                                      last team stands in for the numbers past it) */
     for (int t = 0; t < listed; t++) put32(0);
-    for (int t = 0; t < teams; t++) { rec[t] = here(); record(&roster_team[t]); set32(tl + 4u * (uint32_t)t, rec[t]); }
-    for (int t = teams; t < listed; t++) set32(tl + 4u * (uint32_t)t, rec[teams - 1]);
+    for (int t = 0; t < teams; t++) { rec[t] = here(); record(&roster_team[t]); set_own(tl + 4u * (uint32_t)t, rec[t]); }
+    for (int t = teams; t < listed; t++) set_own(tl + 4u * (uint32_t)t, rec[teams - 1]);
     uint32_t pals = here();
     for (int t = 0; t < teams; t++) for (int j = 0; j < 2; j++) for (int k = 0; k < 16; k++) put16(roster_team[t].matchup[j][k]);
     uint32_t logos = here();
@@ -288,7 +290,7 @@ int main(int argc, char **argv)
     uint32_t feat = here();
     for (int t = 0; t < teams; t++) put32(0);
     for (int t = 0; t < teams; t++) {
-        set32(feat + 4u * (uint32_t)t, here());
+        set_own(feat + 4u * (uint32_t)t, here());
         for (int k = 0; k < roster_team[t].pictures; k++) { put_addr(roster_team[t].picture[k].pic); put16(roster_team[t].picture[k].slot); }
         put32(0);
     }
@@ -299,7 +301,7 @@ int main(int argc, char **argv)
     uint32_t names = here();                                     /* (the setup screen's Team lines: its own, else the city) */
     for (int t = 0; t < teams; t++) put32(0);
     for (int t = 0; t < teams; t++) {
-        set32(names + 4u * (uint32_t)t, here());
+        set_own(names + 4u * (uint32_t)t, here());
         const struct RosterText *s = roster_team[t].option_name.s[0] | roster_team[t].option_name.s[1] ? &roster_team[t].option_name : &roster_team[t].city;
         text(s);
     }
@@ -310,9 +312,9 @@ int main(int argc, char **argv)
     for (int t = 0; t < teams; t++) put8(rosters_art((uint16_t)t));
     even();
     uint32_t blocktiles = here();                                /* (its own 22 tiles of the top bar's banner, 0: its art team's) */
-    for (int t = 0; t < teams; t++) put32(rosters.block_tiles[t]);
+    for (int t = 0; t < teams; t++) put_addr(rosters.block_tiles[t]);
     uint32_t bannertiles = here();                               /* (its setup screen banner's 22 tiles, 0: the cartridge's set) */
-    for (int t = 0; t < teams; t++) put32(rosters.banner_tiles[t]);
+    for (int t = 0; t < teams; t++) put_addr(rosters.banner_tiles[t]);
     int has_season = rosters.playoff_teams <= 32 && rosters.teams >= rosters.playoff_teams + 2 ? season() : -1;   /* (the two all-star numbers after the season's) */
     if (has_season == -2) return 1;
     /* the league directory (docs/ROSTERS.md "A league in a ROM"): where everything above is, so that a tool can find the
@@ -334,7 +336,7 @@ int main(int argc, char **argv)
                               rosters.table[RS_BannerSlotMap], names, blockrow, artteam, blocktiles, bannertiles };
     for (size_t k = 0; k < sizeof tabs / sizeof tabs[0]; k++) put_addr(tabs[k]);
     const uint32_t sea[] = { at_sched, at_sched_end, at_cal, at_cal_x, at_cal_d, at_groups, at_blocks };
-    for (size_t k = 0; k < sizeof sea / sizeof sea[0]; k++) put32(has_season == 0 ? sea[k] : 0);
+    for (size_t k = 0; k < sizeof sea / sizeof sea[0]; k++) put_addr(has_season == 0 ? sea[k] : 0);
     put16(ART_ASSETS);
     for (int k = 0; k < ART_ASSETS; k++) put_addr(rosters.asset[k]);   /* (every shared picture's, the cartridge's too: a reader finds them moved) */
     const char *lname = rosters_name();                          /* (the roster set's name: a 0-ended string) */
@@ -382,7 +384,7 @@ int main(int argc, char **argv)
     snprintf(path, sizeof path, "%s/league.rel", argv[3]);
     f = fopen(path, "w");
     if (!f) { fprintf(stderr, "cannot write %s\n", path); return 1; }
-    for (int k = 0; k < rels; k++) fprintf(f, "%s %X\n", rel_kind[k] == 'a' ? "abs" : "rel", rel_at[k]);
+    for (int k = 0; k < rels; k++) fprintf(f, "%s %X\n", rel_kind[k] == 'a' ? "abs" : rel_kind[k] == 'o' ? "own" : "rel", rel_at[k]);
     if (rels == 4096 || fclose(f)) { fprintf(stderr, "cannot write %s\n", path); return 1; }
     snprintf(path, sizeof path, "%s/league.inc", argv[3]);
     f = fopen(path, "w");
