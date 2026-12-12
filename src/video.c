@@ -239,6 +239,7 @@ void setvideo(void)
     showcrowd(&v);
     showref(&v);
     Crowd_Noise();
+    pcs_bench_anim();                    /* (the PC sprites' bench men move: a tile at a time, now and then) */
     if (v.sat == satbase()) {                             /* no sprites: one blank sprite */
         memset(v.sat, 0, 8);
         v.sat += 8;
