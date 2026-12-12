@@ -372,9 +372,13 @@ void R_Vmaddr(void)                                       /* (middle94.asm: d0 t
     S.d[0] = d0;
     S.a[0] = 0xC00000;
 }
-void R_ReadSRAM(void) { ReadSRAM(S.d[0], S.d[1], S.a[0]); }
-void R_WriteSRAM(void) { WriteSRAM(S.d[0], S.d[1], S.a[0]); }
-void R_MakeSRAMChecksum(void) { MakeSRAMChecksum(); }
+/* the stock save routines: the ROM's savemap mod renames them NAME_0 and wraps NAME in its save RAM window
+   (SramIn / SramOut, a no-op here: the season image's ROM end is below 2 MB) */
+void R_ReadSRAM_0(void) { ReadSRAM(S.d[0], S.d[1], S.a[0]); }
+void R_WriteSRAM_0(void) { WriteSRAM(S.d[0], S.d[1], S.a[0]); }
+void R_MakeSRAMChecksum_0(void) { MakeSRAMChecksum(); }
+void R_ClearSRAM_0(void) { ClearSRAM(); }
+void R_InitSaveRAM_0(void) { InitSaveRAM(); }
 static void joy(void (*rd)(uint16_t *, uint16_t *, uint16_t *, uint16_t *))
 {
     uint16_t d0, d1, d2, d3;
