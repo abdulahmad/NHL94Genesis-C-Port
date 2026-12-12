@@ -585,6 +585,10 @@ uint32_t pcs_home_nib(void);                     /* (mods/icefull.c: PcsBenchFix
 void pcs_crowd_reloaded(void);
 const uint8_t *pcs_crowd_frames(int16_t fr);
 #define PCS_BOX_VRAM 0x680                       /* (the box men's chars: VRAM $D000-$D37F, free on the rink screens) */
+#define PCS_BENCH_VRAM 0x6C5                     /* (the benches' PC men, 26 chars: VRAM $D8A0-$DBDF, past a full-circle crest's
+                                                  * hold copy at $69C, at most 41 chars) */
+void pcs_bench_rows(const uint8_t *from, const uint8_t *to);   /* (after dodmalist: the bench cells at their own chars) */
+void pcs_bench_anim(void);                                     /* (setvideo: the bench men move) */
 const uint8_t *pcs_far(uint32_t addr);
 extern const char *(*pcs_dir_hook)(int k);      /* (the host: the k-th folder to look for the data in, NULL past the last) */
 /* the select-sides screen's jersey selector (native/frontend.c): team's choices on side away (0 home, 1 visitors), their names;

@@ -45,7 +45,7 @@
 #define PCS_WIN_SIZE 0x80000u
 #define PCS_MISC 0xD70000u         /* each player's crest tile (12 x 32 bytes), then the remap tables */
 #define MISC_NIB 0x200u            /* the home jersey's nibble table (centre ice) */
-#define MISC_PAIR 0x208u           /* the pair's joint table (face off, benches) */
+#define MISC_PAIR 0x208u           /* the pair's joint table (face off, box doors) */
 #define JREC 68
 #define NEXTRA 12                  /* the SSF2 templates (PcsNumExtra) */
 
@@ -401,20 +401,169 @@ static int pair_table(void)
     return 1;
 }
 
-/* the team-line rink tiles (benches, box doors, bench ends: one copy drawn in line 2 for the home bench, line 3 for the visitors')
- * through the pair's joint table (PcsBenchFix): the cartridge's rink tiles, in place in VRAM */
+/* the benches: NHL 95 PC's seated men, as the ROM's mod (rink-art's pcsprites step + PcsBenchFix) and NHL 95 PC's own: the box man's
+ * side view picture (pcsbox.bin, the template's first 8 chars, facing left) in each team's own template, nine of them 8 rows apart
+ * down each bench (the cartridge's spacing), the lower one in front, mirrored on the forward rink to face the ice. The cartridge draws
+ * both benches from one set of rink tiles (home in line 2, visitors in line 3) whose middle rows repeat one pair; each bench cell by
+ * its row class (rows 0-4, the middle 5-7, 8, 9, 10, 11: man k's head is in row k, so the men who move have rows of their own) and
+ * column gets a char of its own per bench: the home bench the cartridge's tiles in place where one class has them, the rest at
+ * PCS_BENCH_VRAM. pcs_bench_rows points the cells at them after each DMA list (the plane row tells the bench row). A char is built at
+ * rink load: a man's pixel, else the cartridge's tile with its painted men cleared (its seat's tan end and the boards' edge kept)
+ * through the team's slot table (the lut). The box doors (267, wood only) stay one copy through the pair's joint table.
+ * pcs_bench_anim (setvideo, as the ROM's PcsBenchAnim): the men move as NHL 95 PC's: a head turned back or lowered, a drink. */
+enum { BN_CLS = 19 };
+static const uint16_t bench_t[2][BN_CLS] = {      /* the cartridge's tile of each class (left, right): rows 0-4, middle, 8, 9, 10; 11 */
+    { 257, 258, 259, 260, 261, 262, 261, 263, 261, 263, 261, 263, 261, 263, 268, 269, 270, 271, 274 },
+    { 257, 258, 259, 260, 261, 262, 263, 262, 263, 262, 263, 262, 263, 262, 268, 269, 270, 271, 277 },
+};
+static const uint8_t bench_y[BN_CLS] = { 0, 0, 8, 8, 16, 16, 24, 24, 32, 32, 40, 40, 64, 64, 72, 72, 80, 80, 88 };
+static uint8_t bench_x(int rev, int k) { return k < BN_CLS - 1 ? (uint8_t)((k & 1) * 8) : (uint8_t)(rev ? 0 : 8); }
+static uint16_t bench_ch[2][BN_CLS];             /* each class's char, by bench (0 home) */
+static struct { int on, rev; uint32_t rnd; struct { int timer, live, step, len, kind, man; } s[2]; unsigned tick; } BN;
+
+static void bench_chars(int rev)
+{
+    unsigned n = 0;
+    for (int k = 0; k < BN_CLS; k++) {                /* home: the first class with a cartridge tile keeps it */
+        int first = 1;
+        for (int j = 0; j < k; j++) if (bench_t[rev][j] == bench_t[rev][k]) first = 0;
+        bench_ch[0][k] = first ? (uint16_t)(g.rinkvrcset + bench_t[rev][k]) : (uint16_t)(PCS_BENCH_VRAM + n++);
+    }
+    for (int k = 0; k < BN_CLS; k++) bench_ch[1][k] = (uint16_t)(PCS_BENCH_VRAM + n++);
+}
+
+static int bench_bottle(int mx, int my)          /* the PC's 103: the bottle at the last man's mouth (his picture's column, row) */
+{
+    static const uint8_t b[][2] = { {13,3},{14,3},{11,4},{12,4},{13,4},{14,4},{8,5},{11,5},{12,5},{14,5},{8,6},{9,6},{9,7},{10,7} };
+    for (unsigned i = 0; i < sizeof b / sizeof b[0]; i++) if (15 - b[i][0] == mx && b[i][1] == my) return 1;
+    return 0;
+}
+
+/* man k's pixel at his picture's column mx, row my; the moving man (kind 1 drink, 2 head back, 3 head down) drawn so */
+static int bench_px(const uint8_t *man, int k, int mx, int my, int mk, int kind, int light)
+{
+    if (k == mk && kind == 1 && bench_bottle(mx, my)) return light;
+    if (k == mk && my >= 2 && my <= 7 && mx >= 8 && mx <= 12) {
+        if (kind == 2) mx = 20 - mx;
+        else if (kind == 3) { if (my > 2) my--; else if (k) return 0; }
+    }
+    uint8_t b = man[(mx >> 3) * 128 + my * 4 + ((mx & 7) >> 1)];
+    return (mx & 1) ? b & 15 : b >> 4;
+}
+
+static int bench_light(const struct side *s)
+{
+    int best = 1, bl = -1;
+    for (int i = 1; i < 16; i++) { unsigned c = be16(s->colours + 2 * i); int l = (c & 14) + (c >> 4 & 14) + (c >> 8 & 14); if (l > bl) { bl = l; best = i; } }
+    return best;
+}
+
+static void bench_comp(const uint8_t *bg, int by0, int bx, int rev, const uint8_t *man, const uint8_t *lut, uint16_t ch, int mk, int kind, int light)
+{
+    int ice = rev ? 0 : 1, col = bx >> 3;
+    Vmaddr((uint16_t)(ch << 5));
+    for (int y = 0; y < 8; y++) {
+        int by = by0 + y;
+        uint16_t w = 0;
+        for (int x = 0; x < 8; x++) {
+            int lx = bx + x, mx = rev ? lx : 15 - lx, p = 0;
+            for (int k = by >> 3 > 8 ? 8 : by >> 3; k >= 0 && by - 8 * k < 32; k--)
+                if ((p = bench_px(man, k, mx, by - 8 * k, mk, kind, light)) != 0) break;
+            if (!p) {
+                uint8_t b = bg[y * 4 + (x >> 1)];
+                int q = (x & 1) ? b & 15 : b >> 4, edge = col == ice && (ice ? x >= 4 : x < 4);
+                if (!(q == 0xE || (edge && (q == 1 || q == 2 || q == 3 || q == 0xF)))) q = 0;
+                p = lut[q] & 15;
+            }
+            w = (uint16_t)(w << 4 | p);
+            if ((x & 3) == 3) { vdp_data(w); w = 0; }
+        }
+    }
+}
+
+/* one class's char of one bench, with man mk moving (kind; 0 = still) */
+static void bench_one(int side, int k, int mk, int kind)
+{
+    struct side sd;
+    int rev = BN.rev;
+    uint32_t tiles = rev ? ART(RevRinkTiles) : ART(Rinktiles);
+    if (!side_now(side, &sd) || bench_t[rev][k] >= m16(tiles)) return;
+    bench_comp(rom_ptr(tiles + 2 + (uint32_t)bench_t[rev][k] * 32), bench_y[k], bench_x(rev, k), rev, D.box + (size_t)sd.tpl * 14 * 32,
+               sd.lut, bench_ch[side][k], mk, kind, bench_light(&sd));
+}
+
 static void bench_fix(void)
 {
-    static const uint16_t normal[] = { 257, 258, 259, 260, 261, 262, 263, 267, 268, 269, 270, 271, 274 };
-    static const uint16_t rev[] = { 257, 258, 259, 260, 261, 262, 263, 267, 268, 269, 270, 271, 277 };
-    int reverse = (g.sflags4 & HI(4)) != 0;
-    uint32_t tiles = reverse ? ART(RevRinkTiles) : ART(Rinktiles);
+    int rev = (g.sflags4 & HI(4)) != 0;
+    uint32_t tiles = rev ? ART(RevRinkTiles) : ART(Rinktiles);
     unsigned n = m16(tiles);
     if (n & 0x8000) return;                               /* (packed: not the cartridge's plain tiles) */
-    const uint16_t *l = reverse ? rev : normal;
-    for (unsigned k = 0; k < sizeof normal / sizeof normal[0]; k++) {
-        if (l[k] >= n) continue;
-        remap(tiles + 2 + (uint32_t)l[k] * 32, PCS_MISC + MISC_PAIR, 16, (uint16_t)((g.rinkvrcset + l[k]) << 5));
+    BN.rev = rev;
+    bench_chars(rev);
+    for (int side = 0; side < 2; side++) for (int k = 0; k < BN_CLS; k++) bench_one(side, k, -1, 0);
+    BN.on = 1; BN.s[0].live = BN.s[1].live = 0; BN.s[0].timer = 50; BN.s[1].timer = 80;
+    if (pair_table() && 267 < n) remap(tiles + 2 + 267u * 32, PCS_MISC + MISC_PAIR, 16, (uint16_t)((g.rinkvrcset + 267) << 5));
+}
+
+void pcs_bench_rows(const uint8_t *from, const uint8_t *to)
+{
+    if (!on() || !BN.on || (g.sflags & HI(sfhor))) return;
+    int rev = BN.rev;
+    uint16_t lo = g.maps[1].vram, base = g.rinkvrcset;
+    for (const uint8_t *q = from; q != to; q += 8) {
+        uint16_t nw = rd16(q + dmalen), vram = rd16(q + dmavram);
+        if ((uint16_t)(vram - lo) >= 0x1000u) continue;  /* (the rink's plane only) */
+        const uint8_t *w = rom_ptr(rd32(q));
+        int prow = (vram - lo) >> 7;
+        for (uint16_t i = 0; i < nw; i++) {
+            uint16_t c = rd16(w + 2u * i), line = (uint16_t)((c >> 13) & 3);
+            if (line < 2) continue;
+            uint16_t t = (uint16_t)((c & 0x7FF) - base);
+            int side = line == 3 ? !rev : rev;            /* (the upper bench: map rows 30-41; the lower 47-58) */
+            int top = (line == 3) != rev ? 30 : 47, row = (prow - top) & 31;
+            (void)side;
+            int cls = row < 5 ? row : row < 8 ? 5 : row - 2;
+            for (int col = 0; col < 2; col++) {
+                int k = cls < 9 ? cls * 2 + col : BN_CLS - 1;
+                if (k >= BN_CLS || t != bench_t[rev][k]) continue;
+                uint16_t ch = bench_ch[line == 3][k];
+                if (ch != (c & 0x7FF)) { Vmaddr((uint16_t)(vram + 2u * i)); vdp_data((uint16_t)((c & 0xF800) | ch)); }
+                break;
+            }
+        }
+    }
+}
+
+static int bn_rand(int n)
+{
+    if (!BN.rnd) BN.rnd = 0x5EEDBE7Cu;
+    BN.rnd ^= BN.rnd << 13; BN.rnd ^= BN.rnd >> 17; BN.rnd ^= BN.rnd << 5;
+    return (int)(((BN.rnd >> 16) * (uint32_t)n) >> 16);
+}
+
+/* the man's tile (his head's row, the column away from the ice; the drink: the ice's column) */
+static int bn_class(int man, int kind) { int col = BN.rev ? 1 : 0; if (kind == 1) col ^= 1; return (man < 5 ? man : 6) * 2 + col; }
+
+void pcs_bench_anim(void)
+{
+    static const uint8_t men[7] = { 1, 1, 2, 3, 4, 8, 2 };
+    if (!on() || !BN.on || (g.sflags & HI(sfhor))) return;
+    if ((g.sflags2 & HI(sf2replay)) && !(g.sflags3 & HI(sf3rmplay))) return;
+    if (!(++BN.tick & 1)) return;                          /* (a PC tick every two frames) */
+    for (int k = 0; k < 2; k++) {
+        if (--BN.s[k].timer >= 0) continue;
+        if (!BN.s[k].live) {
+            int id = bn_rand(0x11), len = 6, kind = 0, man = -1;
+            if (id == 1) { kind = 1; man = 8; }
+            else if (id == 16) len = 4, kind = 1, man = 8;
+            else if (id >= 2) { len = 3; kind = id < 9 ? 2 : 3; man = men[(id - 2) % 7]; }
+            BN.s[k].live = 1; BN.s[k].step = 1; BN.s[k].len = len; BN.s[k].kind = kind; BN.s[k].man = man; BN.s[k].timer = 0xC;
+            if (kind) bench_one(k, bn_class(man, kind), man, kind);
+            continue;
+        }
+        if (BN.s[k].step < BN.s[k].len) { BN.s[k].step++; BN.s[k].timer = 0xC; continue; }
+        BN.s[k].live = 0; BN.s[k].timer = bn_rand(0x7D);
+        if (BN.s[k].kind) bench_one(k, bn_class(BN.s[k].man, BN.s[k].kind), -1, 0);
     }
 }
 
@@ -422,7 +571,7 @@ uint16_t pcs_load_home(uint32_t gfx, uint16_t start)
 {
     struct side h;
     if (!on() || !side_now(0, &h)) return DecompressGraphicsPlain(gfx, start);
-    if (pair_table()) bench_fix();
+    bench_fix();
     for (int i = 0; i < 8; i++) misc[MISC_NIB + i] = (uint8_t)((h.lut[2 * i] & 15) << 4 | (h.lut[2 * i + 1] & 15));
     uint16_t c = DecompressGraphicsWithRemap(gfx, start, PCS_MISC + MISC_NIB);
     g.remapTablePtr = 0;
@@ -435,7 +584,7 @@ uint32_t pcs_home_nib(void)
 {
     struct side h;
     if (!on() || !side_now(0, &h)) return 0;
-    if (pair_table()) bench_fix();
+    bench_fix();
     for (int i = 0; i < 8; i++) misc[MISC_NIB + i] = (uint8_t)((h.lut[2 * i] & 15) << 4 | (h.lut[2 * i + 1] & 15));
     return PCS_MISC + MISC_NIB;
 }
