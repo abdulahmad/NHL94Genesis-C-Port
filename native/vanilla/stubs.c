@@ -105,6 +105,7 @@ int rosters_list(const char *const **names, const char *const **labels) { static
 const char *rosters_list_dir(int i, char *out, size_t size) { (void)i; (void)out; (void)size; return NULL; }
 const char *rosters_next_dir(void) { return NULL; }
 void league_rules(const char *dir, int *dots, int *hybrid) { (void)dir; *dots = *hybrid = 0; }   /* (no league rules: the original's) */
+void league_rules_more(const char *dir, int *rink, int *arenas, int *lines) { (void)dir; *rink = *arenas = *lines = -1; }
 void rosters_set_base(const char *base) { (void)base; }
 const char *rosters_root(void) { return "rosters"; }
 int rosters_classic_teams(void) { return 1; }

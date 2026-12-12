@@ -1201,6 +1201,22 @@ _Static_assert(FIX_COUNT <= 32, "four rule bytes of fix bits (RULE_FIXES_1-4)");
 static const char *const nose_names[4] = { "off", "recommended", "all", "custom" };
 /* the fix rows' values into the rule bytes (settings.ini rules.fixes_1-3, and this game's rules from now on) */
 static int league_row(int f) { return f == FIX_FODOTS || f == FIX_HYBRIDICING; }   /* (league's / off / on: not a bit) */
+/* the other rows that come with the roster (the ROM's "Comes with the roster": format.ini [rules] rink, arenas, lines, mods/
+ * leaguefmt.c): each row's first choice is League's, the roster set's format.ini (the cartridge's where it says nothing); the
+ * others are the rule's or the picture's own, one place on */
+static const char *const arena_pick[3] = { "league's", "off", "on" }, *const lines_pick[3] = { "league's", "3 lines", "4 lines" },
+                  *const rink_pick[4] = { "league's", "cartridge", "solid", "today's" };
+static void roster_rows(const char *dir)
+{
+    int rink, arenas, lines;
+    league_rules_more(dir, &rink, &arenas, &lines);
+    int v = ob_game_get(&host, CD_ARENAS);
+    rule_from_row("arena_rinks", RULE_ARENAS, v ? v - 1 : arenas > 0);
+    v = ob_game_get(&host, CD_LINES);
+    rule_from_row("lines", RULE_LINES, v ? v - 1 : lines > 0);
+    v = ob_game_get(&host, CD_RINKLINES);
+    rinklines_set(v ? v - 1 : rink > 0 ? rink : 0);
+}
 static void fixes_from_rows(void)
 {
     uint8_t b[4] = { 0, 0, 0, 0 };
@@ -1209,6 +1225,7 @@ static void fixes_from_rows(void)
     int ri = F.opt_values ? option_index("rules.rosters") : -1;   /* (the Rosters row's set: the next game's) */
     if (ri >= 0) rosters_list_dir(F.opt_values[ri], dir, sizeof dir);
     league_rules(ri >= 0 ? dir : rosters_next_dir(), &dots, &hybrid);
+    roster_rows(ri >= 0 ? dir : rosters_next_dir());
     for (int f = 0; f < FIX_COUNT; f++) {
         int v = ob_game_get(&host, CD_FIX0 + f);
         if (league_row(f)) v = v == 2 || (v == 0 && (f == FIX_FODOTS ? dots : hybrid));
@@ -1277,7 +1294,7 @@ static void cd_changed(void *ctx, int index, int value)
     if (index == CD_SFXALL) { sfxall_set(value); return; }
     if (index == CD_WHITEICE) { whiteice_set(value); return; }
     if (index == CD_BENCHFLOOR) { benchfloor_set(value); return; }
-    if (index == CD_RINKLINES) { rinklines_set(value); return; }
+    if (index == CD_RINKLINES) { fixes_from_rows(); return; }   /* (League's: the roster set's format.ini, roster_rows) */
     if (index == CD_BTNICONS) { btnicons_set(value); return; }
     if (index == CD_FIGHTCHEAT) { SDL_AtomicSet(&fight_cheat_on, value); return; }
     if (index == CD_DEBUGPER) { debugcodes_period(value); return; }
@@ -1304,6 +1321,7 @@ static void cd_changed(void *ctx, int index, int value)
         return;
     }
     if (index < 0 || index >= CD_ROWS) return;
+    if (index == CD_ARENAS || index == CD_LINES) { fixes_from_rows(); return; }   /* (League's or one of the rule's: roster_rows) */
     rule_from_row(cd_rows[index].key, cd_rows[index].rule, value);
 }
 
@@ -1525,8 +1543,8 @@ static void game_page_init(void)
             "Buttons beyond the Genesis pad's A, B, C and Start, each set in Input > Controllers (or settings.ini): Take the goalie (what holding B does with manual goalie), Manual / auto goalie (the pause menu's goalie item, for your pad), and Line A, B or C (a line change straight to that line of the line box, with line changes on). Off: the cartridge's pad, and those buttons do nothing.",
             "NHL 95's season mode, in the cartridge's look: Play Mode adds Game With Trades, New Season, Continue Season, Trade Players, Create Player, Sign Free Agents and Release Players. A season with standings, a calendar, league leaders, injuries, trades and the playoffs, kept in a save file of its own (your cartridge save stays as it is). Its pictures come from your NHL 95 Genesis ROM. Off: the cartridge's five play modes. Takes effect when the game starts.",
             "NHL 95's shot blocks. NHL 95 PC: A with no one in reach dives, slides or kneels in front of a shot, and defenders do it themselves. NHL 95 Genesis: A while a shooter winds up (or just after the shot) kneels to block, and defenders in the shot's line do it too.",
-            "The old arenas' shorter rinks, as the NHL 94 Genesis ROM's arenas mod has them: when the home team plays in Boston Garden (191 ft: 8 ft out of the end zones), Buffalo's Memorial Auditorium (196 ft: 5 ft out of the neutral zone) or Chicago Stadium (188 ft: 11 ft out of the neutral zone), whole rows of the rink are left out and play skips over them; every other arena, and today's teams, keep the cartridge's rink. A game rule: online, the host's." ,
-            "How a team's lines go, with line changes on (Off: one line all game, as the cartridge). 3 lines: the cartridge's Sc1, Sc2 and Chk, each with its own defence pair. 4 lines: NHL 95 PC's four forward lines (Ln1 to Ln4) and three defence pairs; each forward line change puts the next pair on, so the pairs turn over on their own (the line box shows the next one, D1 to D3). The box's A, B and C are the three forward lines not just on. Line 4 is the roster set's fourth line (lines.csv F4), or the best three forwards left. The line editor edits Ln1 to Ln4 and the pairs D1 to D3 apart, then the power play and penalty kill units. The computer changes lines by NHL 95 PC's coach: four lines when the score is close, the top lines late when behind.",
+            "The old arenas' shorter rinks, as the NHL 94 Genesis ROM's arenas mod has them: when the home team plays in Boston Garden (191 ft: 8 ft out of the end zones), Buffalo's Memorial Auditorium (196 ft: 5 ft out of the neutral zone) or Chicago Stadium (188 ft: 11 ft out of the neutral zone), whole rows of the rink are left out and play skips over them; every other arena, and today's teams, keep the cartridge's rink. League's: as the roster set's format.ini says (arenas; off where it says nothing). A game rule: online, the host's." ,
+            "How a team's lines go, with line changes on (Off: one line all game, as the cartridge). 3 lines: the cartridge's Sc1, Sc2 and Chk, each with its own defence pair. 4 lines: NHL 95 PC's four forward lines (Ln1 to Ln4) and three defence pairs; each forward line change puts the next pair on, so the pairs turn over on their own (the line box shows the next one, D1 to D3). The box's A, B and C are the three forward lines not just on. Line 4 is the roster set's fourth line (lines.csv F4), or the best three forwards left. The line editor edits Ln1 to Ln4 and the pairs D1 to D3 apart, then the power play and penalty kill units. The computer changes lines by NHL 95 PC's coach: four lines when the score is close, the top lines late when behind. League's: as the roster set's format.ini says (lines; 3 lines where it says nothing).",
             "How the computer plays, as the NHL 94 Genesis ROM's cpu mod has it. Original: the cartridge's computer. Sharp: it thinks twice as fast as the cartridge's, takes the good shots at once (the open side, a goalie down or moving across), gets in the shot's lane, never jumps a face off and pulls its goalie 1 or 2 down late. Human-like: it thinks at a human's pace (2 to 4 frames), steers every 3 frames, takes the good shots at once, never jumps a face off and aims it back to a defenceman, pulls its goalie 1 down late, leans its defence toward the side you shoot from most, and plays its puck carrier and goalie by the pad player's rule values. Skating, shots, hits, saves and ratings stay the cartridge's; a team with a pad on it keeps the cartridge's computer for its team-mates. A game rule: online, the host's.",
             "The score box in the corner, as the NHL 94 Genesis ROM's scorebox92 mod has it. Cartridge: each team's name and score. NHL 92: NHL 92's box, the cartridge's frame with each team's logo over its score (the visitors on the left), the logo 16 x 16 in the Genesis's colours: the NHL's 1993-94 logos for the cartridge's teams, a roster set's own logo (art/logos/dark, rgba or its logo) for its teams. A game rule: online, the host's.",
             "The players drawn with NHL 95 PC's pictures, as the NHL 94 Genesis ROM's pcsprites mod draws them on a real cartridge: each jersey in one of a few shared templates with its own 15 colours and a crest, the box men, the face off's close-up, the benches and centre ice in the template's colours, and the select-sides screen's jersey choice (home, away and the team's alternates). Each jersey in its own template where the data has one, else in its nearest base template. Needs the data the ROM's build makes (its output/pcs folder, from your NHL 95 PC disc): a pcs folder in the roster set's folder, or beside the program, made for those teams. A game rule: online, the host's.",
@@ -1602,8 +1620,9 @@ static void game_page_init(void)
     cd_opts[CD_WHITEICE] = (ob_game_opt){ "white_ice", "White ice", cd_off_on, 2, 0, 0, 4 };
     static const char *const floor_look[2] = { "Genesis", "PC" };
     cd_opts[CD_BENCHFLOOR] = (ob_game_opt){ "bench_floor", "Bench/box floor", floor_look, 2, 0, 0, 4 };   /* (picture only: each machine its own) */   /* (the PC games' white rink in place of the cartridge's pale cyan) */
-    static const char *const line_look[3] = { "cartridge", "solid", "today's" };
-    cd_opts[CD_RINKLINES] = (ob_game_opt){ "rink_lines", "Rink lines", line_look, 3, 0, 0, 4 };   /* (picture only: each machine its own) */
+    cd_opts[CD_RINKLINES] = (ob_game_opt){ "rink_lines", "Rink lines", rink_pick, 4, 0, 0, 4 };   /* (picture only: each machine its own; League's first) */
+    cd_opts[CD_ARENAS].choices = arena_pick; cd_opts[CD_ARENAS].nchoices = 3; cd_opts[CD_ARENAS].def = 0;   /* (League's first: roster_rows) */
+    cd_opts[CD_LINES].choices = lines_pick; cd_opts[CD_LINES].nchoices = 3; cd_opts[CD_LINES].def = 0;
     static const char *const btn_sets[4] = { "Genesis", "PlayStation", "Xbox", "Auto" };
     cd_opts[CD_BTNICONS] = (ob_game_opt){ "button_icons", "Button icons", btn_sets, 4, 0, 0, 4 };   /* (picture only: each machine its own) */
     static const char *const shape[2] = { "4:3", "16:9" };
@@ -1620,7 +1639,7 @@ static void game_page_init(void)
         game_help[CD_WHITEICE] = "The PC games' white rink instead of the pale cyan one.";
         game_help[CD_BENCHFLOOR] = "The floors of the benches, the penalty boxes and the timekeeper's stall: the Genesis's (the ice's colour) or NHL 95 PC's greys. Drawn only: play is unchanged.";
         game_help[CD_BTNICONS] = "The buttons the game's screens show (the instant replay's panel and its options, the line change box, name entry, the roster's Switch Teams): the Genesis pad's, a PlayStation's or an Xbox's, by position (A is Square / X, B Cross / A, C Circle / B, Start Options / Menu). Auto: as the pad last pressed (a keyboard or a Sega pad: Genesis). Drawn only: play is unchanged.";
-        game_help[CD_RINKLINES] = "The rink's markings. Cartridge: as the game draws them (dotted red and blue lines, dithered crease). Solid: the same lines and circles drawn solid, the crease a plain light blue. Today's: solid, with today's end zones (hash marks, L marks at the dots, the trapezoid behind the net, the crease cut straight at the posts). Drawn only: play is unchanged.";
+        game_help[CD_RINKLINES] = "The rink's markings. Cartridge: as the game draws them (dotted red and blue lines, dithered crease). Solid: the same lines and circles drawn solid, the crease a plain light blue. Today's: solid, with today's end zones (hash marks, L marks at the dots, the trapezoid behind the net, the crease cut straight at the posts). League's: as the roster set's format.ini says (rink cartridge, solid or modern; the cartridge's where it says nothing). Drawn only: play is unchanged.";
         game_help[CD_PCPHOTOS] = "Player photos in colour. Genesis colours: as a Genesis could show them (the Genesis greys in colour, as the cartridge's colour faces). Full colour: a roster set's full-colour photos where it has them (art/photos/full), else the Genesis colour ones. Cartridge colours: what one Genesis palette line can show (15 colours: 12 for the player, 3 for the backdrop, dithered), from a roster set's art/photos/cart, else the Genesis colour ones.";
     cd_opts[CD_BOX] = (ob_game_opt){ "box_intro", "Box at start (experimental)", ob_box_show_names, 3, 1, 0, 4 };
     game_help[CD_NOSE] = "Ticks every NOSE4Web fix on the pages below at once, as the ROM's and NHL9X Studio's Tick all / Recommended / None do. Recommended: all but the runaway speed (a fun bug), the league rules and the instigator. All: every one. Off: none. Custom: the rows as you set them. (Found by the NHL94 Match Viewer project, brought to NHL 94 ROMs by NOSE4Web, Tickenest; each written here from its description.)";
@@ -1676,7 +1695,7 @@ static void game_page_init(void)
     pv[2][CD_FIGHTRATE] = 1;
     pv[1][CD_FAKESHOT] = pv[1][CD_FAKESHOT + 1] = 0;                          /* (NHL 95 Genesis's moves: not the Sega CD's) */
     pv[1][CD_SHOTBLOCK] = 0; pv[2][CD_SHOTBLOCK] = 1;                          /* (NHL 95's shot blocks: not the Sega CD's; NHL 95 PC's in Recommended) */
-    pv[1][CD_LINES] = 0; pv[2][CD_LINES] = 1;                                  /* (4 lines: not the Sega CD's; NHL 95 PC's in Recommended) */
+    pv[0][CD_LINES] = pv[1][CD_LINES] = 0; pv[2][CD_LINES] = 2;               /* (League's in the originals; NHL 95 PC's 4 lines in Recommended, as both ROM Recommendeds) */
                                                                                /*  pad, A no longer the one-timer pass but the PC's line change) */
     pv[1][CD_TICKER] = 0;                                                      /* (pregame highlights: not the Sega CD's; off in Recommended too, it changes the other games' scores) */
     pv[1][CD_FIGHT] = 0;                                                       /* (NHL 93's fights: not the Sega CD's; off in Recommended too until tried) */
@@ -1687,9 +1706,9 @@ static void game_page_init(void)
     pv[1][CD_FIGHTCHEAT] = 0;                                                  /* (the debug aid: off in every preset) */
     pv[0][CD_DEBUGPER] = pv[1][CD_DEBUGPER] = pv[2][CD_DEBUGPER] = 0;
     pv[0][CD_BENCHFLOOR] = pv[1][CD_BENCHFLOOR] = 0; pv[2][CD_BENCHFLOOR] = 1;   /* (NHL 95 PC's floors: on in Recommended only) */
-    pv[0][CD_RINKLINES] = pv[1][CD_RINKLINES] = pv[2][CD_RINKLINES] = 0;
+    pv[0][CD_RINKLINES] = pv[1][CD_RINKLINES] = pv[2][CD_RINKLINES] = 0;   /* (League's in every preset: the cartridge's markings unless the set's format.ini says) */
     pv[0][CD_BTNICONS] = pv[1][CD_BTNICONS] = 0; pv[2][CD_BTNICONS] = 3;   /* (the Genesis's in the originals, the pad in use in Recommended) */   /* (the cartridge's markings in every preset) */
-    pv[0][CD_ARENAS] = pv[1][CD_ARENAS] = pv[2][CD_ARENAS] = 0;   /* (the cartridge's rink for every team in every preset) */
+    pv[0][CD_ARENAS] = pv[1][CD_ARENAS] = pv[2][CD_ARENAS] = 0;   /* (League's in every preset: the cartridge's rink unless the roster set's format.ini says arenas) */
     pv[0][CD_SCORE92] = pv[1][CD_SCORE92] = 0; pv[2][CD_SCORE92] = 1;   /* (NHL 92's score box: on in Recommended, as the ROM's all-mods build) */
     pv[0][CD_PCSPRITES] = pv[1][CD_PCSPRITES] = 0; pv[2][CD_PCSPRITES] = 1;   /* (the ROM's PC sprites: off in Cartridge and Sega CD, on in Recommended) */
     pv[0][CD_CPU] = pv[1][CD_CPU] = pv[2][CD_CPU] = 0;            /* (the cartridge's computer player in every preset) */

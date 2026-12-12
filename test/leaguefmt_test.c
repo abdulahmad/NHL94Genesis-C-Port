@@ -88,6 +88,23 @@ int main(void)
     assert(league_format(dir, 30, team_of, b, why, sizeof why) == 1 && b[SF_OVERTIME] == 1);
     put("format.ini", "[season]\novertime = sudden-death\n");
     assert(league_format(dir, 30, team_of, b, why, sizeof why) == -1 && strstr(why, "overtime"));
+    /* the rows that come with the roster: format.ini [rules] rink, arenas, lines (-1 where it says nothing) */
+    {
+        int dots, hybrid, rink, arenas, lines;
+        put("format.ini", "[rules]\nfaceoff_dots = 1\nicing = hybrid\nrink = modern ; today's\narenas = yes\nlines = 4\n");
+        league_rules(dir, &dots, &hybrid);
+        league_rules_more(dir, &rink, &arenas, &lines);
+        assert(dots == 1 && hybrid == 1 && rink == 2 && arenas == 1 && lines == 1);
+        put("format.ini", "[rules]\nrink = solid\narenas = 0\nlines = 3\n");
+        league_rules_more(dir, &rink, &arenas, &lines);
+        assert(rink == 1 && arenas == 0 && lines == 0);
+        put("format.ini", "[rules]\nicing = touch\n[season]\nrink = modern\n");
+        league_rules_more(dir, &rink, &arenas, &lines);
+        assert(rink == -1 && arenas == -1 && lines == -1);
+        drop("format.ini");
+        league_rules_more(dir, &rink, &arenas, &lines);
+        assert(rink == -1 && arenas == -1 && lines == -1);
+    }
     snprintf(cmd, sizeof cmd, "rm -rf %s", dir);
     (void)!system(cmd);
     printf("leaguefmt: ok\n");

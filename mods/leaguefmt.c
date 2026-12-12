@@ -227,10 +227,11 @@ int league_format_names(const char *dir, int teams, int (*team_of)(const char *a
     return 1;
 }
 
-void league_rules(const char *dir, int *dots, int *hybrid)
+static void rules_read(const char *dir, int *dots, int *hybrid, int *rink, int *arenas, int *lines)
 {
     char path[1200], line[512], sec[32] = "";
     *dots = *hybrid = 0;
+    *rink = *arenas = *lines = -1;
     if (!dir || !*dir) return;
     snprintf(path, sizeof path, "%s/format.ini", dir);
     FILE *f = fopen(path, "r");
@@ -248,6 +249,12 @@ void league_rules(const char *dir, int *dots, int *hybrid)
         trim(k); trim(v);
         if (same(k, "faceoff_dots")) *dots = same(v, "1") || same(v, "yes") || same(v, "true") || same(v, "on");
         else if (same(k, "icing")) *hybrid = same(v, "hybrid");
+        else if (same(k, "rink")) *rink = same(v, "modern") ? 2 : same(v, "solid") ? 1 : same(v, "cartridge") ? 0 : -1;
+        else if (same(k, "arenas")) *arenas = same(v, "1") || same(v, "yes") || same(v, "true") || same(v, "on") ? 1 :
+                                              same(v, "0") || same(v, "no") || same(v, "false") || same(v, "off") ? 0 : -1;
+        else if (same(k, "lines")) *lines = same(v, "4") ? 1 : same(v, "3") ? 0 : -1;
     }
     fclose(f);
 }
+void league_rules(const char *dir, int *dots, int *hybrid) { int r, a, l; rules_read(dir, dots, hybrid, &r, &a, &l); }
+void league_rules_more(const char *dir, int *rink, int *arenas, int *lines) { int d, h; rules_read(dir, &d, &h, rink, arenas, lines); }

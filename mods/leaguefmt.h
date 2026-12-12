@@ -39,5 +39,9 @@ int league_format_names(const char *dir, int teams, int (*team_of)(const char *a
 /* a league's rules (format.ini [rules]: faceoff_dots 0/1, icing touch/hybrid, tools/league/rules.js's readFormat): *dots 1
  * for faceoffs on the nine dots, *hybrid 1 for hybrid icing; both 0 with no format.ini or no [rules] (the cartridge's) */
 void league_rules(const char *dir, int *dots, int *hybrid);
+/* what else comes with the roster (format.ini [rules] rink cartridge/solid/modern, arenas 0/1, lines 3/4: the ROM's rink-solid,
+ * rink-modern, arenas and fourlines mods): *rink 0 cartridge, 1 solid, 2 modern; *arenas 0/1; *lines 0 three, 1 four. Each -1
+ * where the league does not say (the League's row then plays the cartridge's) */
+void league_rules_more(const char *dir, int *rink, int *arenas, int *lines);
 
 #endif
