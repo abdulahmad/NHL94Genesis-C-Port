@@ -349,6 +349,9 @@ series = 7,7,7,7           ; each round's best of 1, 3, 5 or 7 (the final 7 or 1
 [rules]                    ; the league's game rules (optional: the cartridge's own)
 faceoff_dots = 0           ; 1: faceoffs on the nine dots (centre after a goal, the offending team's end after a penalty)
 icing = touch              ; touch (the cartridge's) or hybrid (called at the goal line, by who is nearer the dots)
+rink = cartridge           ; the rink's markings: cartridge, solid or modern (today's end zones); left out: the player's
+arenas = 0                 ; 1: Boston Garden, the Aud and Chicago Stadium shorter (the arenas mod); left out: the player's
+lines = 3                  ; 3 or 4 forward lines (NHL 95 PC's 4); left out: the player's
 ```
 
 `overtime = shootout` (the LEAGUE=32 season, 2005-06 on): a regular season game tied after regulation plays a 5:00
@@ -364,8 +367,10 @@ keeps all losses in the record's L byte and each team's overtime losses in a byt
 made before still opens. Simulated ties go to overtime and are won there 40% of the time.
 
 `[rules]` switches game mods that belong to a league: a ROM build from the league ticks the matching mods (NHL94Genesis
-`tools/league/rules.js` reads them), and the 2013-today format has both. The port's Game page rows *Faceoffs on the
-dots* and *Icing* (Fixes > NOSE4Web) are *League's* in every preset: the roster set playing says.
+`tools/league/rules.js` reads them), and the 2013-today format has faceoffs on the dots, hybrid icing, the modern rink
+and 4 lines. The port's Game page rows that come with the roster offer *League's* first: *Faceoffs on the dots* and *Icing*
+(Fixes > NOSE4Web), *Rink lines* and *Arena rinks* (League's in every preset) and *Lines* (League's in Cartridge and Sega
+CD, 4 lines in Recommended). League's plays what the roster set's `format.ini` says, the cartridge's where it says nothing.
 
 The limits are the cartridge's: 2 to 8 teams a division, at most 6 divisions, division names up to 14 letters and
 conference names up to 20. `--check-rosters` and the build (`npm run league:check`) say which rule a league breaks.
