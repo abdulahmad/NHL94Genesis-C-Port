@@ -23,6 +23,8 @@ jobs:
         run: tools/check_vanilla.sh
       - name: the extension interface (docs/EXTENSIONS.md; a sample extension builds in)
         run: make -j4 EXTENSION=test/extension nhl94
+      - name: the Game page's presets against the NHL 94 Genesis ROM's (tools/mods_presets.py; no cartridge needed)
+        run: make -j4 build/nhl94 && python3 -I tools/mods_presets.py --exe build/nhl94
   static:
     runs-on: ubuntu-latest
     steps:
