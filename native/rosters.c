@@ -941,6 +941,7 @@ static void colour_photos(const struct folder *L, const uint32_t *photo_at, stru
             const int full = kind == 1;
             mdrt_png p;
             int r = 0, ready = 0;
+            if (rosters_rom_photos_starters && !photo_at[k]) continue;   /* (romleague --starters: a photo no one shows) */
             if (full) {
                 r = art_png(L->dir, "photos/full48", L->photo[k].name, &p, ART_LOGO, ART_LOGO);
                 ready = r > 0;
@@ -1496,6 +1497,19 @@ static void roster_string(struct RosterText *d, const char *s)
     memcpy(d->s + 2, s, n);
 }
 
+/* romleague --starters: team T's picture i is kept (its first line's six players: the rest show the cartridge's
+ * stand-ins, NoPicSkater/NoPicGoalie by hand; a team with no first line keeps every one) */
+static int pic_kept(const struct team *T, int i)
+{
+    if (!rosters_rom_photos_starters) return 1;
+    int any = 0;
+    for (int k = 0; k < 6; k++) {
+        any |= T->line[0][k] != 0;
+        if (T->line[0][k] && T->line[0][k] - 1 == T->pic[i].slot) return 1;
+    }
+    return !any;
+}
+
 /* team t of L as the game reads it (what the cartridge's block and tables hold of a team; its
  * pictures at photo_at for the folder's photos, its logo and centre ice at logo and ice) */
 static void roster_team_of(const struct folder *L, int t, const uint32_t *photo_at, uint32_t logo, uint32_t ice, struct RosterTeam *G)
@@ -1535,11 +1549,13 @@ static void roster_team_of(const struct folder *L, int t, const uint32_t *photo_
     G->rating = (uint8_t)T->rating;
     for (int k = 0; k < 6; k++) G->songs[k] = (uint8_t)T->songs[k];
     G->records = (uint16_t)(records_at(L, t) / 4);       /* (save RAM: the cartridge's places, the rest where it has room) */
-    G->pictures = (uint8_t)T->pics;
+    int n = 0;
     for (int i = 0; i < T->pics; i++) {
-        G->picture[i].pic = T->pic[i].photo >= 0 ? photo_at[T->pic[i].photo] : T->pic[i].pic;
-        G->picture[i].slot = T->pic[i].slot;
+        if (!pic_kept(T, i)) continue;
+        G->picture[n].pic = T->pic[i].photo >= 0 ? photo_at[T->pic[i].photo] : T->pic[i].pic;
+        G->picture[n++].slot = T->pic[i].slot;
     }
+    G->pictures = (uint8_t)n;
     /* the setup screen's name: its city, its whole name when another has its city (and the menu
      * has room: else its nickname) */
     int shared = 0;
@@ -1636,6 +1652,7 @@ static unsigned cell_line(const uint8_t *own, int c)
 int rosters_ice_whole(const char *kind) { return !strcmp(kind, "ice/full") || !strcmp(kind, "ice/realistic"); }
 const char *rosters_ice_kind = "ice";                   /* (romleague --ice turned: a set's art/ice/turned crests when it has them) */
 int rosters_rom_photos_cart;
+int rosters_rom_photos_starters;
 uint8_t *rosters_cphotos;
 size_t rosters_cphotos_n;
 
@@ -1941,7 +1958,15 @@ static int build(struct folder *L, const uint8_t *c, struct built *B)
     }
     if (shared_build(&b, L, rs) < 0) { free(photo_at); free(b.b); return -1; }
     if (rosters_rom_photos_cart) { free(rosters_cphotos); rosters_cphotos = NULL; rosters_cphotos_n = 0; }
+    uint8_t *shown = NULL;                                 /* (romleague --starters: only the photos a kept picture shows) */
+    if (rosters_rom_photos_starters) {
+        if (!(shown = calloc((size_t)L->photos + 1, 1))) { free(photo_at); free(b.b); return fail("out of memory"); }
+        for (int t = 0; t < L->teams; t++)
+            for (int i = 0; i < L->t[t].pics; i++)
+                if (L->t[t].pic[i].photo >= 0 && pic_kept(&L->t[t], i)) shown[L->t[t].pic[i].photo] = 1;
+    }
     for (int k = 0; k < L->photos; k++) {
+        if (shown && !shown[k]) continue;
         uint8_t px[ART_LOGO * ART_LOGO], asset[ART_PHOTO_BYTES];
         uint32_t pic = picture_named(L->photo[k].name);
         if (rosters_rom_photos_cart) {                     /* (romleague --photos cart: the colour one, else the grey one, in rosters_cphotos) */
@@ -1952,9 +1977,9 @@ static int build(struct folder *L, const uint8_t *c, struct built *B)
             if (r > 0) { cart_photo_record(p.rgba, rec); mdrt_png_free(&p); len = sizeof rec; }
             else if (pic && art_photo(cs, pic, px) == 0 && !memcmp(px, L->photo[k].px, sizeof px)) { photo_at[k] = pic; continue; }
             else if (art_photo_make(L->photo[k].px, rec) == 0) len = ART_PHOTO_BYTES;
-            if (!len) { free(photo_at); free(b.b); return fail("art/photos/%s.png: a photo has 8 shades, colours 5 to 12 of its palette", L->photo[k].name); }
+            if (!len) { free(photo_at); free(shown); free(b.b); return fail("art/photos/%s.png: a photo has 8 shades, colours 5 to 12 of its palette", L->photo[k].name); }
             uint8_t *q = realloc(rosters_cphotos, rosters_cphotos_n + len);
-            if (!q) { free(photo_at); free(b.b); return fail("out of memory"); }
+            if (!q) { free(photo_at); free(shown); free(b.b); return fail("out of memory"); }
             rosters_cphotos = q;
             memcpy(q + rosters_cphotos_n, rec, len);
             photo_at[k] = ROSTERS_PHOTO_BASE + (uint32_t)rosters_cphotos_n;
@@ -1963,13 +1988,14 @@ static int build(struct folder *L, const uint8_t *c, struct built *B)
         }
         if (pic && art_photo(cs, pic, px) == 0 && !memcmp(px, L->photo[k].px, sizeof px)) { photo_at[k] = pic; continue; }
         if (art_photo_make(L->photo[k].px, asset) < 0) {
-            free(photo_at);
+            free(photo_at); free(shown);
             free(b.b);
             return fail("art/photos/%s.png: a photo has 8 shades, colours 5 to 12 of its palette", L->photo[k].name);
         }
         photo_at[k] = at(&b);
         put(&b, asset, sizeof asset);
     }
+    free(shown);
     for (int t = 0; t < L->teams; t++) roster_team_of(L, t, photo_at, logo_at[t], ice_at[t], &B->tables->team[t]);   /* (the teams: tables, not in the image) */
     for (int t = 0; t < L->teams; t++) {                 /* (its alternate jerseys: the select-sides screen's) */
         memcpy(B->tables->alt[t], L->t[t].alt, sizeof B->tables->alt[t]);

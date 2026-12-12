@@ -219,6 +219,7 @@ extern int (*rosters_ice_rule)(void); /* the game's RULE_ICECREST (NULL in romle
 #define ROSTERS_PHOTO_BASE 0xE00000u
 #define ART_CPHOTO_BYTES (8 + 30 + 2 + 36 * 32)
 extern int rosters_rom_photos_cart;
+extern int rosters_rom_photos_starters;   /* romleague --starters: photos for each team's first line only, the cartridge's stand-ins for the rest */
 extern uint8_t *rosters_cphotos;
 extern size_t rosters_cphotos_n;
 extern int rosters_banners_always;       /* 1: a roster set's banners drawn a team at a time even when all are its art teams' (romleague) */

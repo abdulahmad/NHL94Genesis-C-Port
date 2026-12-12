@@ -246,6 +246,10 @@ int main(int argc, char **argv)
         rosters_rom_photos_cart = 1;
         argv += 2; argc -= 2;
     }
+    if (argc >= 2 && !strcmp(argv[1], "--starters")) {         /* (romleague --starters ...: photos for each team's first line only) */
+        rosters_rom_photos_starters = 1;
+        argv += 1; argc -= 1;
+    }
     if (argc >= 3 && !strcmp(argv[1], "--ice")) {             /* (romleague --ice turned ROM SET OUT_DIR: the set's art/ice/turned crests) */
         static char kind[64];
         snprintf(kind, sizeof kind, "ice/%s", argv[2]);
