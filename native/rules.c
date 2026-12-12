@@ -19,6 +19,7 @@ static const char *const move95_names[2] = { "off", "NHL 95 Genesis" };   /* (NH
 static const char *const shotblock_names[3] = { "off", "NHL 95 PC", "NHL 95 Genesis" };   /* (NHL 95's shot blocks: mods/moves.c) */
 static const char *const lines_names[2] = { "3 lines", "4 lines" };   /* (RULE_LINES: mods/lines4.c) */
 static const char *const score92_names[2] = { "cartridge", "NHL 92" };   /* (RULE_SCORE92: mods/scorebox92.c) */
+static const char *const icecrest_names[4] = { "Upright", "Turned as arena", "Realistic", "Realistic + text" };   /* (RULE_ICECREST: mods/icefull.c) */
 static const char *const pcsprites_names[2] = { "off", "on" };   /* (RULE_PCSPRITES: mods/pcsprites.c) */
 static const char *const cpu_names[3] = { "Original", "Sharp", "Human-like" };   /* (RULE_CPU: mods/cpu.c; an extension may add a choice) */
 /* NOSE4Web's number settings (src/rules.h RULE_N4W_*, src/rules.c n4w_number): choice 0 the cartridge's */
@@ -67,6 +68,7 @@ mdrt_sdl_option rule_options[RULE_COUNT] = {
     [RULE_SEASON] = { "rules.season_mode", "Season mode", 2, off_on, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_SCORE92] = { "rules.score_box", "Score box", 2, score92_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_PCSPRITES] = { "rules.pc_sprites", "PC player sprites", 2, pcsprites_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
+    [RULE_ICECREST] = { "rules.ice_crest", "Centre ice crest", 4, icecrest_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     [RULE_CPU] = { "rules.cpu_opponent", "CPU opponent", 3, cpu_names, NULL, 0, 0, 0, 0, NULL, NULL, NULL },
     /* the NOSE4Web fixes (src/rules.h FIX_x): one bit a fix, a number 0-255 a byte in settings.ini */
     [RULE_FIXES_1] = { "rules.fixes_1", "Fixes 1", 0, NULL, NULL, 0, 255, 1, 0, NULL, NULL, NULL },
@@ -217,9 +219,12 @@ int rules_widescreen_on(void) { return widescreen; }
  * screens would read past the ROM, so the rule stays off and the Game page's row says why (rules_season_no_rom) */
 extern int rom95g_have(void) __attribute__((weak));
 volatile int rules_season_no_rom;
+static int ice_rule(void) { return rules[RULE_ICECREST]; }
+
 void rules_power_on(void)
 {
     memcpy(rules, next, sizeof rules);
+    rosters_ice_rule = ice_rule;
     if (rules[RULE_SEASON] && !(rom95g_have && rom95g_have())) {
         rules[RULE_SEASON] = 0;
         rules_season_no_rom = 1;

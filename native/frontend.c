@@ -988,6 +988,7 @@ static const struct { int rule; const char *key; int group; } cd_rows[] = {
     { RULE_N4W_FIGHT_SECONDS, "n4w_fight_seconds", 1 }, { RULE_N4W_FIGHTS_FOUR, "n4w_fights_four", 1 }, { RULE_N4W_FIGHT_MOMENTUM, "n4w_fight_momentum", 1 },
     { RULE_N4W_INJURY_NAMES, "n4w_injury_names", 1 }, { RULE_N4W_SHOOTOUT_INJ, "n4w_shootout_injured", 1 },
     { RULE_N4W_OT_SKATERS, "n4w_ot_skaters", 1 }, { RULE_N4W_OT_LENGTH, "n4w_ot_length", 1 },
+    { RULE_ICECREST, "ice_crest", 3 },                  /* (a roster set's centre ice: the ROM's expansion LEAGUE_CREST, mods/icefull.c) */
 };
 #define CD_N4WVAL 23                                       /* (RULE_N4W_GOALIE_HOLD, then the 37 after it, in src/rules.h's order) */
 #define CD_ROWS ((int)(sizeof cd_rows / sizeof cd_rows[0]))
@@ -1004,6 +1005,7 @@ static const struct { int rule; const char *key; int group; } cd_rows[] = {
 #define CD_CPU 20                                          /* (RULE_CPU) */
 #define CD_SCORE92 21                                      /* (RULE_SCORE92) */
 #define CD_PCSPRITES 22                                    /* (RULE_PCSPRITES) */
+#define CD_ICECREST (CD_ROWS - 1)                          /* (RULE_ICECREST: cd_rows' last) */
 #define CD_ROSTERS CD_ROWS                                /* (the roster set: the cartridge's, or a built-in one, list entries 1-3) */
 #define CD_MUSIC (CD_ROWS + 1)                            /* (this machine's sound only: the disc's music, its crowd bed) */
 #define CD_CROWD (CD_ROWS + 2)
@@ -1297,6 +1299,12 @@ static void cd_changed(void *ctx, int index, int value)
         cd_restart = F.thread != NULL;
         return;
     }
+    if (index == CD_ICECREST) {                           /* (the roster set is built with it: a power on, as a new roster set) */
+        int was = rules[RULE_ICECREST];
+        rule_from_row(cd_rows[index].key, cd_rows[index].rule, value);
+        if (!F.session && was != rules[RULE_ICECREST] && !rosters_next_is_cartridge()) cd_restart = F.thread != NULL;
+        return;
+    }
     if (index >= CD_OPTS && index < CD_OPTS + ext_n) {   /* (an extension's row: its rule set as the page's own, then the extension told) */
         const ext_row *r = &ext_r[index - CD_OPTS];
         if (r->rule >= 0 && r->rule < RULE_COUNT) rule_from_row(r->key, r->rule, value);
@@ -1461,7 +1469,7 @@ static void game_page_init(void)
                                                   "Computer's most rested line", "Clutch time", "Choppy ice", "Real-time clock",
                                                   "Instigator minor", "Fights a game", "Fight loser hurt", "Fighters sit", "Fights 4 on 4",
                                                   "Fight momentum", "Injury penalty names", "Injured sit out the shootout",
-                                                  "Overtime skaters", "Regular season overtime" };
+                                                  "Overtime skaters", "Regular season overtime", "Centre ice crest" };
     for (int k = 0; k < CD_ROWS; k++) {
         char key[64];
         snprintf(key, sizeof key, "rules.%s", cd_rows[k].key);
@@ -1567,7 +1575,8 @@ static void game_page_init(void)
             "A hit that injures a player is called Elbowing, Kneeing or Boarding, at random, not always Roughing. The same 2 minutes; the statistics show the name.",
             "A skater out injured is not one of his team's shootout shooters: the same place on the next line takes his turn.",
             "Overtime with fewer skaters: 4 on 4 or 3 on 3. A penalty takes one more off, never below 3 skaters (so in 3 on 3 it gives no power play).",
-            "How long a regular season overtime lasts (the cartridge's 10:00). Playoff overtime stays a full period." };
+            "How long a regular season overtime lasts (the cartridge's 10:00). Playoff overtime stays a full period.",
+            "A roster set's centre ice, as the NHL 94 Genesis ROM's league mod (Centre ice crest) draws it on a real cartridge. Upright: the set's crest (art/ice) in the game's 24 tiles. Turned as arena: the crest turned as the arena paints it (art/ice/turned). Realistic: the team's real logo in the game's own circle, red line and dot (art/ice/realistic). Realistic + text: the whole circle with the arena's lettering (art/ice/full). A team with no picture of that kind keeps its upright crest; the cartridge's rosters: theirs. The game restarts to change it. A game rule: online, the host's." };
         for (int k = 0; k < CD_ROWS; k++) game_help[k] = hp[k];
         game_help[CD_ROSTERS] = "Who plays: the cartridge's rosters (1992-93 at the trade deadline), the Sega CD's (1992-93 after the expansion draft), or 1993-94's on opening night or after the trade deadline, or a set of rosters in the rosters folder (the game restarts to change them).";
         game_help[CD_ROSTERMENU] = "A Rosters line on the game's own setup menu, under Play Mode, to choose the rosters there (not in an online game).";
@@ -1691,7 +1700,8 @@ static void game_page_init(void)
     pv[0][CD_BTNICONS] = pv[1][CD_BTNICONS] = 0; pv[2][CD_BTNICONS] = 3;   /* (the Genesis's in the originals, the pad in use in Recommended) */   /* (the cartridge's markings in every preset) */
     pv[0][CD_ARENAS] = pv[1][CD_ARENAS] = pv[2][CD_ARENAS] = 0;   /* (the cartridge's rink for every team in every preset) */
     pv[0][CD_SCORE92] = pv[1][CD_SCORE92] = 0; pv[2][CD_SCORE92] = 1;   /* (NHL 92's score box: on in Recommended, as the ROM's all-mods build) */
-    pv[0][CD_PCSPRITES] = pv[1][CD_PCSPRITES] = 0; pv[2][CD_PCSPRITES] = 1;   /* (the ROM's PC sprites: off in Cartridge and Sega CD, on in Recommended) */
+    pv[0][CD_PCSPRITES] = pv[1][CD_PCSPRITES] = 0; pv[2][CD_PCSPRITES] = 1;
+    pv[0][CD_ICECREST] = pv[1][CD_ICECREST] = pv[2][CD_ICECREST] = 0;   /* (the set's upright crest in every preset, as the ROM's presets) */   /* (the ROM's PC sprites: off in Cartridge and Sega CD, on in Recommended) */
     pv[0][CD_CPU] = pv[1][CD_CPU] = pv[2][CD_CPU] = 0;            /* (the cartridge's computer player in every preset) */
     pv[0][CD_NOSE] = pv[1][CD_NOSE] = 0; pv[2][CD_NOSE] = 1;      /* (the NOSE4Web fixes: the recommended ones in Recommended, none in the originals) */
     for (int f = 0; f < FIX_COUNT; f++) { pv[0][CD_FIX0 + f] = pv[1][CD_FIX0 + f] = 0; pv[2][CD_FIX0 + f] = (signed char)fix_rows[f].recommended; }
@@ -1780,7 +1790,7 @@ static void game_page_init(void)
         { "fighting", "fight" }, { "fight_ratings", "fight" }, { "fake_shot", "fakeshot" }, { "drop_pass", "droppass" },
         { "ticker_highlights", "ticker" }, { "weight_fix", "nose4webweightfix" }, { "season_mode", "season" },
         { "shot_block", "shotblock" }, { "arena_rinks", "arenas" }, { "lines", "fourlines" }, { "cpu_opponent", "cpu" },
-        { "score_box", "scorebox92" }, { "pc_sprites", "pcsprites" }, { "pc_photos", "colourcards" },
+        { "score_box", "scorebox92" }, { "pc_sprites", "pcsprites" }, { "ice_crest", "expansion" }, { "pc_photos", "colourcards" },
         { "white_ice", "ice-white" }, { "bench_floor", "bench-floor" }, { "rink_lines", "rink-modern" },
         { "rink_lines", "rink-solid" }, { "n4w_goalie_hold", "nose4webgoalie" }, { "n4w_goalie_dive", "nose4webgoalie" },
         { "n4w_goalie_width", "nose4webgoalie" }, { "n4w_goalie_out", "nose4webgoalie" }, { "n4w_goalie_line", "nose4webgoalie" },
@@ -1848,7 +1858,7 @@ static void game_page_init(void)
     /* an extension's group (ext.h EXT_GROUP_...): the section its rows go to when they follow no row of the game's */
     static const char *const group_sec_id[EXT_GROUPS] = { "rosters", "gameplay", "referee", "rink", "scoreboard", "sound", "segacd", "developer" };
     static const struct { int row, group; const char *sec; } layout[] = {
-        { CD_ROSTERS, 0, "rosters" }, { CD_ROSTERMENU, 0, "rosters" }, { CD_SEASON, 0, "rosters" },
+        { CD_ROSTERS, 0, "rosters" }, { CD_ROSTERMENU, 0, "rosters" }, { CD_ICECREST, 0, "rosters" }, { CD_SEASON, 0, "rosters" },
         { CD_FAKESHOT, 1, "moves" }, { CD_FAKESHOT + 1, 1, "moves" }, { CD_SHOTBLOCK, 1, "moves" },
         { CD_LINES, 1, "lines" }, { CD_EXTRABTN, 1, "lines" }, { CD_BTNICONS, 1, "lines" },
         { CD_FIGHT, 1, "fighting" }, { CD_FIGHTRATE, 1, "fighting" }, { CD_FIX0 + FIX_INSTIGATOR, 1, "fighting" },

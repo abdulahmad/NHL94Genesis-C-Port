@@ -1692,6 +1692,20 @@
    }
   },
   {
+   "name": "packpics",
+   "title": "Packed menu pictures",
+   "section": "fixes",
+   "source": "Our own, with EA's own tile packing (the cartridge already unpacks it)",
+   "code": "PACKPICS",
+   "recommended": true,
+   "conflicts": [
+    "expansion"
+   ],
+   "runs": {
+    "rom": true
+   }
+  },
+  {
    "name": "pcsprites",
    "title": "PC player sprites (experimental)",
    "section": "rink-players",
@@ -2083,6 +2097,7 @@
     "segacd-fourway-play-fix",
     "segacd-settings-fix",
     "speed",
+    "packpics",
     "nose4webaggression",
     "nose4webassist",
     "nose4webawareness",

@@ -73,6 +73,11 @@ void season_league_power_on(void) {}
 uint32_t season_save_bytes(void) { return 0x8000u; }
 uint32_t season_linedata(void) { return 0x7EF6u; }
 void crowd_ice_fix(const uint8_t *from, const uint8_t *to) { (void)from; (void)to; }   /* (the cartridge's line 2) */
+const uint8_t *ice_full_header(uint32_t *gfx) { (void)gfx; return NULL; }   /* (the cartridge's crest) */
+uint16_t ice_full_load(const uint8_t *h, uint32_t gfx, uint16_t start) { (void)h; (void)gfx; return start; }
+void ice_full_rows(const uint8_t *h, const uint8_t *from, const uint8_t *to) { (void)h; (void)from; (void)to; }
+uint32_t pcs_home_nib(void) { return 0; }
+void ice_full_icon(uint32_t map, uint16_t printx, uint16_t printy) { (void)map; (void)printx; (void)printy; }
 
 /* (mods/arenas.c: the cartridge's rink) */
 const struct rink_size *arena_rink(void) { return 0; }

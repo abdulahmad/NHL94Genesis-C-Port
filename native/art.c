@@ -244,13 +244,16 @@ int art_photo_make(const uint8_t px[ART_LOGO * ART_LOGO], uint8_t out[ART_PHOTO_
 /* the rink's map and tiles (Rinktilelist, Rinktiles), and where its last 24 tiles are on it */
 struct rink { int w, h, count, x0, y0, cw, ch, line; uint32_t map, pal; uint8_t tiles[600 * 32]; };
 
-static int rink_of(const struct romsrc *s, struct rink *R)
+static int rink_at(const struct romsrc *s, uint32_t list, uint32_t tiles, struct rink *R);
+static int rink_of(const struct romsrc *s, struct rink *R) { return rink_at(s, s->rink, s->rink_tiles, R); }
+/* a rink's map (list: Rinktilelist or RevRinkTilelist) and tiles: its centre ice, the 24 cells showing its last 24 tiles */
+static int rink_at(const struct romsrc *s, uint32_t list, uint32_t tiles, struct rink *R)
 {
-    R->map = s->rink + rs32(s, s->rink + 4);
-    R->pal = s->rink + rs32(s, s->rink);
+    R->map = list + rs32(s, list + 4);
+    R->pal = list + rs32(s, list);
     R->w = rs16(s, R->map);
     R->h = rs16(s, R->map + 2);
-    R->count = art_tiles(s, s->rink_tiles, R->tiles, 600);
+    R->count = art_tiles(s, tiles, R->tiles, 600);
     if (R->count < 24 || R->w < 1 || R->w > 64 || R->h < 1 || R->h > 256) return -1;
     int x1 = -1, y1 = -1;
     R->x0 = R->y0 = 1 << 20;
@@ -519,8 +522,35 @@ int art_ice_make_full(const struct romsrc *s, const uint8_t *px, int w, int h, i
         *patch++ = (uint8_t)cell[i].neww;
         *patch++ = (uint8_t)(cell[i].neww >> 8);
     }
-    *patch++ = 0;
-    *patch++ = 0;
+    /* the reverse angle's patches: its rink (RevRinkTilelist, RevRinkTiles) shows the centre ice turned round, the same cells
+     * mirrored in both directions round its own 24-tile hole, each tile flipped both ways; its tiles end 2 chars sooner, so the
+     * crest's main tiles (loaded just before them) are numbered from its own count */
+    static struct rink rv;
+    uint8_t *nrev = patch;
+    int nr = 0;
+    patch += 2;
+    if (s->asset[ART_RevRinkTilelist] && s->asset[ART_RevRinkTiles] && rink_at(s, s->asset[ART_RevRinkTilelist], s->asset[ART_RevRinkTiles], &rv) == 0
+        && rv.cw == rink.cw && rv.ch == rink.ch) {
+        for (int i = 0; i < ncell; i++) {
+            const int rmx = rv.x0 + (rink.x0 + rink.cw - 1 - cell[i].mx), rmy = rv.y0 + (rink.y0 + rink.ch - 1 - cell[i].my);
+            if (rmx < 0 || rmy < 0 || rmx >= rv.w || rmy >= rv.h) continue;
+            const uint16_t oldr = rs16(s, rv.map + 4 + 2u * (uint32_t)(rmy * rv.w + rmx));
+            const struct ice_full_slot *sl = &slots[cell[i].slot];
+            const int ch = sl->pool == 0 ? rv.count - nmain + sl->slot : sl->pool == 1 ? 0x6F0 + sl->slot : 0x7C0 + sl->slot;
+            const int f = cell[i].flip ^ 3;
+            const uint16_t neww = (uint16_t)((oldr & 0x8000) | (cell[i].rinkline ? 0 : 0x4000) | (f & 1 ? 0x800 : 0) | (f & 2 ? 0x1000 : 0) | (ch & 0x7FF));
+            if (neww == oldr) continue;
+            if ((size_t)(patch - out) + 4 > out_cap) return fail("internal buffer too small for ART_ICE_FULL");
+            const uint16_t vram = (uint16_t)(ART_ICE_VRAM_MAP2 + 2u * (uint32_t)(rmy * ART_ICE_PLANE_W + rmx));
+            *patch++ = (uint8_t)vram;
+            *patch++ = (uint8_t)(vram >> 8);
+            *patch++ = (uint8_t)neww;
+            *patch++ = (uint8_t)(neww >> 8);
+            nr++;
+        }
+    }
+    nrev[0] = (uint8_t)nr;
+    nrev[1] = (uint8_t)(nr >> 8);
     *out_len = (size_t)(patch - out);
     return 0;
 }
