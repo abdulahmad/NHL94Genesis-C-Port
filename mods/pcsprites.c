@@ -46,7 +46,6 @@
 #define PCS_MISC 0xD70000u         /* each player's crest tile (12 x 32 bytes), then the remap tables */
 #define MISC_NIB 0x200u            /* the home jersey's nibble table (centre ice) */
 #define MISC_PAIR 0x208u           /* the pair's joint table (face off, box doors) */
-#define MISC_BENCH 0x210u          /* the home jersey's, then the visitors' nibble tables (the benches) */
 #define JREC 68
 #define NEXTRA 12                  /* the SSF2 templates (PcsNumExtra) */
 
@@ -402,35 +401,71 @@ static int pair_table(void)
     return 1;
 }
 
-/* the benches: the cartridge draws both from one set of rink tiles (home in line 2, visitors in line 3). As the ROM's mod (rink-art's
- * pcsprites step + PcsBenchFix) the visitors' bench has its own copy of the 12 bench tiles (here at PCS_BENCH_VRAM, the ROM's before
- * its crest), and each bench goes through its own jersey's slot table (the lut: each cartridge team colour to the nearest of the
- * template's, as the centre ice), so each bench keeps the cartridge's look in its team's PC colours. pcs_bench_rows points the
- * visitors' cells at the copy after each DMA list. The box doors (267, wood only) stay one copy through the pair's joint table. */
-static const uint16_t bench_n[] = { 257, 258, 259, 260, 261, 262, 263, 268, 269, 270, 271, 274 };
-static const uint16_t bench_r[] = { 257, 258, 259, 260, 261, 262, 263, 268, 269, 270, 271, 277 };
-#define NBENCH (sizeof bench_n / sizeof bench_n[0])
+/* the benches: NHL 95 PC's seated men, as the ROM's mod (rink-art's pcsprites step + PcsBenchFix) and NHL 95 PC's own: the box man's
+ * side view picture (pcsbox.bin, the template's first 8 chars, facing left) in each team's own template, nine of them 8 rows apart
+ * down each bench (the cartridge's spacing), the lower one in front, mirrored on the forward rink to face the ice. The cartridge draws
+ * both benches from one set of rink tiles (home in line 2, visitors in line 3) whose middle rows repeat one pair; each bench cell by
+ * its row class (rows 0, 1, 2, the middle 3-8, 9, 10, 11) and column gets a char of its own per bench: the home bench the cartridge's
+ * tiles in place (row 2's that the middle shares: a char at PCS_BENCH_VRAM + 13), the visitors' at PCS_BENCH_VRAM + class.
+ * pcs_bench_rows points the cells at them after each DMA list. A char is built once, at rink load: a man's pixel, else the cartridge's
+ * tile with its painted men cleared (its seat's tan end and the boards' edge kept) through the team's slot table (the lut). The box
+ * doors (267, wood only) stay one copy through the pair's joint table. */
+enum { BN_CLS = 13 };
+static const uint16_t bench_t[2][BN_CLS] = {      /* the cartridge's tile of each class: rows 0, 1, 2, middle, 9, 10 (left, right), 11 */
+    { 257, 258, 259, 260, 261, 262, 261, 263, 268, 269, 270, 271, 274 },
+    { 257, 258, 259, 260, 261, 262, 263, 262, 268, 269, 270, 271, 277 },
+};
+static const uint8_t bench_y[BN_CLS] = { 0, 0, 8, 8, 16, 16, 24, 24, 72, 72, 80, 80, 88 };
+static uint8_t bench_x(int rev, int k) { return k < 12 ? (uint8_t)((k & 1) * 8) : (uint8_t)(rev ? 0 : 8); }
+static int bench_dup(int rev) { return rev ? 5 : 4; }   /* (row 2's tile that the middle shares) */
 
-static void nib_of(const struct side *s, unsigned at)
+static uint16_t bench_char(int side, int rev, int k)
 {
-    for (int i = 0; i < 8; i++) misc[at + i] = (uint8_t)((s->lut[2 * i] & 15) << 4 | (s->lut[2 * i + 1] & 15));
+    if (side) return (uint16_t)(PCS_BENCH_VRAM + k);
+    return k == bench_dup(rev) ? (uint16_t)(PCS_BENCH_VRAM + BN_CLS) : (uint16_t)(g.rinkvrcset + bench_t[rev][k]);
+}
+
+static void bench_comp(const uint8_t *bg, int by0, int bx, int rev, const uint8_t *man, const uint8_t *lut, uint16_t ch)
+{
+    int ice = rev ? 0 : 1, col = bx >> 3;
+    Vmaddr((uint16_t)(ch << 5));
+    for (int y = 0; y < 8; y++) {
+        int by = by0 + y;
+        uint16_t w = 0;
+        for (int x = 0; x < 8; x++) {
+            int lx = bx + x, mx = rev ? lx : 15 - lx, p = 0;
+            for (int k = by >> 3 > 8 ? 8 : by >> 3; k >= 0 && by - 8 * k < 32; k--) {
+                int my = by - 8 * k;
+                uint8_t b = man[(mx >> 3) * 128 + my * 4 + ((mx & 7) >> 1)];
+                if ((p = (mx & 1) ? b & 15 : b >> 4) != 0) break;
+            }
+            if (!p) {
+                uint8_t b = bg[y * 4 + (x >> 1)];
+                int q = (x & 1) ? b & 15 : b >> 4, edge = col == ice && (ice ? x >= 4 : x < 4);
+                if (!(q == 0xE || (edge && (q == 1 || q == 2 || q == 3 || q == 0xF)))) q = 0;
+                p = lut[q] & 15;
+            }
+            w = (uint16_t)(w << 4 | p);
+            if ((x & 3) == 3) { vdp_data(w); w = 0; }
+        }
+    }
 }
 
 static void bench_fix(void)
 {
-    struct side h, v;
-    int reverse = (g.sflags4 & HI(4)) != 0;
-    uint32_t tiles = reverse ? ART(RevRinkTiles) : ART(Rinktiles);
+    struct side sd[2];
+    int rev = (g.sflags4 & HI(4)) != 0;
+    uint32_t tiles = rev ? ART(RevRinkTiles) : ART(Rinktiles);
     unsigned n = m16(tiles);
     if (n & 0x8000) return;                               /* (packed: not the cartridge's plain tiles) */
-    const uint16_t *l = reverse ? bench_r : bench_n;
-    if (side_now(0, &h) && side_now(1, &v)) {
-        nib_of(&h, MISC_BENCH);
-        nib_of(&v, MISC_BENCH + 8);
-        for (unsigned k = 0; k < NBENCH; k++) {
-            if (l[k] >= n) continue;
-            remap(tiles + 2 + (uint32_t)l[k] * 32, PCS_MISC + MISC_BENCH, 16, (uint16_t)((g.rinkvrcset + l[k]) << 5));
-            remap(tiles + 2 + (uint32_t)l[k] * 32, PCS_MISC + MISC_BENCH + 8, 16, (uint16_t)((PCS_BENCH_VRAM + k) << 5));
+    if (side_now(0, &sd[0]) && side_now(1, &sd[1])) {
+        for (int side = 0; side < 2; side++) {
+            const uint8_t *man = D.box + (size_t)sd[side].tpl * 14 * 32;
+            for (int k = 0; k < BN_CLS; k++) {
+                if (bench_t[rev][k] >= n) continue;
+                bench_comp(rom_ptr(tiles + 2 + (uint32_t)bench_t[rev][k] * 32), bench_y[k], bench_x(rev, k), rev, man, sd[side].lut,
+                           bench_char(side, rev, k));
+            }
         }
     }
     if (pair_table() && 267 < n) remap(tiles + 2 + 267u * 32, PCS_MISC + MISC_PAIR, 16, (uint16_t)((g.rinkvrcset + 267) << 5));
@@ -439,18 +474,26 @@ static void bench_fix(void)
 void pcs_bench_rows(const uint8_t *from, const uint8_t *to)
 {
     if (!on() || (g.sflags & HI(sfhor))) return;
-    const uint16_t *l = (g.sflags4 & HI(4)) ? bench_r : bench_n;
+    int rev = (g.sflags4 & HI(4)) != 0;
+    const uint16_t *bt = bench_t[rev];
     uint16_t lo = g.maps[1].vram, base = g.rinkvrcset;
     for (const uint8_t *q = from; q != to; q += 8) {
         uint16_t nw = rd16(q + dmalen), vram = rd16(q + dmavram);
         if ((uint16_t)(vram - lo) >= 0x1000u) continue;  /* (the rink's plane only) */
         const uint8_t *w = rom_ptr(rd32(q));
         for (uint16_t i = 0; i < nw; i++) {
-            uint16_t c = rd16(w + 2u * i);
-            if ((c & 0x6000) != 0x6000) continue;         /* (line 3: the visitors') */
+            uint16_t c = rd16(w + 2u * i), line = (uint16_t)((c >> 13) & 3);
+            if (line < 2) continue;
             uint16_t t = (uint16_t)((c & 0x7FF) - base);
-            for (unsigned k = 0; k < NBENCH; k++)
-                if (t == l[k]) { Vmaddr((uint16_t)(vram + 2u * i)); vdp_data((uint16_t)((c & 0xF800) | (PCS_BENCH_VRAM + k))); break; }
+            uint16_t l = i ? (uint16_t)((rd16(w + 2u * (i - 1)) & 0x7FF) - base) : 0xFFFF;
+            uint16_t r = i + 1 < nw ? (uint16_t)((rd16(w + 2u * (i + 1)) & 0x7FF) - base) : 0xFFFF;
+            for (int k = 0; k < BN_CLS; k++) {
+                if (t != bt[k]) continue;
+                if (k < 12 && ((k & 1) ? l != bt[k - 1] : r != bt[k + 1])) continue;   /* (its row's other tile tells row 2 from the middle) */
+                uint16_t ch = bench_char(line == 3, rev, k);
+                if (ch != (c & 0x7FF)) { Vmaddr((uint16_t)(vram + 2u * i)); vdp_data((uint16_t)((c & 0xF800) | ch)); }
+                break;
+            }
         }
     }
 }
