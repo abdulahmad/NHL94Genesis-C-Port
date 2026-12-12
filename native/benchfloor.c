@@ -32,7 +32,8 @@ static const struct { int16_t x0, x1, r0, r1; uint8_t kind; } area[] = {   /* pl
     { 30, 48, -128, 120, FLOOR },                                        /* the two benches */
     { 16, 48, -33, -12, GAP },                                           /* the gap between them (darker: the benches stand out) */
     { 16, 31, -12, 28, GAP },                                            /* the way out behind the gate */
-    { 336, 352, -64, -26, BOX }, { 336, 352, -13, 11, BOX }, { 336, 352, 24, 58, BOX },   /* the away box, the timekeeper, the home box */
+    { 0, 16, -15, 3, GAP },                                              /* and on toward the dressing room (the picture's left edge) */
+    { 336, 352, -64, -26, BOX }, { 336, 352, -13, 11, BOX }, { 336, 352, 24, 61, BOX },   /* the away box, the timekeeper, the home box */
 };
 #define REDLINE 111                        /* the red line's row in the map as plane B's vertical scroll counts it */
 
