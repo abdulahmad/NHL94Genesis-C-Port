@@ -210,6 +210,7 @@ int rosters_export(const char *dir);     /* the cartridge's roster set as a fold
 /* a roster set as a folder, from: "cartridge", a built-in set ("sega-cd", "1993-94-opening", "1993-94-deadline"), or a ROM
  * file (NHLPA Hockey '93 or NHL '95 for the Genesis, or a hack on the 32-team template): 0, -1 */
 int rosters_export_from(const char *from, const char *dir);
+int rosters_ice_whole(const char *kind);  /* "ice/full" or "ice/realistic": a 128 x 96 whole-circle picture */
 extern const char *rosters_ice_kind;    /* "ice", or e.g. "ice/turned": the folder under art/ a set's cartridge crests are read from (romleague --ice) */
 /* romleague --photos cart: each photo that has art/photos/cart/NAME.png is written in colour (the cartridge's colourcards
  * mod: "CCLR", a 0 long, its 15 colours, $24 and 36 tiles of 4 bit pixels 1-15), the grey one for the rest; all of them

@@ -5,7 +5,7 @@
  *   cartridge's colourcards mod, in league-photos.bin at LgPhotoBase, which the ROM build moves to where it lays them)
  *       KIND turned: art/ice/turned crests where the set has them, art/ice/ elsewhere
  *       KIND full: art/ice/full/ split full-circle crests (ART_ICE_FULL; NHL94Genesis docs/CENTRE_ICE_ROM.md)
- *       KIND realistic: same files as upright (art/ice/); the ROM mod uses the label for picker only
+ *       KIND realistic: art/ice/realistic/ (the logo alone in the stock ring, packed the same way as full)
  *   romleague --export ROM WHAT DIR       (a roster set to start from: nhl94 --export-rosters DIR --from WHAT, docs/ROSTERS.md)
  *
  * ROM is the cartridge (as for make nhl94), SET a roster set's folder. The roster set is built as the game builds it
