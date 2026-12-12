@@ -1,0 +1,2180 @@
+{
+ "about": "Made by NHL94Genesis tools/catalog.js (npm run catalog) from mods/*/mod.json, mods/sections.json and mods/presets.json: do not edit. The one mod list for npm run mods, the NHL9X Studio, the native port and NHL Classic.",
+ "sections": [
+  {
+   "id": "rosters",
+   "title": "Rosters and season"
+  },
+  {
+   "id": "rosterpack",
+   "title": "Comes with the roster",
+   "parent": "rosters"
+  },
+  {
+   "id": "gameplay",
+   "title": "Gameplay"
+  },
+  {
+   "id": "moves",
+   "title": "Moves",
+   "parent": "gameplay"
+  },
+  {
+   "id": "lines",
+   "title": "Lines and controls",
+   "parent": "gameplay"
+  },
+  {
+   "id": "fighting",
+   "title": "Fighting",
+   "parent": "gameplay"
+  },
+  {
+   "id": "computer",
+   "title": "Computer",
+   "parent": "gameplay"
+  },
+  {
+   "id": "fixes",
+   "title": "Fixes"
+  },
+  {
+   "id": "cartbugs",
+   "title": "Cartridge bugs",
+   "parent": "fixes"
+  },
+  {
+   "id": "nose4web",
+   "title": "NOSE4Web",
+   "parent": "fixes"
+  },
+  {
+   "id": "n4w-scoring",
+   "title": "Scoring and assists",
+   "parent": "nose4web"
+  },
+  {
+   "id": "n4w-checking",
+   "title": "Checking",
+   "parent": "nose4web"
+  },
+  {
+   "id": "n4w-penalties",
+   "title": "Penalties",
+   "parent": "nose4web"
+  },
+  {
+   "id": "n4w-skating",
+   "title": "Skating and passing",
+   "parent": "nose4web"
+  },
+  {
+   "id": "n4w-energy",
+   "title": "Energy and momentum",
+   "parent": "nose4web"
+  },
+  {
+   "id": "n4w-teams",
+   "title": "Team ratings",
+   "parent": "nose4web"
+  },
+  {
+   "id": "n4w-sound",
+   "title": "Sound",
+   "parent": "nose4web"
+  },
+  {
+   "id": "n4w-league",
+   "title": "League rules",
+   "parent": "nose4web"
+  },
+  {
+   "id": "n4w-looks",
+   "title": "Looks",
+   "parent": "nose4web"
+  },
+  {
+   "id": "n4w-goalies",
+   "title": "Goalies",
+   "parent": "nose4web"
+  },
+  {
+   "id": "n4w-lines",
+   "title": "Lines",
+   "parent": "nose4web"
+  },
+  {
+   "id": "rink",
+   "title": "Rink and players"
+  },
+  {
+   "id": "rink-ice",
+   "title": "Ice and markings",
+   "parent": "rink"
+  },
+  {
+   "id": "rink-players",
+   "title": "Players",
+   "parent": "rink"
+  },
+  {
+   "id": "rink-screen",
+   "title": "Screen",
+   "parent": "rink"
+  },
+  {
+   "id": "scoreboard",
+   "title": "Scoreboard and presentation"
+  },
+  {
+   "id": "sound",
+   "title": "Sound"
+  },
+  {
+   "id": "sound-music",
+   "title": "Music and organ",
+   "parent": "sound"
+  },
+  {
+   "id": "sound-effects",
+   "title": "Effects",
+   "parent": "sound"
+  },
+  {
+   "id": "sound-crowd",
+   "title": "Crowd",
+   "parent": "sound"
+  },
+  {
+   "id": "sound-voice",
+   "title": "Voice",
+   "parent": "sound"
+  },
+  {
+   "id": "segacd",
+   "title": "Sega CD"
+  },
+  {
+   "id": "segacd-play",
+   "title": "Play changes",
+   "parent": "segacd"
+  },
+  {
+   "id": "segacd-look",
+   "title": "Look",
+   "parent": "segacd"
+  },
+  {
+   "id": "segacd-sound",
+   "title": "Sounds and songs",
+   "parent": "segacd"
+  },
+  {
+   "id": "segacd-movie",
+   "title": "Movie",
+   "parent": "segacd"
+  },
+  {
+   "id": "segacd-fixes",
+   "title": "Fixes",
+   "parent": "segacd"
+  },
+  {
+   "id": "developer",
+   "title": "Developer"
+  }
+ ],
+ "mods": [
+  {
+   "name": "arenas",
+   "title": "Arena rinks (Boston, Buffalo, Chicago)",
+   "section": "rosterpack",
+   "source": "1993-94 rink sizes (Boston Garden, Buffalo Aud, Chicago Stadium); our own code",
+   "code": "ARENAS",
+   "recommended": true,
+   "needs": [
+    "rink-art"
+   ],
+   "conflicts": [
+    "expansion"
+   ],
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "bench-floor",
+   "title": "Bench and box floors",
+   "section": "rink-ice",
+   "source": "Our own",
+   "code": "BNCHFLR",
+   "recommended": true,
+   "needs": [
+    "rink-art"
+   ],
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "colourcards",
+   "title": "Colour player photos",
+   "section": "rink-players",
+   "source": "Our own colouring of the cartridge's photos; a league's own photos",
+   "code": "COLRPHOT",
+   "recommended": true,
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "cpu",
+   "title": "Smarter CPU opponent",
+   "section": "computer",
+   "source": "Our own",
+   "code": "SMARTCPU",
+   "needs": [
+    "setuplines"
+   ],
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "droppass",
+   "title": "Drop pass (NHL 95)",
+   "section": "moves",
+   "source": "From NHL 95 (Genesis, EA 1994)",
+   "code": "DROPPASS",
+   "recommended": true,
+   "needs": [
+    "moves"
+   ],
+   "conflicts": [
+    "nose4webrocketpass"
+   ],
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "expansion",
+   "title": "League from a roster set",
+   "section": "rosters",
+   "source": "Our own; a league folder (Studio's master leagues or your own)",
+   "code": "LEAGUE",
+   "conflicts": [
+    "teamblock"
+   ],
+   "settings": [
+    {
+     "env": "LEAGUE_CREST",
+     "title": "Centre ice crest",
+     "choices": [
+      {
+       "value": "",
+       "title": "Upright"
+      },
+      {
+       "value": "turned",
+       "title": "Turned as arena"
+      },
+      {
+       "value": "realistic",
+       "title": "Realistic"
+      },
+      {
+       "value": "full",
+       "title": "Realistic + text"
+      }
+     ]
+    },
+    {
+     "env": "LEAGUE_FILES",
+     "title": "League files in the ROM",
+     "choices": [
+      {
+       "value": "",
+       "title": "Kept"
+      },
+      {
+       "value": "none",
+       "title": "Left out"
+      }
+     ]
+    }
+   ],
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "fakeshot",
+   "title": "Fake shot (NHL 95)",
+   "section": "moves",
+   "source": "From NHL 95 (Genesis, EA 1994)",
+   "code": "FAKESHOT",
+   "recommended": true,
+   "needs": [
+    "moves"
+   ],
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "fight",
+   "title": "Fighting (NHLPA 93)",
+   "section": "fighting",
+   "source": "From NHLPA Hockey '93 and NHL Hockey (1991), EA; needs your NHLPA 93 cartridge",
+   "code": "FIGHT93",
+   "recommended": true,
+   "needs": [
+    "setuplines"
+   ],
+   "settings": [
+    {
+     "env": "FIGHT_STYLE",
+     "title": "Style",
+     "choices": [
+      {
+       "value": "",
+       "title": "Hybrid"
+      },
+      {
+       "value": "93",
+       "title": "NHL 93"
+      },
+      {
+       "value": "92",
+       "title": "NHL 92"
+      }
+     ]
+    }
+   ],
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "fourlines",
+   "title": "Four lines (NHL 95 PC)",
+   "section": "rosterpack",
+   "source": "From NHL 95 PC (EA, 1994)",
+   "code": "4LINES",
+   "recommended": true,
+   "needs": [
+    "setuplines"
+   ],
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "ice-white",
+   "title": "White ice",
+   "section": "rink-ice",
+   "source": "Our own",
+   "code": "WHITEICE",
+   "recommended": true,
+   "needs": [
+    "rink-art"
+   ],
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "msu",
+   "title": "CD music (MSU-MD or MD+)",
+   "section": "sound-music",
+   "source": "The Sega CD's music (your disc), played through MSU-MD or MegaSD MD+",
+   "code": "MSUMD",
+   "recommended": true,
+   "needs": [
+    "setuplines"
+   ],
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "nose4webaggression",
+   "title": "Aggression bug fix",
+   "section": "n4w-checking",
+   "source": "Found by the NHL94 Match Viewer project; brought to ROMs by NOSE4Web (Tickenest)",
+   "code": "NAGGRESS",
+   "credits": "Found by the NHL94 Match Viewer project (github.com/nhl94dotcom/NHL94MatchViewer). Brought to NHL 94 ROMs by NOSE4Web (Tickenest, github.com/nhl94dotcom/NOSE4Web); our own code.",
+   "recommended": true,
+   "group": "nose4web",
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "nose4webassist",
+   "title": "Second assist fix",
+   "section": "n4w-scoring",
+   "source": "Found by the NHL94 Match Viewer project; brought to ROMs by NOSE4Web (Tickenest)",
+   "code": "NASSIST2",
+   "credits": "Found by the NHL94 Match Viewer project (github.com/nhl94dotcom/NHL94MatchViewer). Brought to NHL 94 ROMs by NOSE4Web (Tickenest, github.com/nhl94dotcom/NOSE4Web); our own code.",
+   "recommended": true,
+   "group": "nose4web",
+   "needs": [
+    "nose4webtouch"
+   ],
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "nose4webawareness",
+   "title": "Computer forwards' awareness fix",
+   "section": "n4w-skating",
+   "source": "Found by the NHL94 Match Viewer project; brought to ROMs by NOSE4Web (Tickenest)",
+   "code": "NAWARE",
+   "credits": "Found by the NHL94 Match Viewer project (github.com/nhl94dotcom/NHL94MatchViewer). Brought to NHL 94 ROMs by NOSE4Web (Tickenest, github.com/nhl94dotcom/NOSE4Web); our own code.",
+   "recommended": true,
+   "group": "nose4web",
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "nose4webbaseweight",
+   "title": "Base weight",
+   "section": "n4w-teams",
+   "source": "Option in NOSE4Web (Tickenest)",
+   "code": "NBASEWT",
+   "credits": "An option in NOSE4Web by Tickenest (github.com/nhl94dotcom/NOSE4Web); our own code.",
+   "group": "nose4web",
+   "settings": [
+    {
+     "env": "N4W_BASE_WEIGHT",
+     "title": "Lightest weight",
+     "choices": [
+      {
+       "value": "",
+       "title": "140 lb"
+      },
+      {
+       "value": "150",
+       "title": "150 lb"
+      },
+      {
+       "value": "160",
+       "title": "160 lb"
+      },
+      {
+       "value": "170",
+       "title": "170 lb"
+      }
+     ]
+    }
+   ],
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "nose4webbcheck",
+   "title": "B-checks with penalties off",
+   "section": "n4w-checking",
+   "source": "Found by CoachMac and the NHL94 Match Viewer project; brought to ROMs by NOSE4Web",
+   "code": "NBCHECK",
+   "credits": "Found by CoachMac (NHL94 forums) and the NHL94 Match Viewer project (github.com/nhl94dotcom/NHL94MatchViewer). Brought to NHL 94 ROMs by NOSE4Web (Tickenest, github.com/nhl94dotcom/NOSE4Web); our own code.",
+   "recommended": true,
+   "group": "nose4web",
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "nose4webbenchhop",
+   "title": "Line change freeze fix",
+   "section": "n4w-penalties",
+   "source": "Found by the NHL94 Match Viewer project; brought to ROMs by NOSE4Web (Tickenest)",
+   "code": "NBENCHOP",
+   "credits": "Found by the NHL94 Match Viewer project (github.com/nhl94dotcom/NHL94MatchViewer) (2026-12-04). Brought to NHL 94 ROMs by NOSE4Web (Tickenest, github.com/nhl94dotcom/NOSE4Web); our own code.",
+   "recommended": true,
+   "group": "nose4web",
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "nose4webblindring",
+   "title": "Five-hole blind spot fix",
+   "section": "n4w-goalies",
+   "source": "Found and fixed in NOSE4Web (Tickenest)",
+   "code": "NBLIND",
+   "credits": "Found and fixed in NOSE4Web by Tickenest (github.com/nhl94dotcom/NOSE4Web), with the NHL94 Match Viewer project (github.com/nhl94dotcom/NHL94MatchViewer); our own code.",
+   "group": "nose4web",
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "nose4webcentredefence",
+   "title": "Computer centre's defence fix",
+   "section": "n4w-skating",
+   "source": "Found by chaos (NHL94 forums); fixed in NOSE4Web (Tickenest)",
+   "code": "NCTRDEF",
+   "credits": "Found by chaos (NHL94 forums); fixed in NOSE4Web by Tickenest (github.com/nhl94dotcom/NOSE4Web); our own code.",
+   "group": "nose4web",
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "nose4webchoppyice",
+   "title": "Choppy ice",
+   "section": "n4w-energy",
+   "source": "Option in NOSE4Web (Tickenest)",
+   "code": "NCHOPICE",
+   "credits": "An option in NOSE4Web by Tickenest (github.com/nhl94dotcom/NOSE4Web), with the NHL94 Match Viewer project (github.com/nhl94dotcom/NHL94MatchViewer); our own code.",
+   "group": "nose4web",
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "nose4webclutch",
+   "title": "Clutch time",
+   "section": "n4w-energy",
+   "source": "Option in NOSE4Web (Tickenest)",
+   "code": "NCLUTCH",
+   "credits": "An option in NOSE4Web by Tickenest (github.com/nhl94dotcom/NOSE4Web), with the NHL94 Match Viewer project (github.com/nhl94dotcom/NHL94MatchViewer); our own code.",
+   "group": "nose4web",
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "nose4webcomeback",
+   "title": "Comeback bonus fix",
+   "section": "n4w-scoring",
+   "source": "Found by the NHL94 Match Viewer project; brought to ROMs by NOSE4Web (Tickenest)",
+   "code": "NCOMEBAK",
+   "credits": "Found by the NHL94 Match Viewer project (github.com/nhl94dotcom/NHL94MatchViewer). Brought to NHL 94 ROMs by NOSE4Web (Tickenest, github.com/nhl94dotcom/NOSE4Web); our own code.",
+   "recommended": true,
+   "group": "nose4web",
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "nose4webcrowd",
+   "title": "Crowd bonus fix",
+   "section": "n4w-energy",
+   "source": "Found and fixed in NOSE4Web (Tickenest)",
+   "code": "NCROWD",
+   "credits": "Found and fixed in NOSE4Web by Tickenest (github.com/nhl94dotcom/NOSE4Web), with the NHL94 Match Viewer project (github.com/nhl94dotcom/NHL94MatchViewer); our own code.",
+   "group": "nose4web",
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "nose4webenergy",
+   "title": "Energy and skating",
+   "section": "n4w-energy",
+   "source": "Option in NOSE4Web (Tickenest)",
+   "code": "NENERGY",
+   "credits": "An option in NOSE4Web by Tickenest (github.com/nhl94dotcom/NOSE4Web); our own code.",
+   "group": "nose4web",
+   "settings": [
+    {
+     "env": "N4W_DRAIN",
+     "title": "Tiring on the ice",
+     "choices": [
+      {
+       "value": "",
+       "title": "33"
+      },
+      {
+       "value": "24",
+       "title": "24 (slower)"
+      },
+      {
+       "value": "48",
+       "title": "48 (faster)"
+      },
+      {
+       "value": "16",
+       "title": "16 (the least)"
+      }
+     ]
+    },
+    {
+     "env": "N4W_RECOVERY",
+     "title": "Rest on the bench",
+     "choices": [
+      {
+       "value": "",
+       "title": "9"
+      },
+      {
+       "value": "6",
+       "title": "6 (slower)"
+      },
+      {
+       "value": "14",
+       "title": "14 (faster)"
+      }
+     ]
+    },
+    {
+     "env": "N4W_BURST_COST",
+     "title": "Speed burst costs",
+     "choices": [
+      {
+       "value": "",
+       "title": "5%"
+      },
+      {
+       "value": "102",
+       "title": "2.5%"
+      },
+      {
+       "value": "0",
+       "title": "Nothing"
+      }
+     ]
+    },
+    {
+     "env": "N4W_BURST_PUSH",
+     "title": "Speed burst gives",
+     "choices": [
+      {
+       "value": "",
+       "title": "By energy"
+      },
+      {
+       "value": "32",
+       "title": "32, tired or not"
+      }
+     ]
+    },
+    {
+     "env": "N4W_TURN",
+     "title": "Stopping and turning",
+     "choices": [
+      {
+       "value": "",
+       "title": "150"
+      },
+      {
+       "value": "225",
+       "title": "225 (sharper)"
+      },
+      {
+       "value": "100",
+       "title": "100 (longer slide)"
+      }
+     ]
+    },
+    {
+     "env": "N4W_STAMINA",
+     "title": "Unlimited stamina",
+     "choices": [
+      {
+       "value": "",
+       "title": "Off"
+      },
+      {
+       "value": "1",
+       "title": "On"
+      }
+     ]
+    },
+    {
+     "env": "N4W_SKATE_DRAIN",
+     "title": "Skating costs energy",
+     "choices": [
+      {
+       "value": "",
+       "title": "Yes"
+      },
+      {
+       "value": "0",
+       "title": "No"
+      }
+     ]
+    }
+   ],
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "nose4webfightrules",
+   "title": "Fight rules",
+   "section": "fighting",
+   "source": "Option in NOSE4Web (Tickenest)",
+   "code": "NFIGHTRL",
+   "credits": "Options in NOSE4Web by Tickenest (github.com/nhl94dotcom/NOSE4Web); our own code.",
+   "group": "nose4web",
+   "needs": [
+    "fight"
+   ],
+   "settings": [
+    {
+     "env": "N4W_INSTIGATOR",
+     "title": "Instigator minor",
+     "choices": [
+      {
+       "value": "",
+       "title": "Sometimes"
+      },
+      {
+       "value": "always",
+       "title": "Every fight"
+      },
+      {
+       "value": "never",
+       "title": "Never"
+      }
+     ]
+    },
+    {
+     "env": "N4W_FIGHT_LIMIT",
+     "title": "Fights a game",
+     "choices": [
+      {
+       "value": "",
+       "title": "No limit"
+      },
+      {
+       "value": "1",
+       "title": "One"
+      },
+      {
+       "value": "2",
+       "title": "Two"
+      },
+      {
+       "value": "3",
+       "title": "Three"
+      }
+     ]
+    },
+    {
+     "env": "N4W_FIGHT_INJURIES",
+     "title": "Loser hurt",
+     "choices": [
+      {
+       "value": "",
+       "title": "By checking"
+      },
+      {
+       "value": "often",
+       "title": "Twice as often"
+      },
+      {
+       "value": "always",
+       "title": "Always"
+      },
+      {
+       "value": "never",
+       "title": "Never"
+      }
+     ]
+    },
+    {
+     "env": "N4W_FIGHT_SECONDS",
+     "title": "Fighters sit",
+     "choices": [
+      {
+       "value": "",
+       "title": "5 minutes"
+      },
+      {
+       "value": "180",
+       "title": "3 minutes"
+      },
+      {
+       "value": "120",
+       "title": "2 minutes"
+      },
+      {
+       "value": "60",
+       "title": "1 minute"
+      }
+     ]
+    },
+    {
+     "env": "N4W_FIGHTS_FOUR",
+     "title": "While they sit",
+     "choices": [
+      {
+       "value": "",
+       "title": "Full teams"
+      },
+      {
+       "value": "1",
+       "title": "4 on 4"
+      }
+     ]
+    },
+    {
+     "env": "N4W_FIGHT_MOMENTUM",
+     "title": "Winner's team",
+     "choices": [
+      {
+       "value": "",
+       "title": "As before"
+      },
+      {
+       "value": "1",
+       "title": "+1 Agility and Speed"
+      },
+      {
+       "value": "2",
+       "title": "+2 Agility and Speed"
+      }
+     ]
+    }
+   ],
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "nose4webfodots",
+   "title": "Faceoffs on the dots",
+   "section": "rosterpack",
+   "source": "Option in NOSE4Web (Tickenest)",
+   "code": "NFODOTS",
+   "credits": "An option in NOSE4Web by Tickenest (github.com/nhl94dotcom/NOSE4Web); our own code.",
+   "group": "nose4web",
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "nose4webgoalie",
+   "title": "Goalie limits",
+   "section": "n4w-goalies",
+   "source": "Option in NOSE4Web (Tickenest)",
+   "code": "NGOALIE",
+   "credits": "An option in NOSE4Web by Tickenest (github.com/nhl94dotcom/NOSE4Web); our own code.",
+   "group": "nose4web",
+   "settings": [
+    {
+     "env": "N4W_GOALIE_HOLD",
+     "title": "Hold before the whistle",
+     "choices": [
+      {
+       "value": "",
+       "title": "2.3 s"
+      },
+      {
+       "value": "90",
+       "title": "1.5 s"
+      },
+      {
+       "value": "180",
+       "title": "3 s"
+      },
+      {
+       "value": "300",
+       "title": "5 s"
+      }
+     ]
+    },
+    {
+     "env": "N4W_GOALIE_DIVE",
+     "title": "Hold after a dive catch",
+     "choices": [
+      {
+       "value": "",
+       "title": "At once"
+      },
+      {
+       "value": "60",
+       "title": "1 s"
+      },
+      {
+       "value": "120",
+       "title": "2 s"
+      }
+     ]
+    },
+    {
+     "env": "N4W_GOALIE_WIDTH",
+     "title": "Pad goalie: to each side",
+     "choices": [
+      {
+       "value": "",
+       "title": "36"
+      },
+      {
+       "value": "24",
+       "title": "24 (less far)"
+      },
+      {
+       "value": "48",
+       "title": "48 (wider)"
+      }
+     ]
+    },
+    {
+     "env": "N4W_GOALIE_OUT",
+     "title": "Pad goalie: out of the net",
+     "choices": [
+      {
+       "value": "",
+       "title": "231"
+      },
+      {
+       "value": "245",
+       "title": "245 (not as far)"
+      },
+      {
+       "value": "215",
+       "title": "215 (farther)"
+      },
+      {
+       "value": "200",
+       "title": "200 (farther still)"
+      }
+     ]
+    },
+    {
+     "env": "N4W_GOALIE_LINE",
+     "title": "Pad goalie: carry the puck to",
+     "choices": [
+      {
+       "value": "",
+       "title": "170"
+      },
+      {
+       "value": "200",
+       "title": "200 (less far)"
+      },
+      {
+       "value": "140",
+       "title": "140 (farther)"
+      }
+     ]
+    },
+    {
+     "env": "N4W_GOALIE_DELAY",
+     "title": "Hold B to take the goalie",
+     "choices": [
+      {
+       "value": "",
+       "title": "17"
+      },
+      {
+       "value": "8",
+       "title": "8 (sooner)"
+      },
+      {
+       "value": "12",
+       "title": "12"
+      },
+      {
+       "value": "24",
+       "title": "24"
+      },
+      {
+       "value": "34",
+       "title": "34 (later)"
+      }
+     ]
+    }
+   ],
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "nose4webgoalieblade",
+   "title": "Bottom goalie's stick fix",
+   "section": "n4w-goalies",
+   "source": "Found and fixed in NOSE4Web (Tickenest)",
+   "code": "NGBLADE",
+   "credits": "Found and fixed in NOSE4Web by Tickenest (github.com/nhl94dotcom/NOSE4Web), with the NHL94 Match Viewer project (github.com/nhl94dotcom/NHL94MatchViewer); our own code.",
+   "group": "nose4web",
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "nose4webgoalieturn",
+   "title": "Goalie turning fix",
+   "section": "n4w-goalies",
+   "source": "Found and fixed in NOSE4Web (Tickenest)",
+   "code": "NGTURN",
+   "credits": "Found and fixed in NOSE4Web by Tickenest (github.com/nhl94dotcom/NOSE4Web), with the NHL94 Match Viewer project (github.com/nhl94dotcom/NHL94MatchViewer); our own code.",
+   "group": "nose4web",
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "nose4webgreenfan",
+   "title": "The fan in green",
+   "section": "n4w-looks",
+   "source": "Found and fixed in NOSE4Web (Tickenest)",
+   "code": "NGRNFAN",
+   "credits": "Found and fixed in NOSE4Web by Tickenest (github.com/nhl94dotcom/NOSE4Web); our own code.",
+   "recommended": true,
+   "group": "nose4web",
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "nose4webhitenergy",
+   "title": "Energy lost to hits",
+   "section": "n4w-energy",
+   "source": "Option in NOSE4Web (Tickenest)",
+   "code": "NHITNRG",
+   "credits": "An option in NOSE4Web by Tickenest (github.com/nhl94dotcom/NOSE4Web), amounts measured by the NHL94 Match Viewer project (github.com/nhl94dotcom/NHL94MatchViewer); our own code.",
+   "group": "nose4web",
+   "settings": [
+    {
+     "env": "N4W_HIT_ENERGY",
+     "title": "A knockdown costs",
+     "choices": [
+      {
+       "value": "",
+       "title": "5% of full"
+      },
+      {
+       "value": "410",
+       "title": "10%"
+      },
+      {
+       "value": "1365",
+       "title": "A third"
+      },
+      {
+       "value": "0",
+       "title": "Nothing"
+      }
+     ]
+    },
+    {
+     "env": "N4W_HOLD_ENERGY",
+     "title": "A hold or hook costs",
+     "choices": [
+      {
+       "value": "",
+       "title": "2.5% of full"
+      },
+      {
+       "value": "204",
+       "title": "5%"
+      },
+      {
+       "value": "682",
+       "title": "A sixth"
+      },
+      {
+       "value": "0",
+       "title": "Nothing"
+      }
+     ]
+    }
+   ],
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "nose4webhotcold",
+   "title": "Hot and cold range",
+   "section": "n4w-teams",
+   "source": "Option in NOSE4Web (Tickenest)",
+   "code": "NHOTCOLD",
+   "credits": "An option in NOSE4Web by Tickenest (github.com/nhl94dotcom/NOSE4Web); our own code.",
+   "group": "nose4web",
+   "settings": [
+    {
+     "env": "N4W_HOT_COLD",
+     "title": "Swing",
+     "choices": [
+      {
+       "value": "",
+       "title": "-9 to 8"
+      },
+      {
+       "value": "6",
+       "title": "-6 to 5"
+      },
+      {
+       "value": "3",
+       "title": "-3 to 2"
+      },
+      {
+       "value": "1",
+       "title": "-1 to 0 (almost none)"
+      }
+     ]
+    }
+   ],
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "nose4webhybridicing",
+   "title": "Hybrid icing",
+   "section": "rosterpack",
+   "source": "Option in NOSE4Web (Tickenest)",
+   "code": "NHYBICE",
+   "credits": "An option in NOSE4Web by Tickenest (github.com/nhl94dotcom/NOSE4Web); our own code.",
+   "group": "nose4web",
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "nose4webinjuries",
+   "title": "Injuries",
+   "section": "n4w-checking",
+   "source": "Option in NOSE4Web (Tickenest), from chaos (NHL94 forums)",
+   "code": "NINJURY",
+   "credits": "An option in NOSE4Web by Tickenest (github.com/nhl94dotcom/NOSE4Web), from chaos (NHL94 forums) and the NHL94 Match Viewer project (github.com/nhl94dotcom/NHL94MatchViewer); our own code.",
+   "group": "nose4web",
+   "settings": [
+    {
+     "env": "N4W_INJURIES",
+     "title": "Injuries",
+     "choices": [
+      {
+       "value": "",
+       "title": "As the cartridge"
+      },
+      {
+       "value": "never",
+       "title": "Never"
+      },
+      {
+       "value": "period",
+       "title": "For the period"
+      },
+      {
+       "value": "game",
+       "title": "For the game"
+      },
+      {
+       "value": "penalty",
+       "title": "Penalty, no injury"
+      }
+     ]
+    }
+   ],
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "nose4webinjurynames",
+   "title": "Injury penalty names",
+   "section": "n4w-penalties",
+   "source": "Option in NOSE4Web (Tickenest)",
+   "code": "NINJNAME",
+   "credits": "An option in NOSE4Web by Tickenest (github.com/nhl94dotcom/NOSE4Web); our own code.",
+   "group": "nose4web",
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "nose4webinstigator",
+   "title": "Instigator minutes to the fighter",
+   "section": "fighting",
+   "source": "Option in NOSE4Web (Tickenest)",
+   "code": "NINSTIG",
+   "credits": "An option in NOSE4Web by Tickenest (github.com/nhl94dotcom/NOSE4Web); our own code.",
+   "group": "nose4web",
+   "needs": [
+    "fight"
+   ],
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "nose4weblinebox",
+   "title": "Line change box time",
+   "section": "n4w-lines",
+   "source": "Option in NOSE4Web (Tickenest)",
+   "code": "NLINEBOX",
+   "credits": "An option in NOSE4Web by Tickenest (github.com/nhl94dotcom/NOSE4Web); our own code.",
+   "group": "nose4web",
+   "settings": [
+    {
+     "env": "N4W_LINE_BOX",
+     "title": "The box stays open",
+     "choices": [
+      {
+       "value": "",
+       "title": "Home 10 s, visitors 6 s"
+      },
+      {
+       "value": "360",
+       "title": "6 s each"
+      },
+      {
+       "value": "480",
+       "title": "8 s each"
+      },
+      {
+       "value": "600",
+       "title": "10 s each"
+      }
+     ]
+    }
+   ],
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "nose4webnoicing",
+   "title": "No icing",
+   "section": "n4w-league",
+   "source": "Option in NOSE4Web (Tickenest)",
+   "code": "NNOICING",
+   "credits": "An option in NOSE4Web by Tickenest (github.com/nhl94dotcom/NOSE4Web); our own code.",
+   "group": "nose4web",
+   "conflicts": [
+    "nose4webhybridicing"
+   ],
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "nose4webofflinesc1",
+   "title": "Line changes Off: Sc1",
+   "section": "n4w-lines",
+   "source": "Option in NOSE4Web (Tickenest)",
+   "code": "NOFFSC1",
+   "credits": "An option in NOSE4Web by Tickenest (github.com/nhl94dotcom/NOSE4Web); our own code.",
+   "group": "nose4web",
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "nose4webonetimerassist",
+   "title": "One-timer assist fix",
+   "section": "n4w-scoring",
+   "source": "Found by the NHL94 Match Viewer project; brought to ROMs by NOSE4Web (Tickenest)",
+   "code": "N1TASST",
+   "credits": "Found by the NHL94 Match Viewer project (github.com/nhl94dotcom/NHL94MatchViewer). Brought to NHL 94 ROMs by NOSE4Web (Tickenest, github.com/nhl94dotcom/NOSE4Web); our own code.",
+   "recommended": true,
+   "group": "nose4web",
+   "needs": [
+    "nose4webtouch"
+   ],
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "nose4weborgan",
+   "title": "Organ music after a pause",
+   "section": "n4w-sound",
+   "source": "Found and fixed in NOSE4Web (Tickenest)",
+   "code": "NORGAN",
+   "credits": "Found and fixed in NOSE4Web by Tickenest (github.com/nhl94dotcom/NOSE4Web); our own code.",
+   "recommended": true,
+   "group": "nose4web",
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "nose4webovertime",
+   "title": "Overtime",
+   "section": "n4w-league",
+   "source": "Option in NOSE4Web (Tickenest)",
+   "code": "NOVERTIM",
+   "credits": "Options in NOSE4Web by Tickenest (github.com/nhl94dotcom/NOSE4Web); our own code.",
+   "group": "nose4web",
+   "settings": [
+    {
+     "env": "N4W_OT_SKATERS",
+     "title": "Overtime skaters",
+     "choices": [
+      {
+       "value": "",
+       "title": "5 on 5"
+      },
+      {
+       "value": "4",
+       "title": "4 on 4"
+      },
+      {
+       "value": "3",
+       "title": "3 on 3"
+      }
+     ]
+    },
+    {
+     "env": "N4W_OT_LENGTH",
+     "title": "Regular season overtime",
+     "choices": [
+      {
+       "value": "",
+       "title": "10:00"
+      },
+      {
+       "value": "300",
+       "title": "5:00"
+      },
+      {
+       "value": "180",
+       "title": "3:00"
+      },
+      {
+       "value": "1200",
+       "title": "20:00"
+      }
+     ]
+    }
+   ],
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "nose4webpenaltyshot",
+   "title": "Penalty shot fixes",
+   "section": "n4w-penalties",
+   "source": "Found by the NHL94 Match Viewer project; brought to ROMs by NOSE4Web (Tickenest)",
+   "code": "NPSHOT",
+   "credits": "Found by the NHL94 Match Viewer project (github.com/nhl94dotcom/NHL94MatchViewer). Brought to NHL 94 ROMs by NOSE4Web (Tickenest, github.com/nhl94dotcom/NOSE4Web); our own code.",
+   "recommended": true,
+   "group": "nose4web",
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "nose4webpenaltytime",
+   "title": "Penalty time",
+   "section": "n4w-penalties",
+   "source": "Option in NOSE4Web (Tickenest)",
+   "code": "NPENTIME",
+   "credits": "An option in NOSE4Web by Tickenest (github.com/nhl94dotcom/NOSE4Web); our own code.",
+   "group": "nose4web",
+   "settings": [
+    {
+     "env": "N4W_PENALTY_SECONDS",
+     "title": "A penalty minute",
+     "choices": [
+      {
+       "value": "",
+       "title": "60 s"
+      },
+      {
+       "value": "45",
+       "title": "45 s"
+      },
+      {
+       "value": "40",
+       "title": "40 s"
+      },
+      {
+       "value": "30",
+       "title": "30 s"
+      },
+      {
+       "value": "20",
+       "title": "20 s"
+      }
+     ]
+    }
+   ],
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "nose4webpowerplay",
+   "title": "Power play and penalty kill fix",
+   "section": "n4w-teams",
+   "source": "Found by the NHL94 Match Viewer project; brought to ROMs by NOSE4Web (Tickenest)",
+   "code": "NPOWPLAY",
+   "credits": "Found by the NHL94 Match Viewer project (github.com/nhl94dotcom/NHL94MatchViewer) (the disassembly marks it a bug). Brought to NHL 94 ROMs by NOSE4Web (Tickenest, github.com/nhl94dotcom/NOSE4Web); our own code.",
+   "recommended": true,
+   "group": "nose4web",
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "nose4webpstable",
+   "title": "Penalty shot table fix",
+   "section": "n4w-penalties",
+   "source": "Found by the NHL94 Match Viewer project; brought to ROMs by NOSE4Web (Tickenest)",
+   "code": "NPSTABLE",
+   "credits": "Found by the NHL94 Match Viewer project (github.com/nhl94dotcom/NHL94MatchViewer). Brought to NHL 94 ROMs by NOSE4Web (Tickenest, github.com/nhl94dotcom/NOSE4Web); our own code.",
+   "recommended": true,
+   "group": "nose4web",
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "nose4webpuckfriction",
+   "title": "Puck friction",
+   "section": "n4w-skating",
+   "source": "Option in NOSE4Web (Tickenest), from chaos (NHL94 forums)",
+   "code": "NPUCKFRC",
+   "credits": "An option in NOSE4Web by Tickenest (github.com/nhl94dotcom/NOSE4Web), from chaos's forum post; our own code.",
+   "group": "nose4web",
+   "settings": [
+    {
+     "env": "N4W_PUCK_FRICTION",
+     "title": "The puck slides",
+     "choices": [
+      {
+       "value": "",
+       "title": "As the cartridge"
+      },
+      {
+       "value": "8",
+       "title": "Less far"
+      },
+      {
+       "value": "10",
+       "title": "Farther"
+      },
+      {
+       "value": "11",
+       "title": "Much farther"
+      }
+     ]
+    }
+   ],
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "nose4webrealtime",
+   "title": "Real-time clock",
+   "section": "n4w-league",
+   "source": "Option in NOSE4Web (Tickenest), from the NHL94 forums",
+   "code": "NREALTIM",
+   "credits": "An option in NOSE4Web by Tickenest (github.com/nhl94dotcom/NOSE4Web), from the NHL94 forums; our own code.",
+   "group": "nose4web",
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "nose4webreferees",
+   "title": "Referees",
+   "section": "n4w-penalties",
+   "source": "Option in NOSE4Web (Tickenest)",
+   "code": "NREFS",
+   "credits": "Options in NOSE4Web by Tickenest (github.com/nhl94dotcom/NOSE4Web); the delayed penalty bug found by the NHL94 Match Viewer project (github.com/nhl94dotcom/NHL94MatchViewer); our own code.",
+   "group": "nose4web",
+   "settings": [
+    {
+     "env": "N4W_REFEREES",
+     "title": "Referee",
+     "choices": [
+      {
+       "value": "",
+       "title": "As the cartridge"
+      },
+      {
+       "value": "26",
+       "title": "Very lenient"
+      },
+      {
+       "value": "17",
+       "title": "Lenient"
+      },
+      {
+       "value": "9",
+       "title": "Strict"
+      },
+      {
+       "value": "6",
+       "title": "Very strict"
+      }
+     ]
+    },
+    {
+     "env": "N4W_DELAYED_CALLS",
+     "title": "Calls on a delayed penalty",
+     "choices": [
+      {
+       "value": "",
+       "title": "Never"
+      },
+      {
+       "value": "1",
+       "title": "As at any time"
+      }
+     ]
+    }
+   ],
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "nose4webregainassist",
+   "title": "Regained puck assist fix",
+   "section": "n4w-scoring",
+   "source": "Found by the NHL94 Match Viewer project; brought to ROMs by NOSE4Web (Tickenest)",
+   "code": "NREGAIN",
+   "credits": "Found by the NHL94 Match Viewer project (github.com/nhl94dotcom/NHL94MatchViewer). Brought to NHL 94 ROMs by NOSE4Web (Tickenest, github.com/nhl94dotcom/NOSE4Web); our own code.",
+   "recommended": true,
+   "group": "nose4web",
+   "needs": [
+    "nose4webtouch"
+   ],
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "nose4webrepeatcheck",
+   "title": "Repeated checks fix",
+   "section": "n4w-checking",
+   "source": "Found by the NHL94 Match Viewer project; brought to ROMs by NOSE4Web (Tickenest)",
+   "code": "NREPCHK",
+   "credits": "Found by the NHL94 Match Viewer project (github.com/nhl94dotcom/NHL94MatchViewer). Brought to NHL 94 ROMs by NOSE4Web (Tickenest, github.com/nhl94dotcom/NOSE4Web); our own code.",
+   "recommended": true,
+   "group": "nose4web",
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "nose4webrestedlines",
+   "title": "Computer's most rested line",
+   "section": "n4w-lines",
+   "source": "Option in NOSE4Web (Tickenest)",
+   "code": "NRESTED",
+   "credits": "An option in NOSE4Web by Tickenest (github.com/nhl94dotcom/NOSE4Web), from a league's report and the NHL94 Match Viewer project (github.com/nhl94dotcom/NHL94MatchViewer); our own code.",
+   "group": "nose4web",
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "nose4webrocketpass",
+   "title": "Rocket pass fix",
+   "section": "n4w-skating",
+   "source": "Found by the NHL94 Match Viewer project; brought to ROMs by NOSE4Web (Tickenest)",
+   "code": "NROCKET",
+   "credits": "Found by the NHL94 Match Viewer project (github.com/nhl94dotcom/NHL94MatchViewer). Brought to NHL 94 ROMs by NOSE4Web (Tickenest, github.com/nhl94dotcom/NOSE4Web); our own code.",
+   "recommended": true,
+   "group": "nose4web",
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "nose4webrunaway",
+   "title": "Runaway speed fix",
+   "section": "n4w-skating",
+   "source": "Found by the NHL94 Match Viewer project; brought to ROMs by NOSE4Web (Tickenest)",
+   "code": "NRUNAWAY",
+   "credits": "Found by the NHL94 Match Viewer project (github.com/nhl94dotcom/NHL94MatchViewer). Brought to NHL 94 ROMs by NOSE4Web (Tickenest, github.com/nhl94dotcom/NOSE4Web); our own code.",
+   "group": "nose4web",
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "nose4webshootoutinj",
+   "title": "Injured sit out the shootout",
+   "section": "n4w-scoring",
+   "source": "Option in NOSE4Web (Tickenest)",
+   "code": "NSOINJ",
+   "credits": "An option in NOSE4Web by Tickenest (github.com/nhl94dotcom/NOSE4Web); our own code.",
+   "group": "nose4web",
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "nose4webshootoutsc1",
+   "title": "Shootout shooters from Sc1",
+   "section": "n4w-lines",
+   "source": "Option in NOSE4Web (Tickenest)",
+   "code": "NSOSC1",
+   "credits": "An option in NOSE4Web by Tickenest (github.com/nhl94dotcom/NOSE4Web); our own code.",
+   "group": "nose4web",
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "nose4webshorthanded",
+   "title": "Short-handed lineup fix",
+   "section": "n4w-penalties",
+   "source": "Found by the NHL94 Match Viewer project; brought to ROMs by NOSE4Web (Tickenest)",
+   "code": "NSHRTHND",
+   "credits": "Found by the NHL94 Match Viewer project (github.com/nhl94dotcom/NHL94MatchViewer). Brought to NHL 94 ROMs by NOSE4Web (Tickenest, github.com/nhl94dotcom/NOSE4Web); our own code.",
+   "recommended": true,
+   "group": "nose4web",
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "nose4webshotscatter",
+   "title": "Bottom net shot aim fix",
+   "section": "n4w-scoring",
+   "source": "Found and fixed in NOSE4Web (Tickenest)",
+   "code": "NSHOTSCT",
+   "credits": "Found and fixed in NOSE4Web by Tickenest (github.com/nhl94dotcom/NOSE4Web), with the NHL94 Match Viewer project (github.com/nhl94dotcom/NHL94MatchViewer); our own code.",
+   "group": "nose4web",
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "nose4websniping",
+   "title": "Pulled-goalie sniping fix",
+   "section": "n4w-scoring",
+   "source": "Found and fixed in NOSE4Web (Tickenest)",
+   "code": "NSNIPE",
+   "credits": "Found and fixed in NOSE4Web by Tickenest (github.com/nhl94dotcom/NOSE4Web), with the NHL94 Match Viewer project (github.com/nhl94dotcom/NHL94MatchViewer); our own code.",
+   "group": "nose4web",
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "nose4webstickshots",
+   "title": "Stick saves count as shots",
+   "section": "n4w-scoring",
+   "source": "Found by the NHL94 Match Viewer project; brought to ROMs by NOSE4Web (Tickenest)",
+   "code": "NSTKSHOT",
+   "credits": "Found by the NHL94 Match Viewer project (github.com/nhl94dotcom/NHL94MatchViewer). Brought to NHL 94 ROMs by NOSE4Web (Tickenest, github.com/nhl94dotcom/NOSE4Web); our own code.",
+   "recommended": true,
+   "group": "nose4web",
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "nose4webweightfix",
+   "title": "Weight bug and C-then-B fix",
+   "section": "cartbugs",
+   "source": "C-then-B found by smozoma; fix by the NHL94 Match Viewer project",
+   "code": "NWEIGHT",
+   "credits": "C-then-B found by smozoma; the all-from-120 fix by the NHL94 Match Viewer project (github.com/nhl94dotcom/NHL94MatchViewer). Brought to NHL 94 ROMs by NOSE4Web (Tickenest, github.com/nhl94dotcom/NOSE4Web); our own code.",
+   "recommended": true,
+   "group": "nose4web",
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "organ",
+   "title": "Realistic organ",
+   "section": "sound-music",
+   "source": "Our own Hammond-style FM patch",
+   "code": "ORGAN",
+   "recommended": true,
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "pcsprites",
+   "title": "PC player sprites (experimental)",
+   "section": "rink-players",
+   "source": "NHL 95 PC player pictures (your disc) in our own jersey templates",
+   "code": "PCSPRITE",
+   "recommended": true,
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "perf",
+   "title": "Performance overlay",
+   "section": "developer",
+   "source": "Our own (developer tool)",
+   "code": "PERF",
+   "conflicts": [
+    "perfprobe"
+   ],
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "perfprobe",
+   "title": "Frame timing probe (for tools)",
+   "section": "developer",
+   "source": "Our own (developer tool)",
+   "code": "PERFPROB",
+   "conflicts": [
+    "perf"
+   ],
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "rink-modern",
+   "title": "Today's rink markings",
+   "section": "rosterpack",
+   "source": "Today's NHL rink markings; our own art",
+   "code": "RINKNEW",
+   "needs": [
+    "rink-art"
+   ],
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "rink-solid",
+   "title": "Solid rink lines",
+   "section": "rink-ice",
+   "source": "Our own",
+   "code": "RINKSOLD",
+   "recommended": true,
+   "needs": [
+    "rink-art"
+   ],
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "scorebox92",
+   "title": "NHL 92 score box",
+   "section": "scoreboard",
+   "source": "From NHL Hockey (NHL 92, EA 1991)",
+   "code": "SCORBX92",
+   "recommended": true,
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "season",
+   "title": "Season mode",
+   "section": "rosters",
+   "source": "From NHL 95 (Genesis, EA 1994); needs your NHL 95 cartridge",
+   "code": "SEASON",
+   "recommended": true,
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "segacd-colours",
+   "title": "Sega CD team colours",
+   "section": "segacd-look",
+   "source": "From NHL '94 on Sega CD (EA, 1994)",
+   "code": "CDCOLORS",
+   "recommended": true,
+   "group": "segacd",
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "segacd-corners",
+   "title": "Sega CD corner bounces",
+   "section": "segacd-play",
+   "source": "From NHL '94 on Sega CD (EA, 1994)",
+   "code": "CDCORNER",
+   "recommended": true,
+   "group": "segacd",
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "segacd-ealogo",
+   "title": "Sega CD EA SPORTS logo and voice",
+   "section": "segacd-look",
+   "source": "From NHL '94 on Sega CD (EA, 1994); needs your disc",
+   "code": "CDEALOGO",
+   "recommended": true,
+   "group": "segacd",
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "segacd-fourway-play-fix",
+   "title": "4-way play bug fix",
+   "section": "segacd-fixes",
+   "source": "Fixed on NHL '94 Sega CD (EA, 1994)",
+   "code": "4WAYFIX",
+   "recommended": true,
+   "group": "segacd",
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "segacd-periodend",
+   "title": "Sega CD period end",
+   "section": "segacd-play",
+   "source": "From NHL '94 on Sega CD (EA, 1994)",
+   "code": "CDPEREND",
+   "group": "segacd",
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "segacd-photos",
+   "title": "Sega CD player photos",
+   "section": "segacd-look",
+   "source": "From NHL '94 on Sega CD (EA, 1994); needs your disc",
+   "code": "CDPHOTOS",
+   "recommended": true,
+   "group": "segacd",
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "segacd-psbox",
+   "title": "Sega CD penalty-shot box",
+   "section": "segacd-play",
+   "source": "From NHL '94 on Sega CD (EA, 1994)",
+   "code": "CDPSBOX",
+   "recommended": true,
+   "group": "segacd",
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "segacd-rosters",
+   "title": "Sega CD rosters",
+   "section": "segacd-look",
+   "source": "From NHL '94 on Sega CD (EA, 1994)",
+   "code": "CDROSTER",
+   "group": "segacd",
+   "conflicts": [
+    "expansion"
+   ],
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "segacd-screens",
+   "title": "Sega CD opening pages",
+   "section": "segacd-look",
+   "source": "From NHL '94 on Sega CD (EA, 1994); needs your disc",
+   "code": "CDSCREEN",
+   "recommended": true,
+   "group": "segacd",
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "segacd-script",
+   "title": "Sega CD Ron Barr script (text)",
+   "section": "segacd-look",
+   "source": "From NHL '94 on Sega CD (EA, 1994)",
+   "code": "CDSCRIPT",
+   "recommended": true,
+   "group": "segacd",
+   "needs": [
+    "segacd-rosters"
+   ],
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "segacd-settings-fix",
+   "title": "Settings bug fix",
+   "section": "segacd-fixes",
+   "source": "Fixed on NHL '94 Sega CD (EA, 1994)",
+   "code": "SETFIX",
+   "recommended": true,
+   "group": "segacd",
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "segacd-skating",
+   "title": "Sega CD skating",
+   "section": "segacd-play",
+   "source": "From NHL '94 on Sega CD (EA, 1994)",
+   "code": "CDSKATE",
+   "group": "segacd",
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "segacd-songs",
+   "title": "Sega CD song timing",
+   "section": "segacd-sound",
+   "source": "From NHL '94 on Sega CD (EA, 1994)",
+   "code": "CDSONGS",
+   "group": "segacd",
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "segacd-sounds",
+   "title": "Sega CD sound choices",
+   "section": "segacd-sound",
+   "source": "From NHL '94 on Sega CD (EA, 1994)",
+   "code": "CDSOUNDS",
+   "group": "segacd",
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "shotblock",
+   "title": "Shot block (NHL 95 PC)",
+   "section": "moves",
+   "source": "From NHL 95 PC (EA, 1994), ported from its code",
+   "code": "SHOTBLK",
+   "needs": [
+    "moves",
+    "pcsprites"
+   ],
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "speed",
+   "title": "Performance enhancements",
+   "section": "fixes",
+   "source": "Our own",
+   "code": "SPEEDUP",
+   "recommended": true,
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "teamblock",
+   "title": "Team banner VRAM",
+   "section": "developer",
+   "source": "Our own (developer tool)",
+   "code": "TEAMVRAM",
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "ticker",
+   "title": "Ticker highlights from the pregame",
+   "section": "scoreboard",
+   "source": "Our own",
+   "code": "TICKER",
+   "recommended": true,
+   "runs": {
+    "rom": true
+   }
+  }
+ ],
+ "groups": [
+  {
+   "name": "nose4web",
+   "title": "NOSE4Web fixes",
+   "section": "cartbugs",
+   "mods": [
+    "nose4webaggression",
+    "nose4webassist",
+    "nose4webawareness",
+    "nose4webbcheck",
+    "nose4webbenchhop",
+    "nose4webcomeback",
+    "nose4webgreenfan",
+    "nose4webonetimerassist",
+    "nose4webpenaltyshot",
+    "nose4webpowerplay",
+    "nose4webpstable",
+    "nose4webregainassist",
+    "nose4webrepeatcheck",
+    "nose4webrocketpass",
+    "nose4webshorthanded",
+    "nose4webstickshots",
+    "nose4webweightfix"
+   ]
+  },
+  {
+   "name": "segacd",
+   "title": "Sega CD (the disc's differences)",
+   "section": "segacd",
+   "mods": [
+    "segacd-colours",
+    "segacd-corners",
+    "segacd-ealogo",
+    "segacd-fourway-play-fix",
+    "segacd-photos",
+    "segacd-psbox",
+    "segacd-rosters",
+    "segacd-screens",
+    "segacd-script",
+    "segacd-settings-fix",
+    "segacd-skating"
+   ]
+  }
+ ],
+ "hidden": [
+  "bootinfo",
+  "moves",
+  "nose4webtouch",
+  "rink-art",
+  "savemap",
+  "setuplines",
+  "ssffs"
+ ],
+ "presets": [
+  {
+   "name": "cartridge",
+   "title": "Cartridge",
+   "mods": [],
+   "settings": {}
+  },
+  {
+   "name": "recommended-classic",
+   "title": "Recommended 93/94",
+   "era": "classic",
+   "mods": [
+    "season",
+    "fakeshot",
+    "shotblock",
+    "cpu",
+    "fourlines",
+    "fight",
+    "arenas",
+    "bench-floor",
+    "ice-white",
+    "rink-solid",
+    "colourcards",
+    "pcsprites",
+    "scorebox92",
+    "ticker",
+    "msu",
+    "organ",
+    "segacd-ealogo",
+    "segacd-screens",
+    "segacd-colours",
+    "segacd-photos",
+    "segacd-corners",
+    "segacd-psbox",
+    "segacd-fourway-play-fix",
+    "segacd-settings-fix",
+    "speed",
+    "nose4webaggression",
+    "nose4webassist",
+    "nose4webawareness",
+    "nose4webbcheck",
+    "nose4webbenchhop",
+    "nose4webcomeback",
+    "nose4webgreenfan",
+    "nose4webonetimerassist",
+    "nose4weborgan",
+    "nose4webpenaltyshot",
+    "nose4webpowerplay",
+    "nose4webpstable",
+    "nose4webregainassist",
+    "nose4webrepeatcheck",
+    "nose4webshorthanded",
+    "nose4webstickshots",
+    "nose4webweightfix",
+    "nose4webrocketpass"
+   ],
+   "settings": {}
+  },
+  {
+   "name": "recommended-current",
+   "title": "Recommended current",
+   "era": "modern",
+   "mods": [
+    "season",
+    "fakeshot",
+    "shotblock",
+    "cpu",
+    "fourlines",
+    "fight",
+    "ice-white",
+    "rink-solid",
+    "rink-modern",
+    "colourcards",
+    "pcsprites",
+    "scorebox92",
+    "ticker",
+    "msu",
+    "organ",
+    "segacd-ealogo",
+    "segacd-corners",
+    "segacd-psbox",
+    "segacd-fourway-play-fix",
+    "segacd-settings-fix",
+    "speed",
+    "nose4webaggression",
+    "nose4webassist",
+    "nose4webawareness",
+    "nose4webbcheck",
+    "nose4webbenchhop",
+    "nose4webcomeback",
+    "nose4webgreenfan",
+    "nose4webonetimerassist",
+    "nose4weborgan",
+    "nose4webpenaltyshot",
+    "nose4webpowerplay",
+    "nose4webpstable",
+    "nose4webregainassist",
+    "nose4webrepeatcheck",
+    "nose4webshorthanded",
+    "nose4webstickshots",
+    "nose4webweightfix",
+    "nose4webrocketpass",
+    "nose4webfodots",
+    "nose4webhybridicing"
+   ],
+   "settings": {}
+  },
+  {
+   "name": "all-mods",
+   "title": "All mods",
+   "mods": [
+    "colourcards",
+    "segacd",
+    "season",
+    "msu",
+    "organ",
+    "fight",
+    "teamblock",
+    "scorebox92"
+   ],
+   "settings": {}
+  },
+  {
+   "name": "sega-cd",
+   "title": "Sega CD",
+   "mods": [
+    "segacd"
+   ],
+   "settings": {}
+  }
+ ]
+}

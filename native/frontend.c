@@ -45,6 +45,7 @@
 #include "mixbus.h"
 #include "debugcodes.h"
 #include "fightrate.h"
+#include "mods_tree.h"
 #include "whiteice.h"
 #include "benchfloor.h"
 #include "rinklines.h"
@@ -1606,7 +1607,7 @@ static void game_page_init(void)
     static const char *const btn_sets[4] = { "Genesis", "PlayStation", "Xbox", "Auto" };
     cd_opts[CD_BTNICONS] = (ob_game_opt){ "button_icons", "Button icons", btn_sets, 4, 0, 0, 4 };   /* (picture only: each machine its own) */
     static const char *const shape[2] = { "4:3", "16:9" };
-    cd_opts[CD_NOSE] = (ob_game_opt){ "nose4web", "NOSE4Web fixes", nose_names, 4, 0, 1, 1 };   /* (the fixes: their rows' values make the rule bytes) */
+    cd_opts[CD_NOSE] = (ob_game_opt){ "nose4web", "Tick on these pages", nose_names, 4, 0, 1, 1 };   /* (the fixes: their rows' values make the rule bytes) */
     for (int f = 0; f < FIX_COUNT; f++) cd_opts[CD_FIX0 + f] = (ob_game_opt){ fix_rows[f].key, fix_rows[f].label, cd_off_on, 2, 0, 1, 1 };   /* (on the NOSE4Web pages) */
     static const char *const dots_names[3] = { "league's", "off", "on" }, *const icing_names[3] = { "league's", "touch", "hybrid" };
     cd_opts[CD_FIX0 + FIX_FODOTS].choices = dots_names; cd_opts[CD_FIX0 + FIX_FODOTS].nchoices = 3;      /* (the league rules: the roster set's */
@@ -1622,7 +1623,7 @@ static void game_page_init(void)
         game_help[CD_RINKLINES] = "The rink's markings. Cartridge: as the game draws them (dotted red and blue lines, dithered crease). Solid: the same lines and circles drawn solid, the crease a plain light blue. Today's: solid, with today's end zones (hash marks, L marks at the dots, the trapezoid behind the net, the crease cut straight at the posts). Drawn only: play is unchanged.";
         game_help[CD_PCPHOTOS] = "Player photos in colour. Genesis colours: as a Genesis could show them (the Genesis greys in colour, as the cartridge's colour faces). Full colour: a roster set's full-colour photos where it has them (art/photos/full), else the Genesis colour ones. Cartridge colours: what one Genesis palette line can show (15 colours: 12 for the player, 3 for the backdrop, dithered), from a roster set's art/photos/cart, else the Genesis colour ones.";
     cd_opts[CD_BOX] = (ob_game_opt){ "box_intro", "Box at start (experimental)", ob_box_show_names, 3, 1, 0, 4 };
-    game_help[CD_NOSE] = "Bug fixes found by the NHL94 Match Viewer project and brought to NHL 94 ROMs by NOSE4Web (Tickenest), each written here from its description. Recommended: all but the runaway speed (a fun bug), the league rules and the instigator. All: every one. Custom: the rows on the pages below, each as you set it.";
+    game_help[CD_NOSE] = "Ticks every NOSE4Web fix on the pages below at once, as the ROM's and NHL9X Studio's Tick all / Recommended / None do. Recommended: all but the runaway speed (a fun bug), the league rules and the instigator. All: every one. Off: none. Custom: the rows as you set them. (Found by the NHL94 Match Viewer project, brought to NHL 94 ROMs by NOSE4Web, Tickenest; each written here from its description.)";
     for (int f = 0; f < FIX_COUNT; f++) game_help[CD_FIX0 + f] = fix_rows[f].help;
     game_help[CD_BOX] = "The game's retail box in 3D as the program starts (experimental, from your own scans in box-art): take out the manual and the cartridge and put it in the console. First launch: once, then only from View Manual & Materials. Every launch: each time. Off: straight to the game.";
     segacd_start();
@@ -1742,127 +1743,164 @@ static void game_page_init(void)
     }
     static const ob_game_preset presets[3] = { { "Recommended", pv[2] }, { "Cartridge", pv[0] }, { "Sega CD", pv[1] } };
     /* the page's rows by what they change, on sub-pages (Abdul 2026-12-08: "sub pages ... say in each category how many are
-     * selected"; the tree is NHL94Genesis' mods/sections.json, so a ROM mod and its row sit in the same place everywhere). The
-     * rows keep their places in cd_opts (the ini keys, the presets, online play); a row's group is its section */
-    enum { S_ROSTERS, S_GAMEPLAY, S_MOVES, S_LINES, S_FIGHTING, S_COMPUTER, S_REFEREE, S_FIXES, S_CARTBUGS, S_NOSE, S_N4W_SCORING,
-           S_N4W_CHECKING, S_N4W_PENALTIES, S_N4W_SKATING, S_N4W_TEAMS, S_N4W_SOUND, S_N4W_LEAGUE, S_N4W_LOOKS, S_N4W_GOALIES, S_N4W_LINES, S_RINK, S_RINK_ICE,
-           S_RINK_PLAYERS, S_RINK_SCREEN, S_SCOREBOARD, S_SOUND, S_SOUND_MUSIC, S_SOUND_EFFECTS, S_SOUND_CROWD, S_SOUND_VOICE,
-           S_SEGACD, S_SEGACD_PLAY, S_SEGACD_LOOK, S_SEGACD_SOUND, S_SEGACD_MOVIE, S_SEGACD_FIXES, S_DEBUG, S_COUNT };
-    static const char *const sec_ids[S_COUNT] = {     /* (NHL94Genesis mods/sections.json's ids; referee, debug: the page's own) */
-        "rosters", "gameplay", "moves", "lines", "fighting", "computer", "referee", "fixes", "cartbugs", "nose4web", "n4w-scoring",
-        "n4w-checking", "n4w-penalties", "n4w-skating", "n4w-teams", "n4w-sound", "n4w-league", "n4w-looks", "rink", "rink-ice", "rink-players",
-        "rink-screen", "scoreboard", "sound", "sound-music", "sound-effects", "sound-crowd", "sound-voice", "segacd", "segacd-play",
-        "segacd-look", "segacd-sound", "segacd-movie", "segacd-fixes", "developer" };
-    static const ob_game_section port_secs[S_COUNT] = {
-        [S_ROSTERS] = { "Rosters and season", -1, "Which players, and the season mode." },
-        [S_GAMEPLAY] = { "Gameplay", -1, "Moves, lines and controls, fighting and the computer player." },
-        [S_MOVES] = { "Moves", S_GAMEPLAY, "Moves from the later games: fake shot, drop pass, shot blocking." },
-        [S_LINES] = { "Lines and controls", S_GAMEPLAY, "Line set-ups, the extra buttons of a six-button pad and the button icons." },
-        [S_FIGHTING] = { "Fighting", S_GAMEPLAY, "Fights, their ratings and the instigator's penalty." },
-        [S_COMPUTER] = { "Computer", S_GAMEPLAY, "How the computer opponent plays." },
-        [S_REFEREE] = { "Referee", S_GAMEPLAY, "The referee's calls." },
-        [S_FIXES] = { "Fixes", -1, "Bugs in the cartridge, fixed: each its own row." },
-        [S_CARTBUGS] = { "Cartridge bugs", S_FIXES, "Bugs found in the cartridge's code." },
-        [S_NOSE] = { "NOSE4Web", S_FIXES, "Fixes found by the NHL94 Match Viewer project and brought to NHL 94 ROMs by NOSE4Web (Tickenest)." },
-        [S_N4W_SCORING] = { "Scoring and assists", S_NOSE, NULL },
-        [S_N4W_CHECKING] = { "Checking", S_NOSE, NULL },
-        [S_N4W_PENALTIES] = { "Penalties", S_NOSE, NULL },
-        [S_N4W_SKATING] = { "Skating and passing", S_NOSE, NULL },
-        [S_N4W_TEAMS] = { "Team ratings", S_NOSE, NULL },
-        [S_N4W_SOUND] = { "Sound", S_NOSE, NULL },
-        [S_N4W_LEAGUE] = { "League rules", S_NOSE, "Today's rules: the League's in every preset (the roster set's format.ini [rules] says)." },
-        [S_N4W_LOOKS] = { "Looks", S_NOSE, NULL },
-        [S_N4W_GOALIES] = { "Goalies", S_NOSE, NULL },
-        [S_N4W_LINES] = { "Lines", S_NOSE, NULL },
-        [S_RINK] = { "Rink and players", -1, "The ice, the players' look and the screen's shape." },
-        [S_RINK_ICE] = { "Ice and markings", S_RINK, NULL },
-        [S_RINK_PLAYERS] = { "Players", S_RINK, NULL },
-        [S_RINK_SCREEN] = { "Screen", S_RINK, NULL },
-        [S_SCOREBOARD] = { "Scoreboard and presentation", -1, "The score box, the ticker and the box at start." },
-        [S_SOUND] = { "Sound", -1, "Music and organ, effects, crowd and voice." },
-        [S_SOUND_MUSIC] = { "Music and organ", S_SOUND, NULL },
-        [S_SOUND_EFFECTS] = { "Effects", S_SOUND, NULL },
-        [S_SOUND_CROWD] = { "Crowd", S_SOUND, NULL },
-        [S_SOUND_VOICE] = { "Voice", S_SOUND, NULL },
-        [S_SEGACD] = { "Sega CD", -1, "What the Sega CD disc did differently." },
-        [S_SEGACD_PLAY] = { "Play changes", S_SEGACD, NULL },
-        [S_SEGACD_LOOK] = { "Look", S_SEGACD, NULL },
-        [S_SEGACD_SOUND] = { "Sounds and songs", S_SEGACD, NULL },
-        [S_SEGACD_MOVIE] = { "Movie", S_SEGACD, NULL },
-        [S_SEGACD_FIXES] = { "Fixes", S_SEGACD, NULL },
-        [S_DEBUG] = { "Debug", -1, "Tools for testing." },
+     * selected"). The tree is the NHL 94 Genesis ROM's (its tools/catalog.js, copied to native/mods_catalog.json and made into
+     * mods_tree.h by tools/mods_tree.py), so a ROM mod and its row sit in the same place in the ROM's menu, NHL9X Studio and
+     * here (Abdul 2026-12-11). A row that is a ROM mod (row_mods[]) sits in that mod's section; the layout below gives the
+     * rows' order and the section of the port's own rows. The rows keep their places in cd_opts (the ini keys, the presets,
+     * online play); a row's group is its section */
+    static const struct { const char *id, *title, *parent, *after; } own_secs[] = {   /* (the port's own: after the section named) */
+        { "referee", "Referee", "gameplay", "computer" },
     };
-    /* the extension's own sections after the game's (ext_sections), their parents by id */
-    enum { EXT_SECTIONS_MAX = OB_GAME_SECTIONS_MAX - S_COUNT };
+    static const struct { const char *id, *help; } sec_help[] = {
+        { "rosters", "Which players, and the season mode." },
+        { "rosterpack", "What a roster's season had: its rinks, their markings, the lines, faceoffs and icing." },
+        { "gameplay", "Moves, lines and controls, fighting and the computer player." },
+        { "moves", "Moves from the later games: fake shot, drop pass, shot blocking." },
+        { "lines", "Line set-ups, the extra buttons of a six-button pad and the button icons." },
+        { "fighting", "Fights, their ratings and the instigator's penalty." },
+        { "computer", "How the computer opponent plays." },
+        { "referee", "The referee's calls." },
+        { "fixes", "Bugs in the cartridge, fixed: each its own row." },
+        { "cartbugs", "Bugs found in the cartridge's code." },
+        { "nose4web", "Fixes and options found by the NHL94 Match Viewer project and brought to NHL 94 ROMs by NOSE4Web (Tickenest)." },
+        { "n4w-league", "Today's rules: the League's in every preset (the roster set's format.ini [rules] says)." },
+        { "rink", "The ice, the players' look and the screen's shape." },
+        { "scoreboard", "The score box, the ticker and the box at start." },
+        { "sound", "Music and organ, effects, crowd and voice." },
+        { "segacd", "What the Sega CD disc did differently." },
+        { "developer", "Tools for testing." },
+    };
+    /* the rows that are the ROM's mods: the row's key, the mod (a row may stand for several, a mod's settings may be several rows) */
+    static const struct { const char *key, *mod; } row_mods[] = {
+        { "cd_skating", "segacd-skating" }, { "cd_corners", "segacd-corners" }, { "cd_penalty_shot_box", "segacd-psbox" },
+        { "cd_password", "segacd-fourway-play-fix" }, { "cd_clear_shots", "segacd-settings-fix" },
+        { "cd_colours", "segacd-colours" }, { "cd_sounds", "segacd-sounds" }, { "cd_songs", "segacd-songs" },
+        { "cd_period_end", "segacd-periodend" }, { "cd_screens", "segacd-screens" }, { "cd_screens", "segacd-ealogo" },
+        { "cd_title", "segacd-screens" }, { "cd_photos", "segacd-photos" }, { "cd_music", "msu" }, { "rink_organ", "organ" },
+        { "fighting", "fight" }, { "fight_ratings", "fight" }, { "fake_shot", "fakeshot" }, { "drop_pass", "droppass" },
+        { "ticker_highlights", "ticker" }, { "weight_fix", "nose4webweightfix" }, { "season_mode", "season" },
+        { "shot_block", "shotblock" }, { "arena_rinks", "arenas" }, { "lines", "fourlines" }, { "cpu_opponent", "cpu" },
+        { "score_box", "scorebox92" }, { "pc_sprites", "pcsprites" }, { "pc_photos", "colourcards" },
+        { "white_ice", "ice-white" }, { "bench_floor", "bench-floor" }, { "rink_lines", "rink-modern" },
+        { "rink_lines", "rink-solid" }, { "n4w_goalie_hold", "nose4webgoalie" }, { "n4w_goalie_dive", "nose4webgoalie" },
+        { "n4w_goalie_width", "nose4webgoalie" }, { "n4w_goalie_out", "nose4webgoalie" }, { "n4w_goalie_line", "nose4webgoalie" },
+        { "n4w_goalie_delay", "nose4webgoalie" }, { "n4w_drain", "nose4webenergy" }, { "n4w_recovery", "nose4webenergy" },
+        { "n4w_burst_cost", "nose4webenergy" }, { "n4w_burst_push", "nose4webenergy" }, { "n4w_turn", "nose4webenergy" },
+        { "n4w_stamina", "nose4webenergy" }, { "n4w_skate_drain", "nose4webenergy" },
+        { "n4w_penalty_seconds", "nose4webpenaltytime" }, { "n4w_line_box", "nose4weblinebox" },
+        { "n4w_hot_cold", "nose4webhotcold" }, { "n4w_puck_friction", "nose4webpuckfriction" },
+        { "n4w_base_weight", "nose4webbaseweight" }, { "n4w_referees", "nose4webreferees" },
+        { "n4w_delayed_calls", "nose4webreferees" }, { "n4w_shootout_sc1", "nose4webshootoutsc1" },
+        { "n4w_hit_energy", "nose4webhitenergy" }, { "n4w_hold_energy", "nose4webhitenergy" },
+        { "n4w_injuries", "nose4webinjuries" }, { "n4w_rested_lines", "nose4webrestedlines" }, { "n4w_clutch", "nose4webclutch" },
+        { "n4w_choppy_ice", "nose4webchoppyice" }, { "n4w_real_time", "nose4webrealtime" },
+        { "n4w_instigator", "nose4webfightrules" }, { "n4w_fight_limit", "nose4webfightrules" },
+        { "n4w_fight_injuries", "nose4webfightrules" }, { "n4w_fight_seconds", "nose4webfightrules" },
+        { "n4w_fights_four", "nose4webfightrules" }, { "n4w_fight_momentum", "nose4webfightrules" },
+        { "n4w_injury_names", "nose4webinjurynames" }, { "n4w_shootout_injured", "nose4webshootoutinj" },
+        { "n4w_ot_skaters", "nose4webovertime" }, { "n4w_ot_length", "nose4webovertime" }, { "fix_comeback", "nose4webcomeback" },
+        { "fix_aggression", "nose4webaggression" }, { "fix_power_play", "nose4webpowerplay" },
+        { "fix_sweep_check", "nose4webbcheck" }, { "fix_penalty_shot_table", "nose4webpstable" },
+        { "fix_awareness", "nose4webawareness" }, { "fix_runaway", "nose4webrunaway" },
+        { "fix_penalty_shot", "nose4webpenaltyshot" }, { "fix_repeat_check", "nose4webrepeatcheck" },
+        { "fix_line_change_freeze", "nose4webbenchhop" }, { "fix_give_and_go", "nose4webassist" },
+        { "fix_regain_assist", "nose4webregainassist" }, { "fix_one_timer_assist", "nose4webonetimerassist" },
+        { "fix_stick_saves", "nose4webstickshots" }, { "fix_short_handed", "nose4webshorthanded" },
+        { "fix_rocket_pass", "nose4webrocketpass" }, { "fix_organ_after_pause", "nose4weborgan" },
+        { "faceoff_dots", "nose4webfodots" }, { "icing", "nose4webhybridicing" }, { "fix_instigator", "nose4webinstigator" },
+        { "fix_greenfan", "nose4webgreenfan" }, { "fix_no_icing", "nose4webnoicing" },
+        { "fix_off_plays_sc1", "nose4webofflinesc1" }, { "fix_sniping", "nose4websniping" },
+        { "fix_shot_scatter", "nose4webshotscatter" }, { "fix_centre_defence", "nose4webcentredefence" },
+        { "fix_goalie_turn", "nose4webgoalieturn" }, { "fix_goalie_blade", "nose4webgoalieblade" },
+        { "fix_blind_ring", "nose4webblindring" }, { "fix_crowd_bonus", "nose4webcrowd" }
+    };
+    #define N_ROW_MODS ((int)(sizeof row_mods / sizeof row_mods[0]))
+    enum { SECS_MAX = OB_GAME_SECTIONS_MAX };
     static ob_game_section secs[OB_GAME_SECTIONS_MAX];
     static const char *ids[OB_GAME_SECTIONS_MAX];
-    int nsecs = S_COUNT;
-    memcpy(secs, port_secs, sizeof port_secs);
-    memcpy(ids, sec_ids, sizeof sec_ids);
+    int nsecs = 0;
+    #define SEC_FIND(id) ({ int f_ = -1; for (int q_ = 0; (id) && q_ < nsecs; q_++) if (!strcmp(ids[q_], (id))) { f_ = q_; break; } f_; })
+    #define SEC_ADD(id_, title_, parent_) do { if (nsecs < SECS_MAX) { const char *h_ = NULL; \
+        for (int q_ = 0; q_ < (int)(sizeof sec_help / sizeof sec_help[0]); q_++) if (!strcmp(sec_help[q_].id, (id_))) h_ = sec_help[q_].help; \
+        secs[nsecs] = (ob_game_section){ (title_), SEC_FIND(parent_), h_ }; ids[nsecs++] = (id_); } } while (0)
+    for (int t = 0; t < MT_SECTIONS; t++) {
+        SEC_ADD(mt_sections[t].id, mt_sections[t].title, mt_sections[t].parent);
+        for (int o = 0; o < (int)(sizeof own_secs / sizeof own_secs[0]); o++)
+            if (!strcmp(own_secs[o].after, mt_sections[t].id)) SEC_ADD(own_secs[o].id, own_secs[o].title, own_secs[o].parent);
+    }
+    int n_game_secs = nsecs;
+    /* the extension's own sections after the game's (ext_sections), their parents by id */
     const ext_section *es = NULL;
     int nes = ext_sections(&es);
-    #define SEC_FIND(id) ({ int f_ = -1; for (int q_ = 0; (id) && q_ < nsecs; q_++) if (!strcmp(ids[q_], (id))) { f_ = q_; break; } f_; })
     for (int e = 0; e < nes && nsecs < OB_GAME_SECTIONS_MAX; e++) {
         secs[nsecs] = (ob_game_section){ es[e].title, es[e].parent ? SEC_FIND(es[e].parent) : -1, es[e].help };
         ids[nsecs++] = es[e].id;
     }
-    if (nes > EXT_SECTIONS_MAX) fprintf(stderr, "Game page: %d of the extension's %d sections shown\n", EXT_SECTIONS_MAX, nes);
+    if (nes > OB_GAME_SECTIONS_MAX - n_game_secs) fprintf(stderr, "Game page: %d of the extension's %d sections shown\n", OB_GAME_SECTIONS_MAX - n_game_secs, nes);
+    /* a row's section: its mod's, else the layout's */
+    #define ROW_SEC(row_, id_) ({ const char *s_ = (id_); \
+        for (int q_ = 0; cd_opts[row_].key && q_ < N_ROW_MODS; q_++) { \
+            if (strcmp(row_mods[q_].key, cd_opts[row_].key)) continue; \
+            for (int t_ = 0; t_ < MT_MODS; t_++) if (!strcmp(mt_mods[t_].name, row_mods[q_].mod)) s_ = mt_mods[t_].section; \
+            break; \
+        } \
+        SEC_FIND(s_); })
     /* an extension's group (ext.h EXT_GROUP_...): the section its rows go to when they follow no row of the game's */
-    static const int group_sec[EXT_GROUPS] = { S_ROSTERS, S_GAMEPLAY, S_REFEREE, S_RINK, S_SCOREBOARD, S_SOUND, S_SEGACD, S_DEBUG };
-    static const struct { int row, group, sec; } layout[] = {
-        { CD_ROSTERS, 0, S_ROSTERS }, { CD_ROSTERMENU, 0, S_ROSTERS }, { CD_SEASON, 0, S_ROSTERS },
-        { CD_FAKESHOT, 1, S_MOVES }, { CD_FAKESHOT + 1, 1, S_MOVES }, { CD_SHOTBLOCK, 1, S_MOVES },
-        { CD_LINES, 1, S_LINES }, { CD_EXTRABTN, 1, S_LINES }, { CD_BTNICONS, 1, S_LINES },
-        { CD_FIGHT, 1, S_FIGHTING }, { CD_FIGHTRATE, 1, S_FIGHTING }, { CD_FIX0 + FIX_INSTIGATOR, 1, S_FIGHTING },
-        { CD_CPU, 1, S_COMPUTER },
-        { CD_WEIGHT, 1, S_CARTBUGS },
-        { CD_NOSE, 1, S_NOSE },
-        { CD_FIX0 + FIX_COMEBACK, 1, S_N4W_SCORING }, { CD_FIX0 + FIX_ASSIST2, 1, S_N4W_SCORING }, { CD_FIX0 + FIX_REGAINASSIST, 1, S_N4W_SCORING },
-        { CD_FIX0 + FIX_ONETIMERASSIST, 1, S_N4W_SCORING }, { CD_FIX0 + FIX_STICKSHOTS, 1, S_N4W_SCORING },
-        { CD_FIX0 + FIX_AGGRESSION, 1, S_N4W_CHECKING }, { CD_FIX0 + FIX_BCHECK, 1, S_N4W_CHECKING }, { CD_FIX0 + FIX_REPEATCHECK, 1, S_N4W_CHECKING },
-        { CD_FIX0 + FIX_PSTABLE, 1, S_N4W_PENALTIES }, { CD_FIX0 + FIX_PENALTYSHOT, 1, S_N4W_PENALTIES }, { CD_FIX0 + FIX_BENCHHOP, 1, S_N4W_PENALTIES },
-        { CD_FIX0 + FIX_SHORTHANDED, 1, S_N4W_PENALTIES },
-        { CD_FIX0 + FIX_AWARENESS, 1, S_N4W_SKATING }, { CD_FIX0 + FIX_ROCKETPASS, 1, S_N4W_SKATING }, { CD_FIX0 + FIX_RUNAWAY, 1, S_N4W_SKATING },
-        { CD_FIX0 + FIX_POWERPLAY, 1, S_N4W_TEAMS },
-        { CD_FIX0 + FIX_ORGAN, 1, S_N4W_SOUND },
-        { CD_FIX0 + FIX_FODOTS, 1, S_N4W_LEAGUE }, { CD_FIX0 + FIX_HYBRIDICING, 1, S_N4W_LEAGUE },
-        { CD_FIX0 + FIX_GREENFAN, 1, S_N4W_LOOKS },
-        { CD_FIX0 + FIX_NOICING, 1, S_N4W_LEAGUE }, { CD_FIX0 + FIX_OFFLINESC1, 1, S_N4W_LINES },
-        { CD_FIX0 + FIX_SNIPING, 1, S_N4W_SCORING }, { CD_FIX0 + FIX_SHOTSCATTER, 1, S_N4W_SCORING },
-        { CD_FIX0 + FIX_GOALIETURN, 1, S_N4W_GOALIES }, { CD_FIX0 + FIX_GOALIEBLADE, 1, S_N4W_GOALIES }, { CD_FIX0 + FIX_BLINDRING, 1, S_N4W_GOALIES },
-        { CD_FIX0 + FIX_CENTREDEF, 1, S_N4W_SKATING }, { CD_FIX0 + FIX_CROWD, 1, S_N4W_SKATING },
-        { CD_N4WVAL + 0, 1, S_N4W_GOALIES }, { CD_N4WVAL + 1, 1, S_N4W_GOALIES }, { CD_N4WVAL + 2, 1, S_N4W_GOALIES },
-        { CD_N4WVAL + 3, 1, S_N4W_GOALIES }, { CD_N4WVAL + 4, 1, S_N4W_GOALIES },
-        { CD_N4WVAL + 5, 1, S_N4W_SKATING }, { CD_N4WVAL + 6, 1, S_N4W_SKATING }, { CD_N4WVAL + 7, 1, S_N4W_SKATING },
-        { CD_N4WVAL + 8, 1, S_N4W_SKATING }, { CD_N4WVAL + 9, 1, S_N4W_SKATING },
-        { CD_N4WVAL + 10, 1, S_N4W_PENALTIES }, { CD_N4WVAL + 11, 1, S_N4W_LINES }, { CD_N4WVAL + 12, 1, S_N4W_TEAMS },
-        { CD_N4WVAL + 13, 1, S_N4W_GOALIES }, { CD_N4WVAL + 14, 1, S_N4W_SKATING }, { CD_N4WVAL + 15, 1, S_N4W_SKATING },
-        { CD_N4WVAL + 16, 1, S_N4W_SKATING }, { CD_N4WVAL + 17, 1, S_N4W_TEAMS },
-        { CD_N4WVAL + 18, 1, S_N4W_PENALTIES }, { CD_N4WVAL + 19, 1, S_N4W_PENALTIES }, { CD_N4WVAL + 20, 1, S_N4W_LINES },
-        { CD_N4WVAL + 21, 1, S_N4W_SKATING }, { CD_N4WVAL + 22, 1, S_N4W_SKATING }, { CD_N4WVAL + 23, 1, S_N4W_CHECKING },
-        { CD_N4WVAL + 24, 1, S_N4W_LINES }, { CD_N4WVAL + 25, 1, S_N4W_SKATING }, { CD_N4WVAL + 26, 1, S_N4W_SKATING },
-        { CD_N4WVAL + 27, 1, S_N4W_LEAGUE },
-        { CD_N4WVAL + 28, 1, S_FIGHTING }, { CD_N4WVAL + 29, 1, S_FIGHTING }, { CD_N4WVAL + 30, 1, S_FIGHTING },
-        { CD_N4WVAL + 31, 1, S_FIGHTING }, { CD_N4WVAL + 32, 1, S_FIGHTING }, { CD_N4WVAL + 33, 1, S_FIGHTING },
-        { CD_N4WVAL + 34, 1, S_N4W_PENALTIES }, { CD_N4WVAL + 35, 1, S_N4W_SCORING },
-        { CD_N4WVAL + 36, 1, S_N4W_LEAGUE }, { CD_N4WVAL + 37, 1, S_N4W_LEAGUE },
-        { CD_WHITEICE, 3, S_RINK_ICE }, { CD_RINKLINES, 3, S_RINK_ICE }, { CD_ARENAS, 3, S_RINK_ICE }, { CD_BENCHFLOOR, 3, S_RINK_ICE },
-        { CD_PCSPRITES, 3, S_RINK_PLAYERS }, { CD_PCPHOTOS, 3, S_RINK_PLAYERS },
-        { CD_WIDESCREEN, 3, S_RINK_SCREEN },
-        { CD_TICKER, 4, S_SCOREBOARD }, { CD_SCORE92, 4, S_SCOREBOARD }, { CD_BOX, 4, S_SCOREBOARD },
-        { CD_MUSIC, 5, S_SOUND_MUSIC }, { CD_ORGAN, 5, S_SOUND_MUSIC },
-        { CD_SFX, 5, S_SOUND_EFFECTS }, { CD_SFXALL, 5, S_SOUND_EFFECTS },
-        { CD_CROWD, 5, S_SOUND_CROWD }, { CD_CROWD_CARTVOL, 5, S_SOUND_CROWD }, { CD_CROWD_CD, 5, S_SOUND_CROWD }, { CD_CROWD_CDVOL, 5, S_SOUND_CROWD },
-        { CD_VOICE, 5, S_SOUND_VOICE },
+    static const char *const group_sec_id[EXT_GROUPS] = { "rosters", "gameplay", "referee", "rink", "scoreboard", "sound", "segacd", "developer" };
+    static const struct { int row, group; const char *sec; } layout[] = {
+        { CD_ROSTERS, 0, "rosters" }, { CD_ROSTERMENU, 0, "rosters" }, { CD_SEASON, 0, "rosters" },
+        { CD_FAKESHOT, 1, "moves" }, { CD_FAKESHOT + 1, 1, "moves" }, { CD_SHOTBLOCK, 1, "moves" },
+        { CD_LINES, 1, "lines" }, { CD_EXTRABTN, 1, "lines" }, { CD_BTNICONS, 1, "lines" },
+        { CD_FIGHT, 1, "fighting" }, { CD_FIGHTRATE, 1, "fighting" }, { CD_FIX0 + FIX_INSTIGATOR, 1, "fighting" },
+        { CD_CPU, 1, "computer" },
+        { CD_WEIGHT, 1, "cartbugs" },
+        { CD_NOSE, 1, "nose4web" },
+        { CD_FIX0 + FIX_COMEBACK, 1, "n4w-scoring" }, { CD_FIX0 + FIX_ASSIST2, 1, "n4w-scoring" }, { CD_FIX0 + FIX_REGAINASSIST, 1, "n4w-scoring" },
+        { CD_FIX0 + FIX_ONETIMERASSIST, 1, "n4w-scoring" }, { CD_FIX0 + FIX_STICKSHOTS, 1, "n4w-scoring" },
+        { CD_FIX0 + FIX_AGGRESSION, 1, "n4w-checking" }, { CD_FIX0 + FIX_BCHECK, 1, "n4w-checking" }, { CD_FIX0 + FIX_REPEATCHECK, 1, "n4w-checking" },
+        { CD_FIX0 + FIX_PSTABLE, 1, "n4w-penalties" }, { CD_FIX0 + FIX_PENALTYSHOT, 1, "n4w-penalties" }, { CD_FIX0 + FIX_BENCHHOP, 1, "n4w-penalties" },
+        { CD_FIX0 + FIX_SHORTHANDED, 1, "n4w-penalties" },
+        { CD_FIX0 + FIX_AWARENESS, 1, "n4w-skating" }, { CD_FIX0 + FIX_ROCKETPASS, 1, "n4w-skating" }, { CD_FIX0 + FIX_RUNAWAY, 1, "n4w-skating" },
+        { CD_FIX0 + FIX_POWERPLAY, 1, "n4w-teams" },
+        { CD_FIX0 + FIX_ORGAN, 1, "n4w-sound" },
+        { CD_FIX0 + FIX_FODOTS, 1, "n4w-league" }, { CD_FIX0 + FIX_HYBRIDICING, 1, "n4w-league" },
+        { CD_FIX0 + FIX_GREENFAN, 1, "n4w-looks" },
+        { CD_FIX0 + FIX_NOICING, 1, "n4w-league" }, { CD_FIX0 + FIX_OFFLINESC1, 1, "n4w-lines" },
+        { CD_FIX0 + FIX_SNIPING, 1, "n4w-scoring" }, { CD_FIX0 + FIX_SHOTSCATTER, 1, "n4w-scoring" },
+        { CD_FIX0 + FIX_GOALIETURN, 1, "n4w-goalies" }, { CD_FIX0 + FIX_GOALIEBLADE, 1, "n4w-goalies" }, { CD_FIX0 + FIX_BLINDRING, 1, "n4w-goalies" },
+        { CD_FIX0 + FIX_CENTREDEF, 1, "n4w-skating" }, { CD_FIX0 + FIX_CROWD, 1, "n4w-skating" },
+        { CD_N4WVAL + 0, 1, "n4w-goalies" }, { CD_N4WVAL + 1, 1, "n4w-goalies" }, { CD_N4WVAL + 2, 1, "n4w-goalies" },
+        { CD_N4WVAL + 3, 1, "n4w-goalies" }, { CD_N4WVAL + 4, 1, "n4w-goalies" },
+        { CD_N4WVAL + 5, 1, "n4w-skating" }, { CD_N4WVAL + 6, 1, "n4w-skating" }, { CD_N4WVAL + 7, 1, "n4w-skating" },
+        { CD_N4WVAL + 8, 1, "n4w-skating" }, { CD_N4WVAL + 9, 1, "n4w-skating" },
+        { CD_N4WVAL + 10, 1, "n4w-penalties" }, { CD_N4WVAL + 11, 1, "n4w-lines" }, { CD_N4WVAL + 12, 1, "n4w-teams" },
+        { CD_N4WVAL + 13, 1, "n4w-goalies" }, { CD_N4WVAL + 14, 1, "n4w-skating" }, { CD_N4WVAL + 15, 1, "n4w-skating" },
+        { CD_N4WVAL + 16, 1, "n4w-skating" }, { CD_N4WVAL + 17, 1, "n4w-teams" },
+        { CD_N4WVAL + 18, 1, "n4w-penalties" }, { CD_N4WVAL + 19, 1, "n4w-penalties" }, { CD_N4WVAL + 20, 1, "n4w-lines" },
+        { CD_N4WVAL + 21, 1, "n4w-skating" }, { CD_N4WVAL + 22, 1, "n4w-skating" }, { CD_N4WVAL + 23, 1, "n4w-checking" },
+        { CD_N4WVAL + 24, 1, "n4w-lines" }, { CD_N4WVAL + 25, 1, "n4w-skating" }, { CD_N4WVAL + 26, 1, "n4w-skating" },
+        { CD_N4WVAL + 27, 1, "n4w-league" },
+        { CD_N4WVAL + 28, 1, "fighting" }, { CD_N4WVAL + 29, 1, "fighting" }, { CD_N4WVAL + 30, 1, "fighting" },
+        { CD_N4WVAL + 31, 1, "fighting" }, { CD_N4WVAL + 32, 1, "fighting" }, { CD_N4WVAL + 33, 1, "fighting" },
+        { CD_N4WVAL + 34, 1, "n4w-penalties" }, { CD_N4WVAL + 35, 1, "n4w-scoring" },
+        { CD_N4WVAL + 36, 1, "n4w-league" }, { CD_N4WVAL + 37, 1, "n4w-league" },
+        { CD_WHITEICE, 3, "rink-ice" }, { CD_RINKLINES, 3, "rink-ice" }, { CD_ARENAS, 3, "rink-ice" }, { CD_BENCHFLOOR, 3, "rink-ice" },
+        { CD_PCSPRITES, 3, "rink-players" }, { CD_PCPHOTOS, 3, "rink-players" },
+        { CD_WIDESCREEN, 3, "rink-screen" },
+        { CD_TICKER, 4, "scoreboard" }, { CD_SCORE92, 4, "scoreboard" }, { CD_BOX, 4, "scoreboard" },
+        { CD_MUSIC, 5, "sound-music" }, { CD_ORGAN, 5, "sound-music" },
+        { CD_SFX, 5, "sound-effects" }, { CD_SFXALL, 5, "sound-effects" },
+        { CD_CROWD, 5, "sound-crowd" }, { CD_CROWD_CARTVOL, 5, "sound-crowd" }, { CD_CROWD_CD, 5, "sound-crowd" }, { CD_CROWD_CDVOL, 5, "sound-crowd" },
+        { CD_VOICE, 5, "sound-voice" },
         /* (the Sega CD's rules: cd_rows' first) */
-        { 0, 6, S_SEGACD_PLAY }, { 1, 6, S_SEGACD_PLAY }, { 2, 6, S_SEGACD_PLAY }, { 8, 6, S_SEGACD_PLAY },
-        { 5, 6, S_SEGACD_LOOK }, { CD_SCREENS, 6, S_SEGACD_LOOK }, { CD_TITLE, 6, S_SEGACD_LOOK }, { CD_PHOTOS, 6, S_SEGACD_LOOK },
-        { CD_CAREER, 6, S_SEGACD_LOOK },
-        { 6, 6, S_SEGACD_SOUND }, { 7, 6, S_SEGACD_SOUND },
-        { CD_INTRO, 6, S_SEGACD_MOVIE }, { CD_DEDITHER, 6, S_SEGACD_MOVIE }, { CD_SMOOTH, 6, S_SEGACD_MOVIE }, { CD_COLOUR, 6, S_SEGACD_MOVIE },
-        { CD_SPLIT, 6, S_SEGACD_MOVIE }, { CD_MOVIELOOK, 6, S_SEGACD_MOVIE },
-        { 3, 6, S_SEGACD_FIXES }, { 4, 6, S_SEGACD_FIXES },
-        { CD_FIGHTCHEAT, 7, S_DEBUG }, { CD_DEBUGPER, 7, S_DEBUG },
+        { 0, 6, "segacd-play" }, { 1, 6, "segacd-play" }, { 2, 6, "segacd-play" }, { 8, 6, "segacd-play" },
+        { 5, 6, "segacd-look" }, { CD_SCREENS, 6, "segacd-look" }, { CD_TITLE, 6, "segacd-look" }, { CD_PHOTOS, 6, "segacd-look" },
+        { CD_CAREER, 6, "segacd-look" },
+        { 6, 6, "segacd-sound" }, { 7, 6, "segacd-sound" },
+        { CD_INTRO, 6, "segacd-movie" }, { CD_DEDITHER, 6, "segacd-movie" }, { CD_SMOOTH, 6, "segacd-movie" }, { CD_COLOUR, 6, "segacd-movie" },
+        { CD_SPLIT, 6, "segacd-movie" }, { CD_MOVIELOOK, 6, "segacd-movie" },
+        { 3, 6, "segacd-fixes" }, { 4, 6, "segacd-fixes" },
+        { CD_FIGHTCHEAT, 7, "developer" }, { CD_DEBUGPER, 7, "developer" },
     };
     static int order[CD_OPTS + EXT_ROWS_MAX];
     int norder = 0;
@@ -1872,10 +1910,10 @@ static void game_page_init(void)
             int first = norder;
             if (k < 0) {                                  /* (an extension's rows that come first) */
                 for (int x = 0; x < ext_n; x++)
-                    if (!placed[x] && ext_r[x].group == g && ext_r[x].after && !*ext_r[x].after) { order[norder++] = CD_OPTS + x; placed[x] = 1; cd_opts[CD_OPTS + x].group = group_sec[g]; }
+                    if (!placed[x] && ext_r[x].group == g && ext_r[x].after && !*ext_r[x].after) { order[norder++] = CD_OPTS + x; placed[x] = 1; cd_opts[CD_OPTS + x].group = SEC_FIND(group_sec_id[g]); }
             } else {
                 if (layout[k].group != g) continue;
-                cd_opts[layout[k].row].group = layout[k].sec;
+                cd_opts[layout[k].row].group = ROW_SEC(layout[k].row, layout[k].sec);
                 order[norder++] = layout[k].row;
             }
             for (int at = first; at < norder; at++)       /* (the row, then each row that names it: an extension's may name another's; it joins that row's section) */
@@ -1887,7 +1925,7 @@ static void game_page_init(void)
                     }
         }
         for (int x = 0; x < ext_n; x++)
-            if (!placed[x] && ext_r[x].group == g) { order[norder++] = CD_OPTS + x; placed[x] = 1; cd_opts[CD_OPTS + x].group = group_sec[g]; }
+            if (!placed[x] && ext_r[x].group == g) { order[norder++] = CD_OPTS + x; placed[x] = 1; cd_opts[CD_OPTS + x].group = SEC_FIND(group_sec_id[g]); }
     }
     for (int x = 0; x < ext_n; x++) if (!placed[x]) { order[norder++] = CD_OPTS + x; cd_opts[CD_OPTS + x].group = -1; }   /* (a group past the page's: on the first page) */
     for (int x = 0; x < ext_n; x++) {                     /* (a row that names its section: there, in the order above) */
@@ -1895,9 +1933,33 @@ static void game_page_init(void)
         if (f >= 0) cd_opts[CD_OPTS + x].group = f;
         else if (ext_r[x].section) fprintf(stderr, "Game page: row %s names an unknown section %s\n", ext_r[x].key, ext_r[x].section);
     }
+    /* a ROM mod that is three rows or more here (its settings, each a row): a page of its own in its section, titled as the
+     * ROM's menu titles it, so no page holds more than the ROM's (nine) */
+    for (int t = 0; t < MT_MODS && nsecs < OB_GAME_SECTIONS_MAX; t++) {
+        int n = 0, sec = -1;
+        for (int q = 0; q < N_ROW_MODS; q++)
+            if (!strcmp(row_mods[q].mod, mt_mods[t].name))
+                for (int rr = 0; rr < CD_OPTS; rr++) if (cd_opts[rr].key && !strcmp(cd_opts[rr].key, row_mods[q].key)) { n++; sec = cd_opts[rr].group; }
+        if (n < 3) continue;
+        for (int q = 0; q < N_ROW_MODS; q++)
+            if (!strcmp(row_mods[q].mod, mt_mods[t].name))
+                for (int rr = 0; rr < CD_OPTS; rr++) if (cd_opts[rr].key && !strcmp(cd_opts[rr].key, row_mods[q].key)) cd_opts[rr].group = nsecs;
+        secs[nsecs] = (ob_game_section){ mt_mods[t].title, sec, NULL };
+        ids[nsecs++] = mt_mods[t].name;
+    }
     #undef SEC_FIND
+    #undef SEC_ADD
+    #undef ROW_SEC
+    #undef N_ROW_MODS
     ob_game_set_order(order, norder);
     ob_game_set_sections(secs, nsecs);
+    if (getenv("NHL94_GAME_TREE")) {                     /* (a test's look at the tree: each section, then its rows) */
+        for (int t = 0; t < nsecs; t++) {
+            int d = 0; for (int u = secs[t].parent; u >= 0; u = secs[u].parent) d++;
+            fprintf(stderr, "%*s[%s] %s\n", 2 * d, "", ids[t], secs[t].title);
+            for (int k = 0; k < norder; k++) if (cd_opts[order[k]].group == t && cd_opts[order[k]].label) fprintf(stderr, "%*s  %s (%s)\n", 2 * d, "", cd_opts[order[k]].label, cd_opts[order[k]].key);
+        }
+    }
     page_cartridge = pv[0];
     ob_game_set_counted(page_counted);
     ob_game_ops ops = { NULL, cd_opts, CD_OPTS + ext_n, cd_changed, NULL, presets, 3 };

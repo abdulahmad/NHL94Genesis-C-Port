@@ -27,7 +27,7 @@ game's headers directly.
 
 | Call | When |
 |---|---|
-| `ext_rows`, `ext_row_changed` | the Game page's extra rows: key, label, choices, default, online behaviour, a value for each preset (Recommended, Cartridge, Sega CD), the group and the row it follows ("" the group's first), its help line, and the game rule it sets if any; its sub-page (`section`: a section id of the game's, from NHL94Genesis `mods/sections.json`, or the extension's own; NULL: the section of the row it follows, else its group's) |
+| `ext_rows`, `ext_row_changed` | the Game page's extra rows: key, label, choices, default, online behaviour, a value for each preset (Recommended, Cartridge, Sega CD), the group and the row it follows ("" the group's first), its help line, and the game rule it sets if any; its sub-page (`section`: a section id of the game's, from `native/mods_catalog.json` (the NHL 94 Genesis ROM's mods tree: `python3 -I tools/mods_tree.py`), or the extension's own; NULL: the section of the row it follows, else its group's) |
 | `ext_sections` | the extension's own Game sub-pages: id, title, parent section id (NULL: the first page), help line; shown after the game's own under the same parent, only with rows in them |
 | `ext_rules` | the extension's game rules, put in the rule numbers `src/rules.h` leaves free (their `rules.<key>` in settings.ini, `--rule key=value`); it may also give one of the game's rules more choices after the game's own (Fake shot and Drop pass: choice 2 on) |
 | `ext_start`, `ext_frame` | the window: its files looked for as the Game page is made; work at each shown frame (a row's label is read again each frame, so it can say a file was not found) |
