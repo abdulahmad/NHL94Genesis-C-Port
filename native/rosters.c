@@ -157,7 +157,8 @@ struct team {
     /* its art from the folder (art/): its logo (and the logo's colours), its banners, its centre ice */
     uint8_t logo[ART_LOGO * ART_LOGO], banners[ART_BANNER_H * ART_BANNER_W], ice[ICE_MAX];
     uint16_t logo_pal[16];
-    int has_logo, has_banners, has_ice, ice_crowd, ice_w, ice_h;   /* (ice_w/h: art/ice/ picture size; ice_crowd: crowd palette) */
+    int has_logo, has_banners, has_ice, ice_crowd, ice_w, ice_h, ice_full;   /* (ice_w/h: art/ice/ picture size; ice_crowd: crowd palette;
+                                                                             * ice_full: a whole-circle picture, art/ice/full or art/ice/realistic) */
     /* its logo and centre ice in full colour (art/logos/rgba/ABBR.png 48 x 48, art/ice/rgba/ABBR.png up to 128 x 128, centred on the
      * game's centre ice): drawn over the game's own, pixel for pixel, blended into what is behind them (logocolor.c) */
     uint32_t logo_rgba[ART_LOGO * ART_LOGO], ice_rgba[ICE_MAX];
@@ -1065,13 +1066,13 @@ static int read_art(const char *dir, struct folder *L)
             T->has_banners = 1;
         }
         const char *ik = "ice";
-        const int full_ice = !strcmp(rosters_ice_kind, "ice/full");
+        const int full_ice = rosters_ice_whole(rosters_ice_kind);
         const int pw = full_ice ? 0 : iw, ph = full_ice ? 0 : ih;
         if (strcmp(rosters_ice_kind, "ice")) {           /* (another crest of the set's, where it has one) */
             if ((r = art_png(dir, rosters_ice_kind, T->abbr, &p, pw, ph)) < 0) return -1;
             if (r) { ik = rosters_ice_kind; mdrt_png_free(&p); }
         }
-        if ((r = art_png(dir, ik, T->abbr, &p, strcmp(ik, "ice/full") ? iw : pw, strcmp(ik, "ice/full") ? ih : ph)) < 0)
+        if ((r = art_png(dir, ik, T->abbr, &p, !rosters_ice_whole(ik) ? iw : pw, !rosters_ice_whole(ik) ? ih : ph)) < 0)
             return -1;
         if (r) {
             snprintf(path, sizeof path, "%s/art/%s/%s.png", dir, ik, T->abbr);
@@ -1079,13 +1080,14 @@ static int read_art(const char *dir, struct folder *L)
              * all of one line: art_ice_make_full keeps the rink line's cells on line 0, so the red line stays the rink's) */
             uint16_t pal32[32];
             for (int k = 0; k < 32; k++) pal32[k] = k < 16 ? ice_pal[k] : 0xFFFF;
-            r = art_indexes(path, &p, 0, 0, p.width, p.height, !strcmp(ik, "ice/full") ? pal32 : ice_pal, !strcmp(ik, "ice/full") ? 32 : 16, 0, T->ice);
+            r = art_indexes(path, &p, 0, 0, p.width, p.height, rosters_ice_whole(ik) ? pal32 : ice_pal, rosters_ice_whole(ik) ? 32 : 16, 0, T->ice);
             T->ice_crowd = r == 0 && art_ice_crowd(cs, &p);
             mdrt_png_free(&p);
             if (r < 0) return fail("%s", art_error());
             T->ice_w = p.width;
             T->ice_h = p.height;
             T->has_ice = 1;
+            T->ice_full = rosters_ice_whole(ik);
         }
         if ((r = art_png(dir, "logos/rgba", T->abbr, &p, ART_LOGO, ART_LOGO)) < 0) return -1;
         if (r) { memcpy(T->logo_rgba, p.rgba, sizeof(uint32_t) * ART_LOGO * ART_LOGO); T->has_logo_rgba = 1; mdrt_png_free(&p); }
@@ -1629,6 +1631,9 @@ static unsigned cell_line(const uint8_t *own, int c)
  * with its banners' tiles and map rows after the cartridge's 28 (plain tiles, as the game loads
  * them for the playoff tree), and every team's TeamBitmaps banner (the setup screen draws them
  * one at a time) */
+/* (whole-circle kinds: art/ice/full = logo + arena text + ring, art/ice/realistic = logo alone in the stock ring;
+ * both 128 x 96, packed by art_ice_make_full) */
+int rosters_ice_whole(const char *kind) { return !strcmp(kind, "ice/full") || !strcmp(kind, "ice/realistic"); }
 const char *rosters_ice_kind = "ice";                   /* (romleague --ice turned: a set's art/ice/turned crests when it has them) */
 int rosters_rom_photos_cart;
 uint8_t *rosters_cphotos;
@@ -1908,7 +1913,7 @@ static int build(struct folder *L, const uint8_t *c, struct built *B)
         }
         if (T->has_ice) {
             int w, h;
-            const int full = !strcmp(rosters_ice_kind, "ice/full");
+            const int full = T->ice_full;            /* (a team with no picture of the kind keeps its 24-tile crest) */
             static uint8_t ice_full[ART_ICE_BYTES_FULL];
             size_t ice_len = 0;
             const uint8_t *ice_bytes = asset;
