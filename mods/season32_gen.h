@@ -422,7 +422,7 @@ void sg32_SeasonBackdropWin(int entry);
 void sg32_SeasonFramesWin(int entry);
 void sg32_SeasonReadJoy3(int entry);
 void sg32_TickerSetScore(int entry);
-void sg32_134312(int entry);
+void sg32_13431A(int entry);
 void sg32_TickerHLResult(int entry);
 void sg32_TickerReal(int entry);
 void sg32_TickerPerLabel(int entry);
@@ -512,12 +512,12 @@ void sg32_SaveMapVBExit(int entry);
 #define SX32_GetGoalieAwardStats 0xB212C2u
 #define SX32_GetAwardGoals 0xB21370u
 #define SX32_GetAwardAssists 0xB213AAu
-#define SX32_SramOut 0xB34462u
-#define SX32_InitSaveRAM 0xB344BAu
-#define SX32_ClearSRAM 0xB344CCu
-#define SX32_WriteSRAM 0xB344DEu
-#define SX32_MakeSRAMChecksum 0xB344F0u
-#define SX32_ReadSRAM 0xB34502u
+#define SX32_SramOut 0xB3446Au
+#define SX32_InitSaveRAM 0xB344C2u
+#define SX32_ClearSRAM 0xB344D4u
+#define SX32_WriteSRAM 0xB344E6u
+#define SX32_MakeSRAMChecksum 0xB344F8u
+#define SX32_ReadSRAM 0xB3450Au
 #define SX32_SaveCreateName_0 0xB01AB8u
 #define SX32_SaveNewName 0xB01B52u
 #define SX32_SaveNameOk 0xB01BD4u
@@ -1058,15 +1058,15 @@ void sg32_SaveMapVBExit(int entry);
 #define SX32_SeasonReadJoy3 0xB32120u
 #define SX32_SeasonReadJoy4 0xB3212Cu
 #define SX32_SeasonNoPad 0xB32138u
-#define SX32_TickerSetScore 0xB3427Au
-#define SX32_X134312 0xB34312u
-#define SX32_TickerHLResult 0xB34330u
-#define SX32_TickerReal 0xB343DEu
-#define SX32_TickerFinal 0xB343F4u
-#define SX32_TickerPerLabel 0xB343FCu
-#define SX32_SramIn 0xB34440u
-#define SX32_SaveMapVB 0xB34480u
-#define SX32_SaveMapVBExit 0xB344A4u
+#define SX32_TickerSetScore 0xB34282u
+#define SX32_X13431A 0xB3431Au
+#define SX32_TickerHLResult 0xB34338u
+#define SX32_TickerReal 0xB343E6u
+#define SX32_TickerFinal 0xB343FCu
+#define SX32_TickerPerLabel 0xB34404u
+#define SX32_SramIn 0xB34448u
+#define SX32_SaveMapVB 0xB34488u
+#define SX32_SaveMapVBExit 0xB344ACu
 #define SD32_SeasonSchedule 0xB00000u
 #define SD32_SeasonScheduleEndAt 0xB01000u
 #define SD32_SeasonFormat 0xB134B4u
@@ -1143,7 +1143,7 @@ void sg32_SaveMapVBExit(int entry);
 #define SQ32_SeasonSaveEnd 0x9824u
 #define SEASON32_DELTA 0xA00000u
 #define SEASON32_LO 0xB00000u
-#define SEASON32_HI 0xB358CEu
+#define SEASON32_HI 0xB358D6u
 extern const struct season_entry season32_entries[]; extern const unsigned season32_nentries;
 extern const struct season_data season32_data[]; extern const unsigned season32_ndata;
 extern const struct season_pic season32_pics[]; extern const unsigned season32_npics;

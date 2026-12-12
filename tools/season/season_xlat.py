@@ -34,6 +34,7 @@ EXT_AT = [('PickSeasonStartDay', 0), ('ReadDayGames', 1), ('SeasonGameStart', 0)
           ('CalendarScreen', 0), ('DrawCalendar', 0), ('ReadCalendarPad', 0),
           ('GamesToday', 0), ('DrawGamesToday', 0), ('ReadGamesTodayPad', 0),
           ('HighlightsScreen', 0), ('DrawHighlightPage', 0), ('ReadHighlightsPad', 0),
+          ('SeasonHLApply', 0), ('SeasonHLApply', 1),   # (the highlights' changed results being saved: a league copy keeps them)
           ('LeagueLeadersScreen', 0), ('DrawLeaderRows', 0), ('ReadLeadersPad', 0),
           ('SeasonTeamStatsRun', 0), ('PrintSeasonTeamStats', 0),
           ('SeasonStatsList', 0), ('DrawSeasonStatsList', 0), ('SeasonStatsListScroll', 0)]
@@ -536,7 +537,7 @@ def main(season_lst, season_bin, retail_lst, out_c, out_h, variant=''):
             H.append('#define SX%s_%s 0x%Xu' % (V, n, (a + DELTA) & 0xFFFFFFFF))
     if not V:
         H.append('/* the places an extension may act (native/ext.h ext_season_at: the routine it names) and data it may read */')
-        for n, ret in EXT_AT:
+        for n in dict.fromkeys(n for n, ret in EXT_AT):   # (a place hooked at its start and its return: one name)
             H.append('#define SA_%s 0x%Xu' % (n, (lab[n] + DELTA) & 0xFFFFFFFF))
     for n in EXT_DATA:
         if n in lab: H.append('#define SD%s_%s 0x%Xu' % (V, n, (lab[n] + DELTA) & 0xFFFFFFFF))

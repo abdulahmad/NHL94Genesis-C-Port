@@ -457,7 +457,7 @@ void sg_SeasonBackdropWin(int entry);
 void sg_SeasonFramesWin(int entry);
 void sg_SeasonReadJoy3(int entry);
 void sg_TickerSetScore(int entry);
-void sg_132926(int entry);
+void sg_13292E(int entry);
 void sg_TickerHLResult(int entry);
 void sg_TickerReal(int entry);
 void sg_TickerPerLabel(int entry);
@@ -546,12 +546,12 @@ void sg_SaveMapVBExit(int entry);
 #define SX_GetGoalieAwardStats 0x91F8D6u
 #define SX_GetAwardGoals 0x91F984u
 #define SX_GetAwardAssists 0x91F9BEu
-#define SX_SramOut 0x932A76u
-#define SX_InitSaveRAM 0x932ACEu
-#define SX_ClearSRAM 0x932AE0u
-#define SX_WriteSRAM 0x932AF2u
-#define SX_MakeSRAMChecksum 0x932B04u
-#define SX_ReadSRAM 0x932B16u
+#define SX_SramOut 0x932A7Eu
+#define SX_InitSaveRAM 0x932AD6u
+#define SX_ClearSRAM 0x932AE8u
+#define SX_WriteSRAM 0x932AFAu
+#define SX_MakeSRAMChecksum 0x932B0Cu
+#define SX_ReadSRAM 0x932B1Eu
 #define SX_SaveCreateName_0 0x9013FEu
 #define SX_SaveNewName 0x901498u
 #define SX_SaveNameOk 0x90151Au
@@ -1062,15 +1062,15 @@ void sg_SaveMapVBExit(int entry);
 #define SX_SeasonReadJoy3 0x930734u
 #define SX_SeasonReadJoy4 0x930740u
 #define SX_SeasonNoPad 0x93074Cu
-#define SX_TickerSetScore 0x93288Eu
-#define SX_X132926 0x932926u
-#define SX_TickerHLResult 0x932944u
-#define SX_TickerReal 0x9329F2u
-#define SX_TickerFinal 0x932A08u
-#define SX_TickerPerLabel 0x932A10u
-#define SX_SramIn 0x932A54u
-#define SX_SaveMapVB 0x932A94u
-#define SX_SaveMapVBExit 0x932AB8u
+#define SX_TickerSetScore 0x932896u
+#define SX_X13292E 0x93292Eu
+#define SX_TickerHLResult 0x93294Cu
+#define SX_TickerReal 0x9329FAu
+#define SX_TickerFinal 0x932A10u
+#define SX_TickerPerLabel 0x932A18u
+#define SX_SramIn 0x932A5Cu
+#define SX_SaveMapVB 0x932A9Cu
+#define SX_SaveMapVBExit 0x932AC0u
 /* the places an extension may act (native/ext.h ext_season_at: the routine it names) and data it may read */
 #define SA_PickSeasonStartDay 0x90E77Eu
 #define SA_ReadDayGames 0x90F032u
@@ -1097,6 +1097,7 @@ void sg_SaveMapVBExit(int entry);
 #define SA_HighlightsScreen 0x909072u
 #define SA_DrawHighlightPage 0x9092CCu
 #define SA_ReadHighlightsPad 0x909230u
+#define SA_SeasonHLApply 0x90F4D6u
 #define SA_LeagueLeadersScreen 0x918C98u
 #define SA_DrawLeaderRows 0x919848u
 #define SA_ReadLeadersPad 0x919038u
@@ -1116,7 +1117,7 @@ void sg_SaveMapVBExit(int entry);
 #define SD_CalOpponentMap 0x913EF0u
 #define SEASON_DELTA 0x800000u
 #define SEASON_LO 0x900000u
-#define SEASON_HI 0x933EE2u
+#define SEASON_HI 0x933EEAu
 struct season_entry { uint32_t addr; void (*fn)(int); int entry; };
 struct season_data { uint32_t addr; uint32_t size; const uint8_t *bytes; };
 struct season_pic { uint32_t addr; uint32_t size; const char *file; };
