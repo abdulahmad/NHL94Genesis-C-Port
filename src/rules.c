@@ -58,6 +58,8 @@ int n4w_number(int rule, int choice)
         [RULE_N4W_FIGHT_MOMENTUM - RULE_N4W_GOALIE_HOLD] = { 1, 2 },
         [RULE_N4W_INJURY_NAMES - RULE_N4W_GOALIE_HOLD] = { 1 },
         [RULE_N4W_SHOOTOUT_INJ - RULE_N4W_GOALIE_HOLD] = { 1 },
+        [RULE_N4W_OT_SKATERS - RULE_N4W_GOALIE_HOLD] = { 1, 2 },
+        [RULE_N4W_OT_LENGTH - RULE_N4W_GOALIE_HOLD] = { 300, 180, 1200 },
     };
     return n[rule - RULE_N4W_GOALIE_HOLD][choice - 1];
 }

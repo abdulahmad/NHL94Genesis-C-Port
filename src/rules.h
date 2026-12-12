@@ -130,7 +130,9 @@ enum {
     RULE_N4W_FIGHT_MOMENTUM,    /* the fight's winner's team plays this many Agility and Speed steps better for 90 s: 0, 1, 2 */
     RULE_N4W_INJURY_NAMES,      /* 1: an injuring hit's penalty is Elbowing, Kneeing or Boarding at random (pen_addr: $3E-$42), not Roughing */
     RULE_N4W_SHOOTOUT_INJ,      /* 1: a skater out injured gives his shootout turn to the same place on the next line set */
-#define RULE_N4W_LAST RULE_N4W_SHOOTOUT_INJ
+    RULE_N4W_OT_SKATERS,        /* overtime skaters fewer: 0, 1 (4 on 4), 2 (3 on 3); a penalty one more, never below 3 (n4w_ot_target) */
+    RULE_N4W_OT_LENGTH,         /* a regular season overtime's seconds: 600 (the cartridge's), 300, 180, 1200 */
+#define RULE_N4W_LAST RULE_N4W_OT_LENGTH
     RULE_SPARE_69,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_COUNT
 };

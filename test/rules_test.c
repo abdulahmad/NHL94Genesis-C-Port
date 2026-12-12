@@ -74,6 +74,26 @@ static void nose4web(void)
     for (int r = RULE_N4W_GOALIE_HOLD; r <= RULE_N4W_LAST; r++)   /* (every choice a number, and as many numbers as choices) */
         for (int c = 1; c < rule_options[r].count; c++) CHECK(n4w_number(r, c) > 0 || (r == RULE_N4W_BURST_COST && c == 2));
     classic_rules();
+    {                                                      /* (overtime skaters: 6 less the choice less the box, at least 4) */
+        struct Team ot;
+        memset(&ot, 0, sizeof ot);
+        rules[RULE_N4W_OT_SKATERS] = 1;
+        CHECK(n4w_ot_target(&ot) == 5);
+        rules[RULE_N4W_OT_SKATERS] = 2;
+        CHECK(n4w_ot_target(&ot) == 4);
+        rules[RULE_N4W_OT_SKATERS] = 1;
+        ot.tmpdst[3] = 0x2000 | 120;                       /* one in the box */
+        ot.tmpdst[4] = 0x4000 | 300;                       /* a coincidental major: not counted */
+        CHECK(n4w_ot_target(&ot) == 4);
+        ot.tmpdst[5] = 0x2000 | 60;
+        CHECK(n4w_ot_target(&ot) == 4);                    /* never below 4 */
+        rules[RULE_N4W_OT_SKATERS] = 0;
+        CHECK(pen_addr(0x12) < 0x100000 && rom_ptr(pen_addr(0x12))[0] == 0x0A);   /* (injury penalty names: Roughing's data, */
+        const uint8_t *k = rom_ptr(pen_addr(0x40));        /*  the port's own Kneeing at $40) */
+        CHECK(k[0] == 0x0A && k[1] == 0x02 && k[3] == 0x0A && memcmp(k + 4, "Kneeing", 7) == 0 && k[12] == 0 && k[13] == 4);
+        CHECK(memcmp(rom_ptr(pen_addr(0x42)) + 4, "Boarding", 8) == 0 && memcmp(rom_ptr(pen_addr(0x3E)) + 4, "Elbowing", 8) == 0);
+    }
+    classic_rules();
     struct Team tm;
     static const int gg[] = { 3, 2, 1, 2, 1 };             /* C to B to A to B to A */
     memset(&tm, 0, sizeof tm);
