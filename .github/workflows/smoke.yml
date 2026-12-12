@@ -33,6 +33,8 @@ jobs:
           [ -z "$bad" ] || { echo "$bad"; exit 1; }
       - name: every Game page row is in the option by view check
         run: python3 -I tools/viewcheck.py --rows
+      - name: the Game page tree is the NHL 94 Genesis ROM's mods tree (native/mods_catalog.json, tools/mods_tree.py)
+        run: python3 -I tools/mods_tree.py --check
   rom:
     runs-on: ubuntu-latest
     env:

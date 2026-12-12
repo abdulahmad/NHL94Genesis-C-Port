@@ -242,7 +242,7 @@ keeps its game's rules. Off, the game is the original exactly.
   falls easily. *On*, the weights are summed in full. *NOSE4Web*, a pad player's check counts from 120 as the
   computer's does (the cartridge doubles it for him), so the byte never wraps: the NHL 94 Genesis ROM's
   `nose4webweightfix` mod.
-- **NOSE4Web fixes** (Game page row, Fixes > NOSE4Web; *Recommended* in Recommended, off in Cartridge and Sega CD): bug fixes found by
+- **NOSE4Web fixes** (Game page, Fixes > NOSE4Web, its *Tick on these pages* row; *Recommended* in Recommended, off in Cartridge and Sega CD): bug fixes found by
   the NHL94 Match Viewer project and brought to NHL 94 ROMs by NOSE4Web (Tickenest), the NHL 94 Genesis ROM's `nose4web` mods,
   written here from their descriptions (our own code: NHL94Genesis `docs/NOSE4WEB.md`). *Recommended* turns on all but the
   runaway speed fix (a fun bug) and the instigator's minor; *All* every one; *Custom* keeps the rows as you set them. Each fix has its own row on the NOSE4Web page's sub-pages
@@ -259,6 +259,10 @@ keeps its game's rules. Off, the game is the original exactly.
   src/rules.h `RULE_N4W_*`): Goalies (hold before the whistle, after a dive catch; a pad goalie's width, how far out, how far he
   carries the puck), Skating and passing (tiring, bench rest, a burst's cost and push, stopping and turning), Penalties (seconds a
   penalty minute), Lines (the faceoff line change box) and Team ratings (hot and cold swing).
+- **The Game page's tree** is the NHL 94 Genesis ROM's mods menu (the same sections, and each row that is a ROM mod in that mod's
+  section, as in NHL9X Studio): `native/mods_catalog.json`, copied from the ROM's `tools/catalog.js` with
+  `python3 -I tools/mods_tree.py --sync ../NHL94Genesis`; CI checks every ROM mod is a row here or listed with why it is not.
+  A mod with three settings or more has a page of its own.
 - **Shot blocking** (Game page row, Gameplay; NHL 95 PC in Recommended, off in Cartridge and Sega CD): NHL 95's shot blocks.
   *NHL 95 PC*: A with nobody in reach as a shot comes dives, slides or kneels in front of it, and defenders do it themselves (by their
   defence rating). *NHL 95 Genesis*: A while a shooter winds up (or just after the shot) kneels to block, and computer defenders in the
