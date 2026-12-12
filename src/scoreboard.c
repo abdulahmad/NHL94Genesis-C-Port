@@ -743,7 +743,8 @@ void StartHL2(struct Matchup *gs, int16_t game)
         p_turnoff();
         a0->gss1 = home->tmscore;
         a0->gss2 = away->tmscore;
-        season_ticker_real(a0);                           /* (season mod: jsr (TickerHLResult).l, a real game's real score) */
+        season_ticker_hl_result(a0, r16(ram_at(RAM_BASE), 2 * GS_SAVE_WORDS));   /* (season mod: jsr (TickerHLResult).l: a real game's
+                                                       *  highlight decides it, hl_save kept the game's ScoreSumbytes) */
         forceblack();
         for (int i = 0; i < 0x10; i++) sortobj(i)->Xpos = 0;
         hl_restore();
