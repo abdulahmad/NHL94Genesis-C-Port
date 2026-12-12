@@ -104,7 +104,7 @@ void ResetClock(void)
 {
     uint16_t d0 = GetPeriodTime();
     if ((int16_t)g.gsp >= 3 && g.OptPlayMode == 0) {
-        d0 = 10 * 60;                                     /* overtime is always 10:00 */
+        d0 = (uint16_t)N4W(RULE_N4W_OT_LENGTH, 10 * 60);  /* overtime is always 10:00 (rules: NOSE4Web's overtime length) */
         if (RULE(RULE_SEASON)) d0 = season_ot_clock(d0);  /* (SEASON=1, LEAGUE=32: a shootout league's 5:00) */
     }
     g.gameclock = d0;
@@ -169,6 +169,10 @@ static void start_period(void)
 void StartPer(void)
 {
     if (g.gsp == 3) g.sflags7 |= 2;                       /* overtime */
+    if (g.gsp == 3 && RULE(RULE_N4W_OT_SKATERS)) {        /* (rules: NOSE4Web's overtime skaters: both teams fewer) */
+        team_struct(0)->tmap = n4w_ot_target(team_struct(0));
+        team_struct(1)->tmap = n4w_ot_target(team_struct(1));
+    }
     if (pccrowd_hook) pccrowd_hook(PCC_PERIOD, 0);                      /* (its StartPer) */
     ST_W(g.faceoffanim[0]);
     restart_at(start_period);                             /* movea.w #Stack,sp */
