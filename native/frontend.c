@@ -1468,6 +1468,42 @@ static void season_no_rom(void)
     done = 1;
     cd_opts[CD_SEASON].label = "Season mode (needs an NHL 95 Genesis ROM beside the program)";
 }
+/* The Game page's pictures (ob_game_set_preview): a row that is one of the ROM's mods shows that mod's before and after,
+ * previews/MOD/native/{before,after}.png beside the program (NHL94Genesis's npm run mods:preview makes them from your own
+ * ROM: output/previews/; the ROM's pictures, previews/MOD/rom/, where there are no native ones). Loaded once a mod. */
+static const char *row_pic_mod[CD_OPTS + EXT_ROWS_MAX][2];   /* (a row's mods, from row_mods: rink_lines has two) */
+static struct pic_cache { const char *mod; int ok; mdrt_png b, a; } pic_cache[24];
+static int load_pic(const char *mod, const char *side, const char *which, mdrt_png *out)
+{
+    char rel[200], why[120];
+    size_t n;
+    snprintf(rel, sizeof rel, "previews/%s/%s/%s.png", mod, side, which);
+    uint8_t *b = read_file(beside(rel), &n);
+    int r = b && mdrt_png_read(b, n, out, why, sizeof why) == 0;
+    free(b);
+    return r;
+}
+static int row_preview(int index, ob_game_pic *before, ob_game_pic *after)
+{
+    if (index < 0 || index >= CD_OPTS + EXT_ROWS_MAX || !row_pic_mod[index][0]) return 0;
+    const char *mod = row_pic_mod[index][0];
+    if (row_pic_mod[index][1] && !strcmp(cd_opts[index].key, "rink_lines") && ob_game_get(&host, index) == 2) mod = row_pic_mod[index][1];   /* (solid: its own) */
+    struct pic_cache *c = NULL;
+    for (int k = 0; k < (int)(sizeof pic_cache / sizeof *pic_cache) && !c; k++)
+        if (!pic_cache[k].mod || !strcmp(pic_cache[k].mod, mod)) c = &pic_cache[k];
+    if (!c) return 0;
+    if (!c->mod) {
+        c->mod = mod;
+        c->ok = (load_pic(mod, "native", "before", &c->b) && load_pic(mod, "native", "after", &c->a))
+             || (mdrt_png_free(&c->b), mdrt_png_free(&c->a), memset(&c->b, 0, sizeof c->b), memset(&c->a, 0, sizeof c->a),
+                 load_pic(mod, "rom", "before", &c->b) && load_pic(mod, "rom", "after", &c->a));
+    }
+    if (!c->ok) return 0;
+    *before = (ob_game_pic){ c->b.rgba, c->b.width, c->b.height, c->b.width };
+    *after = (ob_game_pic){ c->a.rgba, c->a.width, c->a.height, c->a.width };
+    return 1;
+}
+
 
 static void game_page_init(void)
 {
@@ -1843,6 +1879,10 @@ static void game_page_init(void)
         { "fix_blind_ring", "nose4webblindring" }, { "fix_crowd_bonus", "nose4webcrowd" }
     };
     #define N_ROW_MODS ((int)(sizeof row_mods / sizeof row_mods[0]))
+    for (int k = 0; k < CD_OPTS + EXT_ROWS_MAX; k++)        /* (the pictures' mods, row_preview) */
+        for (int q = 0; cd_opts[k].key && q < N_ROW_MODS; q++)
+            if (!strcmp(row_mods[q].key, cd_opts[k].key)) row_pic_mod[k][row_pic_mod[k][0] ? 1 : 0] = row_mods[q].mod;
+    ob_game_set_preview(row_preview);
     enum { SECS_MAX = OB_GAME_SECTIONS_MAX };
     static ob_game_section secs[OB_GAME_SECTIONS_MAX];
     static const char *ids[OB_GAME_SECTIONS_MAX];

@@ -266,6 +266,10 @@ keeps its game's rules. Off, the game is the original exactly.
   The presets too: `python3 -I tools/mods_presets.py` (CI) runs the exe with `NHL94_GAME_TREE=presets` (no cartridge needed)
   and checks each row that is a ROM mod: off in Cartridge, and set in Recommended only when a ROM Recommended has the mod
   (League's rows follow the roster set). The differences still open are listed in the script with why.
+- **Pictures beside the rows**: a row that is a ROM mod shows that mod's before and after in a panel at the list's right while it
+  is highlighted, from `previews/MOD/native/before.png` and `after.png` beside the program (else `previews/MOD/rom/`). Make
+  them from your own cartridge with the NHL 94 Genesis repo's `npm run mods:preview` and copy its `output/previews/` folder
+  next to the program; they are never in this repository. A row without pictures keeps the page as it was.
 - **Shot blocking** (Game page row, Gameplay; NHL 95 PC in Recommended, off in Cartridge and Sega CD): NHL 95's shot blocks.
   *NHL 95 PC*: A with nobody in reach as a shot comes dives, slides or kneels in front of it, and defenders do it themselves (by their
   defence rating). *NHL 95 Genesis*: A while a shooter winds up (or just after the shot) kneels to block, and computer defenders in the
