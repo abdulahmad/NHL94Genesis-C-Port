@@ -59,6 +59,40 @@ static void nose4web(void)
     CHECK(FIX(FIX_INSTIGATOR) && !FIX(FIX_HYBRIDICING) && !FIX(FIX_COMEBACK));
     rules[RULE_FIXES_3] = (uint8_t)(1 << (FIX_GREENFAN - 16));
     CHECK(FIX(FIX_GREENFAN) && !FIX(FIX_INSTIGATOR));
+    rules[RULE_FIXES_3] = (uint8_t)(1 << (FIX_OFFLINESC1 - 16));
+    CHECK(FIX(FIX_OFFLINESC1) && !FIX(FIX_NOICING));
+    rules[RULE_FIXES_3] = 0;
+    rules[RULE_FIXES_4] = (uint8_t)(1 << (FIX_GOALIEBLADE - 24));   /* (the fourth byte) */
+    CHECK(FIX(FIX_GOALIEBLADE) && !FIX(FIX_SNIPING) && !FIX(FIX_CROWD) && !FIX(FIX_OFFLINESC1));
+    rules[RULE_FIXES_4] = (uint8_t)(1 << (FIX_CROWD - 24));
+    CHECK(FIX(FIX_CROWD) && !FIX(FIX_GOALIEBLADE));
+    classic_rules();
+    CHECK(N4W(RULE_N4W_PENALTY_SECONDS, 0x3C) == 0x3C && N4W(RULE_N4W_GOALIE_HOLD, 0x8C) == 0x8C);   /* (NOSE4Web's numbers: the cartridge's at 0) */
+    rules[RULE_N4W_PENALTY_SECONDS] = 3; rules[RULE_N4W_GOALIE_HOLD] = 3; rules[RULE_N4W_HOT_COLD] = 3; rules[RULE_N4W_BURST_PUSH] = 1;
+    CHECK(N4W(RULE_N4W_PENALTY_SECONDS, 0x3C) == 30 && N4W(RULE_N4W_GOALIE_HOLD, 0x8C) == 300 && N4W(RULE_N4W_HOT_COLD, 9) == 1
+          && N4W(RULE_N4W_BURST_PUSH, 0) == 32);
+    for (int r = RULE_N4W_GOALIE_HOLD; r <= RULE_N4W_LAST; r++)   /* (every choice a number, and as many numbers as choices) */
+        for (int c = 1; c < rule_options[r].count; c++) CHECK(n4w_number(r, c) > 0 || (r == RULE_N4W_BURST_COST && c == 2));
+    classic_rules();
+    {                                                      /* (overtime skaters: 6 less the choice less the box, at least 4) */
+        struct Team ot;
+        memset(&ot, 0, sizeof ot);
+        rules[RULE_N4W_OT_SKATERS] = 1;
+        CHECK(n4w_ot_target(&ot) == 5);
+        rules[RULE_N4W_OT_SKATERS] = 2;
+        CHECK(n4w_ot_target(&ot) == 4);
+        rules[RULE_N4W_OT_SKATERS] = 1;
+        ot.tmpdst[3] = 0x2000 | 120;                       /* one in the box */
+        ot.tmpdst[4] = 0x4000 | 300;                       /* a coincidental major: not counted */
+        CHECK(n4w_ot_target(&ot) == 4);
+        ot.tmpdst[5] = 0x2000 | 60;
+        CHECK(n4w_ot_target(&ot) == 4);                    /* never below 4 */
+        rules[RULE_N4W_OT_SKATERS] = 0;
+        CHECK(pen_addr(0x12) < 0x100000 && rom_ptr(pen_addr(0x12))[0] == 0x0A);   /* (injury penalty names: Roughing's data, */
+        const uint8_t *k = rom_ptr(pen_addr(0x40));        /*  the port's own Kneeing at $40) */
+        CHECK(k[0] == 0x0A && k[1] == 0x02 && k[3] == 0x0A && memcmp(k + 4, "Kneeing", 7) == 0 && k[12] == 0 && k[13] == 4);
+        CHECK(memcmp(rom_ptr(pen_addr(0x42)) + 4, "Boarding", 8) == 0 && memcmp(rom_ptr(pen_addr(0x3E)) + 4, "Elbowing", 8) == 0);
+    }
     classic_rules();
     struct Team tm;
     static const int gg[] = { 3, 2, 1, 2, 1 };             /* C to B to A to B to A */

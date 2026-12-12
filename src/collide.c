@@ -9,6 +9,20 @@
 #include "collide_tables_gen.h"
 #include <string.h>
 
+/* NOSE4Web's referees (RULE_N4W_REFEREES): goalie interference's threshold moves with the penalty roll's range */
+static int n4w_interference(void)
+{
+    static const uint8_t t[5] = { 4, 2, 3, 6, 10 };
+    unsigned c = RULE(RULE_N4W_REFEREES);
+    return t[c < 5 ? c : 0];
+}
+/* NOSE4Web's energy lost to hits (RULE_N4W_HIT_ENERGY / _HOLD_ENERGY): a skater's energy less the cost, none below 0 */
+static void n4w_lose_energy(struct SortObj *o, int cost)
+{
+    if (!cost || o->position == 0) return;
+    setpde(team_struct(o->pflags & (1 << pfteam)), (int16_t)((int8_t)o->pnum * 2), (int16_t)(getpde(o) - cost));
+}
+
 /* collide94.asm:checkcoll. d2/d3 = new x/y, a3 = object. Wall collision around the object and
  * around the end of the stick, then player collisions; then the object's slot in the on-screen
  * order (OOlist, kept sorted by y) is moved. On a player collision the old position is
@@ -194,7 +208,7 @@ static void ci(struct SortObj *a2, struct SortObj *a3)
         return;
     if (a2->Xpos > 0x14 || a2->Xpos < -0x14)
         return;
-    if (randomd0((uint8_t)(0x28 - a3->aggress)) > 4)
+    if (randomd0((uint8_t)(0x28 - a3->aggress)) > n4w_interference())   /* (rules: NOSE4Web's referees) */
         return;
     if (g.gmode & (1 << gmhl))
         return;
@@ -285,7 +299,7 @@ down:
 uint16_t checkagr(struct SortObj *a2, struct SortObj *a3)
 {
     const struct SortObj *puck = sortobj(puckscnum);
-    uint16_t range = (uint16_t)(((uint8_t)(0x28 - a3->aggress) >> 1) * 0xD);
+    uint16_t range = (uint16_t)(((uint8_t)(0x28 - a3->aggress) >> 1) * N4W(RULE_N4W_REFEREES, 0xD));   /* (rules: NOSE4Web's referees) */
     if (PAD_RULES(a3))
         range <<= 1;
     int16_t d = (int16_t)(a3->Xpos - puck->Xpos);
@@ -304,6 +318,7 @@ uint16_t checkagr(struct SortObj *a2, struct SortObj *a3)
         if (y <= 0x75) { n = 7; if (y <= 0x3A) { n = 4; if (y <= 0x2C) n = 3; } }
         r = randomd0(n);
     }
+    if (RULE(RULE_N4W_DELAYED_CALLS)) return r;           /* (rules: NOSE4Web's calls on a delayed penalty) */
     if (a3->pflags & (1 << pfteam)) {
         if (g.DelayedPen & (1 << 1)) r = 0x7F;            /* home team has a delayed penalty */
     } else {
@@ -332,6 +347,7 @@ void holdcheck(struct SortObj *a2, struct SortObj *a3)
     a3->Xvel = v; a2->Xvel = v;
     v = (int16_t)((int16_t)(a3->Yvel + a2->Yvel) >> 1);
     a3->Yvel = v; a2->Yvel = v;
+    n4w_lose_energy(a3, N4W(RULE_N4W_HOLD_ENERGY, 0));   /* (rules: NOSE4Web's energy lost to a hold) */
     a3->pflags |= 1 << pfalock;
     SetSPA(a3, SPAflail);
     a2->pflags |= 1 << pfalock;
@@ -410,6 +426,7 @@ void FallDown(struct SortObj *a2, struct SortObj *a3)
         if (a3->fighting == 0)
             g.ChkCnt += 2;
     }
+    n4w_lose_energy(a2, N4W(RULE_N4W_HIT_ENERGY, 0));    /* (rules: NOSE4Web's energy lost to a knockdown) */
     a2->nopuck[0] = 0x78;
     dir = vtoa((int16_t)(a3->Xpos - a2->Xpos), (int16_t)(a3->Ypos - a2->Ypos));
     if (a2->position != 0) {
@@ -481,18 +498,19 @@ hitter:
     puck_loose();                                                    /* the puck carrier lost it */
     if (!(g.gmode & (1 << gmhl)) && a2->SPA == SPAfallback && (a2->facedir & 3) == 0 && !(a2->pflags2 & (1 << 4))) {
         uint16_t r = randomd0(0xA0);
-        if ((int16_t)r <= a2->impact && !(g.gmode & (1 << gmclock))) {
+        if ((int16_t)r <= a2->impact && !(g.gmode & (1 << gmclock)) && RULE(RULE_N4W_INJURIES) != 1) {   /* (rules: NOSE4Web's injuries, 1 never) */
             SetSPA(a2, SPAinjuryfall);
-            setInjuryType(a2, a3, r);
+            if (RULE(RULE_N4W_INJURIES) != 4)                  /* (4: the penalty with no injury) */
+                setInjuryType(a2, a3, r);
             fight_game_injury(a2);                                   /* (out for the game with fighting: he lies bleeding, fight.c) */
             if (!(g.sflags7 & (1 << 5)))
                 SetSPA(a2, SPAinjury1);
-            g.InjCntDown = 4;
+            if (RULE(RULE_N4W_INJURIES) != 4) g.InjCntDown = 4;
             if (a3->position == 0 || g.OptPen == 0) {
                 AddPenalty2(0x14, a3);
                 return;
             }
-            AddPenalty2(0x12, a3);                         /* roughing */
+            AddPenalty2(RULE(RULE_N4W_INJURY_NAMES) ? (uint16_t)(0x3E + 2 * randomd0(3)) : 0x12, a3);   /* roughing (rules: NOSE4Web's injury names) */
             Stop4Pen(rp_addr(team_place(team_struct(a2->pflags & (1 << pfteam)))), a3);   /* a0 is still setInjuryType's team struct */
             return;
         }
@@ -526,6 +544,8 @@ void setInjuryType(struct SortObj *a2, struct SortObj *a3, uint16_t d0)
     g.TempPlOffset = d1;
     int16_t slot = (int8_t)(uint8_t)d1;
     uint16_t f = RULE(RULE_SEASON) ? season_fgtbyte(a3, a2, d0) : getFgtbyte(a3, a2);   /* (SEASON=1: jsr SeasonFgtbyte) */
+    if (RULE(RULE_N4W_INJURIES) == 2) f = 0;               /* (rules: NOSE4Web's injuries: every one for the period, */
+    if (RULE(RULE_N4W_INJURIES) == 3) f = 3;               /*  or for the game) */
     if (f == 0) {
         g.sflags7 &= (uint8_t)~(1 << 5);
         tm->tmpdst[slot] = 0xFFFD;
@@ -1026,7 +1046,10 @@ static void ccx(unsigned obj2, struct SortObj *puck)
                 uint32_t lim = 0xC4;                       /* stick reach squared */
                 if ((int8_t)puck->nopuck[0] > 0)
                     lim >>= 2;
-                if (dsq <= lim) { puckstick(p, puck, dsq); return; }
+                if (dsq <= lim && !(FIX(FIX_BLINDRING) && p->position == 0 && (int16_t)puck_carrier() < 0 && !(g.gmode & (1 << gmhl)) && dsq > 0x40)) {
+                    puckstick(p, puck, dsq);                   /* (FIX_BLINDRING: a goalie's loose puck past 8 from the blade goes to his body test) */
+                    return;
+                }
             }
         }
     }
@@ -1203,9 +1226,9 @@ void puckglue(struct SortObj *p, struct SortObj *puck)
     g.sflags &= (uint16_t)~(HI(sfspdir) | HI(sfssdir));
     if (p->position == 0) {
         ChkShotStat();
-        p->temp5 = 0x8C;
+        p->temp5 = (int16_t)N4W(RULE_N4W_GOALIE_HOLD, 0x8C);   /* (rules: NOSE4Web's goalie hold) */
         if (p->SPA == SPAgdive)
-            p->temp5 = 5;
+            p->temp5 = (int16_t)N4W(RULE_N4W_GOALIE_DIVE, 5);
     }
     setd0player(d0);
 }
@@ -1352,6 +1375,7 @@ void setpde(struct Team *team, int16_t d1, int16_t e)
 {
     if (e < 0)
         e = 0;
+    if (RULE(RULE_N4W_STAMINA)) return;                   /* (rules: NOSE4Web's unlimited stamina, nothing kept) */
     team->tmpde[d1 / 2] = (uint16_t)e;
 }
 
@@ -1638,8 +1662,8 @@ void setplayer(uint16_t roster, struct SortObj *o)
     o->rostnum = P->number;
     o->weight = (uint8_t)(r[LR_WEIGHT] << 3);
     uint8_t d3;
-    g.TempWord2 = 3;  d3 = AttributeCalc(r[LR_AGILITY], o);  o->legstr = d3;
-    g.TempWord2 = 4;  d3 = AttributeCalc(r[LR_SPEED], o);    o->legspd = d3;
+    g.TempWord2 = 3;  d3 = AttributeCalc(r[LR_AGILITY], o);  o->legstr = RULE(RULE_N4W_FIGHT_MOMENTUM) ? (uint8_t)fight_momentum(o, d3) : d3;   /* (rules: NOSE4Web's fight */
+    g.TempWord2 = 4;  d3 = AttributeCalc(r[LR_SPEED], o);    o->legspd = RULE(RULE_N4W_FIGHT_MOMENTUM) ? (uint8_t)fight_momentum(o, d3) : d3;   /*  momentum) */
     g.TempWord2 = 5;  d3 = AttributeCalc(r[LR_OFF_AWARENESS], o);
     d3 = (uint8_t)(d3 + g.PPBonus + g.PKBonus + g.HmAwBonus + g.ThirdPBonus);
     d3 = ClampNibble(d3); d3 >>= 1; d3 ^= 0xF; d3 = (uint8_t)(d3 + 0xF); d3 >>= 1;

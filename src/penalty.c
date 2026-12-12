@@ -17,7 +17,14 @@ static inline int16_t pucky(void) { return (int16_t)g.pucky; }
 static inline int16_t puckc(void) { return (int16_t)puck_carrier(); }
 /* the Penaltylist entry of penalty number d0 (a word offset into the table): byte 0 = delay before
  * the stop, byte 1 = minutes (penmins), +2 a String (penname) (the message), then the referee animation */
-static inline const uint8_t *penalty_entry(uint16_t pen) { const uint8_t *t = rom_ptr(SYM_Penaltylist); return t + rd16(t + pen); }
+/* the ROM address of penalty pen's data (Penaltylist's entry): the cartridge's, or for $3E-$42 (RULE_N4W_INJURY_NAMES, the ROM's
+ * nose4webinjurynames PenElbowing / PenKneeing / PenBoarding) the port's own, served at N4W_PEN_FAR by rom_far */
+uint32_t pen_addr(uint16_t pen)
+{
+    if (pen >= 0x3E && pen <= 0x42) return N4W_PEN_FAR + (uint32_t)(pen - 0x3E) * 16u;
+    return SYM_Penaltylist + (uint32_t)(int16_t)rd16(rom_ptr(SYM_Penaltylist + pen));
+}
+static inline const uint8_t *penalty_entry(uint16_t pen) { return rom_ptr(pen_addr(pen)); }
 static inline uint8_t *penbuf(void) { return g.PenBuf; }
 
 /* penalty94.asm:AddPenalty. Add penalty d0 for player a3. Ignored while the clock is stopped,
@@ -222,7 +229,8 @@ void InProgress(void)
         int16_t p = (int8_t)pl->pnum;
         a2->ppim[p] += d2;                                        /* his penalty minutes */
         p = (int16_t)(p * 2);
-        d2 = (uint16_t)((uint16_t)(int8_t)d2 * 0x3C);
+        d2 = (uint16_t)((uint16_t)(int8_t)d2 * N4W(RULE_N4W_PENALTY_SECONDS, 0x3C));   /* (rules: NOSE4Web's penalty time) */
+        if ((g.sflags5 & 0x20) && RULE(RULE_N4W_FIGHT_SECONDS)) d2 = (uint16_t)N4W(RULE_N4W_FIGHT_SECONDS, 0);   /* (a major: fighters sit) */
         d2 |= 0x2000;
         uint16_t old = a2->tmpdst[p / 2];
         if ((int16_t)old >= 0 && (old & 0x1000)) d2 |= 0x1000;   /* keep bit 12 of an old time */
@@ -231,6 +239,7 @@ void InProgress(void)
         for (int16_t d1 = 0x32; d1 >= 0; d1 -= 2) {       /* the same time on the other team: coincidental */
             if ((a1->tmpdst[d1 / 2] & 0xEFFF) != d2) continue;
             if (!(g.sflags5 & 0x20)) continue;
+            if (RULE(RULE_N4W_FIGHTS_FOUR)) continue;            /* (rules: NOSE4Web's fights 4 on 4: majors never cancel out) */
             a1->tmpdst[d1 / 2] |= 0x4000;
             a2->tmpdst[p / 2] |= 0x4000;
             break;
@@ -276,7 +285,20 @@ void InProgress_ap(struct Team *tm)
         if (d1 == 4) continue;                            /* never below 4 players */
         d1--;
     }
-    tm->tmap = d1;
+    tm->tmap = (g.gsp == 3 && RULE(RULE_N4W_OT_SKATERS)) ? n4w_ot_target(tm) : d1;   /* (rules: NOSE4Web's overtime skaters) */
+}
+
+/* RULE_N4W_OT_SKATERS (the ROM's nose4webovertime N4WOtTarget): team tm's players on the ice in overtime, goalie too: 6 - the
+ * rule's choice - its players in the box (as InProgress_ap counts them), at least 4 */
+uint16_t n4w_ot_target(const struct Team *tm)
+{
+    int d1 = 6 - RULE(RULE_N4W_OT_SKATERS);
+    for (int i = 0; i <= 0x19; i++) {
+        uint16_t st = tm->tmpdst[i];
+        if ((int16_t)st <= 0 || (st & 0x4000) || (st & 0x1000)) continue;
+        d1--;
+    }
+    return (uint16_t)(d1 < 4 ? 4 : d1);
 }
 
 /* penalty94.asm:checkfornewpen. Look for a new penalty (entered through AddPenalty). Stops
@@ -552,7 +574,7 @@ void updatepentime(void)
     if (g.gmode & (1 << gmclock)) return;
     g.Penaltytimer = (uint16_t)(g.Penaltytimer - elapsed);
     if ((int16_t)g.Penaltytimer >= 0) return;
-    g.Penaltytimer += 0x18;
+    g.Penaltytimer += RULE(RULE_N4W_REAL_TIME) ? 60 : 0x18;   /* (rules: NOSE4Web's real-time clock) */
     g.sflags3 |= 0x40;
     chkatop();
     updatePPTeamTime();
@@ -645,6 +667,7 @@ void releasepl(struct Team *tm, uint16_t d0)
     while (a3->position >= 0) a3++;
     uint16_t d3 = d0 >> 1;
     uint16_t d1 = tm->tmap;
+    if (g.gsp == 3 && RULE(RULE_N4W_OT_SKATERS) && n4w_ot_target(tm) <= d1) return;   /* (rules: NOSE4Web's overtime skaters: no room, he stays off) */
     tm->tmap = (uint16_t)(d1 + 1);
     team_struct(0)->tmflags |= 1;
     team_struct(1)->tmflags |= 1;

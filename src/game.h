@@ -125,6 +125,8 @@ void SegaInit(void);
 void ValidationRoutine(void);
 
 /* ---- middle94.asm: shared helpers: palettes, random numbers, joysticks, VRAM ---- */
+uint16_t n4w_ot_target(const struct Team *tm); /* penalty.c: RULE_N4W_OT_SKATERS: team tm's players on the ice in overtime */
+uint32_t pen_addr(uint16_t pen);          /* penalty.c: the ROM address of penalty pen's data (Penaltylist's entry) */
 uint16_t randomd0(uint16_t range);        /* d0 = range -> d0 = random 0..range-1; advances seed */
 uint16_t randomd0s(uint16_t range);       /* d0 -> d0, signed random */
 void sfx(int16_t n);                       /* word on stack: sound effect, -1 = none */
@@ -585,6 +587,8 @@ uint8_t fight_rating(uint16_t team, uint16_t slot, uint8_t cart);  /* fight.c: a
 extern int (*fight_rating_hook)(const char *name, int cart);
 const uint8_t *spa_table_of(const struct SortObj *o);          /* fight.c: o's animation table (spa_table, or NHLPA 93's bleeding one for a player out for the game) */
 int fight_bleeding(const struct SortObj *o);                   /* fight.c: o lies bleeding (out for the game with fighting: SPAinjuryfall, pf2inj) */
+uint16_t fight_momentum(const struct SortObj *o, uint16_t d3); /* fight.c: d3 (Agility / Speed 0-$1E) with RULE_N4W_FIGHT_MOMENTUM's lift */
+void fight_momentum_clear(void);                               /* fight.c: a new game: no fight won yet */
 void fight_game_injury(struct SortObj *o);                     /* fight.c: FallDown after setInjuryType: marks o bleeding when out for the game */
 #define FIGHT_BLEED_ART 0xF000u                                /* (video.c asks spr_art_hook for this + k: NHLPA 93's SPFinjury1 + k, native/fight93.c) */
 const uint8_t *spa_table(uint16_t spa);                         /* fight.c: the animation table of a SPA (the fight animations are built there) */

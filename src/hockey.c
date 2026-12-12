@@ -71,6 +71,7 @@ void StartGame(void)
     }
     g.ScoreSumbytes = 0;
     g.PenSumLength = 0;
+    if (RULE(RULE_N4W_FIGHT_MOMENTUM)) fight_momentum_clear();                            /* (rules: NOSE4Web's fight momentum: none won yet) */
     g.gsp = 0;
     g.ChkCnt = 0;
     restoreteams();
@@ -103,7 +104,7 @@ void ResetClock(void)
 {
     uint16_t d0 = GetPeriodTime();
     if ((int16_t)g.gsp >= 3 && g.OptPlayMode == 0) {
-        d0 = 10 * 60;                                     /* overtime is always 10:00 */
+        d0 = (uint16_t)N4W(RULE_N4W_OT_LENGTH, 10 * 60);  /* overtime is always 10:00 (rules: NOSE4Web's overtime length) */
         if (RULE(RULE_SEASON)) d0 = season_ot_clock(d0);  /* (SEASON=1, LEAGUE=32: a shootout league's 5:00) */
     }
     g.gameclock = d0;
@@ -168,6 +169,10 @@ static void start_period(void)
 void StartPer(void)
 {
     if (g.gsp == 3) g.sflags7 |= 2;                       /* overtime */
+    if (g.gsp == 3 && RULE(RULE_N4W_OT_SKATERS)) {        /* (rules: NOSE4Web's overtime skaters: both teams fewer) */
+        team_struct(0)->tmap = n4w_ot_target(team_struct(0));
+        team_struct(1)->tmap = n4w_ot_target(team_struct(1));
+    }
     if (pccrowd_hook) pccrowd_hook(PCC_PERIOD, 0);                      /* (its StartPer) */
     ST_W(g.faceoffanim[0]);
     restart_at(start_period);                             /* movea.w #Stack,sp */
@@ -255,7 +260,7 @@ void RestoreBenchEnergy(void)
         struct Team *tm = team_struct(t);
         for (int16_t d0 = 0x32; d0 >= 0; d0 -= 2) {
             if (tm->tmpdst[d0 / 2] != 0xFFFE) continue;
-            uint16_t e = (uint16_t)(tm->tmpde[d0 / 2] + 9);
+            uint16_t e = (uint16_t)(tm->tmpde[d0 / 2] + N4W(RULE_N4W_RECOVERY, 9));   /* (rules: NOSE4Web's bench rest) */
             if ((int16_t)e >= 0x1000) e = 0x1000;
             tm->tmpde[d0 / 2] = e;
         }

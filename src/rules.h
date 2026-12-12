@@ -85,10 +85,55 @@ enum {
     RULE_FIXES_1,               /* the NOSE4Web fixes (the NHL 94 Genesis ROM's nose4web mods, our own code): one bit a fix, FIX_x below; */
     RULE_FIXES_2,               /* bit f of the three bytes together (FIX(f)) on plays by the fix, off by the cartridge. */
     RULE_FIXES_3,
-    RULE_SPARE_54,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
+    RULE_FIXES_4,               /* (the fourth byte of the fix bits; was a free spare, which no extension used) */
     RULE_ARENAS,                /* 1: the old arenas' shorter rinks (mods/arenas.c, the NHL 94 Genesis ROM's arenas mod): with Boston Garden,
                                  * Buffalo's Memorial Auditorium or Chicago Stadium as the home team's arena, whole tile rows of ice are left
                                  * out (rink_size's cut), so the rink is shorter; every other arena the cartridge's */
+    /* NOSE4Web's number settings (the NHL 94 Genesis ROM's nose4webgoalie, nose4webenergy, nose4webpenaltytime, nose4weblinebox and
+     * nose4webhotcold mods' settings, our own code): each a choice, 0 the cartridge's number; N4W(r, cartridge's) is the number */
+    RULE_N4W_GOALIE_HOLD,       /* frames a goalie holds the puck before the whistle: 140, 90, 180, 300 */
+    RULE_N4W_GOALIE_DIVE,       /* frames after a dive catch: 5, 60, 120 */
+    RULE_N4W_GOALIE_WIDTH,      /* a pad goalie's x limit each side: 36, 24, 48 */
+    RULE_N4W_GOALIE_OUT,        /* a pad goalie's y limit out of the net: 231, 245, 215, 200 */
+    RULE_N4W_GOALIE_LINE,       /* a pad goalie carrying the puck: the whistle past y 170, 200, 140 */
+    RULE_N4W_DRAIN,             /* energy lost on the ice every 128 frames: 33, 24, 48, 16 */
+    RULE_N4W_RECOVERY,          /* energy back a frame on the bench: 9, 6, 14 */
+    RULE_N4W_BURST_COST,        /* a speed burst's energy: 204, 102, 0 */
+    RULE_N4W_BURST_PUSH,        /* a speed burst's push: 0 by energy (the cartridge's), 1 32 for everyone */
+    RULE_N4W_TURN,              /* stopping: the speed lost a frame, 150, 225, 100 */
+    RULE_N4W_PENALTY_SECONDS,   /* seconds in the box a penalty minute: 60, 45, 40, 30, 20 */
+    RULE_N4W_LINE_BOX,          /* the faceoff line change box's frames, both teams: the cartridge's (home 600, visitors 360), 360, 480, 600 */
+    RULE_N4W_HOT_COLD,          /* the hot / cold roll's limit (-n to n - 1): 9, 6, 3, 1 */
+    RULE_N4W_GOALIE_DELAY,      /* B held this long takes the goalie (the pad's hold timer count): 17, 8, 12, 24, 34 */
+    RULE_N4W_STAMINA,           /* 1: no energy is ever lost (setpde keeps nothing) */
+    RULE_N4W_SKATE_DRAIN,       /* 1: skating costs no energy (playeracc's drain never runs) */
+    RULE_N4W_PUCK_FRICTION,     /* a gliding object (the puck) loses 1 / 2^n of its speed a frame: 9, 8, 10, 11 */
+    RULE_N4W_BASE_WEIGHT,       /* the lb the lightest weight shows as (screens only): 140, 150, 160, 170 */
+    RULE_N4W_REFEREES,          /* checkagr's range multiplier (fewer calls the larger): 13, 26, 17, 9, 6; goalie interference's
+                                 * threshold with it: 4, 2, 3, 6, 10 */
+    RULE_N4W_DELAYED_CALLS,     /* 1: a team can be called while the other's penalty is delayed (checkagr's .teamchk skipped) */
+    RULE_N4W_SHOOTOUT_SC1,      /* 1: the shootout's shooters from line 2 (Sc1), not line 1 (NLC) */
+    RULE_N4W_HIT_ENERGY,        /* energy a knocked-down skater loses: 0, 204, 410, 1365 (of $1000) */
+    RULE_N4W_HOLD_ENERGY,       /* energy a held or hooked skater loses: 0, 102, 204, 682 */
+    RULE_N4W_INJURIES,          /* a hit that would injure: 0 the cartridge's, 1 never (a fall), 2 for the period, 3 for the game,
+                                 * 4 the penalty with no injury */
+    RULE_N4W_RESTED_LINES,      /* 1: at even strength the computer sends its most rested of lines 0-2 (CompLine) */
+    RULE_N4W_CLUTCH,            /* 1: the last 2:00 of a close 3rd period, +3 to every working rating but Aggression (AttributeCalc) */
+    RULE_N4W_CHOPPY_ICE,        /* 1: the puck on the ice slows up to a quarter more as the period goes on */
+    RULE_N4W_REAL_TIME,         /* 1: the game, penalty and shootout clocks count true seconds (1/60 s a frame, not 1/24) */
+    RULE_N4W_INSTIGATOR,        /* with fighting: the instigator's minor 0 the fight mod's (93: 1 in 4; 92: a shoulder checker), 1 every
+                                 * fight (the one who started it), 2 never */
+    RULE_N4W_FIGHT_LIMIT,       /* fights a game a player may have: 0 no limit, 1, 2, 3 (fighting majors in the penalty log) */
+    RULE_N4W_FIGHT_INJURIES,    /* the loser hurt: 0 the winner's checking out of 60, 1 out of 30, 2 always, 3 never */
+    RULE_N4W_FIGHT_SECONDS,     /* the seconds a major (a fight) keeps a fighter in the box: 300 (minutes * 60), 180, 120, 60 */
+    RULE_N4W_FIGHTS_FOUR,       /* 1: majors never cancel out: each team a skater short while its fighter sits (4 on 4) */
+    RULE_N4W_FIGHT_MOMENTUM,    /* the fight's winner's team plays this many Agility and Speed steps better for 90 s: 0, 1, 2 */
+    RULE_N4W_INJURY_NAMES,      /* 1: an injuring hit's penalty is Elbowing, Kneeing or Boarding at random (pen_addr: $3E-$42), not Roughing */
+    RULE_N4W_SHOOTOUT_INJ,      /* 1: a skater out injured gives his shootout turn to the same place on the next line set */
+    RULE_N4W_OT_SKATERS,        /* overtime skaters fewer: 0, 1 (4 on 4), 2 (3 on 3); a penalty one more, never below 3 (n4w_ot_target) */
+    RULE_N4W_OT_LENGTH,         /* a regular season overtime's seconds: 600 (the cartridge's), 300, 180, 1200 */
+#define RULE_N4W_LAST RULE_N4W_OT_LENGTH
+    RULE_SPARE_69,              /* free: a rule of an extension built on top of the game (native/ext.h ext_rules), 0 here */
     RULE_COUNT
 };
 /* The NOSE4Web fixes (NHL94Genesis docs/NOSE4WEB.md: found by the NHL94 Match Viewer project, brought to NHL 94 ROMs by
@@ -115,9 +160,21 @@ enum {
     FIX_HYBRIDICING,    /* icing decided at the goal line by who is nearer the dot (a league rule) */
     FIX_INSTIGATOR,     /* fighting: the instigator serves his own minor */
     FIX_GREENFAN,       /* penalty screen IceRinkHor: the fan in green gets his own arm and leg tiles */
+    FIX_NOICING,        /* icing never called */
+    FIX_OFFLINESC1,     /* line changes Off / Auto: line 1 is the Sc1 line, not the NLC line */
+    FIX_SNIPING,        /* doshot: our own goalie off is no sure shot (the accuracy roll as ever) */
+    FIX_SHOTSCATTER,    /* doshot: shots at the bottom net scatter up and down as at the top net */
+    FIX_CENTREDEF,      /* asscenterd: the computer centre covers between puck and net at both ends */
+    FIX_GOALIETURN,     /* AdjustFacingDirection: the bottom goalie never turns through his net (facing 2 tested, not 1) */
+    FIX_GOALIEBLADE,    /* GetHot: the bottom goalie's facing-up stick spots mirror his facing-down ones */
+    FIX_BLINDRING,      /* checkpuckcoll: a goalie's body plays a loose puck 8-14 from his blade */
+    FIX_CROWD,          /* the crowd's +2 Agility/Speed only while the meter is past its record */
     FIX_COUNT
 };
 #define FIX(f) ((RULE(RULE_FIXES_1 + (f) / 8) >> ((f) % 8)) & 1)
+/* a NOSE4Web number rule's number: the cartridge's (choice 0, and always in the vanilla build) or the choice's */
+int n4w_number(int rule, int choice);
+#define N4W(r, cart) (RULE(r) ? n4w_number((r), RULE(r)) : (cart))
 
 /* the original's values */
 #define RULES_CLASSIC { 0 }

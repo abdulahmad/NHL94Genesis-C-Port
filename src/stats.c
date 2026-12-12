@@ -685,7 +685,7 @@ void AttribHanded(uint16_t v)
 /* stats94.asm:AttribWeight. Weight: 140 + 8 x the rating, in lb. */
 void AttribWeight(uint16_t v)
 {
-    print(PushNumber((uint16_t)((v << 3) + 0x8C)));
+    print(PushNumber((uint16_t)((v << 3) + N4W(RULE_N4W_BASE_WEIGHT, 0x8C))));   /* (rules: NOSE4Web's base weight) */
     printz(str_AttribWeight_1, sizeof str_AttribWeight_1);
 }
 
@@ -890,7 +890,7 @@ void DisplayPenaltyEntry(uint16_t at)
     summary_team(e[2]);
     struct Team *tm = team_struct(e[2] & 0x80);
     uint16_t kind = e[2] & 0x7F;
-    uint32_t pen = SYM_Penaltylist + (uint32_t)(int16_t)rd16(rom_ptr(SYM_Penaltylist + kind));
+    uint32_t pen = pen_addr(kind);                         /* (rules: NOSE4Web's injury penalty names, $3E-$42) */
     uint32_t mins = PushNumber(pen_minutes(kind, rom_ptr(pen)[1]));   /* (an extension's: a double minor's 4) */
     g.printx = 0x23;
     print(mins);

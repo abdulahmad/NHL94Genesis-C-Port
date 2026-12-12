@@ -151,16 +151,18 @@ void VBlank(void)
             if (g.gmode2 & HI(1)) {                       /* penalty shot / shootout clock */
                 if (g.shootoutclock != 0) {
                     uint16_t j = g.shootoutjiffy;
-                    g.shootoutjiffy = (uint16_t)(j - 0xAAA);
-                    if (j < 0xAAA) {
+                    uint16_t jf = RULE(RULE_N4W_REAL_TIME) ? 0x444 : 0xAAA;   /* (rules: NOSE4Web's real-time clock) */
+                    g.shootoutjiffy = (uint16_t)(j - jf);
+                    if (j < jf) {
                         g.disflags |= HI(dfclock);
                         if (!(g.gmode2 & HI(7))) g.shootoutclock--;
                     }
                 }
             } else if (g.gameclock != 0) {
                 uint16_t j = g.gamejiffy;
-                g.gamejiffy = (uint16_t)(j - 0xAAA);
-                if (j < 0xAAA) {
+                uint16_t jf = RULE(RULE_N4W_REAL_TIME) ? 0x444 : 0xAAA;   /* (rules: NOSE4Web's real-time clock) */
+                g.gamejiffy = (uint16_t)(j - jf);
+                if (j < jf) {
                     g.disflags |= HI(dfclock);
                     g.gameclock--;
                     if ((int16_t)g.gameclock <= 0x3D && (int16_t)g.gameclock >= 0x3C)
