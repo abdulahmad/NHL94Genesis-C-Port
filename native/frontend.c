@@ -1901,6 +1901,7 @@ static void game_page_init(void)
     pv[1][CD_FIGHTRATE] = 0;                                                   /* (the fighters' ratings: not the Sega CD's; on in Recommended, they matter only with Fighting on) */
     pv[2][CD_FIGHTRATE] = 1;
     pv[1][CD_FAKESHOT] = pv[1][CD_FAKESHOT + 1] = 0;                          /* (NHL 95 Genesis's moves: not the Sega CD's) */
+    pv[2][CD_FAKESHOT + 1] = 1;                                                /* (NHL 95 Genesis's drop pass in Recommended, as both ROM Recommendeds; Abdul 2026-12-14) */
     pv[1][CD_SHOTBLOCK] = 0; pv[2][CD_SHOTBLOCK] = 1;                          /* (NHL 95's shot blocks: not the Sega CD's; NHL 95 PC's in Recommended) */
     pv[0][CD_LINES] = pv[1][CD_LINES] = 0; pv[2][CD_LINES] = 2;               /* (League's in the originals; NHL 95 PC's 4 lines in Recommended, as both ROM Recommendeds) */
                                                                                /*  pad, A no longer the one-timer pass but the PC's line change) */
