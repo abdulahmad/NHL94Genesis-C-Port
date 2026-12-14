@@ -176,23 +176,123 @@ static int game_logo(uint16_t t, uint32_t out[ART_LOGO * ART_LOGO])
     return 0;
 }
 
-int score92_logo(uint16_t team, uint8_t rgb[16 * 16 * 3])
+/* ---- firmUp (scoreBox92.js boxLogo, Abdul 2026-12-14 "the reduction isn't the greatest") ----------------------------------------
+ * The averaged 16 x 16 logo turns a thin navy line on white into a lavender grey, which then snaps to a grey. So for the snap
+ * the logo's own colours are found first (key_colours) and each averaged pixel goes onto the nearest blend of two of them (or of
+ * one and black), pushed toward the blend's stronger end (t' = 0.5 + (t - 0.5) * 1.8) unless one end is black. */
+static void lab_of(const int p[3], double o[3])
+{
+    double r = lin(p[0]), g = lin(p[1]), b = lin(p[2]);
+    double X = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.9505, Y = 0.2126 * r + 0.7152 * g + 0.0722 * b, Z = (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.089;
+#define LAB_F(t) ((t) > 0.008856 ? cbrt(t) : 7.787 * (t) + 16.0 / 116)
+    o[0] = 116 * LAB_F(Y) - 16; o[1] = 500 * (LAB_F(X) - LAB_F(Y)); o[2] = 200 * (LAB_F(Y) - LAB_F(Z));
+#undef LAB_F
+}
+static double de(const double a[3], const double b[3]) { return sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]) + (a[2] - b[2]) * (a[2] - b[2])); }
+/* t along a to b (0..1) of the point of the line nearest p, and how far p is from it */
+static double along(const double p[3], const double a[3], const double b[3], double *t)
+{
+    double ab[3], ap[3], d = 0, dot = 0, r = 0;
+    for (int i = 0; i < 3; i++) { ab[i] = b[i] - a[i]; ap[i] = p[i] - a[i]; d += ab[i] * ab[i]; dot += ab[i] * ap[i]; }
+    *t = d ? (dot / d < 0 ? 0 : dot / d > 1 ? 1 : dot / d) : 0;
+    for (int i = 0; i < 3; i++) { double q = p[i] - a[i] - *t * ab[i]; r += q * q; }
+    return sqrt(r);
+}
+enum { KEYS_MAX = 16 };
+struct key { int rgb[3]; double L[3]; int n; };
+static int key_cmp(const void *a, const void *b)
+{
+    const struct key *x = a, *y = b;
+    int kx = x->rgb[0] << 16 | x->rgb[1] << 8 | x->rgb[2], ky = y->rgb[0] << 16 | y->rgb[1] << 8 | y->rgb[2];
+    return x->n != y->n ? y->n - x->n : kx - ky;
+}
+/* the logo's own colours, most used first (scoreBox92.js keyColours): its opaque pixels' exact colours, each joined to the first
+ * group within 8 in Lab; a group under 1% of the logo, within 18 of one kept or a blend of two kept (in linear light) left out */
+static int key_colours(const uint32_t *argb, int w, int h, double keys[KEYS_MAX][3])
+{
+    struct key *c = calloc((size_t)w * h, sizeof *c), *gr = calloc((size_t)w * h, sizeof *gr);
+    int nc = 0, ng = 0, total = 0, nk = 0;
+    double kept[KEYS_MAX][3];
+    if (!c || !gr) goto done;
+    for (int i = 0; i < w * h; i++) {
+        if ((argb[i] >> 24) <= 200) continue;
+        int r = argb[i] >> 16 & 255, g = argb[i] >> 8 & 255, b = argb[i] & 255, k = 0;
+        while (k < nc && !(c[k].rgb[0] == r && c[k].rgb[1] == g && c[k].rgb[2] == b)) k++;
+        if (k == nc) { c[nc].rgb[0] = r; c[nc].rgb[1] = g; c[nc].rgb[2] = b; c[nc++].n = 0; }
+        c[k].n++; total++;
+    }
+    qsort(c, (size_t)nc, sizeof *c, key_cmp);
+    for (int i = 0; i < nc; i++) {
+        double L[3];
+        lab_of(c[i].rgb, L);
+        int k = 0;
+        while (k < ng && de(gr[k].L, L) >= 8) k++;
+        if (k < ng) { gr[k].n += c[i].n; continue; }
+        gr[ng] = c[i]; memcpy(gr[ng++].L, L, sizeof L);
+    }
+    for (int i = 1; i < ng; i++)   /* (stable, by count: Array.sort) */
+        for (int j = i; j > 0 && gr[j].n > gr[j - 1].n; j--) { struct key t = gr[j]; gr[j] = gr[j - 1]; gr[j - 1] = t; }
+    for (int i = 0; i < ng && nk < KEYS_MAX; i++) {
+        if (gr[i].n < total * 0.01) continue;
+        int near = 0, blend = 0;
+        double li[3] = { lin(gr[i].rgb[0]), lin(gr[i].rgb[1]), lin(gr[i].rgb[2]) }, t;
+        for (int k = 0; k < nk && !near; k++) near = de(kept[k], gr[i].L) < 18;
+        if (near) continue;
+        for (int a = 0; a < nk && !blend; a++)
+            for (int b = a + 1; b < nk && !blend; b++) blend = along(li, keys[a], keys[b], &t) < 0.035;
+        if (blend) continue;
+        memcpy(kept[nk], gr[i].L, sizeof kept[nk]);
+        memcpy(keys[nk++], li, sizeof li);
+    }
+done:
+    free(c); free(gr);
+    return nk;
+}
+static void firm_up(uint8_t rgb[16 * 16 * 3], double keys[KEYS_MAX + 1][3], int nk)
+{
+    keys[nk][0] = keys[nk][1] = keys[nk][2] = 0;   /* (and black, the box's backdrop) */
+    int K = nk + 1;
+    for (int i = 0; i < 16 * 16; i++) {
+        double p[3] = { lin(rgb[i * 3]), lin(rgb[i * 3 + 1]), lin(rgb[i * 3 + 2]) }, best = 1e300, bt = 0, t;
+        int A = 0, B = 0;
+        for (int a = 0; a < K; a++)
+            for (int b = a; b < K; b++) {
+                double d = along(p, keys[a], keys[b], &t);
+                if (d < best) { best = d; bt = t; A = a; B = b; }
+            }
+        int black = keys[A][0] + keys[A][1] + keys[A][2] < 0.004 || keys[B][0] + keys[B][1] + keys[B][2] < 0.004;
+        if (!black) { bt = 0.5 + (bt - 0.5) * 1.8; bt = bt < 0 ? 0 : bt > 1 ? 1 : bt; }
+        for (int k = 0; k < 3; k++) rgb[i * 3 + k] = (uint8_t)srgb(keys[A][k] + bt * (keys[B][k] - keys[A][k]));
+    }
+}
+/* crest16, then for the snap (firm) firm_up against the logo's own colours */
+static void crest16_firm(const uint32_t *argb, int w, int h, int firm, uint8_t out[16 * 16 * 3])
+{
+    crest16(argb, w, h, 0, 1, out);
+    if (!firm) return;
+    double keys[KEYS_MAX + 1][3];
+    firm_up(out, keys, key_colours(argb, w, h, keys));
+}
+
+static int logo_of(uint16_t team, int firm, uint8_t rgb[16 * 16 * 3])
 {
     if (team >= ROSTERS_MAX) team = 0;
     const struct RosterTeam *T = rosters_team(team);
     uint16_t art = rosters_art(team);
     const uint32_t *dark = rosters_alt_logo(team, -1);   /* (the roster set's logo for black) */
-    if (dark) { crest16(dark, ART_LOGO, ART_LOGO, 0, 1, rgb); return 0; }
+    if (dark) { crest16_firm(dark, ART_LOGO, ART_LOGO, firm, rgb); return 0; }
     uint64_t gen;
     const struct rosters_full *F = rosters_full_colour(team, &gen);
-    if (F && F->has_logo) { crest16(F->logo, ART_LOGO, ART_LOGO, 0, 1, rgb); return 0; }
+    if (F && F->has_logo) { crest16_firm(F->logo, ART_LOGO, ART_LOGO, firm, rgb); return 0; }
     static uint32_t px[ART_LOGO * ART_LOGO];
-    if (T->logo >= ROM_SIZE && game_logo(team, px) == 0) { crest16(px, ART_LOGO, ART_LOGO, 0, 1, rgb); return 0; }   /* (its own, art/logos) */
-    if (art < SCORE92_BUNDLED) { memcpy(rgb, score92_bundled[art], 16 * 16 * 3); return 0; }
+    if (T->logo >= ROM_SIZE && game_logo(team, px) == 0) { crest16_firm(px, ART_LOGO, ART_LOGO, firm, rgb); return 0; }   /* (its own, art/logos) */
+    if (art < SCORE92_BUNDLED) { memcpy(rgb, score92_bundled[art], 16 * 16 * 3); return 0; }   /* (made small already, as the ROM's logos/: not firmed) */
     if (game_logo(art, px) == 0) { crest16(px, ART_LOGO, ART_LOGO, 15, 0, rgb); return 0; }   /* (the all-star teams' boxy shields: no rim) */
     memset(rgb, 0, 16 * 16 * 3);
     return -1;
 }
+int score92_logo(uint16_t team, uint8_t rgb[16 * 16 * 3]) { return logo_of(team, 0, rgb); }
+int score92_box(uint16_t team, uint8_t rgb[16 * 16 * 3]) { return logo_of(team, 1, rgb); }
 
 /* ---- the logos in full colour (score92color.h) --------------------------------------------------------------------------------
  * Abdul 2026-12-14 ("why isn't native using native scorebox logo"): the game's logo is the full-colour one snapped to the
