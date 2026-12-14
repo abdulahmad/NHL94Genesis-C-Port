@@ -32,8 +32,9 @@
  * The Rink organ row's "Genesis, Hammond" plays through the copy too (with the cartridge's limits, unless All sounds is
  * on): the NHL 94 Genesis ROM's organ mod (mods/organ/organEcho.js there). FM patch 11, the arena organ every in-game tune
  * $30-$77 plays, is a Hammond-style patch, and each of those tunes gets an echo: every organ note again 18 frames later at
- * 45% velocity on midi channel 6, only where one of the 5 FM voices is free, cut when a real note needs its voice. The
- * tunes' new streams are made here from the ROM's at the first song, at addresses of their own (HAM_BASE: sm8 reads
+ * 45% velocity on midi channel 6, only where one of the 5 FM voices is free, cut when a real note needs its voice, and
+ * kept only where a copy of the driver's voice choice (ham_sim) shows the tune's own notes holding their voices exactly as
+ * on the cartridge (v2, 2026-12-14: the first fit lost notes in 32 of the 72 tunes). The tunes' new streams are made here from the ROM's at the first song, at addresses of their own (HAM_BASE: sm8 reads
  * them). The game's own driver plays the cartridge's tunes as always, so the game is the same with it on or off. */
 #include <SDL.h>
 #include <stdio.h>
@@ -157,6 +158,85 @@ static int hev_order(const void *x, const void *y)
 static int is_on(const struct hev *e) { return (e->st & 0xF0) == 0x90 && e->b > 0; }
 static int is_off(const struct hev *e) { return (e->st & 0xF0) == 0x80 || ((e->st & 0xF0) == 0x90 && e->b == 0); }
 
+/* the tune's events plus the kept echo notes, in the order the stream plays them (organEcho.js merge): at the same frame
+ * echo key-offs first, the tune's own events in their order, echo key-ons last. out holds n + 1 + 2 * nk; returns its count */
+static int ham_merge(const struct hev *ev, int n, const struct hnote *kept, int nk, struct hev *out)
+{
+    int no = 0;
+    for (int i = 0; i < n; i++) out[no++] = ev[i];
+    out[no++] = (struct hev){ n ? ev[0].t : 0, 0xC0 | ECHO_CH, ORGAN_PATCH, 0, -1, 0, -1 };
+    for (int i = 0; i < nk; i++) {
+        if (kept[i].e <= kept[i].s) continue;
+        out[no++] = (struct hev){ kept[i].s, 0x90 | ECHO_CH, kept[i].p, kept[i].v, 2, 0, -1 };
+        out[no++] = (struct hev){ kept[i].e, 0x80 | ECHO_CH, kept[i].p, 0x40, 0, 0, -1 };
+    }
+    for (int i = 0; i < no; i++) out[i].i = i;
+    qsort(out, (size_t)no, sizeof *out, hev_order);
+    return no;
+}
+
+/* the driver's FM voice choice (organEcho.js voiceSim; sound94.asm handle_command_00 / handle_command_10 and the ageing):
+ * at each frame with events, the tune's own notes (not the echo channel) that hold a voice, sorted. snaps holds no */
+struct hsnap { int32_t t; uint8_t n, note[FM_VOICES]; };
+static int ham_sim(const struct hev *evs, int no, struct hsnap *snaps)
+{
+    struct { int on, ch, note, patch, age; } V[FM_VOICES];
+    for (int v = 0; v < FM_VOICES; v++) { V[v].on = 0; V[v].ch = -1; V[v].note = -1; V[v].patch = -1; V[v].age = 0; }
+    int prog[16];
+    for (int c = 0; c < 16; c++) prog[c] = -1;
+    int ns = 0;
+    int32_t last = no ? evs[0].t : 0;
+#define HSNAP(T) do { struct hsnap *q = &snaps[ns++]; q->t = (T); q->n = 0; \
+        for (int v = 0; v < FM_VOICES; v++) if (V[v].on && V[v].ch != ECHO_CH) { int x = q->n++; q->note[x] = (uint8_t)V[v].note; \
+            while (x && q->note[x - 1] > q->note[x]) { uint8_t y = q->note[x]; q->note[x] = q->note[x - 1]; q->note[x - 1] = y; x--; } } } while (0)
+    for (int i = 0; i < no; i++) {
+        const struct hev *e = &evs[i];
+        if (e->t != last) {
+            HSNAP(last);
+            int32_t gap = e->t - last;
+            for (int v = 0; v < FM_VOICES; v++) V[v].age = V[v].age + gap > 255 ? 255 : V[v].age + gap;
+            last = e->t;
+        }
+        int kind = e->st & 0xF0, ch = e->st & 15;
+        if (kind == 0xC0) { prog[ch] = e->a; continue; }
+        int patch = prog[ch] < 0 ? 0 : prog[ch];
+        if (patch >= 0x60) continue;                         /* (PCM patches play on the PCM channel) */
+        if (kind == 0x80 || (kind == 0x90 && e->b == 0)) {
+            for (int j = FM_VOICES - 1; j >= 0; j--) if (V[j].on && V[j].ch == ch && V[j].note == e->a) { V[j].on = 0; break; }
+            continue;
+        }
+        if (kind != 0x90) continue;
+        int old = FM_VOICES - 1, pick = -1;
+        for (int j = FM_VOICES - 2; j >= 0; j--) if (V[j].age >= V[old].age) old = j;
+        for (int j = FM_VOICES - 1; j >= 0; j--) {
+            if (V[j].on) continue;
+            pick = j;
+            if (V[j].patch == patch) break;
+        }
+        /* none off: the oldest, or voice 0 when the oldest has the patch (handle_command_10 .0 keys on a2, voice 0) */
+        if (pick < 0) pick = V[old].patch == patch ? 0 : old;
+        V[pick].on = 1; V[pick].ch = ch; V[pick].note = e->a; V[pick].patch = patch; V[pick].age = 0;
+    }
+    if (no) HSNAP(last);
+#undef HSNAP
+    return ns;
+}
+
+/* the first frame where two ham_sim runs differ, or -1 (organEcho.js diverge) */
+static int32_t ham_diverge(const struct hsnap *a, int na, const struct hsnap *b, int nb)
+{
+    int i = 0, j = 0;
+    const struct hsnap *ca = NULL, *cb = NULL;
+    while (i < na || j < nb) {
+        int32_t ta = i < na ? a[i].t : INT32_MAX, tb = j < nb ? b[j].t : INT32_MAX, t = ta < tb ? ta : tb;
+        while (i < na && a[i].t == t) ca = &a[i++];
+        while (j < nb && b[j].t == t) cb = &b[j++];
+        int an = ca ? ca->n : 0, bn = cb ? cb->n : 0;
+        if (an != bn || (an && memcmp(ca->note, cb->note, (size_t)an))) return t;
+    }
+    return -1;
+}
+
 /* tune $30 + k's stream with the echo (organEcho.js addEcho and write, step for step) */
 static void ham_tune(int k)
 {
@@ -213,8 +293,10 @@ static void ham_tune(int k)
         int32_t now = times[ti];
         if (ti && times[ti - 1] == now) continue;
         for (int i = na - 1; i >= 0; i--) if (active[i]->e <= now) { memmove(&active[i], &active[i + 1], sizeof *active * (size_t)(na - 1 - i)); na--; }
-        int real = 0;
-        for (int i = 0; i < nn; i++) real += notes[i].s <= now && notes[i].e > now;
+        /* (a tune often keys a frame's new notes on before the old ones off: notes ending at a frame where one starts count) */
+        int starts = 0, real = 0;
+        for (int i = 0; i < nn; i++) starts |= notes[i].s == now;
+        for (int i = 0; i < nn; i++) real += notes[i].s <= now && (notes[i].e > now || (notes[i].e == now && starts));
         while (real + na > FM_VOICES && na) {
             for (int i = 1; i < na; i++)                     /* (by start, equal starts in their order: a stable sort) */
                 for (int j = i; j > 0 && active[j - 1]->s > active[j]->s; j--) { struct hnote *x = active[j]; active[j] = active[j - 1]; active[j - 1] = x; }
@@ -231,18 +313,26 @@ static void ham_tune(int k)
             active[na++] = &kept[nk++];
         }
     }
-    /* the stream: the tune's events, a program change to patch 11 on channel 6 at the first, the echo's key ons and offs */
+    /* then each echo note is checked on the copy of the driver's voice choice: it stays only if the tune's own notes hold
+     * voices as on the cartridge, frame by frame; otherwise it ends where it would first change them, or goes */
     struct hev *out = malloc(sizeof *out * (size_t)(n + 1 + 2 * nk));
-    int no = 0;
-    for (int i = 0; i < n; i++) out[no++] = ev[i];
-    out[no++] = (struct hev){ n ? ev[0].t : 0, 0xC0 | ECHO_CH, ORGAN_PATCH, 0, -1, 0, -1 };
+    struct hsnap *stock = malloc(sizeof *stock * (size_t)(n + 1 + 2 * nk)), *trial = malloc(sizeof *trial * (size_t)(n + 1 + 2 * nk));
+    struct hnote *ok = malloc(sizeof *ok * (size_t)(nk + 1));
+    int nok = 0;
+    int nstock = ham_sim(out, ham_merge(ev, n, NULL, 0, out), stock);
     for (int i = 0; i < nk; i++) {
         if (kept[i].e <= kept[i].s) continue;
-        out[no++] = (struct hev){ kept[i].s, 0x90 | ECHO_CH, kept[i].p, kept[i].v, 2, 0, -1 };
-        out[no++] = (struct hev){ kept[i].e, 0x80 | ECHO_CH, kept[i].p, 0x40, 0, 0, -1 };
+        ok[nok] = kept[i];
+        int32_t at = ham_diverge(stock, nstock, trial, ham_sim(out, ham_merge(ev, n, ok, nok + 1, out), trial));
+        if (at < 0) { nok++; continue; }
+        if (at > kept[i].s) {
+            ok[nok].e = at;
+            if (ham_diverge(stock, nstock, trial, ham_sim(out, ham_merge(ev, n, ok, nok + 1, out), trial)) < 0) nok++;
+        }
     }
-    for (int i = 0; i < no; i++) out[i].i = i;
-    qsort(out, (size_t)no, sizeof *out, hev_order);
+    /* the stream: the tune's events, a program change to patch 11 on channel 6 at the first, the echo's key ons and offs */
+    int no = ham_merge(ev, n, ok, nok, out);
+    free(stock); free(trial); free(ok);
     /* write: the first delay, then each record (a delay past 255 frames goes on in filler records), then the end */
     H.map[k] = malloc(sizeof *H.map[k] * (size_t)(nrec + 1));
     H.nmap[k] = nrec + 1;
