@@ -76,6 +76,7 @@ void AddArenaAnimSprite(uint8_t **sat, uint16_t *link)
     if (g.sflags & HI(sfhor)) return;
     if (hats_rule_on() && g.arenaanim == 0) return;         /* (an extension's hat trick hats drawn in its place) */
     if (arena_anims_ext()) return;                        /* (an extension's rink: it draws them where its crowd is) */
+    if (RULE(RULE_PCSPRITES) && pcs_bench_men() && (g.arenaanim == 6 || g.arenaanim == 7)) return;   /* (the PC's bench men, mods/pcsprites: the cartridge's bench men's own (6, 7) not stood up over them) */
     const uint8_t *a1 = rom_ptr(g.arenaspritelist);
     a1 += rd32(a1 + 4);
     int16_t d0 = (int8_t)g.arenaframe;
