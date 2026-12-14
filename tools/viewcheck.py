@@ -72,7 +72,8 @@ SIDE = 'the rink side on has none'
 FEATURES = [
     {'name': 'white ice', 'on': ['--white-ice'], 'keys': ['white_ice']},
     {'name': 'bench floor', 'on': ['--pc-bench-floor'], 'keys': ['bench_floor'], 'not': {'pause': SIDE, 'penalty': SIDE}},
-    {'name': 'rink lines', 'on': ['--rink-lines', '2'], 'keys': ['rink_lines'], 'not': {'pause': SIDE, 'penalty': SIDE}},
+    {'name': 'rink lines', 'on': ['--rink-lines', '2'], 'keys': ['rink_lines'],
+     'not': {'penalty': "the side-on rink's red centre line (the only marking it redraws there) is off screen in this check's penalty frames"}},
     {'name': 'score box 92', 'on': ['--rule', 'score_box=1'], 'keys': ['score_box'],   # (the game's own tiles, in its score box)
      'not': {v: "the cartridge shows no score box there (it comes back with play)" for v in ('penalty', 'pause', 'replay', 'reverse')}},
     {'name': 'score box logos', 'on': ['--score-box-full'], 'keys': ['score_box_logos'],   # (the full-colour logos over the game's own, with
