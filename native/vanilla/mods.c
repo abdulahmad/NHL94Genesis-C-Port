@@ -112,6 +112,7 @@ void cpu_state_load(const uint8_t *in) { (void)in; }
 uint16_t sb92_load(uint16_t c) { return c; }
 void sb92_draw(void) {}
 int score92_logo(uint16_t team, uint8_t rgb[16 * 16 * 3]) { (void)team; memset(rgb, 0, 16 * 16 * 3); return -1; }
+int score92_box(uint16_t team, uint8_t rgb[16 * 16 * 3]) { (void)team; memset(rgb, 0, 16 * 16 * 3); return -1; }
 void score92_full_set(int on) { (void)on; }
 void score92_present(const mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch) { (void)v; (void)pic; (void)w; (void)h; (void)pitch; }
 

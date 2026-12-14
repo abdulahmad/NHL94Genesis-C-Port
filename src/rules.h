@@ -635,6 +635,7 @@ void pass_cpu_drop(struct SortObj *q);           /* (an extension's NHL 95 PC dr
 uint16_t sb92_load(uint16_t c);
 void sb92_draw(void);
 int score92_logo(uint16_t team, uint8_t rgb[16 * 16 * 3]);
+int score92_box(uint16_t team, uint8_t rgb[16 * 16 * 3]);   /* (the same made firm for the snap: scoreBox92.js boxLogo) */
 /* score92_made (mods/scorebox92/host/scorebox92.c): side's (0 home, 1 visitors) logo made: its full-colour picture, its 4 tiles
  * as put in VRAM at tile first, their map words, and the Genesis colour each pixel was given (the host's full-colour logo over
  * them: score92color.h) */
