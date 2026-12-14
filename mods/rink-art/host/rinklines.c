@@ -395,8 +395,8 @@ static int redraw(uint32_t jim, int reverse, int modern, int solid, struct pic *
     }
     /* a glimmer streak goes straight through a red line: on the line's rows it keeps the streak's own width (where the streak
      * above the line and the one below meet; '/' streaks); the other greys on the line take the line's colour */
-    static const int XROWS[3][2] = { { 104, 106 }, { 629, 631 }, { 365, 370 } };
-    for (int k = 0; solid && k < 3; k++) line_cross(XROWS[k][0], XROWS[k][1]);
+    static const int XROWS[2][2] = { { 104, 106 }, { 629, 631 } };   /* (not the centre line: its starbursts stay the cartridge's) */
+    for (int k = 0; solid && k < 2; k++) line_cross(XROWS[k][0], XROWS[k][1]);
     for (int m = 0, mir = 735; solid && m < 2; m++)              /* crease and net floor: one blue */
         for (int y = 90; y <= 141; y++)
             for (int x = 140; x < 244; x++) { int yy = MY(y); if (at(x, yy) == CB1 || at(x, yy) == CB2) set(x, yy, CREASE); }
