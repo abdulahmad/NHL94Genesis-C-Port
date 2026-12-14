@@ -34,7 +34,8 @@
  * $30-$77 plays, is a Hammond-style patch, and each of those tunes gets an echo: every organ note again 18 frames later at
  * 45% velocity on midi channel 6, only where one of the 5 FM voices is free, cut when a real note needs its voice, and
  * kept only where a copy of the driver's voice choice (ham_sim) shows the tune's own notes holding their voices exactly as
- * on the cartridge (v2, 2026-12-14: the first fit lost notes in 32 of the 72 tunes). The tunes' new streams are made here from the ROM's at the first song, at addresses of their own (HAM_BASE: sm8 reads
+ * on the cartridge (v2, 2026-12-14: the first fit lost notes in 32 of the 72 tunes). Organ notes held 12 frames or more key on
+ * 16 louder (the cartridge's patch swells on held notes, the Hammond doesn't). The tunes' new streams are made here from the ROM's at the first song, at addresses of their own (HAM_BASE: sm8 reads
  * them). The game's own driver plays the cartridge's tunes as always, so the game is the same with it on or off. */
 #include <SDL.h>
 #include <stdio.h>
@@ -126,6 +127,8 @@ static SDL_atomic_t want, check, hammond;
 #define ECHO_DELAY 18
 #define ECHO_CH 6
 #define FM_VOICES 5
+#define HAM_HELD_FRAMES 12                      /* (organEcho.js HELD_FRAMES, HELD_BOOST) */
+#define HAM_HELD_BOOST 16
 static const uint8_t hammond_patch[30] = { 0x06, 0x11, 0x02, 0x53, 0x00, 0x00, 0x00, 0x00, 0x5F, 0x1F, 0x1F, 0x1F, 0x11, 0x1F, 0x80, 0x9F,
                                            0x00, 0x00, 0x00, 0x00, 0xF8, 0x18, 0x08, 0x18, 0x00, 0x00, 0x00, 0x00, 0x2F, 0xD3 };
 static struct {
@@ -264,6 +267,19 @@ static void ham_tune(int k)
     for (int i = 0; i < n; i++) if ((ev[i].st & 0xF0) == 0xC0 && ev[i].a == ORGAN_PATCH) organ[ev[i].st & 15] = 1;
     struct hnote *notes = malloc(sizeof *notes * (size_t)(n + 1));
     int nn = 0, open[16][128];
+    /* held notes louder (organEcho.js louderHeld): the cartridge's patch swells while a note is held, the Hammond is level,
+     * so an organ note held HAM_HELD_FRAMES or longer keys on HAM_HELD_BOOST louder (at most 127) */
+    for (int c = 0; c < 16; c++) for (int p = 0; p < 128; p++) open[c][p] = -1;
+    for (int i = 0; i < n; i++) {
+        int c = ev[i].st & 15, p = ev[i].a & 127;
+        if (!organ[c]) continue;
+        if (is_on(&ev[i])) open[c][p] = i;
+        else if (is_off(&ev[i]) && open[c][p] >= 0) {
+            struct hev *o = &ev[open[c][p]];
+            if (ev[i].t - o->t >= HAM_HELD_FRAMES) o->b = (uint8_t)(o->b + HAM_HELD_BOOST > 127 ? 127 : o->b + HAM_HELD_BOOST);
+            open[c][p] = -1;
+        }
+    }
     for (int c = 0; c < 16; c++) for (int p = 0; p < 128; p++) open[c][p] = -1;
     for (int i = 0; i < n; i++) {
         int c = ev[i].st & 15, p = ev[i].a & 127;
