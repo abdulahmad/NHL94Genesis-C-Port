@@ -316,14 +316,14 @@ static void moves(void)
             int k = 0;
             for (; k < 12; k++) {
                 uint16_t fr = rd16(l + 4 * k);
-                if (fr < 1 || fr >= 0x2D0 || is_mod_frame(fr)) bad++;
+                if (is_mod_frame(fr) ? mod_frame(fr) < 1 || mod_frame(fr) >= 0x2D0 || mod_frame_pc(fr) < 0 : fr < 1 || fr >= 0x2D0) bad++;   /* (a mod frame, the PC's blocks': a PC picture and a cartridge frame behind it) */
                 if ((int16_t)rd16(l + 4 * k + 2) < 0) break;
             }
             if (k == 12) bad++;
         }
     }
     CHECK(!bad);
-    CHECK(mod_frame(0x3FF) == 0x3FF && mod_frame_pc(0x3FF) < 0 && mod_frame(SPFGoalie) == SPFGoalie);   /* (no extension: no mod frames) */
+    CHECK(mod_frame(0x3FF) == SPFskatewp && mod_frame_pc(0x3FF) < 0 && mod_frame(SPFGoalie) == SPFGoalie);   /* (a mod frame nobody gave: a skating frame, no PC picture; a cartridge frame: itself) */
     CHECK(spa_table(SPAshotf) == rom_ptr(SYM_SPAlist + SPAshotf) && spa_table(SPAHold2) == rom_ptr(SYM_SPAlist + SPAHold2));
     struct SortObj *o = sortobj(1);
     for (int i = 0; i < 12; i++) { struct SortObj *q = sortobj(i); memset(q, 0, sizeof *q); q->SCnum = (int16_t)i; q->position = 3; q->Xpos = 0x60; q->Ypos = 0x200; }

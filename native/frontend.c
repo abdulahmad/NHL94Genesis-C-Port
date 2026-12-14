@@ -1131,8 +1131,6 @@ static const signed char *rm_cart;
 /* a row greyed out (Overbar's ob_game_set_dimmed): an extension's say, by the row's key */
 static const char *row_dimmed(int index)
 {
-    if (((index >= CD_DF_CUSTOM0 && index < CD_DF_RATE0 + 22) || index == CD_DIFFICULTY + 4) && ob_game_get(&host, CD_DIFFICULTY) != 11)   /* (the difficulty ladder's Custom rows) */
-        return "Counts only while Difficulty is Custom.";
     if (index == CD_DF_AUTO && ob_game_get(&host, CD_DIFFICULTY) == 11) return "Custom takes no Auto level.";
     return index >= 0 && index < CD_OPTS + EXT_ROWS_MAX && cd_opts[index].key ? ext_row_dimmed(cd_opts[index].key) : NULL;
 }
@@ -1356,6 +1354,10 @@ static void nose_row(int value)
 static void cd_changed(void *ctx, int index, int value)
 {
     (void)ctx;
+    if (!page_setting_up && value && index >= CD_DF_CUSTOM0 && index < CD_DF_RATE0 + 22 && ob_game_get(&host, CD_DIFFICULTY) != 11) {
+        ob_game_set(&host, CD_DIFFICULTY, 11);            /* (a Custom value changed by hand picks Custom, as the ROM's Difficulty page; a */
+        cd_changed(NULL, CD_DIFFICULTY, 11);              /*  preset's 0s don't) */
+    }
     if (index == CD_NOSE) { nose_row(value); return; }
     if (index >= CD_FIX0 && index < CD_FIX0 + FIX_COUNT) {   /* (a fix row by hand: the NOSE4Web row says what the rows now are) */
         int off = 1, all = 1, rec = 1;
@@ -2000,7 +2002,7 @@ static void game_page_init(void)
         { "lines", "Line set-ups, the extra buttons of a six-button pad and the button icons." },
         { "fighting", "Fights, their ratings and the instigator's penalty." },
         { "computer", "How the computer opponent plays." },
-        { "df-custom", "The Difficulty row's Custom: Custom scaling (Blended or Flat), each group's value for the computer and for you, and the computer's leans (they count while Difficulty is Custom); then Catch-up, Auto level and Referee leans, which count on every step." },
+        { "df-custom", "The Difficulty row's Custom: Custom scaling (Blended or Flat), each group's value for the computer and for you, and the computer's leans (they count while Difficulty is Custom; changing one picks Custom); then Catch-up, Auto level and Referee leans, which count on every step." },
         { "df-rates-cpu", "The Difficulty row's Custom: each rating of the computer's skaters, on top of the group values." },
         { "df-rates-your", "The Difficulty row's Custom: each rating of your skaters, on top of the group values." },
         { "referee", "The referee's calls." },
