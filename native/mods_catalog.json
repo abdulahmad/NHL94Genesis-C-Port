@@ -248,6 +248,7 @@
    "section": "computer",
    "source": "Our own",
    "code": "SMARTCPU",
+   "recommended": true,
    "needs": [
     "setuplines"
    ],
@@ -259,7 +260,7 @@
    "name": "deluxetitle",
    "title": "NHL 94 Deluxe Edition title",
    "section": "scoreboard",
-   "source": "Abdul's Deluxe Edition art (not in this repo: DELUXE_TITLE_DIR); the cartridge's swipe-in",
+   "source": "Abdul's Deluxe Edition art (mods/deluxetitle/art, or DELUXE_TITLE_DIR); the cartridge's swipe-in",
    "code": "DELUXE",
    "recommended": true,
    "settings": [
@@ -292,6 +293,7 @@
    "section": "computer",
    "source": "Our own",
    "code": "DIFFCLTY",
+   "recommended": true,
    "needs": [
     "cpu",
     "setuplines"
@@ -306,7 +308,6 @@
    "section": "moves",
    "source": "From NHL 95 (Genesis, EA 1994)",
    "code": "DROPPASS",
-   "recommended": true,
    "needs": [
     "moves"
    ],
@@ -959,6 +960,7 @@
    "source": "Option in NOSE4Web (Tickenest)",
    "code": "NFODOTS",
    "credits": "An option in NOSE4Web by Tickenest (github.com/nhl94dotcom/NOSE4Web); our own code.",
+   "recommended": true,
    "group": "nose4web",
    "runs": {
     "rom": true
@@ -1135,6 +1137,9 @@
    "credits": "Found and fixed in NOSE4Web by Tickenest (github.com/nhl94dotcom/NOSE4Web); our own code.",
    "recommended": true,
    "group": "nose4web",
+   "needs": [
+    "rinkhor"
+   ],
    "runs": {
     "rom": true
    }
@@ -1240,6 +1245,7 @@
    "source": "Option in NOSE4Web (Tickenest)",
    "code": "NHYBICE",
    "credits": "An option in NOSE4Web by Tickenest (github.com/nhl94dotcom/NOSE4Web); our own code.",
+   "recommended": true,
    "group": "nose4web",
    "runs": {
     "rom": true
@@ -1815,6 +1821,17 @@
    }
   },
   {
+   "name": "pausebanners",
+   "title": "Team banners only on the pause screens",
+   "section": "rink-screen",
+   "source": "Our own",
+   "code": "PZBANNER",
+   "recommended": true,
+   "runs": {
+    "rom": true
+   }
+  },
+  {
    "name": "pcsfaceoff",
    "title": "Face-off close-up in PC jerseys",
    "section": "rink-players",
@@ -1901,8 +1918,10 @@
    "section": "rosterpack",
    "source": "Today's NHL rink markings; our own art",
    "code": "RINKNEW",
+   "recommended": true,
    "needs": [
-    "rink-art"
+    "rink-art",
+    "rinkhor"
    ],
    "runs": {
     "rom": true
@@ -1916,7 +1935,8 @@
    "code": "RINKSOLD",
    "recommended": true,
    "needs": [
-    "rink-art"
+    "rink-art",
+    "rinkhor"
    ],
    "runs": {
     "rom": true
@@ -2119,10 +2139,21 @@
    "section": "moves",
    "source": "From NHL 95 PC (EA, 1994), ported from its code",
    "code": "SHOTBLK",
+   "recommended": true,
    "needs": [
     "moves",
     "pcsprites"
    ],
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "soundtest",
+   "title": "Sound test ROM",
+   "section": "sound-music",
+   "source": "Our own",
+   "code": "SNDTEST",
    "runs": {
     "rom": true
    }
@@ -2209,6 +2240,7 @@
   "moves",
   "nose4webtouch",
   "rink-art",
+  "rinkhor",
   "rosters",
   "savemap",
   "setuplines",
@@ -3014,6 +3046,7 @@
     "pcsfaceoff",
     "benchstaff",
     "scorebox92",
+    "pausebanners",
     "ticker",
     "penname",
     "deluxetitle",
@@ -3074,6 +3107,7 @@
     "pcsfaceoff",
     "benchstaff",
     "scorebox92",
+    "pausebanners",
     "ticker",
     "penname",
     "deluxetitle",
@@ -3126,7 +3160,8 @@
     "matchupsync",
     "fight",
     "teamblock",
-    "scorebox92"
+    "scorebox92",
+    "pausebanners"
    ],
    "settings": {}
   },

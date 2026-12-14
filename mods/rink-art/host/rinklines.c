@@ -14,7 +14,8 @@
  * finished picture, as White ice and the bench floors are, a pixel showing plane B's rink (no plane A over it, no sprite) takes
  * the redrawn picture's colour there: its own colour RAM entry, so a fade and White ice go on as before. Nothing in the game
  * changes: frame hashes, saved states, replays and online play are the same with it on or off. The pause's and the penalty
- * screen's side-on rink is another picture, which the ROM's mods leave as it is too. */
+ * screen's side-on rink (another picture, IceRinkHor): solid and today's draw its red centre line without its dither, as the
+ * ROM's rinkhor mod does (NHL94Genesis mods/rinkhor/horRink.js): side_present below. */
 #include "frame.h"
 #include "rinklines.h"
 #include "ext.h"
@@ -682,8 +683,101 @@ static void calibrate(const mdrt_vdp *v, int w, int h)
     fprintf(stderr, "\n");
 }
 
+/* ---- the side-on rink (the pause, the walk to the penalty box, the intermission): its red centre line without its dither,
+ * as NHL94Genesis mods/rinkhor/horRink.js draws it. The line is columns 125-130 of the picture, three tiles of its own (map
+ * column 15, rows 22-27; column 16 the same tiles flipped). Rows 182-188 (between the kick plate's reflection and the centre
+ * circle) and 192-223: the edge (125/130) one pink, the sides (126/129) the light red, the middle (127/128) the red; the ice and
+ * grey windows, the circle's arc and the reflection stay the cartridge's. */
+#define S_PINK 8
+#define S_LRED 9
+#define S_RED 10
+#define S_LGREY 3
+static int side_ok = -1;                 /* -1 not looked at yet, 0 the picture is not the cartridge's, 1 ready */
+static uint16_t side_tile[3];            /* the line's tiles (picture tile numbers): rows 176-183, 184-191, 192-223 */
+static uint8_t side_new[3][8][8];        /* the redrawn colour index, 0xFF unchanged (tile-local, as the tile is stored) */
+
+static void side_build(void)
+{
+    side_ok = 0;
+    const uint8_t *j = rom_ptr(ART(HorRinkMap));
+    if (!j) return;
+    uint32_t mo = rd32b(j + 4);
+    const uint8_t *map = j + mo, *tiles = j + 10;
+    int w = rd16b(map), hh = rd16b(map + 2), n = rd16b(j + 8) & 0x7FFF;
+    if (w != 32 || hh != 28) return;
+    for (int k = 0; k < 3; k++) {
+        uint16_t e = rd16b(map + 4 + 2 * ((22 + k) * w + 15));
+        if (e & 0x1800 || (e & 0x7FF) >= n) return;
+        side_tile[k] = e & 0x7FF;
+    }
+    for (int r = 0; r < hh; r++)                                 /* (the tiles are the line's own) */
+        for (int c = 0; c < w; c++) {
+            uint16_t t = rd16b(map + 4 + 2 * (r * w + c)) & 0x7FF;
+            for (int k = 0; k < 3; k++) if (t == side_tile[k] && c != 15 && c != 16) return;
+        }
+    memset(side_new, 0xFF, sizeof side_new);
+    static const int y0[3] = { 176, 184, 192 };
+    for (int k = 0; k < 3; k++)
+        for (int sy = 0; sy < 8; sy++) {
+            int y = y0[k] + sy;
+            if (!((y >= 182 && y <= 188) || y >= 192)) continue;
+            for (int x = 125; x <= 127; x++) {
+                int sx = x - 120, b = tiles[side_tile[k] * 32 + sy * 4 + (sx >> 1)], c = sx & 1 ? b & 15 : b >> 4, to = c;
+                if (x == 125 && (c == S_PINK || c == S_LGREY)) to = S_PINK;
+                else if (x == 126 && (c == S_LRED || c == S_RED)) to = S_LRED;
+                else if (x == 127 && (c == S_LRED || c == S_RED)) to = S_RED;
+                if (to != c) side_new[k][sy][sx] = (uint8_t)to;
+            }
+        }
+    side_ok = 1;
+}
+
+static void side_present(const mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch)
+{
+    if (side_ok < 0) side_build();
+    if (side_ok != 1) return;
+    static const int cells[4] = { 32, 64, 32, 128 };
+    int pw = cells[v->s.reg[16] & 3] * 8, ph = cells[(v->s.reg[16] >> 4) & 3] * 8;
+    uint32_t table = (uint32_t)(v->s.reg[4] & 7) << 13;
+    int h40 = (v->s.reg[12] & 0x81) != 0, hp = (v->s.reg[17] & 0x1F) * 16, vp = (v->s.reg[18] & 0x1F) * 8;
+    uint32_t atab = (uint32_t)(v->s.reg[2] & 0x38) << 10, wt = (uint32_t)(v->s.reg[3] & (h40 ? 0x3C : 0x3E)) << 10;
+    int vsb = v->s.vsram[1] & 0x7FF, vsa = v->s.vsram[0] & 0x7FF;
+    uint16_t base = g.rinkvrcset;
+    for (int y = 0; y < h; y++) {
+        int mode = v->s.reg[11] & 3;
+        uint32_t hs = ((uint32_t)(v->s.reg[13] & 0x3F) << 10) + (uint32_t)(mode == 3 ? y * 4 : mode == 2 ? (y & ~7) * 4 : 0);
+        int hsa = (int16_t)(vword(v, hs) << 6) >> 6, hsb = (int16_t)(vword(v, hs + 2) << 6) >> 6;
+        int py = (y + vsb) & (ph - 1);
+        for (int x = 0; x < w; x++) {
+            int px = (x - hsb) & (pw - 1);
+            uint16_t e = vword(v, table + (uint32_t)(((py >> 3) * (pw >> 3) + (px >> 3)) << 1));
+            int t = (int)(e & 0x7FF) - base, k;
+            for (k = 0; k < 3 && t != side_tile[k]; k++) ;
+            if (k == 3) continue;
+            int sx = e & 0x800 ? 7 - (px & 7) : px & 7, sy = e & 0x1000 ? 7 - (py & 7) : py & 7;
+            uint8_t ni = side_new[k][sy][sx];
+            if (ni == 0xFF) continue;
+            int c = tpx(v, e, px & 7, py & 7), b = c ? ((e >> 13) & 3) << 4 | c : v->s.reg[7] & 0x3F, bpri = e >> 15;
+            uint32_t *d = &pic[(long)y * pitch + x];
+            uint32_t want = 0xFF000000u | mdrt_vdp_rgb(v->s.cram[b], MDRT_RGB_GPGX);
+            if ((*d | 0xFF000000u) != want) continue;           /* (the picture shows something else there) */
+            int inh = (v->s.reg[17] & 0x80) ? x >= hp : x < hp, inv = (v->s.reg[18] & 0x80) ? y >= vp : y < vp, ca;
+            uint16_t ea;
+            if (inh || inv) ea = vword(v, wt + (uint32_t)(((y >> 3) * (h40 ? 64 : 32) + (x >> 3)) << 1)), ca = tpx(v, ea, x & 7, y & 7);
+            else {
+                int ax = (x - hsa) & (pw - 1), ay = (y + vsa) & (ph - 1);
+                ea = vword(v, atab + (uint32_t)(((ay >> 3) * (pw >> 3) + (ax >> 3)) << 1)); ca = tpx(v, ea, ax & 7, ay & 7);
+            }
+            if (ca && (ea >> 15) >= bpri) continue;               /* (plane A or the window over it) */
+            if (sprite_at(v, x, y)) continue;
+            *d = 0xFF000000u | mdrt_vdp_rgb(v->s.cram[((e >> 13) & 3) << 4 | ni], MDRT_RGB_GPGX);
+        }
+    }
+}
+
 void rinklines_present(const mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch)
 {
     if (getenv("RINKLINES_CAL")) calibrate(v, w, h);
+    if (frame_sideview()) { if (on == 1 || on == 2) side_present(v, pic, w, h, pitch); return; }   /* (today's dotted: the cartridge's) */
     rinklines_cols(v, pic, pitch, 0, w, h, 1, NULL, NULL);
 }
