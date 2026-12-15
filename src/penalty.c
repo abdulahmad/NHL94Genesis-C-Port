@@ -352,11 +352,11 @@ void Stop4Pen(uint32_t a0, struct SortObj *o)
             }
         }
         int16_t x0 = d0;
-        int16_t dot = RINK_DOT;
+        int16_t dot = FO_DOT_X;
         if (d0 >= dot) d0 = dot;
         if (d0 <= -dot) d0 = (int16_t)-dot;
-        if (d1 >= 0xA6) { d1 = 0xCE; d0 = x0 < 0 ? (int16_t)-dot : dot; }
-        if (d1 <= -0xA6) { d1 = -0xCE; d0 = x0 < 0 ? (int16_t)-dot : dot; }
+        if (d1 >= 0xA6) { d1 = FO_DOT_Y; d0 = x0 < 0 ? (int16_t)-dot : dot; }
+        if (d1 <= -0xA6) { d1 = (int16_t)-FO_DOT_Y; d0 = x0 < 0 ? (int16_t)-dot : dot; }
         if (FIX(FIX_FODOTS) && pen != 0xE) n4w_fo_dot(pen, a0, dot, &d0, &d1);   /* (FIX_FODOTS, a league rule: one of the nine dots; a goal: centre ice, as before) */
         g.fox = (uint16_t)d0;
         g.foy = (uint16_t)d1;
@@ -382,12 +382,12 @@ void limitfo(void)
         if (!PFLAG(pl, pfgoal)) {
             d1 = (int16_t)-d1;
             if (d1 < (int16_t)g.foy) goto next;
-            g.foy = (uint16_t)-BL(0x41);
+            g.foy = (uint16_t)-BL(FO_NEUT_Y);
         } else {
             if (d1 > (int16_t)g.foy) goto next;
-            g.foy = BL(0x41);
+            g.foy = BL(FO_NEUT_Y);
         }
-        g.fox = (uint16_t)((int16_t)g.fox < 0 ? -RINK_DOT : RINK_DOT);
+        g.fox = (uint16_t)((int16_t)g.fox < 0 ? -FO_DOT_X : FO_DOT_X);
 next:
         a0 += 2;
     } while (rd16(a0) != 0);

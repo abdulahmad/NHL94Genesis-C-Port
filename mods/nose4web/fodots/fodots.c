@@ -9,10 +9,10 @@ MOD_HOOK void n4w_fo_dot(uint8_t pen, uint32_t a0, int16_t dot, int16_t *d0, int
 {
     if (pen >= 0x16 && pen <= 0x2C) {
         const struct SortObj *pl = sortobj((int8_t)m8(a0 - 1));
-        *d1 = (pl->pflags & (1 << pfgoal)) ? -0xCE : 0xCE;
+        *d1 = (pl->pflags & (1 << pfgoal)) ? (int16_t)-FO_DOT_Y : FO_DOT_Y;
     } else {
-        int16_t ay = *d1 < 0 ? (int16_t)-*d1 : *d1, nz = BL(0x41);
-        int16_t y = ay < (int16_t)((nz + 0xCE) / 2) ? nz : 0xCE;
+        int16_t ay = *d1 < 0 ? (int16_t)-*d1 : *d1, nz = BL(FO_NEUT_Y);
+        int16_t y = ay < (int16_t)((nz + FO_DOT_Y) / 2) ? nz : FO_DOT_Y;
         *d1 = *d1 < 0 ? (int16_t)-y : y;
     }
     *d0 = *d0 < 0 ? (int16_t)-dot : dot;

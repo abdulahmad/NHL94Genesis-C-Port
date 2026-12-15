@@ -34,7 +34,7 @@ KNOWN = {
     ('df_auto', 'rec-off'): "the ROM's difficulty mod only adds the Difficulty menu lines, which start at Original / Off; the port's rows are those lines' values, Original / Off in every preset (native/frontend.c)",
     ('df_catchup', 'rec-off'): "the ROM's difficulty mod only adds the Difficulty menu lines, which start at Original / Off; the port's rows are those lines' values, Original / Off in every preset (native/frontend.c)",
     ('df_ref', 'rec-off'): "the ROM's difficulty mod only adds the Difficulty menu lines, which start at Original / Off; the port's rows are those lines' values, Original / Off in every preset (native/frontend.c)",
-    ('drop_pass', 'rec-on'): "the ROM's droppass conflicts with its rocket pass fix (both in Recommended), so only the port's Recommended has both (Abdul 2026-12-12: best of both)",
+    ('faceoff_spots', 'rec-on'): "the ROM's Recommended current has fospots through rink-modern (Today's rink markings needs it), not by name; the port has one Recommended",
 }
 
 

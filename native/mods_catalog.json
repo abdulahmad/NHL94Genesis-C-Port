@@ -308,11 +308,9 @@
    "section": "moves",
    "source": "From NHL 95 (Genesis, EA 1994)",
    "code": "DROPPASS",
+   "recommended": true,
    "needs": [
     "moves"
-   ],
-   "conflicts": [
-    "nose4webrocketpass"
    ],
    "runs": {
     "rom": true
@@ -443,6 +441,16 @@
      ]
     }
    ],
+   "runs": {
+    "rom": true
+   }
+  },
+  {
+   "name": "fospots",
+   "title": "Face-offs on the painted dots",
+   "section": "fixes",
+   "source": "Our own",
+   "code": "FOSPOTS",
    "runs": {
     "rom": true
    }
@@ -1921,7 +1929,8 @@
    "recommended": true,
    "needs": [
     "rink-art",
-    "rinkhor"
+    "rinkhor",
+    "fospots"
    ],
    "runs": {
     "rom": true
@@ -3032,6 +3041,7 @@
    "mods": [
     "season",
     "fakeshot",
+    "droppass",
     "shotblock",
     "cpu",
     "difficulty",
@@ -3093,6 +3103,7 @@
    "mods": [
     "season",
     "fakeshot",
+    "droppass",
     "shotblock",
     "cpu",
     "difficulty",
