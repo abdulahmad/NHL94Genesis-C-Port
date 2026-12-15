@@ -88,6 +88,7 @@ void crowd_ice_fix(const uint8_t *from, const uint8_t *to) { (void)from; (void)t
 void pcs_bench_rows(const uint8_t *from, const uint8_t *to) { (void)from; (void)to; }  /* (one bench copy, the cartridge's) */
 void pcs_bench_anim(void) {}
 int pcs_bench_men(void) { return 0; }
+int pcs_arena_draw(uint8_t **sat, uint16_t *link) { (void)sat; (void)link; return 0; }
 const uint8_t *ice_full_header(uint32_t *gfx) { (void)gfx; return NULL; }   /* (the cartridge's crest) */
 uint16_t ice_full_load(const uint8_t *h, uint32_t gfx, uint16_t start) { (void)h; (void)gfx; return start; }
 void ice_full_rows(const uint8_t *h, const uint8_t *from, const uint8_t *to) { (void)h; (void)from; (void)to; }

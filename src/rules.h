@@ -671,6 +671,8 @@ const uint8_t *pcs_crowd_frames(int16_t fr);
 void pcs_bench_rows(const uint8_t *from, const uint8_t *to);   /* (after dodmalist: the bench cells at their own chars) */
 void pcs_bench_anim(void);                                     /* (setvideo: the bench men move) */
 int pcs_bench_men(void);                                      /* (the benches show the PC's men: mods/benchstaff/host/benchstaff.c leaves the goalie to it) */
+#define PCS_BNUP_TILES 50                         /* (the stand-up bench men's chars a template: the cartridge's set at NHLPALogoMap+$32DA) */
+int pcs_arena_draw(uint8_t **sat, uint16_t *link);           /* (AddArenaAnimSprite: arena animations 6 / 7, the stand-up bench men, in NHL 95 PC's colours; 0 the game's) */
 const uint8_t *pcs_far(uint32_t addr);
 extern const char *(*pcs_dir_hook)(int k);      /* (the host: the k-th folder to look for the data in, NULL past the last) */
 /* the select-sides screen's jersey selector (native/frontend.c): team's choices on side away (0 home, 1 visitors), their names;
