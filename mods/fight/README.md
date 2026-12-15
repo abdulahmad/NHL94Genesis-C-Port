@@ -21,3 +21,18 @@ NHL Hockey 93's fights (and NHL 92's, hybrid) in the 94 game.
   running (gmode2 bit 2) stayed on, so the clock then ran through face-offs; and an injured player got up to fight.
   `make rulestest` checks each (test/rules_test.c fight_stops). The harness forces both cases: HOLDTEST=ps:300,fight:300,fightps
   (a fight in the penalty shot's attempt) and HOLDTEST=fight:300,fightinj (a fight with a player just injured).
+
+## After the final horn
+
+NHL 92's start (the NHL 92 and Hybrid choices) lets two players fight after the game is over (`gmeog`), when the Stars of
+the Game box is up. The fight stays (Abdul 2026-12-15: "you can get into a fight after the game, its actually fun and i want
+to leave it in, but the 3 stars banner has to disappear or be out of the way, and there should be no penalty called"):
+
+- no fighting major and no instigator minor, so no penalty screen and nothing in the box score; no injury, the loser falls;
+- the game waits for the fight (`PenCntDwn` held while there is no loser), then ends as before;
+- `stars_box` (from `assfight`): the Stars of the Game box comes off while the two fight and goes back up after, with the same
+  three stars and without the home win song. The word at `PALflag+$684` (the ROM's `FightHorn`) keeps bit 0 while the box is
+  off and bit 1 while a fight that started after the horn has no loser.
+
+The ROM's fight mod does the same (`fight94.asm` `FightStarsBox`). Headless test: `HOLDTEST=end:300,fight:300,fightend`
+(the fight once the box is up; `fightendearly`: right at the horn) with `--rule rules.fighting=3`.

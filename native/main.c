@@ -720,8 +720,13 @@ static void holdtest_frame(void)
                                                          * defenders' skater against the shooter, once BA_PS_flags bit 2 is set) */
     int fight_inj = ht && strstr(ht, "fightinj") != NULL; /* (",fightinj": the home skater is first checked down injured
                                                          * (setInjuryType, as FallDown does), then the fight is tried with that skater) */
+    int fight_end = ht && strstr(ht, "fightend") != NULL;  /* (",fightend": the forced fight after the final horn instead (gmeog), once
+                                                         * the Stars of the Game box is up (gmstars; ",fightendearly": before it is) */
+    int fight_end_early = ht && strstr(ht, "fightendearly") != NULL;
     if (holdtest_fight >= 0 && holdtest_fight_fired < 0 && now >= holdtest_fight
-        && (fight_ps ? (g.BA_PS_flags & HI(2)) != 0 : g.gmode == 0)) {      /* (fight:FRAME: a home and a visiting skater collide hard (with --rule fighting=2, NHL 92's roll, always a fight)) */
+        && (fight_ps ? (g.BA_PS_flags & HI(2)) != 0
+            : fight_end ? (g.gmode & 0x40) && (fight_end_early ? !(g.gmode & 0x80) : (g.gmode & 0x80) != 0)
+            : g.gmode == 0)) {      /* (fight:FRAME: a home and a visiting skater collide hard (with --rule fighting=2, NHL 92's roll, always a fight)) */
         struct SortObj *a = sortobj_at(team_struct(0)->tmsort) + 2, *b = sortobj_at(team_struct(1)->tmsort) + 2;
         if (fight_ps) b = sortobj(g.BA_Sktr_SCnum);
         holdtest_fight_fired = console;

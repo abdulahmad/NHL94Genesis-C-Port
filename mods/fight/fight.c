@@ -16,6 +16,7 @@
 #include "rules.h"
 #include "symbols_gen.h"
 #include "anim_gen.h"
+#include "rosters.h"
 #include <string.h>
 
 /* ---- the fight animations (frames93.asm) ---- */
@@ -195,6 +196,48 @@ static void clear_message_line(void)
  * skating to yc1, went with him up the ice (Abdul). So the fight keeps its own */
 static int16_t fight_xc, fight_yc;
 
+/* After the final horn (gmode's gmeog) a fight is for fun (Abdul 2026-12-15: "you can get into a fight after the game, its actually
+ * fun and i want to leave it in, but the 3 stars banner has to disappear or be out of the way, and there should be no penalty
+ * called"): no fighting major or instigator minor, no injury (the loser falls), and the Stars of the Game box (ShowThreeStars)
+ * comes off while the two go at it and goes back up, with the same stars, once the fight is over. The ROM's fight mod does the
+ * same (fight94.asm FightStarsBox). The word FightHorn at PALflag+$684: bit 0 the box is off, bit 1 a fight that started after
+ * the horn has no loser yet (the game is held for it: PenCntDwn kept up, as a fighting major's wait would). */
+#define FIGHT_HORN 0x684
+static int after_horn(void) { return (g.gmode & 0x40) != 0; }                       /* (gmeog: the game is over) */
+static const uint8_t stars_at[6] = { 0, 6, 191, 2, 14, 0 };                        /* setup94.asm ShowThreeStars: printz CC_Font1Pri,2,$E */
+static const uint8_t stars_title[26] = { 0, 26, 191, 9, 16, 'S', 't', 'a', 'r', 's', ' ', 'o', 'f', ' ', 't', 'h', 'e', ' ', 'G', 'a',
+                                         'm', 'e', 191, 3, 15, 0 };            /* printz CC_Font1Pri,9,$10,'Stars of the Game',CC_Font1Pri,3,$F */
+static void stars_box(void)
+{
+    uint16_t h = r16(RAM(PALflag), FIGHT_HORN);
+    if (h & 2) g.PenCntDwn = 0x7FFF;                     /* (no loser yet: the game waits; the end of game's own call can set it lower) */
+    int fighting = (int16_t)g.PenCntDwn >= 0;
+    if (fighting && !(h & 1) && (g.gmode & 0x80)) {     /* (gmstars: the box is up) take it off: blank tiles where it was */
+        printz(stars_at, sizeof stars_at);
+        eraser(0x1C, 9, 0x7FF);
+        w16(RAM(PALflag), FIGHT_HORN, (uint16_t)(h | 1));
+    } else if (!fighting && (h & 1)) {                   /* the fight is over: the box back, as ShowThreeStars drew it (no song) */
+        w16(RAM(PALflag), FIGHT_HORN, (uint16_t)(h & ~1u));
+        printz(stars_at, sizeof stars_at);
+        Framer(0x1C, 9);
+        printz(stars_title, sizeof stars_title);
+        uint32_t map = ART(Rinktilelist) + rd32(rom_ptr(ART(Rinktilelist) + 4));
+        dobitmap(0, map, SYM_NoTiles, 0xD, 0x5B, 6, 4, g.rinkvrcset, 0);
+        CalcStarScores(6);
+        g.printy = 0x12;
+        for (int i = 0; i < 3; i++) {
+            struct Team *tm;
+            uint16_t player = TakeTopStarScore(&tm);
+            g.printx = 0x1A;
+            g.printy++;
+            print_p(roster_text(&rosters_team(tm->tmteam)->abbr));
+            uint32_t name = getname(player, tm);
+            g.printx = 3;
+            print(name);
+        }
+    }
+}
+
 /* logic93.asm:chkhit. Fighter a3 against a0: when his frame changed, a punch frame in reach hits. */
 static void chkhit(struct SortObj *a3, struct SortObj *a0)
 {
@@ -243,6 +286,7 @@ static void chkhit(struct SortObj *a3, struct SortObj *a0)
         if (r[0] == PenFighting && (r[1] & 0xF) == (uint8_t)puncher->SCnum) { r[0] = PenFighting2; break; }
     }
     g.PenCntDwn = 0x3C;
+    w16(RAM(PALflag), FIGHT_HORN, (uint16_t)(r16(RAM(PALflag), FIGHT_HORN) & ~2u));   /* (a loser: a fight after the horn no longer holds the game) */
     puncher->temp3 = -1;
     g.Crowdlevel = (uint16_t)(g.Crowdlevel + 0x258);
     g.CwdExciteLvl = (uint16_t)(g.CwdExciteLvl + 0x1E);
@@ -253,6 +297,7 @@ static void chkhit(struct SortObj *a3, struct SortObj *a0)
     }
     int finj = RULE(RULE_N4W_FIGHT_INJURIES);              /* (rules: NOSE4Web's fight injuries: 1 out of 30, 2 always, 3 never) */
     uint16_t d0 = finj == 2 ? 0 : finj == 3 ? 0x7F : randomd0(finj == 1 ? 0x1E : 0x3C);
+    if (after_horn()) d0 = 0x7F;                          /* (after the final horn: no injury, the loser falls) */
     if ((int8_t)d0 > (int8_t)puncher->checking) {         /* no injury: he falls, the crowd cheers a visitor's fall and boos a home player's */
         SetSPA(victim, SPAffall_);
         if (pccrowd_hook) pccrowd_hook(PCC_FIGHTCROWD, 0);              /* (no fights in 95 PC: the cartridge's cheer or boo) */
@@ -276,6 +321,7 @@ void assfight(struct Team *tm, struct SortObj *o)
     (void)tm;
     if (!fight_mode()) return;
     if (PFLAG(o, pfalock)) return;
+    if (after_horn()) stars_box();                        /* (after the final horn: the stars box off while they fight) */
     if ((int16_t)g.PenCntDwn < 0) { donothing(o); return; }
     int first = PFLAG(o, pfna);
     o->pflags &= (uint8_t)~(1 << pfna);
@@ -385,7 +431,7 @@ static void SetInst(uint16_t need, struct SortObj *a2, struct SortObj *a3)
     a2->pflags2 |= 1 << pf2fight;
     if (a3->pflags2 & (1 << pf2fight)) return;             /* a3 was already fighting */
     a3->pflags2 |= 1 << pf2fight;
-    if (g.OptPen == 0) return;
+    if (g.OptPen == 0 || after_horn()) return;            /* (after the final horn: no penalty) */
     if (RULE(RULE_N4W_INSTIGATOR) == 2) return;           /* (rules: NOSE4Web's instigator minor, 2 never */
     if (RULE(RULE_N4W_INSTIGATOR) != 1 && (vdp_hv8() & 3) != 0) return;   /*  1 every fight) */
     if (FIX(FIX_INSTIGATOR)) { AddPenalty2(PenInstigator, a3); return; }   /* (FIX_INSTIGATOR: the instigator serves his own minor) */
@@ -403,7 +449,7 @@ static void SetInst(uint16_t need, struct SortObj *a2, struct SortObj *a3)
 static void start_fight(struct SortObj *a2, struct SortObj *a3)   /* .sf: a3 against a2 */
 {
     a3->impactp = a2->SCnum;
-    AddPenalty2(PenFighting, a3);
+    if (!after_horn()) AddPenalty2(PenFighting, a3);      /* (after the final horn: no penalty) */
     setd0player((uint16_t)a3->SCnum);
     assinsert(afight, a3);
     a3->attribute &= (uint16_t)~HI(3);
@@ -422,6 +468,7 @@ static void start_fight(struct SortObj *a2, struct SortObj *a3)   /* .sf: a3 aga
  * available skater on his team (not him) gets the instigator's penalty */
 static void inst92(struct SortObj *a3)
 {
+    if (after_horn()) return;                              /* (after the final horn: no penalty) */
     if (RULE(RULE_N4W_INSTIGATOR) == 2) return;           /* (rules: NOSE4Web's instigator minor: never, */
     if (RULE(RULE_N4W_INSTIGATOR) != 1 && a3->SPA != SPAshoulderchkl && a3->SPA != SPAshoulderchkr) return;   /*  every fight: shoulder check or not) */
     if (FIX(FIX_INSTIGATOR)) { AddPenalty2(PenInstigator, a3); return; }   /* (FIX_INSTIGATOR) */
@@ -554,6 +601,9 @@ void checkfight(struct SortObj *a2, struct SortObj *a3)
     puck->pflags2 |= 1 << pf2fight;
     assinsert(pnothing, puck);
     ST_W(g.collflag);
+    w16(RAM(PALflag), FIGHT_HORN, after_horn() ? 2 : 0);   /* (after the final horn no fighting major holds the game: the fight does, until
+                                                         * the loser falls (chkhit: PenCntDwn 60), then the game's end goes on as before) */
+    if (after_horn()) g.PenCntDwn = 0x7FFF;
 }
 
 /* RULE_FIGHT_RATINGS (with RULE_FIGHT): skater slot of team's fighting on NHL 93's scale, from his name (mods/fight/host/fightrate.c: NHLPA 93's
