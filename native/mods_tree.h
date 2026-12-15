@@ -125,6 +125,7 @@ static const mt_mod mt_mods[] = {
     { "penname", "Long names fit the penalty line and goal box", "scoreboard", 1 },
     { "perf", "Performance overlay", "developer", 0 },
     { "perfprobe", "Frame timing probe (for tools)", "developer", 0 },
+    { "puckshadow", "Puck shadow in the players' shadow colour", "rink-players", 1 },
     { "rink-modern", "Today's rink markings", "rosterpack", 1 },
     { "rink-solid", "Solid rink lines", "rink-ice", 1 },
     { "scorebox92", "NHL 92 score box", "scoreboard", 1 },

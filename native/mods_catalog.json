@@ -428,15 +428,19 @@
      "choices": [
       {
        "value": "",
-       "title": "Hybrid"
+       "title": "On"
       },
       {
        "value": "93",
-       "title": "NHL 93"
+       "title": "NHLPA 93"
       },
       {
        "value": "92",
        "title": "NHL 92"
+      },
+      {
+       "value": "arcade",
+       "title": "Arcade"
       }
      ]
     }
@@ -1921,6 +1925,17 @@
    }
   },
   {
+   "name": "puckshadow",
+   "title": "Puck shadow in the players' shadow colour",
+   "section": "rink-players",
+   "source": "Our own",
+   "code": "PUCKSHAD",
+   "recommended": true,
+   "runs": {
+    "rom": true
+   }
+  },
+  {
    "name": "rink-modern",
    "title": "Today's rink markings",
    "section": "rosterpack",
@@ -3107,7 +3122,8 @@
     "nose4webshorthanded",
     "nose4webstickshots",
     "nose4webweightfix",
-    "nose4webrocketpass"
+    "nose4webrocketpass",
+    "puckshadow"
    ],
    "settings": {}
   },
@@ -3169,7 +3185,8 @@
     "nose4webweightfix",
     "nose4webrocketpass",
     "nose4webfodots",
-    "nose4webhybridicing"
+    "nose4webhybridicing",
+    "puckshadow"
    ],
    "settings": {}
   },
@@ -3189,7 +3206,8 @@
     "teamblock",
     "scorebox92",
     "scorebox92colours",
-    "pausebanners"
+    "pausebanners",
+    "puckshadow"
    ],
    "settings": {}
   },
