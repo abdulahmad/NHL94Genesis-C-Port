@@ -107,6 +107,7 @@
 #include "btnicons.h"
 #include "frame.h"
 #include "fight93.h"
+#include "puckshadow.h"
 #include "cardcolor.h"
 #include "deluxetitle.h"
 #include "layerorder.h"
@@ -259,6 +260,7 @@ static uint8_t read68k(void *user, uint32_t addr)
     }
     { uint8_t v; if (fight93_bus(addr, &v)) return v; }   /* (NHL 93's fight frames' tiles: fight93.c) */
     { uint8_t v; if (arenas_bus(addr, &v)) return v; }    /* (an old arena's shorter rink map: mods/arenas/arenas.c) */
+    { uint8_t v; if (puckshadow_bus(addr, &v)) return v; }   /* (the puck's shadow in the players' colour: mods/puckshadow/host) */
     return m8(addr);
 }
 
@@ -1288,6 +1290,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--ice-line")) logocolor_ice_line(1);   /* (its Centre red line: Realistic) */
         else if (!strcmp(argv[i], "--full-logos")) logocolor_set(1);   /* (the Game page's Full-colour logos) */
         else if (!strcmp(argv[i], "--pc-bench-floor")) benchfloor_set(1);
+        else if (!strcmp(argv[i], "--puck-shadow")) puckshadow_set(1);   /* (the Game page's Puck shadow: the players' shadow colour) */
         else if (!strcmp(argv[i], "--skin-tones")) skintone_set(1);   /* (the Game page's Skin tones) */
         else if (!strcmp(argv[i], "--closeup-faces")) pcs_fo_face_set(1);   /* (the Game page's Close-up faces at PC) */
         else if (!strcmp(argv[i], "--score-box-full")) score92_full_set(1);   /* (the Game page's Score box logos: full colour) */
@@ -1450,6 +1453,7 @@ int main(int argc, char **argv)
     c.audio_rate = 48000;
     c.sram_size = 0x2000;
     fight93_start();                                      /* (NHL 93's fight frames, when its cartridge is beside the program) */
+    puckshadow_start();                                   /* (the Game page's Puck shadow: its art in front of fight93's) */
     c.read68k = read68k;
     if (!headless) {
         mdrt_sdl_options o = { .title = ext_window_title() ? ext_window_title() : "NHL '94", .scale = scale, .aspect = aspect, .sram_path = sram, .app = "ninety-four",
