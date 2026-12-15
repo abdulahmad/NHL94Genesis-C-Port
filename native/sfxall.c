@@ -275,11 +275,11 @@ static void ham_tune(int k)
     for (int i = 0; i < n; i++) {
         if (!organ[ev[i].st & 15] || !is_on(&ev[i])) continue;
         int note = ev[i].a < 24 ? 24 : ev[i].a > 96 ? 96 : ev[i].a;
-        int want = ham_veltab[((ev[i].b * 0x7F) >> 7) >> 3] - ham_louder[note - 24];
-        if (want < HAM_LOUDEST_ATT) want = HAM_LOUDEST_ATT;
-        int k = 0;
-        while (ham_veltab[k] > want) k++;
-        int v = k * 8 + 4 > 127 ? 127 : k * 8 + 4;
+        int att = ham_veltab[((ev[i].b * 0x7F) >> 7) >> 3] - ham_louder[note - 24];
+        if (att < HAM_LOUDEST_ATT) att = HAM_LOUDEST_ATT;
+        int vi = 0;
+        while (ham_veltab[vi] > att) vi++;
+        int v = vi * 8 + 4 > 127 ? 127 : vi * 8 + 4;
         if (v > ev[i].b) ev[i].b = (uint8_t)v;
     }
     for (int c = 0; c < 16; c++) for (int p = 0; p < 128; p++) open[c][p] = -1;
