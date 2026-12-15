@@ -128,10 +128,10 @@ static SDL_atomic_t want, check, hammond;
 #define ECHO_CH 6
 #define FM_VOICES 5
 /* each organ note keys on louder by its pitch (organEcho.js LOUDER_STEPS, steps of 0.75 dB, MIDI note 24-96): the Hammond is
- * quieter to the ear than the bright cartridge patch, more on low notes; not past attenuation $0A (the four carriers clip) */
+ * quieter to the ear than the bright cartridge patch, more on low notes; all the way (the lowest loud notes clip a little) */
 static const uint8_t ham_louder[73] = { 21,20,20,19,18,18,17,17,16,15,15,14,14,13,13,12,12,11,11,10,10,9,9,9,8,8,7,7,7,6,6,6,5,5,5,4,4,4,4,3,3,3,3,3,3,3,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,1 };
 static const uint8_t ham_veltab[16] = { 0x1A, 0x18, 0x16, 0x14, 0x12, 0x10, 0x0E, 0x0C, 0x0A, 0x08, 0x06, 0x04, 0x03, 0x02, 0x01, 0x00 };
-#define HAM_LOUDEST_ATT 0x0A
+#define HAM_LOUDEST_ATT 0x00                    /* (full bass, Abdul 2026-12-14) */
 static const uint8_t hammond_patch[30] = { 0x06, 0x11, 0x02, 0x53, 0x00, 0x00, 0x00, 0x00, 0x5F, 0x1F, 0x1F, 0x1F, 0x11, 0x1F, 0x80, 0x9F,
                                            0x00, 0x00, 0x00, 0x00, 0xF8, 0x18, 0x08, 0x18, 0x00, 0x00, 0x00, 0x00, 0x2F, 0xD3 };
 static struct {
