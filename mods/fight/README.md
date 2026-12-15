@@ -28,7 +28,10 @@ NHL 92's start (the NHL 92 and Hybrid choices) lets two players fight after the 
 the Game box is up. The fight stays (Abdul 2026-12-15: "you can get into a fight after the game, its actually fun and i want
 to leave it in, but the 3 stars banner has to disappear or be out of the way, and there should be no penalty called"):
 
-- no fighting major and no instigator minor, so no penalty screen and nothing in the box score; no injury, the loser falls;
+- no fighting major and no instigator minor called, so no referee, box or penalty screen; no injury, the loser falls. In a season
+  game or a playoff game (Play Mode 1-3) the penalties are still tracked (Abdul 2026-12-15: "in season/playoff mode for end of
+  game fights the penalties should be tracked, but again shouldn't have the penalty scene play out"): `fight_pen` logs them as
+  `InProgress` would (penalty summary, team penalties and minutes, player PIM). In any other game nothing is recorded;
 - the game waits for the fight (`PenCntDwn` held while there is no loser), then ends as before;
 - `stars_box` (from `assfight`): the Stars of the Game box comes off while the two fight and goes back up after, with the same
   three stars and without the home win song. The word at `PALflag+$684` (the ROM's `FightHorn`) keeps bit 0 while the box is
