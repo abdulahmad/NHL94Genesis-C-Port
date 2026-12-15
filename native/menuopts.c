@@ -27,9 +27,10 @@
 static char path[1100];                                   /* the file; empty: not kept (headless without --setup-options) */
 static uint16_t last[9];                                  /* what the file holds (written again only when it changes) */
 static int have_last;
-/* the Fighting line's choice (FightOpt: mods/fight/fight.c, 0 Hybrid, 1 Off, 2 NHL 93, 3 NHL 92), kept as fight_line= when the line is there
+/* the Fighting line's choice (FightOpt: mods/fight/fight.c, 0 On, 1 Off, 2 NHL 93, 3 NHL 92, 4 Arcade), kept as fight_line= when the line is there
  * (fighting on, the Game page's); -1 none in the file. An older file's fighting= (0 On, 1 Off): On is the Game page's style */
 static int fight_last = -1;
+#define FIGHT_OLD_ON 99                                   /* (fight_last: an older file's fighting=0, On: the Game page's style) */
 #include "rules.h"
 
 #define KEPT 4                                            /* (the first setting: period_length; those before are the game's at power on) */
@@ -54,8 +55,8 @@ static int menuopts_read(uint16_t v[9])
         char *eq = strchr(line, '=');
         if (line[0] == '#' || !eq) continue;
         *eq = 0;
-        if (!strcmp(line, "fight_line")) { fight_last = atoi(eq + 1) & 3; continue; }
-        if (!strcmp(line, "fighting")) { if (fight_last < 0) fight_last = (atoi(eq + 1) & 1) ? 1 : 4; continue; }   /* (4: On, the Game page's) */
+        if (!strcmp(line, "fight_line")) { fight_last = atoi(eq + 1); if (fight_last < 0 || fight_last >= FIGHT_OPTS) fight_last = 0; continue; }
+        if (!strcmp(line, "fighting")) { if (fight_last < 0) fight_last = (atoi(eq + 1) & 1) ? 1 : FIGHT_OLD_ON; continue; }   /* (FIGHT_OLD_ON: On, the Game page's) */
         for (int i = first; i < 9; i++)
             if (!strcmp(line, keys[i])) {
                 char *end;
@@ -104,7 +105,7 @@ static void power_on(void)
     uint16_t v[9];
     fight_last = -1;
     if (!menuopts_read(v)) return;
-    if (fight_last == 4) fight_last = rules[RULE_FIGHT] ? fight_opt_of(rules[RULE_FIGHT]) : -1;   /* (an older file's On) */
+    if (fight_last == FIGHT_OLD_ON) fight_last = rules[RULE_FIGHT] ? fight_opt_of(rules[RULE_FIGHT]) : -1;   /* (an older file's On) */
     if (fight_last >= 0 && rules[RULE_FIGHT]) { fight_opt_set((uint16_t)fight_last); fight_opt_kept = 1; }   /* (the Fighting line's, with fighting on) */
     const uint8_t *lim = rom_ptr(g.FourWayPlay ? SYM_OptionLimits4Way : SYM_OptionLimits);
     if (v[0] == 5 && !setup_extra_mode) v[0] = 0;          /* (a test's file: New Tournament with its option off, the regular season) */

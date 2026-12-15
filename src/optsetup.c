@@ -361,8 +361,8 @@ void FixModeOptions(uint16_t d7)
  * play mode starts its playoffs (ContinuePlayoffs, or past it when nothing is saved; NewPO). */
 void ChangeOption(uint16_t line, int16_t d2)
 {
-    if (line == 0x12) {                                   /* (the Fighting line: Hybrid, Off, NHLPA 93, NHL 92) */
-        if (setup_fight_line) fight_opt_set(WrapOption(fight_opt(), d2, 4, 0));
+    if (line == 0x12) {                                   /* (the Fighting line: On, Off, NHLPA 93, NHL 92, Arcade) */
+        if (setup_fight_line) fight_opt_set(WrapOption(fight_opt(), d2, FIGHT_OPTS, 0));
         return;
     }
     if (line == 0x14) {                                   /* (the host's Link line) */
@@ -493,11 +493,12 @@ void PrintOptionValue(uint16_t line)
         return;
     }
     if (line == 4 || line == 6) { PrintOptTeamName(line); return; }
-    if (line == 0x12) {                                   /* (the Fighting line: Hybrid, Off, NHLPA 93, NHL 92: the fight mod's FightValues) */
-        static const uint8_t v[4][22] = { { 0, 22, 'H', 'y', 'b', 'r', 'i', 'd', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ' },
+    if (line == 0x12) {                                   /* (the Fighting line: On, Off, NHLPA 93, NHL 92, Arcade: the fight mod's FightValues) */
+        static const uint8_t v[FIGHT_OPTS][22] = { { 0, 22, 'O', 'n', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ' },
                                           { 0, 22, 'O', 'f', 'f', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ' },
                                           { 0, 22, 'N', 'H', 'L', 'P', 'A', ' ', '9', '3', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ' },
-                                          { 0, 22, 'N', 'H', 'L', ' ', '9', '2', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ' } };
+                                          { 0, 22, 'N', 'H', 'L', ' ', '9', '2', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ' },
+                                          { 0, 22, 'A', 'r', 'c', 'a', 'd', 'e', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ' } };
         print_p((struct Text){ v[fight_opt()], 0 });
         return;
     }

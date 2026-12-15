@@ -252,12 +252,13 @@ on or off, and each machine in an online game can set it for itself. Nothing of 
   cartridge keeps only its low 4 bits). The user records keep the step a record was set on (" S6" after the opponent) and the season
   standings show the season's step and the lowest played. Every row off is the original exactly. Headless: `--rule difficulty=6`;
   `--cpu-bench T` plays both teams by the computer, team T (1 home, 2 visitors) the one the rows play for.
-- **Fighting**: fights in the style of NHL '93, ported from its code. The row has four choices. *NHL 93*: a hard check between two players with
-  fighting ratings starts a fight (the 93 odds: fighting ratings, checks taken, how long since the last fight). *NHL 92*: the 92 roll, the two
-  players' aggression plus how hard the hit was, so any hard hit between aggressive players can start one. *Hybrid*: 92's aggression roll, but only
-  between players whose fighting rating is at least 2. When a fight starts both drop their gloves, throw high and low punches or grab (human
+- **Fighting**: fights in the style of NHL '93, ported from its code. The row has five choices (and the setup menu's Fighting line the same, with
+  Off). *NHL 93*: a hard check between two players with fighting ratings starts a fight (the 93 odds: fighting ratings, checks taken, how long
+  since the last fight). *NHL 92*: the 92 roll, the two players' aggression plus how hard the hit was, so any hard hit between aggressive players
+  can start one, also after the whistle (where the game makes every check's impact 256). *On*: either way, NHL 92's a third as often (Abdul
+  2026-12-15). *Arcade*: either way in full (what Hybrid was), and a fight NHL 92's way leaves NHLPA 93's check count. When a fight starts both drop their gloves, throw high and low punches or grab (human
   players punch with the buttons, on any of the four pads), one goes down, maybe injured, and play restarts at a face off. A game rule (the host's
-  choice holds for everyone online), off in every preset. Headless: `--rule fighting=off|"NHL 93"|"NHL 92"|hybrid`. The 94 cartridge has no
+  choice holds for everyone online), off in every preset. Headless: `--rule fighting=off|"NHLPA 93"|"NHL 92"|hybrid|arcade` (hybrid is On, its name kept for older settings files). The 94 cartridge has no
   fight art (its fight frames are blank): put your own NHLPA Hockey 93 cartridge (512 KB, a name with "93" in it, .bin/.md/.gen) beside the
   program, or name it with `NHL93_ROM`, and the fighters are drawn with 93's own fight frames. Without it they are drawn with the 94 cartridge's holding, hooking and falling frames. `HOLDTEST=fight:FRAME` forces a fight.
   With Fighting on, the game's own setup menu gets a **Fighting** line under Penalties (On / Off for the games you play from it, kept with
