@@ -1963,6 +1963,20 @@
    }
   },
   {
+   "name": "scorebox92colours",
+   "title": "Score box logos in their own colours",
+   "section": "scoreboard",
+   "source": "Our own",
+   "code": "SB92COL",
+   "recommended": true,
+   "needs": [
+    "scorebox92"
+   ],
+   "runs": {
+    "rom": true
+   }
+  },
+  {
    "name": "season",
    "title": "Season mode",
    "section": "rosters",
@@ -3056,6 +3070,7 @@
     "pcsfaceoff",
     "benchstaff",
     "scorebox92",
+    "scorebox92colours",
     "pausebanners",
     "ticker",
     "penname",
@@ -3118,6 +3133,7 @@
     "pcsfaceoff",
     "benchstaff",
     "scorebox92",
+    "scorebox92colours",
     "pausebanners",
     "ticker",
     "penname",
@@ -3172,6 +3188,7 @@
     "fight",
     "teamblock",
     "scorebox92",
+    "scorebox92colours",
     "pausebanners"
    ],
    "settings": {}

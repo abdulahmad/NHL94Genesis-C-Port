@@ -128,6 +128,7 @@ static const mt_mod mt_mods[] = {
     { "rink-modern", "Today's rink markings", "rosterpack", 1 },
     { "rink-solid", "Solid rink lines", "rink-ice", 1 },
     { "scorebox92", "NHL 92 score box", "scoreboard", 1 },
+    { "scorebox92colours", "Score box logos in their own colours", "scoreboard", 1 },
     { "season", "Season mode", "rosters", 1 },
     { "segacd-colours", "Sega CD team colours", "segacd-look", 1 },
     { "segacd-corners", "Sega CD corner bounces", "segacd-play", 1 },
