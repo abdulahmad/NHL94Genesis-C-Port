@@ -52,6 +52,7 @@
 #include "symbols_gen.h"
 #include "pcsprites.h"
 #include "anim_gen.h"
+#include "view.h"
 
 #define PCS_WIN 0xC00000u          /* the two sides' windows, 512 KB each (home, visitors): nothing else is there on the bus (the season's
                                     * images end below 0xC00000, mods/arenas/arenas.c's maps are 0xD00000-0xD5FFFF, NHL 93's fight frames 0xD80000 up) */
@@ -78,8 +79,9 @@ static struct {
     uint8_t *focrf;                        /* (optional: each jersey's full-colour crest, RULE_FACEOFF_PC 2: pcs_fo_crest) */
     uint8_t *foface;                       /* (optional: NHL 95 PC's face shading on the close-up's takers: pcs_fo_face) */
     uint8_t *focol;                        /* (optional: each jersey's NHL 95 PC colours $80-$BF, r g b: pcs_fo_full) */
+    uint8_t *bnup, *bnups, *bnupl;         /* (optional: the stand-up bench men per template, their pieces, each frame's tiles: pcs_arena_draw) */
     size_t nteams_b, nalts_b, njname_b, nalut_b, nanthem_b, nacrest_b, ntpl_b, nlut_b, nilut_b, nfolut_b, nclut_b, ncrest_b, nbox_b, nboxc_b, ncrowd_b,
-           ngeom_b, nlst_b, npool_b, nbanks_b, nfo_b, nfomap_b, nfocr_b, nfopak_b, nfolog_b, nfojt_b, nfocrf_b, nfoface_b, nfocol_b;
+           ngeom_b, nlst_b, npool_b, nbanks_b, nfo_b, nfomap_b, nfocr_b, nfopak_b, nfolog_b, nfojt_b, nfocrf_b, nfoface_b, nfocol_b, nbnup_b, nbnups_b, nbnupl_b;
     uint8_t **img;                 /* per base template: its tiles laid out (the window), and per piece where its tiles start */
     uint32_t *imgn, **off;
 } D;
@@ -130,7 +132,8 @@ static int inc_value(const char *dir, const char *name)
 static void unload(void)
 {
     uint8_t **all[] = { &D.teams, &D.alts, &D.jname, &D.alut, &D.anthem, &D.acrest, &D.tpl, &D.lut, &D.ilut, &D.folut, &D.clut, &D.crest, &D.box, &D.boxc,
-                        &D.crowd, &D.geom, &D.lst, &D.pool, &D.banks, &D.fo, &D.fomap, &D.focr, &D.fopak, &D.folog, &D.fojt, &D.focrf, &D.foface, &D.focol };
+                        &D.crowd, &D.geom, &D.lst, &D.pool, &D.banks, &D.fo, &D.fomap, &D.focr, &D.fopak, &D.folog, &D.fojt, &D.focrf, &D.foface, &D.focol,
+                        &D.bnup, &D.bnups, &D.bnupl };
     for (unsigned i = 0; i < sizeof all / sizeof all[0]; i++) { free(*all[i]); *all[i] = NULL; }
     if (D.img) for (int t = 0; t < D.nbase; t++) { free(D.img[t]); free(D.off[t]); }
     free(D.img); free(D.off); free(D.imgn);
@@ -166,6 +169,7 @@ static int load(const char *dir)
         { "pcsfocrf.bin", &D.focrf, &D.nfocrf_b, 0 }, { "pcsfoface.bin", &D.foface, &D.nfoface_b, 0 },
         { "pcsfocol.bin", &D.focol, &D.nfocol_b, 0 },
         { "pcsilut.bin", &D.ilut, &D.nilut_b, 0 },
+        { "pcsbnup.bin", &D.bnup, &D.nbnup_b, 0 }, { "pcsbnups.bin", &D.bnups, &D.nbnups_b, 0 }, { "pcsbnupl.bin", &D.bnupl, &D.nbnupl_b, 0 },
     };
     for (unsigned i = 0; i < sizeof f / sizeof f[0]; i++) {
         *f[i].b = slurp(dir, f[i].name, f[i].n);
@@ -193,6 +197,10 @@ static int load(const char *dir)
     }
     for (int t = 0; t < D.nteams; t++)
         if ((int)be16(D.alts + 4 * t) + (int)be16(D.alts + 4 * t + 2) > D.njerseys) return fail(dir, "pcsalts.bin names a jersey it has not");
+    if (D.bnup && (D.nbnup_b < (size_t)D.ntpl * PCS_BNUP_TILES * 32 || !D.bnups || !D.bnupl || D.nbnups_b < 24 || D.nbnupl_b < 24 ||
+                   be16(D.bnups + 22) > D.nbnups_b || be16(D.bnupl + 22) > D.nbnupl_b)) {
+        free(D.bnup); free(D.bnups); free(D.bnupl); D.bnup = D.bnups = D.bnupl = NULL;   /* (older data or a short file: the cartridge's men) */
+    }
     /* the SSF2 banks in order: 'PCSB' and its number from 8 */
     D.nbanks = 0;
     while (D.banks && (size_t)(D.nbanks + 1) * PCS_WIN_SIZE <= D.nbanks_b) {
@@ -1170,4 +1178,63 @@ void pcs_jersey_picked(int side, int team, int k)
     choice_jersey(team, side, k, &sel);
     pick_sel[side] = sel;
     pick_team[side] = team + 1;
+}
+
+/* ---- the stand-up bench men (arena animations 6 and 7) in NHL 95 PC's colours ----
+ * The ROM's pcsprites mod (PcsArenaDraw): the cartridge's own drawings, each pixel an NHL 95 PC colour number (tools/benchup.py),
+ * drawn through each bench's template (pcsbnup.bin: 50 chars a template in the cartridge's order). Both benches show in one frame
+ * in two teams' colours from the same cartridge tiles, so each frame loads only what it shows into the animation's own 50 chars
+ * (arenaanimchars) as its table says (pcsbnupl.bin); the pieces (pcsbnups.bin) point at them. The game's timing, frames and places are its own. */
+/* The same chars for an extension that draws the benches on its own rink (arena_anims_ext: AddArenaAnimSprite adds none there):
+ * char t of the cartridge's 50 (its numbering, as the sprite list at NHLPALogoMap+$32DA counts them) in the colours of that bench's
+ * template (away 0 the home bench, palette line 2; 1 the visitors', line 3), 32 bytes as video memory holds them. NULL: no data. */
+const uint8_t *pcs_bnup_char(int away, int t)
+{
+    struct side sd;
+    if (!on() || !D.bnup || t < 0 || t >= PCS_BNUP_TILES || !side_now(away != 0, &sd)) return NULL;
+    return D.bnup + ((size_t)sd.tpl * PCS_BNUP_TILES + (size_t)t) * 32;
+}
+int pcs_arena_draw(uint8_t **sat, uint16_t *link)
+{
+    if (!on() || !D.bnup || !BN.on || (g.arenaanim != 6 && g.arenaanim != 7)) return 0;
+    int16_t fr = (int8_t)g.arenaframe;
+    if (fr < 1 || fr > 10) return 1;
+    const uint8_t *l = D.bnupl + be16(D.bnupl + 2 * fr), *le = D.bnupl + be16(D.bnupl + 2 * fr + 2);
+    const uint8_t *a0 = D.bnups + be16(D.bnups + 2 * fr), *ae = D.bnups + be16(D.bnups + 2 * fr + 2);
+    if (le < l || le > D.bnupl + D.nbnupl_b || ae < a0 || ae > D.bnups + D.nbnups_b) return 1;
+    {                                                     /* (the frame's tiles, the home bench in the home team's template: each
+                                                           * frame, as the game's own load can come between) */
+        struct side sd[2];
+        int ok[2] = { side_now(0, &sd[0]), side_now(1, &sd[1]) };
+        uint16_t saved = g.disflags;
+        g.disflags |= HI(dfng);
+        Vmaddr((uint16_t)(g.arenaanimchars * 32));
+        for (; l + 3 < le; l += 4) {                      /* (runs: bench, first cartridge tile, count) */
+            int side = l[0] != 0;
+            for (int t = l[1]; t < l[1] + l[2]; t++) {
+                const uint8_t *b = ok[side] && t < PCS_BNUP_TILES ? D.bnup + ((size_t)sd[side].tpl * PCS_BNUP_TILES + (size_t)t) * 32 : NULL;
+                for (int k = 0; k < 16; k++) vdp_data(b ? (uint16_t)be16(b + 2 * k) : 0);
+            }
+        }
+        g.disflags = saved;
+    }
+    int n = (int)((ae - a0) / 8);
+    int16_t x0 = (int16_t)(view_cam() + 0xC0 - 0x90), x1 = (int16_t)(view_cam() + 0xC0 + 0x80);   /* (period.c AddArenaAnimSprite's view) */
+    int16_t y0 = (int16_t)(0x170 - (int16_t)g.Vpos - 0x80), y1 = (int16_t)(0x170 - (int16_t)g.Vpos + 0x70);
+    uint8_t *a6 = *sat;
+    uint16_t d6 = *link;
+    for (; n > 0 && d6 < 0x40; n--, a0 += 8) {
+        int16_t sx = (int16_t)be16(a0), sy = (int16_t)be16(a0 + 2);
+        if (y0 > sy || y1 < sy || x0 - view_more() > sx || x1 + view_more() < sx) continue;
+        wr16(a6, (uint16_t)(sy + 0x70 - y0));
+        a6[2] = a0[7];
+        a6[3] = (uint8_t)d6;
+        wr16(a6 + 4, (uint16_t)((be16(a0 + 6) & 0xF800) + be16(a0 + 4) + g.arenaanimchars));
+        wr16(a6 + 6, (uint16_t)(sx + 0x70 - x0 + view_shift()));
+        a6 += 8;
+        d6++;
+    }
+    *sat = a6;
+    *link = d6;
+    return 1;
 }
