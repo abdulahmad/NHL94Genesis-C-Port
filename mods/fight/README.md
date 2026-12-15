@@ -36,7 +36,7 @@ or `HOLDTEST=fight:300,fightcpu` (two skaters no pad plays); the log shows each 
 
 ## After the final horn
 
-NHL 92's start (the NHL 92 and Hybrid choices) lets two players fight after the game is over (`gmeog`), when the Stars of
+NHL 92's start (the NHL 92, On and Arcade choices) lets two players fight after the game is over (`gmeog`), when the Stars of
 the Game box is up. The fight stays (Abdul 2026-12-15: "you can get into a fight after the game, its actually fun and i want
 to leave it in, but the 3 stars banner has to disappear or be out of the way, and there should be no penalty called"):
 

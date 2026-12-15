@@ -538,7 +538,7 @@ static void inst92(struct SortObj *a3)
 
 int (*fight_cheat_hook)(void);
 
-int fight_mode(void) { return rules[RULE_FIGHT] ? fight_style_of(fight_opt()) : 0; }   /* (the Fighting line: Hybrid, Off, NHL 93, NHL 92) */
+int fight_mode(void) { return rules[RULE_FIGHT] ? fight_style_of(fight_opt()) : 0; }   /* (the Fighting line: On, Off, NHL 93, NHL 92, Arcade) */
 
 /* RULE_N4W_FIGHT_LIMIT (the ROM's nose4webfightrules N4WFights): the fighting majors the penalty log has for player p */
 static int fights_had(const struct SortObj *p)
@@ -575,7 +575,8 @@ static int fight_away(const struct SortObj *p)
 void checkfight(struct SortObj *a2, struct SortObj *a3)
 {
     int mode = fight_mode();                               /* (the setup menu's Fighting line Off: none this game) */
-    if (!mode) return;                          /* 1 NHL 93's, 2 NHL 92's, 3 hybrid: either one */
+    if (!mode) return;                          /* 1 NHL 93's, 2 NHL 92's, 3 On and 4 Arcade: either one */
+    int by92 = 0;                                          /* (the fight is NHL 92's roll's) */
     if ((a3->pflags2 & (1 << pf2pen)) || (a2->pflags2 & (1 << pf2pen))) return;
     if (g.gmode & (1 << gmhl)) return;
     if ((a3->pflags2 | a2->pflags2) & (1 << pf2unav)) return;   /* (no fight with a player out of play: one injured, those kept off a
@@ -619,7 +620,10 @@ void checkfight(struct SortObj *a2, struct SortObj *a3)
         if (!fight && mode != 1 && ok92) {
             uint16_t range = (uint16_t)((0x28 - (int8_t)a3->aggress - (int8_t)a2->aggress) << 7);
             uint16_t roll = (uint16_t)(randomd0(range) + 64);
-            if (roll <= (uint16_t)(a3->impact + a2->impact)) {
+            if (roll <= (uint16_t)(a3->impact + a2->impact)
+                && (mode != 3 || randomd0(3) == 0)) {      /* (On: NHL 92's way a third as often, Abdul 2026-12-15: "reduce 92 fights to about
+                                                         * 1/3rd as often"; Arcade and NHL 92: every roll it wins) */
+                by92 = 1;
                 a3->pflags2 |= 1 << pf2fight;
                 a2->pflags2 |= 1 << pf2fight;
                 if (g.OptPen) { inst92(a3); if (RULE(RULE_N4W_INSTIGATOR) != 1) inst92(a2); }   /* (every fight: a3, who started it) */
@@ -628,8 +632,11 @@ void checkfight(struct SortObj *a2, struct SortObj *a3)
         }
         if (!fight) return;
     }
-    g.ChkCnt = 0;
-    for (int i = 0; i < 26; i++) { team_struct(0)->pchecks[i] = 0; team_struct(1)->pchecks[i] = 0; }
+    if (!(mode == 4 && by92)) {                            /* (Arcade: a fight NHL 92's way leaves NHLPA 93's check counts, Abdul 2026-12-15:
+                                                         * "in Arcade, 92 fights shouldn't reset the 93 check count") */
+        g.ChkCnt = 0;
+        for (int i = 0; i < 26; i++) { team_struct(0)->pchecks[i] = 0; team_struct(1)->pchecks[i] = 0; }
+    }
     g.Crowdlevel = (uint16_t)(g.Crowdlevel + 0x3E8);
     g.CwdExciteLvl = (uint16_t)(g.CwdExciteLvl + 0x23);
     g.sflags &= (uint16_t)~(HI(sfspdir) | HI(sfssdir));

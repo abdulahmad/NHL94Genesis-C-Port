@@ -1700,7 +1700,7 @@ static void game_page_init(void)
             "The Sega CD's fix for the shot data.", "The Sega CD's uniform colours for each team.",
             "The Sega CD's sounds: the ding at line changes and breaks.", "Songs play when the Sega CD plays them: in the second half of a period.",
             "At a period's end the Sega CD goes straight to the song.",
-            "NHL 93's fights: a hard check between two fighters can start one (B low punch, C high punch, A grab).",
+            "Fights (B low punch, C high punch, A grab), and how they start (also the setup menu's Fighting line). On: NHLPA 93's way (a hard hit while play runs, the fighting ratings against the checks so far) or NHL 92's (a roll on the two players' aggression and the hit, also after the whistle), NHL 92's a third as often. Arcade: either way in full, and a fight NHL 92's way leaves NHLPA 93's check count. NHLPA 93 or NHL 92: that game's way alone.",
             "Who fights, and how hard, when Fighting is on. Cartridge: the 94 cartridge's fighting values, which only a handful of players are high enough in to start a fight. NHLPA 93 + NHL 96: every skater's rating from your NHLPA 93 cartridge and NHL 96 PC disc, by name (in both: the two together), on NHL 93's scale; a player in neither gets one from his penalty minutes or the cartridge's value. Online, the host's files decide.",
             "NHL 95 Genesis's fake shot: let go of A with the puck in the attacking zone and he winds up a shot that does not go.",
             "NHL 95 Genesis's drop pass: press A with the pad pulled back.",
@@ -1971,7 +1971,7 @@ static void game_page_init(void)
      * settings, the rosters aside: the cartridge's sound effects, its crowd at 100%), but for the Debug rows and the Sega CD's 50/50
      * movie demo, off in every preset */
     static const char *const abdul[][2] = {
-        { "cd_corners", "on" }, { "cd_penalty_shot_box", "on" }, { "cd_colours", "on" }, { "fighting", "hybrid" },
+        { "cd_corners", "on" }, { "cd_penalty_shot_box", "on" }, { "cd_colours", "on" }, { "fighting", "hybrid" },   /* (On) */
         { "fake_shot", "NHL 95 Genesis" }, { "drop_pass", "NHL 95 Genesis" },
         { "ticker_highlights", "from the pregame" },
         { "cd_music", "Sega CD" }, { "cd_voice", "speech and music" }, { "cd_dedither", "cached" },
