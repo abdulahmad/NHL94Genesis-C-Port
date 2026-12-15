@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The NHL 92 score box's bundled logos (mods/scorebox92/host/score92_logos.inc): the cartridge's 26 teams' 16 x 16 logos, the NHL's
-1993-94 logos made small (NHL94Genesis mods/scorebox92/logos, made by its scoreBox92.js crestShrink), over black, as RGB.
+1993-94 logos made small (NHL94Genesis mods/scorebox92/logos, made by its scoreBox92.js boxLogo: crestShrink + firmUp), over black, as RGB.
 
     python3 tools/gen_score92_logos.py DIR    (DIR: NHL94Genesis/mods/scorebox92/logos)
 """
@@ -25,4 +25,4 @@ for t in CART:
     out.append('    },')
 out.append('};')
 here = os.path.dirname(os.path.abspath(__file__))
-open(os.path.join(here, '..', 'native', 'score92_logos.inc'), 'w').write('\n'.join(out) + '\n')
+open(os.path.join(here, '..', 'mods', 'scorebox92', 'host', 'score92_logos.inc'), 'w').write('\n'.join(out) + '\n')

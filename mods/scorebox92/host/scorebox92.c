@@ -265,7 +265,7 @@ static void firm_up(uint8_t rgb[16 * 16 * 3], double keys[KEYS_MAX + 1][3], int 
         for (int k = 0; k < 3; k++) rgb[i * 3 + k] = (uint8_t)srgb(keys[A][k] + bt * (keys[B][k] - keys[A][k]));
     }
 }
-/* crest16, then for the snap (firm) firm_up against the logo's own colours */
+/* crest16, then firm_up against the logo's own colours (2026-12-15: for the full-colour picture too, as the bundled logos) */
 static void crest16_firm(const uint32_t *argb, int w, int h, int firm, uint8_t out[16 * 16 * 3])
 {
     crest16(argb, w, h, 0, 1, out);
@@ -286,12 +286,12 @@ static int logo_of(uint16_t team, int firm, uint8_t rgb[16 * 16 * 3])
     if (F && F->has_logo) { crest16_firm(F->logo, ART_LOGO, ART_LOGO, firm, rgb); return 0; }
     static uint32_t px[ART_LOGO * ART_LOGO];
     if (T->logo >= ROM_SIZE && game_logo(team, px) == 0) { crest16_firm(px, ART_LOGO, ART_LOGO, firm, rgb); return 0; }   /* (its own, art/logos) */
-    if (art < SCORE92_BUNDLED) { memcpy(rgb, score92_bundled[art], 16 * 16 * 3); return 0; }   /* (made small already, as the ROM's logos/: not firmed) */
+    if (art < SCORE92_BUNDLED) { memcpy(rgb, score92_bundled[art], 16 * 16 * 3); return 0; }   /* (made small and firmed already: the ROM's logos/) */
     if (game_logo(art, px) == 0) { crest16(px, ART_LOGO, ART_LOGO, 15, 0, rgb); return 0; }   /* (the all-star teams' boxy shields: no rim) */
     memset(rgb, 0, 16 * 16 * 3);
     return -1;
 }
-int score92_logo(uint16_t team, uint8_t rgb[16 * 16 * 3]) { return logo_of(team, 0, rgb); }
+int score92_logo(uint16_t team, uint8_t rgb[16 * 16 * 3]) { return logo_of(team, 1, rgb); }
 int score92_box(uint16_t team, uint8_t rgb[16 * 16 * 3]) { return logo_of(team, 1, rgb); }
 
 /* ---- the logos in full colour (score92color.h) --------------------------------------------------------------------------------
