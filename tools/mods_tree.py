@@ -34,6 +34,7 @@ NOT_HERE = {
     'speed': 'ROM code speed-ups (the port has no frame budget to save)',
     'packpics': 'ROM room only: the menu pictures packed with EA\'s packer (the port reads them as they are)',
     'loadmusic': 'ROM only: the 68000 builds screens with interrupts off, which stopped its music; here loading never holds the music',
+    'scorebox92colours': 'ROM only: a line interrupt swaps colours for the score box logos; here the Score box logos row draws them in full colour',
     'segacd-rosters': 'a roster set here (the Rosters row\'s Sega CD set)',
     'segacd-script': 'not in the port yet (the disc\'s Ron Barr text)',
 }
