@@ -22,6 +22,18 @@ NHL Hockey 93's fights (and NHL 92's, hybrid) in the 94 game.
   `make rulestest` checks each (test/rules_test.c fight_stops). The harness forces both cases: HOLDTEST=ps:300,fight:300,fightps
   (a fight in the penalty shot's attempt) and HOLDTEST=fight:300,fightinj (a fight with a player just injured).
 
+## Who plays a fighter (2 to 4 players)
+
+A pad that already plays a fighter keeps him: pads 3 and 4 too, so in EA's 4 Way Play the player who started the fight
+fights it. A fighter no pad plays (the computer's man started it, or was hit) goes to a pad on his team: every pad on that
+team (1 to 4) is a candidate, pads not playing their goalie first, and the game's random number picks one when there are
+several (Abdul 2026-12-15: "if the computer starts a fight on your team and you have multiple players, it should probably
+randomize between who gets to actually fight"). NHLPA 93's setd0player gave him only to pad 1 or 2, so a team played only
+from pad 3 or 4 fought as the computer's; NHL 96 Genesis gives fighters to all four pads. With one candidate (every
+2-player game with one pad a team) no number is drawn, so those games go as before. `fight_give_pad` in `fight.c`; the
+ROM's `FightSetPlayer` does the same. Headless: `--four-way` with `HOLDTEST=fight:350,fightpad=3` (pad 3's skater fights)
+or `HOLDTEST=fight:300,fightcpu` (two skaters no pad plays); the log shows each fighter's pad and animation every 20 frames.
+
 ## After the final horn
 
 NHL 92's start (the NHL 92 and Hybrid choices) lets two players fight after the game is over (`gmeog`), when the Stars of

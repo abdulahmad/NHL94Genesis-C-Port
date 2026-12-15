@@ -610,6 +610,7 @@ static size_t script_at(int pad, long frame)
 /* a pad's buttons at a frame: RESET only at its own entry's frame (once), not held as buttons are */
 static uint16_t script_buttons(int pad, long frame)
 {
+
     size_t i = script_at(pad, frame);
     if (i == scripts[pad].len) return 0;
     uint16_t b = (uint16_t)scripts[pad].e[i].buttons;
@@ -632,7 +633,8 @@ static int shot_fade(const mdrt_vdp *v)
  * and every change of the stoppage wait is logged with its frame: tests the announcer and the face off wait
  * (an extension's) at the game's own call sites. */
 static int holdtest_goal = -1, holdtest_pen = -1, holdtest_fight = -1, holdtest_ps = -1, holdtest_last = -1, holdtest_score = -1, holdtest_bench = -1;
-static long holdtest_bench_fired = -1;   /* (bench:FRAME: a home skater checked over the bench boards then, as FallDown leaves him) */
+static long holdtest_bench_fired = -1;
+static int holdtest_fighters[2] = { -1, -1 };   /* (fight:FRAME: the two forced fighters; their SPA is logged while they fight) */   /* (bench:FRAME: a home skater checked over the bench boards then, as FallDown leaves him) */
 static long holdtest_fired = -1;                          /* (the console frame the goal was forced at) */
 static long holdtest_pen_fired = -1, holdtest_ps_fired = -1, holdtest_fight_fired = -1, holdtest_score_fired = -1;   /* (the penalty's, the penalty shot's, the fight's: a
                                                          * rollback to before one forces it again, as the goal; before, each fired once a
@@ -729,6 +731,28 @@ static void holdtest_frame(void)
             : g.gmode == 0)) {      /* (fight:FRAME: a home and a visiting skater collide hard (with --rule fighting=2, NHL 92's roll, always a fight)) */
         struct SortObj *a = sortobj_at(team_struct(0)->tmsort) + 2, *b = sortobj_at(team_struct(1)->tmsort) + 2;
         if (fight_ps) b = sortobj(g.BA_Sktr_SCnum);
+        {   const char *fp = strstr(ht, "fightpad=");     /* (",fightpad=N": the skater pad N (1-4) plays is the home side's fighter, or the
+                                                         * visitors' when his team is the visitors; ",fightcpu=T": both fighters are skaters no
+                                                         * pad plays, T's (1 home, 2 visitors) the one a pad must be given) */
+            uint16_t pn[4] = { g.c1playernum, g.c2playernum, g.c3playernum, g.c4playernum };
+            if (fp && fp[9] >= '1' && fp[9] <= '4' && pn[fp[9] - '1'] <= 0xB && sortobj(pn[fp[9] - '1'])->position != 0) {
+                struct SortObj *m = sortobj(pn[fp[9] - '1']);
+                if (m->SCnum < 6) a = m; else b = m;
+                struct SortObj **o2 = m->SCnum < 6 ? &b : &a;     /* (an opponent NHL 92's roll may fight: positions ANDed not 0) */
+                for (int i = m->SCnum < 6 ? 6 : 0, e = i + 6; i < e; i++)
+                    if (sortobj((uint16_t)i)->position & m->position) { *o2 = sortobj((uint16_t)i); break; }
+            }
+            if (strstr(ht, "fightcpu")) {
+                for (int side = 0; side < 2; side++) {
+                    struct SortObj **x = side ? &b : &a;
+                    for (int i = side * 6; i < side * 6 + 6; i++) {
+                        struct SortObj *q = sortobj((uint16_t)i);
+                        if (q->position == 0 || i == pn[0] || i == pn[1] || i == pn[2] || i == pn[3]) continue;
+                        *x = q; break;
+                    }
+                }
+            }
+        }
         holdtest_fight_fired = console;
         if (getenv("HOLDFIGHTAT")) { int fx, fy; if (sscanf(getenv("HOLDFIGHTAT"), "%d,%d", &fx, &fy) == 2) { a->Xpos = (int16_t)fx; a->Ypos = (int16_t)fy; } }   /* (HOLDFIGHTAT=X,Y: the fight there) */
         if (fight_ps) { a->Xpos = (int16_t)(b->Xpos - 12); a->Ypos = b->Ypos; }
@@ -742,7 +766,17 @@ static void holdtest_frame(void)
         fprintf(stderr, "holdtest: frame %d fight forced (%d against %d)\n", now, a->SCnum, b->SCnum);
         checkfight(a, b);
         fprintf(stderr, "holdtest: frame %d fight %s\n", now, (sortobj(puckscnum)->pflags2 & (1 << pf2fight)) ? "started" : "not started");
+        fprintf(stderr, "holdtest: fighters %d %d, pads' skaters %d %d %d %d (teams %d %d %d %d)\n", a->SCnum, b->SCnum, (int16_t)g.c1playernum, (int16_t)g.c2playernum,
+                (int16_t)g.c3playernum, (int16_t)g.c4playernum, g.cont1team, g.cont2team, g.cont3team, g.cont4team);
+        holdtest_fighters[0] = a->SCnum; holdtest_fighters[1] = b->SCnum;
     }
+    if (holdtest_fighters[0] >= 0 && holdtest_fight_fired >= 0 && console - holdtest_fight_fired <= 400 && (console - holdtest_fight_fired) % 20 == 0)
+        for (int i = 0; i < 2; i++) {
+            struct SortObj *q = sortobj((uint16_t)holdtest_fighters[i]);
+            fprintf(stderr, "holdtest: +%ld fighter %d SPA %04x pad %d\n", console - holdtest_fight_fired, q->SCnum, q->SPA,
+                    q->SCnum == (int16_t)g.c1playernum ? 1 : q->SCnum == (int16_t)g.c2playernum ? 2 : q->SCnum == (int16_t)g.c3playernum && g.cont3team ? 3
+                    : q->SCnum == (int16_t)g.c4playernum && g.cont4team ? 4 : 0);
+        }
     if (holdtest_ps >= 0 && holdtest_ps_fired < 0 && now >= holdtest_ps && g.gmode == 0) {   /* (ps:FRAME: a visitor on a breakaway hooked by a home skater: a penalty shot, PenShotChk) */
         struct SortObj *a = sortobj_at(team_struct(0)->tmsort) + 2, *b = sortobj_at(team_struct(1)->tmsort) + 2;
         holdtest_ps_fired = console;

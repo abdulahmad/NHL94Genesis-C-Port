@@ -471,11 +471,39 @@ static void SetInst(uint16_t need, struct SortObj *a2, struct SortObj *a3)
     }
 }
 
+/* (a fighter's pad, instead of 93's setd0player, Abdul 2026-12-15: "if you are player 3 or player 4 and you start the fight, that it
+ * remains as your player ... if the computer starts a fight on your team and you have multiple players, it should probably
+ * randomize between who gets to actually fight"). A pad that already plays him keeps him (pads 3 and 4 too, as 93's). Else
+ * every pad on his team (1 to 4; 93's gave him only to pad 1 or 2, so a team played only from pad 3 or 4 fought as the
+ * computer's) is a candidate, those not playing their goalie first, and the game's random number picks one when there are
+ * several (so replays and online play stay in step; with one candidate no number is drawn, as 93). NHL 96 Genesis's
+ * setd0player also gives a fighter to pads 3 and 4 (by who had the last player) */
+static uint16_t pad_player(int k) { return k == 0 ? g.c1playernum : k == 1 ? g.c2playernum : k == 2 ? g.c3playernum : g.c4playernum; }
+static void fight_give_pad(uint16_t d0)
+{
+    uint16_t team[4] = { g.cont1team, g.cont2team, g.cont3team, g.cont4team };
+    uint16_t want = (uint16_t)(d0 < 6 ? 1 : 2);
+    int cand[4], n = 0;
+    for (int k = 0; k < 4; k++)
+        if (team[k] && pad_player(k) == d0) return;       /* his pad keeps him */
+    for (int pass = 0; pass < 2 && !n; pass++)
+        for (int k = 0; k < 4; k++) {
+            if (team[k] != want) continue;
+            uint16_t cur = pad_player(k);
+            if (pass == 0 && cur <= 0xB && sortobj(cur)->position == 0) continue;   /* (first: pads not playing their goalie) */
+            cand[n++] = k;
+        }
+    if (!n) return;                                       /* no pad on his team: the computer fights */
+    int k = cand[n > 1 ? randomd0((uint16_t)n) : 0];
+    uint16_t v = (uint16_t)restorepl((int16_t)pad_player(k), (int16_t)d0);
+    if (k == 0) g.c1playernum = v; else if (k == 1) g.c2playernum = v; else if (k == 2) g.c3playernum = v; else g.c4playernum = v;
+}
+
 static void start_fight(struct SortObj *a2, struct SortObj *a3)   /* .sf: a3 against a2 */
 {
     a3->impactp = a2->SCnum;
     fight_pen(PenFighting, a3);                           /* (after the final horn: no call; logged in a season / playoff game) */
-    setd0player((uint16_t)a3->SCnum);
+    fight_give_pad((uint16_t)a3->SCnum);
     assinsert(afight, a3);
     a3->attribute &= (uint16_t)~HI(3);
     int16_t d1 = (int16_t)0xFC00;
