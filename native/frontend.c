@@ -1354,9 +1354,19 @@ static void nose_row(int value)
 static void cd_changed(void *ctx, int index, int value)
 {
     (void)ctx;
-    if (!page_setting_up && value && index >= CD_DF_CUSTOM0 && index < CD_DF_RATE0 + 22 && ob_game_get(&host, CD_DIFFICULTY) != 11) {
-        ob_game_set(&host, CD_DIFFICULTY, 11);            /* (a Custom value changed by hand picks Custom, as the ROM's Difficulty page; a */
-        cd_changed(NULL, CD_DIFFICULTY, 11);              /*  preset's 0s don't) */
+    if (!page_setting_up && index == CD_DIFFICULTY && value != 11) {   /* (a step: the Custom rows show its numbers, as the ROM's page) */
+        for (int k = 0; k < 12; k++) {
+            int e = df_equiv(value, k), c = e < 0 ? e + 21 : e;
+            ob_game_set(&host, CD_DF_CUSTOM0 + k, c);
+            rules[RULE_DF_CUSTOM0 + k] = (uint8_t)c;
+        }
+    }
+    if (!page_setting_up && index >= CD_DF_CUSTOM0 && index < CD_DF_RATE0 + 22) {   /* (a Custom value by hand: Custom, or the step */
+        int d = ob_game_get(&host, CD_DIFFICULTY), v[12];                          /*  its numbers are again; from a step, Blended) */
+        if (d != 11 && ob_game_get(&host, CD_DIFFICULTY + 4)) { ob_game_set(&host, CD_DIFFICULTY + 4, 0); cd_changed(NULL, CD_DIFFICULTY + 4, 0); }
+        for (int k = 0; k < 12; k++) { int c = k == index - CD_DF_CUSTOM0 ? value : ob_game_get(&host, CD_DF_CUSTOM0 + k); v[k] = c <= 10 ? c : c - 21; }
+        int m = index < CD_DF_RATE0 && !ob_game_get(&host, CD_DIFFICULTY + 4) ? df_match(v) : 11;
+        if (m != d) { ob_game_set(&host, CD_DIFFICULTY, m); cd_changed(NULL, CD_DIFFICULTY, m); }
     }
     if (index == CD_NOSE) { nose_row(value); return; }
     if (index >= CD_FIX0 && index < CD_FIX0 + FIX_COUNT) {   /* (a fix row by hand: the NOSE4Web row says what the rows now are) */
