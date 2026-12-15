@@ -204,6 +204,31 @@ static int16_t fight_xc, fight_yc;
  * the horn has no loser yet (the game is held for it: PenCntDwn kept up, as a fighting major's wait would). */
 #define FIGHT_HORN 0x684
 static int after_horn(void) { return (g.gmode & 0x40) != 0; }                       /* (gmeog: the game is over) */
+/* Abdul 2026-12-15 (later): "in season/playoff mode for end of game fights the penalties should be tracked, but again shouldn't
+ * have the penalty scene play out at the end of the game". In a season game or a playoff game (Play Mode 1-3) the penalty a fight
+ * after the horn would have called goes into the game's stats as InProgress logs one (the penalty summary, the team's penalties and
+ * minutes, the player's PIM), with no call: no referee, no penalty box, no penalty screen. Elsewhere it is dropped, as above. */
+static int horn_tracked(void) { return (g.OptPlayMode >= 1 && g.OptPlayMode <= 3) || (RULE(RULE_SEASON) && season_game()); }
+static void horn_pen_log(uint16_t pen, const struct SortObj *pl)     /* penalty94.asm InProgress: its log, time, stats */
+{
+    uint16_t d2 = pen_minutes(pen, rom_ptr(pen_addr(pen))[penmins]);
+    if (d2 == 0 || (int8_t)d2 < 0) return;
+    uint8_t *a4 = g.PenSum + g.PenSumLength;
+    if (g.PenSumLength != 0xEC) g.PenSumLength += 4;
+    wr16(a4, GetPeriodTimeRemaining());
+    int away = (pl->pflags & (1 << pfteam)) != 0;
+    a4[2] = (uint8_t)(pen | (away ? 0x80 : 0));
+    a4[3] = pl->pnum;
+    struct Team *tm = team_struct(away);
+    tm->tmPenalties++;
+    tm->tmPenmin += d2;
+    tm->ppim[(int8_t)pl->pnum] += d2;
+}
+static void fight_pen(uint16_t pen, struct SortObj *o)  /* AddPenalty2, or after the horn the log only (tracked) or nothing */
+{
+    if (!(g.gmode & 0x40)) AddPenalty2(pen, o);
+    else if (horn_tracked()) horn_pen_log(pen, o);
+}
 static const uint8_t stars_at[6] = { 0, 6, 191, 2, 14, 0 };                        /* setup94.asm ShowThreeStars: printz CC_Font1Pri,2,$E */
 static const uint8_t stars_title[26] = { 0, 26, 191, 9, 16, 'S', 't', 'a', 'r', 's', ' ', 'o', 'f', ' ', 't', 'h', 'e', ' ', 'G', 'a',
                                          'm', 'e', 191, 3, 15, 0 };            /* printz CC_Font1Pri,9,$10,'Stars of the Game',CC_Font1Pri,3,$F */
@@ -431,17 +456,17 @@ static void SetInst(uint16_t need, struct SortObj *a2, struct SortObj *a3)
     a2->pflags2 |= 1 << pf2fight;
     if (a3->pflags2 & (1 << pf2fight)) return;             /* a3 was already fighting */
     a3->pflags2 |= 1 << pf2fight;
-    if (g.OptPen == 0 || after_horn()) return;            /* (after the final horn: no penalty) */
+    if (g.OptPen == 0 || (after_horn() && !horn_tracked())) return;   /* (after the final horn: no penalty, but a season / playoff game logs it) */
     if (RULE(RULE_N4W_INSTIGATOR) == 2) return;           /* (rules: NOSE4Web's instigator minor, 2 never */
     if (RULE(RULE_N4W_INSTIGATOR) != 1 && (vdp_hv8() & 3) != 0) return;   /*  1 every fight) */
-    if (FIX(FIX_INSTIGATOR)) { AddPenalty2(PenInstigator, a3); return; }   /* (FIX_INSTIGATOR: the instigator serves his own minor) */
+    if (FIX(FIX_INSTIGATOR)) { fight_pen(PenInstigator, a3); return; }   /* (FIX_INSTIGATOR: the instigator serves his own minor) */
     struct SortObj *p = sortobj((a3->pflags & (1 << pfteam)) ? 6 : 0);
     for (int i = 0; i < 6; i++, p++) {
         if (p == a3) continue;
         if (p->position <= 0) continue;
         if (p->pflags2 & (1 << pf2pen)) continue;
         if (p->pflags2 & (1 << pf2unav)) continue;
-        AddPenalty2(PenInstigator, p);
+        fight_pen(PenInstigator, p);
         return;
     }
 }
@@ -449,7 +474,7 @@ static void SetInst(uint16_t need, struct SortObj *a2, struct SortObj *a3)
 static void start_fight(struct SortObj *a2, struct SortObj *a3)   /* .sf: a3 against a2 */
 {
     a3->impactp = a2->SCnum;
-    if (!after_horn()) AddPenalty2(PenFighting, a3);      /* (after the final horn: no penalty) */
+    fight_pen(PenFighting, a3);                           /* (after the final horn: no call; logged in a season / playoff game) */
     setd0player((uint16_t)a3->SCnum);
     assinsert(afight, a3);
     a3->attribute &= (uint16_t)~HI(3);
@@ -468,17 +493,17 @@ static void start_fight(struct SortObj *a2, struct SortObj *a3)   /* .sf: a3 aga
  * available skater on his team (not him) gets the instigator's penalty */
 static void inst92(struct SortObj *a3)
 {
-    if (after_horn()) return;                              /* (after the final horn: no penalty) */
+    if (after_horn() && !horn_tracked()) return;           /* (after the final horn: no penalty, but a season / playoff game logs it) */
     if (RULE(RULE_N4W_INSTIGATOR) == 2) return;           /* (rules: NOSE4Web's instigator minor: never, */
     if (RULE(RULE_N4W_INSTIGATOR) != 1 && a3->SPA != SPAshoulderchkl && a3->SPA != SPAshoulderchkr) return;   /*  every fight: shoulder check or not) */
-    if (FIX(FIX_INSTIGATOR)) { AddPenalty2(PenInstigator, a3); return; }   /* (FIX_INSTIGATOR) */
+    if (FIX(FIX_INSTIGATOR)) { fight_pen(PenInstigator, a3); return; }   /* (FIX_INSTIGATOR) */
     struct SortObj *p = sortobj((a3->pflags & (1 << pfteam)) ? 6 : 0);
     for (int i = 0; i < 6; i++, p++) {
         if (p == a3) continue;
         if (p->position <= 0) continue;
         if (p->pflags2 & (1 << pf2pen)) continue;
         if (p->pflags2 & (1 << pf2unav)) continue;
-        AddPenalty2(PenInstigator, p);
+        fight_pen(PenInstigator, p);
         return;
     }
 }
