@@ -9,7 +9,7 @@
  * off; else (a tie too) it is called. Goalies and players off the ice are not in the race. Either way it is decided (ifok off). */
 void hybrid_icing(void)
 {
-    int16_t dx = (int16_t)g.puckx[0] < 0 ? (int16_t)-RINK_DOT : RINK_DOT, dy = (int16_t)g.pucky < 0 ? -0xCE : 0xCE;
+    int16_t dx = (int16_t)g.puckx[0] < 0 ? (int16_t)-FO_DOT_X : FO_DOT_X, dy = (int16_t)g.pucky < 0 ? (int16_t)-FO_DOT_Y : FO_DOT_Y;
     const struct SortObj *iced = sortobj(g.icingPlayer);
     uint32_t mine = 0xFFFFFFFFu, theirs = 0xFFFFFFFFu;
     for (int i = 0; i < 12; i++) {

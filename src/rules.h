@@ -156,6 +156,9 @@ enum {
                                  * "NN Last (n)" lines, "NN Last" cut to the 17 columns inside its frame */
     RULE_MATCHUPSYNC,           /* 1: the matchups' new pictures in their own colours from their first frame (the NHL 94 Genesis ROM's
                                  * matchupsync mod, mods/matchupsync/matchupsync.c): DrawMatchupPictures' palette copied at once */
+    RULE_FOSPOTS,               /* 1: face-offs on the dots the rink is painted with (the NHL 94 Genesis ROM's fospots mod, which its today's
+                                 * markings tick): the end zone dots 2 further out each way, the neutral zone dots 7 further from the red
+                                 * line than the cartridge's spots (FO_DOT_X, FO_DOT_Y, FO_NEUT_Y) */
     /* the difficulty ladder (the NHL 94 Genesis ROM's difficulty mod, mods/difficulty/difficulty.c): as each player comes on
      * the ice (AttributeCalc) the computer team's ratings go up and the pad team's down by the step's values */
     RULE_DIFFICULTY,            /* 0 Original (the cartridge's), 1 Human-like (the cpu mod's computer), 2 ... 10 (6 Pro, 10 All-Star), 11 Custom
@@ -717,6 +720,18 @@ int16_t rink_cut(int16_t y0, int16_t y);   /* (src/logic.c: a move from y0 to y 
 #define RINK_DOT (rink_size() ? rink_size()->dot : 0x46)
 #define RINK_CAM (rink_size() ? rink_size()->cam : 0x3C)
 #define BL(k) ((int16_t)(rink_size() ? (k) - rink_size()->blue : (k)))
+#endif
+/* the face-off spots: the end zone dots' x and y, the neutral zone dots' y (before BL). The cartridge's code puts them at 70, 206 and 65,
+ * but its rink picture paints the dots at 72, 208 and 72 from the centre dot (as does every rink drawn from it): RULE_FOSPOTS
+ * moves them there (the NHL 94 Genesis ROM's fospots mod) */
+#ifdef NHL94_VANILLA
+#define FO_DOT_X RINK_DOT
+#define FO_DOT_Y 0xCE
+#define FO_NEUT_Y 0x41
+#else
+#define FO_DOT_X ((int16_t)(RINK_DOT + (RULE(RULE_FOSPOTS) ? 2 : 0)))
+#define FO_DOT_Y ((int16_t)(RULE(RULE_FOSPOTS) ? 0xD0 : 0xCE))
+#define FO_NEUT_Y ((int16_t)(RULE(RULE_FOSPOTS) ? 0x48 : 0x41))
 #endif
 #ifdef NHL94_VANILLA
 #define LINES_EXT 0

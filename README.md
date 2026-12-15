@@ -303,6 +303,12 @@ keeps its game's rules. Off, the game is the original exactly.
   scouting report's matchups the original shows the new pictures for one frame in the colours of the pictures before them
   (the team logos to the first players). *On*, their colours go in as they are drawn: the NHL 94 Genesis ROM's `matchupsync`
   mod (`mods/matchupsync/matchupsync.c`). Headless: `--rule matchup_sync=1`.
+- **Face-offs on the painted dots** (Game page row, Fixes; off in Cartridge and Sega CD, on in Recommended): the original's
+  code drops the puck 2 pixels inside each end zone dot its rink is painted with (70 across and 206 up or down, where the
+  paint is at 72 and 208) and 7 pixels inside the neutral zone dots (65 from the red line, painted at 72). *On*, face-offs
+  are on the painted dots, and Faceoffs on the dots and Hybrid icing use them too: the NHL 94 Genesis ROM's `fospots` mod
+  (which its Today's rink markings tick; `src/rules.h` FO_DOT_X, FO_DOT_Y, FO_NEUT_Y). The lines and nets already match the
+  paint. A game rule: online, the host's. Headless: `--rule faceoff_spots=1`.
 - **NOSE4Web fixes** (Game page, Fixes > NOSE4Web, its *Tick on these pages* row; *Recommended* in Recommended, off in Cartridge and Sega CD): bug fixes found by
   the NHL94 Match Viewer project and brought to NHL 94 ROMs by NOSE4Web (Tickenest), the NHL 94 Genesis ROM's `nose4web` mods,
   written here from their descriptions (our own code: NHL94Genesis `docs/NOSE4WEB.md`). *Recommended* turns on all but the
