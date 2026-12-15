@@ -145,3 +145,5 @@ void df_game_end(void) {}
 void df_rec_step(uint8_t *rec, int saves) { (void)rec; (void)saves; }
 void df_rec_text(const uint8_t *row, int goals, uint32_t buf) { (void)row; (void)goals; (void)buf; }
 int df_step(void) { return 0; }
+int df_equiv(int step, int k) { (void)step; (void)k; return 0; }
+int df_match(const int v[12]) { (void)v; return 11; }
