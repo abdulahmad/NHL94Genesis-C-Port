@@ -88,6 +88,14 @@ static inline uint16_t view_box_col(uint16_t x, uint16_t y)
     if (x >= 20) return (uint16_t)(x - 4);
     return (uint16_t)(x - 8);
 }
+/* a column of a frame (Framer) on the boxes' rows: as view_box_col, but on the first of them (VIEW_BOX_ROW, which holds only the lower
+ * line change box, at the right) while that box is not up, every column stays where the rows above show it (the scroll there is
+ * VIEW_BOX_SCROLL, 8 columns more than VIEW_SHIFT): the Stars of the Game box's bottom row is on it */
+static inline uint16_t view_frame_col(uint16_t x, uint16_t y)
+{
+    if (view_boxes() && y == VIEW_BOX_ROW && x < 32 && !(g.sflags3 & (1 << sf3llcs))) return (uint16_t)((x - 8) & 63);
+    return view_box_col(x, y);
+}
 void view_rows_scroll(void);    /* plane A's scroll of each 8 lines, for the rink as it is now */
 /* Widescreen (native/wide.c): the full-width pictures dobitmap drew (the screens' backdrops), by
  * screen row, so the sides can carry them on. Not game state: only the picture reads it */

@@ -22,8 +22,26 @@ static uint16_t asl_w(uint16_t v, uint16_t n) { n &= 63; return n >= 16 ? 0 : (u
 
 /* Framer's .tbline: one row of the frame from the three-entry map row at framer word index
  * col: left, w-2 middles, right */
+/* the wide view: a frame row on plane A's box rows (VIEW_BOX_ROW on) is put a column at a time, each where view_frame_col
+ * places it. Written in one run from its first column, a row whose start moved to the left boxes' columns (52 on) ran past
+ * column 63 into the next row: the Stars of the Game box's bottom row (row 22) came out torn, its right part a row lower,
+ * between the clock and the score boxes (Abdul 2026-12-15) */
+static void frame_row_cols(const uint8_t *map, uint16_t *col, uint16_t base, uint16_t w)
+{
+    struct Plane m = print_map();
+    uint16_t y = g.printy, row = asl_w(y, m.colshift);
+    g.printy++;
+    for (uint16_t i = 0; i < w; i++) {
+        Vmaddr((uint16_t)(((uint16_t)(view_frame_col((uint16_t)(g.printx + i), y) + row) << 1) + m.vram));
+        vdp_data((uint16_t)(rd16(map + *col) + base));
+        if (i == 0 || i >= (uint16_t)(w - 2)) *col += 2;   /* (left, the middle once, right: as frame_row) */
+    }
+}
+
 static void frame_row(const uint8_t *map, uint16_t *col, uint16_t base, uint16_t w)
 {
+    struct Plane m = print_map();
+    if (m.vram == g.maps[0].vram && m.colshift == 6 && view_box_col(g.printx, g.printy) != g.printx) { frame_row_cols(map, col, base, w); return; }
     xyVmMap();
     g.printy++;
     vdp_data((uint16_t)(rd16(map + *col) + base));
