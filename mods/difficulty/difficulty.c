@@ -111,6 +111,25 @@ static int df_col(int s, int c)
     return s >= 0 && s <= DF_TOP ? df_table[s][c] : 0;
 }
 
+/* Custom row k (RULE_DF_CUSTOM0 + k: the computer's four groups, yours, its leans) as step s is in Custom's Blended terms (the
+ * ROM's DfEquiv): the computer's groups +s, yours -s, the leans the step's own; Original and Human-like 0. Custom Blended v is
+ * exactly step v: df_cus_curve's rows are the steps' */
+int df_equiv(int s, int k)
+{
+    if (s < 2 || s > DF_TOP || k < 0 || k > 11) return 0;
+    return k < 4 ? s : k < 8 ? -s : df_table[s][4 + k - 8];
+}
+/* the step Custom rows v are (the ROM's DfMatch): 1 Human-like if all 0, a step 2 ... 10 whose df_equiv they are, else Custom */
+int df_match(const int v[12])
+{
+    for (int s = 1; s <= DF_TOP; s++) {
+        int k = 0;
+        while (k < 12 && v[k] == df_equiv(s, k)) k++;
+        if (k == 12) return s;
+    }
+    return DF_CUSTOM;
+}
+
 /* ---- which team is the computer's ---- */
 
 static int pad_on(int t) { return t == (int)g.cont1team || t == (int)g.cont2team || t == (int)g.cont3team || t == (int)g.cont4team; }

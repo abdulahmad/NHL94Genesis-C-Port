@@ -644,6 +644,14 @@ static void difficulty(void)
     g.TempWord2 = 8;
     CHECK(df_add(50, &away) == 49);
     classic_rules();
+    {   int v[12];                                        /* (the Custom rows as a step: groups +6 / -6, its leans; and back to the step) */
+        for (int k = 0; k < 12; k++) v[k] = df_equiv(6, k);
+        CHECK(v[0] == 6 && v[4] == -6 && v[8] == 2 && v[9] == 3 && v[10] == 2 && v[11] == 0 && df_match(v) == 6);
+        v[0] = 7;
+        CHECK(df_match(v) == 11);
+        for (int k = 0; k < 12; k++) v[k] = 0;
+        CHECK(df_match(v) == 1 && df_equiv(1, 0) == 0);
+    }
     /* Auto level: each play mode's step in the save RAM (LineDataBase + $100), a 3 goal win up one, a 3 goal loss down one */
     rules[RULE_DIFFICULTY] = 4, rules[RULE_DF_AUTO] = 1;
     df_game_start();

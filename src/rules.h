@@ -236,6 +236,8 @@ void df_game_start(void);                                    /* StartGame: the p
 void df_game_end(void);                                      /* PeriodOver_sp after Intermission: Auto level's step change */
 void df_rec_step(uint8_t *rec, int saves);                   /* UpdateTeamRecord: a new record's step (record byte $E) */
 void df_rec_text(const uint8_t *row, int goals, uint32_t buf);   /* PrintPlayerRecords: " S6" after the opponent */
+int df_equiv(int step, int k);                              /* Custom row k (RULE_DF_CUSTOM0 + k) as step 0 ... 10 is in Blended terms */
+int df_match(const int v[12]);                              /* the step Custom rows v (-10 ... 10) are (1 Human-like: all 0), else 11 */
 int df_step(void);                                           /* the step this game plays at (0 ... 10, 11 Custom) */
 void season_clear_sram(void);                                 /* mods/season/season_sram.c: ClearSRAM's season save */
 void season_sram_checksum(void);                              /* mods/season/season_sram.c: MakeSRAMChecksum's season save */
