@@ -106,6 +106,7 @@ NOT_PICTURE = {
     'widescreen': 'the aspect itself: every option here is run in both',
     'pc_photos': 'the player cards, not the rink',
     'box_intro': 'its own screen before the game (Overbar box), not the rink',
+    'glove_fix': "Genesis sprites only: changes a few pixels on 71 skater frames, which this check's scripted game (PC sprites on) never shows (mods/glovefix/host)",
     'nose4web': 'game rules (the NOSE4Web fixes, RULE_FIXES_1-3): play only, none draws; its fix rows are hidden rows of it',
     'smooth_fades': 'no layer: how a fade shows the whole picture (native/layers.c, every layer scaled with the colours as the cartridge\'s fade has them)',
     'pen_name': 'no layer: the penalty line\'s text (RULE_PENNAME, mods/penname); a shorter name in the same message row',

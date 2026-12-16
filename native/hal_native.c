@@ -12,6 +12,7 @@
 #include "game.h"
 #include "hal.h"
 #include "native.h"
+#include "glovefix.h"
 #include "z80.h"
 #include "segacd.h"
 #include "sfxall.h"
@@ -175,6 +176,7 @@ void sram_write16(uint32_t off, uint16_t v) { before(); mdrt_sram_write8(mdrt_ge
 /* the frame's end: the handshake, then the next frame begins with the vblank interrupt */
 static void vblank(int wait)
 {
+    glovefix_frame();                                     /* (the Glove fixes: written into the ROM once the cartridge's check has passed) */
     native_frame_done(++frames, wait);
     if (mdrt_wait_vblank(native_m)) native_quit();
     handshakes++;

@@ -474,6 +474,16 @@
    }
   },
   {
+   "name": "glovefix",
+   "title": "Glove and jersey pixel fixes",
+   "section": "rink-players",
+   "source": "Our own (Abdul's hand-painted fixes)",
+   "code": "GLOVEFIX",
+   "runs": {
+    "rom": true
+   }
+  },
+  {
    "name": "ice-white",
    "title": "White ice",
    "section": "rink-ice",
