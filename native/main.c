@@ -108,6 +108,7 @@
 #include "frame.h"
 #include "fight93.h"
 #include "puckshadow.h"
+#include "glovefix.h"
 #include "cardcolor.h"
 #include "deluxetitle.h"
 #include "layerorder.h"
@@ -488,6 +489,7 @@ void native_game(mdrt *m, void *user)
     if (boot) {                                           /* power on */
         native_power_on();
         native_hal_start(m, 0);
+        glovefix_before_start();                          /* (the Glove fixes: the stock bytes for the cartridge's check) */
         run68k(Start);
     }
     load_snapshot(m);
@@ -915,6 +917,7 @@ int native_rosters_play(int i)
 
 void native_power_on_again(void)
 {
+    glovefix_before_start();                              /* (the Glove fixes: the stock bytes for the cartridge's check) */
     rules_power_on();
     rosters_power_on();
     season_league_power_on();
@@ -1291,6 +1294,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--full-logos")) logocolor_set(1);   /* (the Game page's Full-colour logos) */
         else if (!strcmp(argv[i], "--pc-bench-floor")) benchfloor_set(1);
         else if (!strcmp(argv[i], "--puck-shadow")) puckshadow_set(1);   /* (the Game page's Puck shadow: the players' shadow colour) */
+        else if (!strcmp(argv[i], "--glove-fix")) glovefix_set(1);   /* (the Game page's Glove fixes) */
         else if (!strcmp(argv[i], "--skin-tones")) skintone_set(1);   /* (the Game page's Skin tones) */
         else if (!strcmp(argv[i], "--closeup-faces")) pcs_fo_face_set(1);   /* (the Game page's Close-up faces at PC) */
         else if (!strcmp(argv[i], "--score-box-full")) score92_full_set(1);   /* (the Game page's Score box logos: full colour) */

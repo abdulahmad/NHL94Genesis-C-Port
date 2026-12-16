@@ -63,6 +63,7 @@ static const mt_mod mt_mods[] = {
     { "fight", "Fighting (NHLPA 93)", "fighting", 1 },
     { "fospots", "Face-offs on the painted dots", "fixes", 0 },
     { "fourlines", "Four lines (NHL 95 PC)", "rosterpack", 1 },
+    { "glovefix", "Glove and jersey pixel fixes", "rink-players", 0 },
     { "ice-white", "White ice", "rink-ice", 1 },
     { "loadmusic", "Music keeps time while screens load", "sound-music", 1 },
     { "matchupsync", "Matchup pictures without colour flashes", "fixes", 1 },
