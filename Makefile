@@ -263,7 +263,7 @@ $(RIFE): $(OVERBAR_DIR)/third_party/rife/rife-v4.6/flownet.bin | overbar
 	$(call overbar_copy_rife,$(patsubst %/,%,$(dir $(BIN))))
 # PC sprite data (Abdul 2026-12-13, turnkey): the ROM repo beside this one (or beside the repo holding this one as a submodule) remakes it when its inputs changed (face-off map,
 # jersey fixes, roster sets) and copies it to build/pcs and build/rosters/<set>/pcs. Never fails the build; PCS_AUTO=0 skips it
-PCS_ROM := $(firstword $(wildcard $(addsuffix /mods/pcsprites/ensureData.js,../NHL94Genesis ../nhl94genesis ../../NHL94Genesis ../../nhl94genesis)))
+PCS_ROM := $(firstword $(wildcard mods/pcsprites/ensureData.js $(addsuffix /mods/pcsprites/ensureData.js,../NHL94Genesis ../nhl94genesis ../../NHL94Genesis ../../nhl94genesis)))
 PCS_AUTO ?= 1
 .PHONY: pcsdata
 pcsdata:

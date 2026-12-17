@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>PC sprites colour review</title>
+<!-- The pcsprites mod's colour review page. review_data.py fills in the pictures (never commit the filled page:
+     it holds the cartridge's and NHL 95 PC's pictures). Export saves pcs-review.json for mods/pcsprites/tools/ (docs/REVIEW.md). -->
+<style>
+:root{--bg:#16181d;--pn:#1f2229;--ln:#343844;--tx:#e6e6e6;--mu:#9aa0ab;--ok:#3fb950;--fx:#e3a008;--ac:#58a6ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:13px system-ui,sans-serif;display:flex;flex-direction:column;height:100vh}
+header{display:flex;gap:10px;align-items:center;padding:8px 12px;background:var(--pn);border-bottom:1px solid var(--ln)}
+header h1{font-size:15px;margin:0 12px 0 0}button,select,input,textarea{background:#2b2f38;color:var(--tx);border:1px solid var(--ln);border-radius:5px;padding:5px 9px;font:inherit}
+button:hover{border-color:var(--ac);cursor:pointer}button.on{background:var(--ac);color:#000}
+#main{flex:1;display:flex;min-height:0}#left{width:300px;border-right:1px solid var(--ln);display:flex;flex-direction:column;min-height:0}
+#sets div{padding:6px 10px;cursor:pointer;border-bottom:1px solid var(--ln)}#sets div.sel{background:#2b3240}
+#sets small{color:var(--mu);display:block}#thumbs{flex:1;overflow:auto;display:flex;flex-wrap:wrap;gap:4px;padding:6px;align-content:flex-start}
+#thumbs canvas{border:2px solid var(--ln);background:#555;image-rendering:pixelated;cursor:pointer}#thumbs canvas.ok{border-color:var(--ok)}#thumbs canvas.fix{border-color:var(--fx)}#thumbs canvas.sel{outline:2px solid #fff}
+#centre{flex:1;overflow:auto;padding:10px}#views{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
+.view h3{margin:0 0 4px;font-size:12px;color:var(--mu);font-weight:600}canvas.big{image-rendering:pixelated;background:#5b5f66;cursor:crosshair}
+#right{width:300px;border-left:1px solid var(--ln);padding:10px;overflow:auto;display:flex;flex-direction:column;gap:8px}
+#cols{display:flex;flex-direction:column;gap:2px;max-height:38vh;overflow:auto}.col{display:flex;gap:6px;align-items:center;padding:2px 4px;border-radius:4px;cursor:pointer}
+.col.sel{background:#2b3240;outline:1px solid var(--ac)}.sw{width:22px;height:16px;border:1px solid #000;flex:none}
+#cur{display:flex;gap:8px;align-items:center}#cur .sw{width:40px;height:30px}#info{color:var(--mu);min-height:34px;white-space:pre-line}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}#st-ok.on{background:var(--ok)}#st-fix.on{background:var(--fx)}
+textarea{width:100%;height:60px}.muted{color:var(--mu)}label{display:flex;gap:4px;align-items:center}
+</style></head><body>
+<header><h1>PC sprites colour review</h1>
+<span id="prog" class="muted"></span><span style="flex:1"></span>
+<button id="imp">Import review file…</button><input type="file" id="file" accept=".json" hidden>
+<button id="exp">Export pcs-review.json</button></header>
+<div id="main">
+<div id="left"><div id="sets"></div><div id="thumbs"></div></div>
+<div id="centre"><div class="row" style="margin-bottom:8px">
+<b id="title"></b><span style="flex:1"></span>
+<label>Zoom <input id="zoom" type="range" min="4" max="20" value="10"></label>
+<label><input type="checkbox" id="grid" checked>Grid</label><label><input type="checkbox" id="flip">Flip</label>
+<button id="prev">◀ Prev</button><button id="next">Next ▶</button><button id="nextun">Next unreviewed</button></div>
+<div id="about" class="muted" style="margin-bottom:6px"></div>
+<div id="views">
+<div class="view"><h3>Now (click: paint · right-click: pick colour · shift+click: fill the zone)</h3><canvas id="cv" class="big"></canvas></div>
+<div class="view" id="vref"><h3>Cartridge</h3><canvas id="cr" class="big"></canvas></div>
+<div class="view"><h3>Generated map (before any change)</h3><canvas id="co" class="big"></canvas></div>
+</div></div>
+<div id="right">
+<div><b>Palette</b><select id="pal" style="width:100%;margin-top:4px"></select>
+<input id="palq" placeholder="filter palettes (team, set)" style="width:100%;margin-top:4px"></div>
+<div id="cur"><div class="sw" id="cursw"></div><div id="curn"></div></div>
+<div class="row"><button id="erase">Eraser (clear / back to generated)</button></div>
+<div><b>Colours</b> <span class="muted">(used in this picture first)</span><div id="cols"></div></div>
+<div id="info"></div>
+<div><b>This picture</b><div class="row" style="margin-top:4px">
+<button id="st-ok">✓ Correct (C)</button><button id="st-fix">Needs work (N)</button><button id="st-clr">Unmark</button></div>
+<textarea id="note" placeholder="note for this picture"></textarea>
+<div class="row"><button id="undo">Undo (Z)</button><button id="reset">Reset this picture</button></div>
+<div class="muted" id="ecount"></div></div>
+</div></div>
+<script>
+const D=/*DATA*/null;
+const KEY='pcs-review-v1';
+const H2=v=>v.toString(16).toUpperCase().padStart(2,'0');
+function vname(v){if(v===255)return'clear';if(v===254)return'cartridge colour (kept)';
+ const N=[[0,0,'black'],[8,8,'skate blade'],[0x85,0x85,'skin light'],[0x86,0x86,'skin mid'],[0x87,0x87,'skin dark'],[0x88,0x88,'stick'],
+ [0x90,0x92,'forearm'],[0x93,0x9B,'arm stripes'],[0x9C,0x9E,'upper arm'],[0x9F,0xA0,'yoke'],[0xA1,0xA1,'yoke 3'],[0xA2,0xA2,'yoke 1'],[0xA3,0xA3,'yoke 2'],
+ [0xA4,0xA4,'goalie mask'],[0xA5,0xA5,'jersey light'],[0xA6,0xA6,'jersey mid'],[0xA7,0xA7,'jersey dark'],[0xA8,0xB0,'waist stripes'],
+ [0xB1,0xB1,'pants'],[0xB2,0xB3,'pants stripe'],[0xB4,0xB4,'pants dark'],[0xB5,0xBD,'socks'],[0xBE,0xBE,'helmet'],[0xBF,0xBF,'helmet dark'],[0xC0,0xFD,'crest cell']];
+ for(const [a,b,n] of N)if(v>=a&&v<=b)return n+(a!==b?' '+(v-a+1):'')+'  ('+H2(v)+')';return'colour '+H2(v)}
+const dec=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+for(const s of D.sets)for(const k in s.items){const it=s.items[k];it.px=dec(it.px);if(it.ref)it.ref=dec(it.ref)}
+const PALS=D.pals.map(p=>{const b=[];for(let i=0;i<256;i++)b.push([parseInt(p.c.substr(i*6,2),16),parseInt(p.c.substr(i*6+2,2),16),parseInt(p.c.substr(i*6+4,2),16)]);return{n:p.n,c:b}});
+// review state: sets -> item -> {status, note, edits:{"x,y":v|null}}
+let R={};function loadState(){try{R=JSON.parse(localStorage.getItem(KEY)||'null')||null}catch(e){R=null}
+ if(!R){R=JSON.parse(JSON.stringify(D.review||{}))}}
+loadState();
+const save=()=>{localStorage.setItem(KEY,JSON.stringify(R));progress()};
+const rec=(s,k,make)=>{if(!R[s])R[s]={};if(!R[s][k]&&make)R[s][k]={status:'',note:'',edits:{}};return R[s][k]};
+let S=D.sets[0].key,K=null,pal=0,cur=0xA5,erase=false,undo=[],hover=null;
+const setOf=k=>D.sets.find(s=>s.key===k);
+// faceoff edit keys are frame coordinates
+const ek=(it,x,y)=>S==='faceoff'?(x+it.x0)+','+(y+it.y0):x+','+y;
+function valE(it,x,y,withEdits=true){const r=rec(S,K);if(withEdits&&r){const kk=ek(it,x,y);if(kk in r.edits){const v=r.edits[kk];
+  if(v===null)return S==='faceoff'?254:(S==='benchup'?it.px[y*it.w+x]:255);return v}}return it.px[y*it.w+x]}
+function rgbOf(it,x,y,v){if(v===255)return null;if(v===254){const g=it.ref?it.ref[y*it.w+x]:0;return g?D.genpal[g]:null}return PALS[pal].c[v]}
+function drawPic(cv,it,mode,z,thumb){const W=it.w,Hh=it.h;cv.width=W*z;cv.height=Hh*z;const c=cv.getContext('2d');c.clearRect(0,0,cv.width,cv.height);
+ const fl=document.getElementById('flip').checked&&!thumb;
+ for(let y=0;y<Hh;y++)for(let x=0;x<W;x++){let col,dot=false;
+  if(mode==='ref'){const g=it.ref[y*W+x];col=g?D.genpal[g]:null}
+  else{const v=mode==='orig'?it.px[y*W+x]:valE(it,x,y);col=rgbOf(it,x,y,v);dot=v===254}
+  const X=(fl?W-1-x:x)*z;
+  if(!col){if(!thumb&&z>=4){c.fillStyle=((x+y)&1)?'#5b5f66':'#666a72';c.fillRect(X,y*z,z,z)}continue}
+  c.fillStyle='rgb('+col+')';c.fillRect(X,y*z,z,z);if(dot&&z>=6){c.fillStyle='#000';c.fillRect(X+z/2-1,y*z+z/2-1,2,2)}}
+ if(!thumb&&document.getElementById('grid').checked&&z>=6){c.strokeStyle='rgba(0,0,0,.25)';c.lineWidth=1;c.beginPath();
+  for(let x=0;x<=W;x++){c.moveTo(x*z+.5,0);c.lineTo(x*z+.5,Hh*z)}for(let y=0;y<=Hh;y++){c.moveTo(0,y*z+.5);c.lineTo(W*z,y*z+.5)}c.stroke();
+  c.strokeStyle='rgba(0,0,0,.6)';c.beginPath();for(let x=0;x<=W;x+=8){c.moveTo(x*z+.5,0);c.lineTo(x*z+.5,Hh*z)}for(let y=0;y<=Hh;y+=8){c.moveTo(0,y*z+.5);c.lineTo(W*z,y*z+.5)}c.stroke()}}
+function zone(it,x0,y0){const v=valE(it,x0,y0),seen=new Set([x0+','+y0]),q=[[x0,y0]];
+ while(q.length){const [x,y]=q.pop();for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const X=x+dx,Y=y+dy,k=X+','+Y;
+  if(X<0||Y<0||X>=it.w||Y>=it.h||seen.has(k)||valE(it,X,Y)!==v)continue;seen.add(k);q.push([X,Y])}}return seen}
+function overlay(cv,it,z){if(!hover)return;const c=cv.getContext('2d'),fl=document.getElementById('flip').checked,fx=x=>(fl?it.w-1-x:x)*z;
+ const zs=zone(it,hover[0],hover[1]);c.strokeStyle='#ffe600';c.lineWidth=2;c.beginPath();
+ for(const k of zs){const [x,y]=k.split(',').map(Number);
+  if(!zs.has((x)+','+(y-1))){c.moveTo(fx(x)+(fl?z:0),y*z);c.lineTo(fx(x)+(fl?0:z),y*z)}
+  if(!zs.has((x)+','+(y+1))){c.moveTo(fx(x)+(fl?z:0),(y+1)*z);c.lineTo(fx(x)+(fl?0:z),(y+1)*z)}
+  if(!zs.has((x-1)+','+y)){const X=fl?fx(x)+z:fx(x);c.moveTo(X,y*z);c.lineTo(X,(y+1)*z)}
+  if(!zs.has((x+1)+','+y)){const X=fl?fx(x):fx(x)+z;c.moveTo(X,y*z);c.lineTo(X,(y+1)*z)}}c.stroke();
+ c.strokeStyle='#ff00ff';c.lineWidth=2;c.strokeRect(fx(hover[0])+1,hover[1]*z+1,z-2,z-2)}
+function item(){return setOf(S).items[K]}
+function redraw(){const it=item(),z=+document.getElementById('zoom').value;
+ drawPic(document.getElementById('cv'),it,'now',z);overlay(document.getElementById('cv'),it,z);
+ document.getElementById('vref').style.display=it.ref?'':'none';if(it.ref){drawPic(document.getElementById('cr'),it,'ref',z);overlay(document.getElementById('cr'),it,z)}
+ drawPic(document.getElementById('co'),it,'orig',z);
+ const r=rec(S,K)||{status:'',note:'',edits:{}};document.getElementById('st-ok').classList.toggle('on',r.status==='ok');document.getElementById('st-fix').classList.toggle('on',r.status==='fix');
+ document.getElementById('note').value=r.note||'';document.getElementById('ecount').textContent=Object.keys(r.edits||{}).length+' pixels changed';
+ document.getElementById('title').textContent=setOf(S).title+'  ·  '+it.n;document.getElementById('about').textContent=it.about||'';thumbOne(K);cols()}
+function cols(){const it=item(),used=new Map();for(let y=0;y<it.h;y++)for(let x=0;x<it.w;x++){const v=valE(it,x,y);if(v<254)used.set(v,(used.get(v)||0)+1)}
+ const all=[0,8,0x85,0x86,0x87,0x88];for(let v=0x90;v<0xC0;v++)all.push(v);
+ const list=[...[...used.keys()].sort((a,b)=>a-b),...all.filter(v=>!used.has(v))],el=document.getElementById('cols');el.innerHTML='';
+ for(const v of list){const d=document.createElement('div');d.className='col'+(v===cur&&!erase?' sel':'');const c=PALS[pal].c[v];
+  d.innerHTML='<span class="sw" style="background:rgb('+c+')"></span><span>'+vname(v)+(used.has(v)?' · '+used.get(v)+' px':'')+'</span>';
+  d.onclick=()=>{cur=v;erase=false;curShow();cols()};el.appendChild(d)}curShow()}
+function curShow(){document.getElementById('cursw').style.background=erase?'repeating-conic-gradient(#666 0 25%,#888 0 50%) 0/10px 10px':'rgb('+PALS[pal].c[cur]+')';
+ document.getElementById('curn').textContent=erase?'Eraser':vname(cur);document.getElementById('erase').classList.toggle('on',erase)}
+function cellAt(ev){const it=item(),z=+document.getElementById('zoom').value,r=ev.target.getBoundingClientRect();let x=Math.floor((ev.clientX-r.left)/z),y=Math.floor((ev.clientY-r.top)/z);
+ if(document.getElementById('flip').checked)x=it.w-1-x;return x>=0&&y>=0&&x<it.w&&y<it.h?[x,y]:null}
+function setPx(pts){const it=item(),r=rec(S,K,true),before={};
+ for(const [x,y] of pts){const k=ek(it,x,y);before[k]=k in r.edits?r.edits[k]:undefined;
+  const nv=erase?null:cur, gen=it.px[y*it.w+x];
+  if(erase){if(S==='faceoff'||S==='benchup'){if(gen===254||S==='benchup'){delete r.edits[k];if(S==='faceoff'&&gen!==254)r.edits[k]=null}else r.edits[k]=null}else{if(gen===255)delete r.edits[k];else r.edits[k]=null}}
+  else if(nv===gen)delete r.edits[k];else r.edits[k]=nv}
+ undo.push([S,K,before]);save();redraw()}
+function paintEvent(ev){const p=cellAt(ev);if(!p)return;const it=item();
+ if(ev.button===2){const v=valE(it,p[0],p[1]);if(v<254){cur=v;erase=false}else erase=true;cols();return}
+ if(ev.shiftKey)setPx([...zone(it,p[0],p[1])].map(k=>k.split(',').map(Number)));else setPx([p])}
+for(const id of ['cv','cr']){const cv=document.getElementById(id);cv.oncontextmenu=e=>e.preventDefault();
+ cv.onmousedown=e=>{if(id==='cv'||e.button===2)paintEvent(e)};
+ cv.onmousemove=e=>{const p=cellAt(e);hover=p;if(p){const it=item(),v=valE(it,p[0],p[1]);const g=it.ref?it.ref[p[1]*it.w+p[0]]:null;
+   document.getElementById('info').textContent='x '+(S==='faceoff'?p[0]+it.x0:p[0])+', y '+(S==='faceoff'?p[1]+it.y0:p[1])+'\n'+vname(v)+(g!=null?'\ncartridge colour '+g:'');
+   if(e.buttons===1&&id==='cv'&&!e.shiftKey)setPx([p]);else redraw()}};
+ cv.onmouseleave=()=>{hover=null;redraw()}}
+function thumbOne(k){const c=document.querySelector('#thumbs canvas[data-k="'+CSS.escape(k)+'"]');if(!c)return;const it=setOf(S).items[k],r=rec(S,k);
+ const z=Math.max(1,Math.min(3,Math.floor(70/Math.max(it.w,it.h))));const K0=K;K=k;drawPic(c,it,'now',z,true);K=K0;
+ c.className=(r&&r.status?r.status:'')+(k===K?' sel':'');c.title=it.n+(r&&r.note?'\n'+r.note:'')}
+function thumbs(){const el=document.getElementById('thumbs');el.innerHTML='';for(const k in setOf(S).items){const c=document.createElement('canvas');c.dataset.k=k;
+ c.onclick=()=>{K=k;document.querySelectorAll('#thumbs canvas').forEach(x=>x.classList.remove('sel'));redraw()};el.appendChild(c);thumbOne(k)}}
+function counts(s){let ok=0,fx=0,n=0;for(const k in s.items){n++;const r=R[s.key]&&R[s.key][k];if(r&&r.status==='ok')ok++;if(r&&r.status==='fix')fx++}return{ok,fx,n}}
+function progress(){let a=0,b=0,c=0;const el=document.getElementById('sets');el.innerHTML='';for(const s of D.sets){const q=counts(s);a+=q.ok;b+=q.fx;c+=q.n;
+ const d=document.createElement('div');d.className=s.key===S?'sel':'';d.innerHTML='<b>'+s.key+'</b> · '+q.n+' pictures<small>'+s.title+'</small><small>✓ '+q.ok+' correct · '+q.fx+' need work · '+(q.n-q.ok-q.fx)+' to review</small>';
+ d.onclick=()=>pickSet(s.key);el.appendChild(d)}document.getElementById('prog').textContent=a+' correct · '+b+' need work · '+(c-a-b)+' to review, of '+c}
+function pickSet(k){S=k;K=Object.keys(setOf(S).items)[0];progress();thumbs();redraw()}
+function step(d,unrev){const ks=[],all=[];for(const s of D.sets)for(const k in s.items)all.push([s.key,k]);let i=all.findIndex(a=>a[0]===S&&a[1]===K);
+ for(let n=0;n<all.length;n++){i=(i+d+all.length)%all.length;const [s,k]=all[i],r=R[s]&&R[s][k];if(!unrev||!r||!r.status){if(s!==S){S=s;progress();thumbs()}K=k;redraw();return}}}
+function mark(st){const r=rec(S,K,true);r.status=r.status===st?'':st;save();redraw()}
+document.getElementById('st-ok').onclick=()=>mark('ok');document.getElementById('st-fix').onclick=()=>mark('fix');
+document.getElementById('st-clr').onclick=()=>{const r=rec(S,K,true);r.status='';save();redraw()};
+document.getElementById('note').oninput=e=>{rec(S,K,true).note=e.target.value;save()};
+document.getElementById('undo').onclick=()=>{const u=undo.pop();if(!u)return;const [s,k,b]=u;const r=rec(s,k,true);for(const kk in b){if(b[kk]===undefined)delete r.edits[kk];else r.edits[kk]=b[kk]}S=s;K=k;save();thumbs();redraw()};
+document.getElementById('reset').onclick=()=>{const r=rec(S,K,true);if(Object.keys(r.edits).length&&!confirm('Drop every change to this picture?'))return;undo.push([S,K,{...r.edits}]);for(const k of Object.keys(r.edits))undo[undo.length-1][2][k]=r.edits[k];r.edits={};save();redraw()};
+document.getElementById('erase').onclick=()=>{erase=!erase;cols()};
+['zoom','grid','flip'].forEach(id=>document.getElementById(id).oninput=redraw);
+document.getElementById('prev').onclick=()=>step(-1);document.getElementById('next').onclick=()=>step(1);document.getElementById('nextun').onclick=()=>step(1,true);
+document.addEventListener('keydown',e=>{if(e.target.tagName==='TEXTAREA'||e.target.tagName==='INPUT')return;
+ if(e.key==='c'||e.key==='C')mark('ok');else if(e.key==='n'||e.key==='N')mark('fix');else if(e.key==='ArrowRight')step(1);else if(e.key==='ArrowLeft')step(-1);
+ else if(e.key==='z'||e.key==='Z')document.getElementById('undo').click();else if(e.key==='f')document.getElementById('flip').click();else if(e.key==='e')document.getElementById('erase').click()});
+function fillPals(){const q=document.getElementById('palq').value.toLowerCase(),el=document.getElementById('pal');el.innerHTML='';
+ PALS.forEach((p,i)=>{if(q&&!p.n.toLowerCase().includes(q)&&i!==pal)return;const o=document.createElement('option');o.value=i;o.textContent=p.n;if(i===pal)o.selected=true;el.appendChild(o)})}
+document.getElementById('pal').onchange=e=>{pal=+e.target.value;thumbs();redraw()};document.getElementById('palq').oninput=fillPals;
+document.getElementById('exp').onclick=()=>{const out={format:'pcs-review',version:1,exported:new Date().toISOString(),
+  about:'PC sprites colour review (mods/pcsprites/tools/review_data.py). Put this file at mods/pcsprites/tools/pcs-review.json and run npm run pcs:data (docs/REVIEW.md). Per set, per picture: status ok | fix, note, edits {"x,y": NHL 95 PC colour number, or null}.',sets:{}};
+ for(const s in R){for(const k in R[s]){const r=R[s][k];if(!r.status&&!r.note&&!Object.keys(r.edits||{}).length)continue;(out.sets[s]=out.sets[s]||{})[k]={status:r.status||'',note:r.note||'',edits:r.edits||{}}}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out,null,1)],{type:'application/json'}));a.download='pcs-review.json';a.click()};
+document.getElementById('imp').onclick=()=>document.getElementById('file').click();
+document.getElementById('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(j.format!=='pcs-review')throw 0;
+ if(!confirm('Replace the review in this browser with '+f.name+'?'))return;R=j.sets||{};save();thumbs();redraw()}catch(x){alert('Not a pcs-review.json file')}};
+fillPals();pickSet(S);
+</script></body></html>
