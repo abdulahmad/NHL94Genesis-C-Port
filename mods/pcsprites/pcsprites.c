@@ -610,24 +610,41 @@ static int bench_light(const struct side *s)
     return best;
 }
 
+/* one 8x8 tile row (by = bench y): the back man's 8 pixels in row[0..7], rev mirrors the column */
+static void bench_man_row(const uint8_t *man, int bx, int by, int rev, int k, int mk, int kind, int light, uint8_t row[8])
+{
+    for (int x = 0; x < 8; x++) {
+        int lx = bx + x, mx = rev ? lx : 15 - lx, my = by - 8 * k;
+        row[x] = (uint8_t)bench_px(man, k, mx, my, mk, kind, light);
+    }
+}
+
 static void bench_comp(const uint8_t *bg, int by0, int bx, int rev, const uint8_t *man, const uint8_t *lut, uint16_t ch, int mk, int kind, int light)
 {
     int ice = rev ? 0 : 1, col = bx >> 3;
     Vmaddr((uint16_t)(ch << 5));
     for (int y = 0; y < 8; y++) {
         int by = by0 + y;
+        uint8_t pix[8];
+        for (int x = 0; x < 8; x++) {
+            uint8_t b = bg[y * 4 + (x >> 1)];
+            int q = (x & 1) ? b & 15 : b >> 4, edge = col == ice && (ice ? x >= 4 : x < 4) && !(by >= 88 && bench_goal);
+            if (!(q == 0xE || (edge && (q == 1 || q == 2 || q == 3 || (q == 0xF && !RULE(RULE_BENCHSTAFF)))))) q = 0;
+            pix[x] = (uint8_t)(lut[q] & 15);
+        }
+        int kmax = by >> 3 > 8 ? 8 : by >> 3;
+        for (int k = 0; k <= kmax; k++) {
+            int my = by - 8 * k;
+            if (my < 0 || my >= 32) continue;
+            if (RULE(RULE_BENCHSTAFF) && my == 30 && k != 8) continue;
+            uint8_t mr[8];
+            const uint8_t *src = (k == 8 && bench_goal) ? bench_goal : man;
+            bench_man_row(src, bx, by, rev, k, mk, kind, light, mr);
+            for (int x = 0; x < 8; x++) if (mr[x]) pix[x] = mr[x];
+        }
         uint16_t w = 0;
         for (int x = 0; x < 8; x++) {
-            int lx = bx + x, mx = rev ? lx : 15 - lx, p = 0;
-            for (int k = by >> 3 > 8 ? 8 : by >> 3; k >= 0 && by - 8 * k < 32; k--)
-                if ((p = bench_px(man, k, mx, by - 8 * k, mk, kind, light)) != 0) break;
-            if (!p) {
-                uint8_t b = bg[y * 4 + (x >> 1)];
-                int q = (x & 1) ? b & 15 : b >> 4, edge = col == ice && (ice ? x >= 4 : x < 4) && !(by >= 88 && bench_goal);
-                if (!(q == 0xE || (edge && (q == 1 || q == 2 || q == 3 || (q == 0xF && !RULE(RULE_BENCHSTAFF)))))) q = 0;   /* (benchstaff: no light blue blade dots, Abdul 2026-12-13) */
-                p = lut[q] & 15;
-            }
-            w = (uint16_t)(w << 4 | p);
+            w = (uint16_t)(w << 4 | pix[x]);
             if ((x & 3) == 3) { vdp_data(w); w = 0; }
         }
     }
