@@ -121,6 +121,28 @@ static uint32_t fo_face_rgb(int t, int k)
     if (k < 4) return c;
     return 0xFF000000u | (((c >> 16) & 255) * 6 / 10) << 16 | (((c >> 8) & 255) * 6 / 10) << 8 | (c & 255) * 6 / 10;   /* (the eye: the shade, darker) */
 }
+/* the screen's pixel (x, y), sprite table entry e of the face-off close-up: 1 a face pixel of its taker (pcs_fo_face's map), 0 not
+ * (his stick, his gloves: the cartridge draws the close-up's sticks in the faces' two colours), -1 no map (the skin tones layer
+ * then takes colours 6 and 7 as it does on the rink). Skin tones (skintone.c) keep the sticks' colour by it, Abdul 2026-12-18 */
+int pcs_fo_face_at(const mdrt_vdp *v, int e, int x, int y)
+{
+    uint16_t start;
+    const uint8_t *map = pcs_fo_face(&start);
+    if (!map || e < 0 || e >= 80) return -1;
+    unsigned sat = (unsigned)(mdrt_vdp_reg(v, 5) & (mdrt_vdp_width(v) == 320 ? 0x7E : 0x7F)) << 9;
+    unsigned o = (sat + (unsigned)e * 8) & 0xFFFF;
+    int sy = (v->sat[e * 8] << 8 | v->sat[e * 8 + 1]) & 0x3FF, sz = v->sat[e * 8 + 2];
+    unsigned tw = (unsigned)v->s.vram[(o + 4) & 0xFFFF] << 8 | v->s.vram[(o + 5) & 0xFFFF];
+    int sx = (v->s.vram[(o + 6) & 0xFFFF] << 8 | v->s.vram[(o + 7) & 0xFFFF]) & 0x1FF;
+    int cw = ((sz >> 2) & 3) + 1, ch = (sz & 3) + 1, dx = x - (sx - 128), dy = y - (sy - 128);
+    if (dx < 0 || dy < 0 || dx >= cw * 8 || dy >= ch * 8) return 0;
+    if (tw & 0x0800) dx = cw * 8 - 1 - dx;
+    if (tw & 0x1000) dy = ch * 8 - 1 - dy;
+    int t = (int)((tw & 0x7FF) + (unsigned)(dx / 8) * (unsigned)ch + (unsigned)(dy / 8)) - start;
+    if (t < 0 || t >= 179) return 0;
+    unsigned f = map[t * 64 + (dy & 7) * 8 + (dx & 7)];
+    return f && (f & 15) <= 5;
+}
 void pcs_fo_face_present(const mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch)
 {
     uint16_t start;
