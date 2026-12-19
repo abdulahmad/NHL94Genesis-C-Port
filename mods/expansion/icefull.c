@@ -165,6 +165,22 @@ int NI ice_full_cell(uint16_t want, uint16_t got, int col, int row, int rev)
     return 0;
 }
 
+/* the cells of the rink's map (the forward one, or the reverse angle's: rev) the crest's patches lay out: up to max, each as
+ * map row << 6 | column -> how many (0: no whole-circle crest), for a host layer that draws its own centre ice over the crest */
+int NI ice_full_cells(int rev, uint16_t *cells, int max)
+{
+    const uint8_t *h = ice_full_header(NULL);
+    if (!h) return 0;
+    uint16_t n;
+    const uint8_t *p = patches(h, rev, &n);
+    int k = 0;
+    for (; n && k < max; n--, p += 4) {
+        uint16_t d = (uint16_t)(le(p) - g.maps[1].vram);
+        cells[k++] = (uint16_t)(((d >> 7) & 0x3FF) << 6 | ((d & 0x7F) >> 1));
+    }
+    return k;
+}
+
 /* ShowReplayIcon draws the replay icon from the rink's own map and tiles (8 x 4 cells at $20, $55), not through the DMA list: those
  * of its cells that name a rink char the crest took get the copy at HOLD, as XIceRows does for the rink's rows */
 void NI ice_full_icon(uint32_t map, uint16_t printx, uint16_t printy)

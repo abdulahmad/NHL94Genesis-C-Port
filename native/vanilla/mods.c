@@ -95,6 +95,7 @@ void ice_full_rows(const uint8_t *h, const uint8_t *from, const uint8_t *to) { (
 uint32_t pcs_home_nib(void) { return 0; }
 void ice_full_icon(uint32_t map, uint16_t printx, uint16_t printy) { (void)map; (void)printx; (void)printy; }
 int ice_full_cell(uint16_t want, uint16_t got, int col, int row, int rev) { (void)want; (void)got; (void)col; (void)row; (void)rev; return 0; }
+int ice_full_cells(int rev, uint16_t *cells, int max) { (void)rev; (void)cells; (void)max; return 0; }
 
 /* mods/nose4web/overtime/overtime.c: the cartridge's overtime, 5 on 5 (no NOSE4Web row, no league rule) */
 int n4w_ot_fewer(void) { return 0; }

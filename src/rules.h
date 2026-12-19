@@ -563,6 +563,8 @@ void ice_full_icon(uint32_t map, uint16_t printx, uint16_t printy);
 /* plane B's cell got where the rink's map (rev: the reverse angle's) has want at col, row: 1 when the crest put it there (a host
  * layer telling the rink by its map: native/logocolor.c) */
 int ice_full_cell(uint16_t want, uint16_t got, int col, int row, int rev);
+/* the crest's cells in the rink's map (row << 6 | column), up to max -> how many (0: none) */
+int ice_full_cells(int rev, uint16_t *cells, int max);
 
 /* mods/moves/anims.c: the animations the PC's pictures need. Their frames are numbered from MODF_BASE (below the 1024 a replay keeps): mod_frame
  * is the cartridge's frame a mod frame stands for (its art, its hot spot, its save odds; any other frame is itself), mod_frame_pc the PC's
