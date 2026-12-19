@@ -290,6 +290,7 @@ void skintone_present(const mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch)
             if ((wh[y * 320 + x] & 7) != VS_S || !face_entry(i) || en[y * 320 + x] >= 80) continue;
             int k = M.owner[en[y * 320 + x]];
             if (k < 0 || !M.tone[k] || y < M.top[k]) continue;
+            if (k >= 12 && !pcs_fo_face_at(v, en[y * 320 + x], x, y)) continue;   /* (the close-up's sticks: the faces' colours, kept) */
             uint32_t *p = &pic[(long)y * pitch + x];
             if ((*p & 0xFFFFFF) != (mdrt_vdp_rgb(v->s.cram[i], MDRT_RGB_GPGX) & 0xFFFFFF)) continue;   /* (something of ours over him) */
             *p = pclayers_faded(gen_rgb(M.tone[k], (i & 15) - 6));

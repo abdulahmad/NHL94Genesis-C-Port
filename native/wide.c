@@ -34,6 +34,7 @@
 #include "rosters.h"
 #include "symbols_gen.h"
 #include "stands.h"
+#include "xbank.h"
 
 static uint16_t vword(const mdrt_vdp *v, uint32_t a)
 {
@@ -63,8 +64,9 @@ static void plane_line(const mdrt_vdp *v, int line, uint32_t table, int hscroll,
         if ((v->s.reg[11] & 4) && sx >= fine && sx < width) vs = v->s.vsram[(((sx - fine) >> 4) * 2 + plane) % 40];
         int py = (line + vs) & (h * 8 - 1);
         int px = (sx - hscroll) & (w * 8 - 1);
-        uint16_t e = vword(v, table + (uint32_t)(((py >> 3) * w + (px >> 3)) << 1));
-        int c = tile_pixel(v, e, px & 7, py & 7);
+        uint32_t ea = table + (uint32_t)(((py >> 3) * w + (px >> 3)) << 1);
+        uint16_t e = vword(v, ea);
+        int c = xbank_cell_pixel(v, ea, e, px & 7, py & 7);
         out->col[sx + M] = (uint8_t)(c ? (((e >> 13) & 3) << 4) | c : 0);
         out->pri[sx + M] = (uint8_t)(e >> 15);
         out->at[sx + M] = WIDE_AT(plane ? WIDE_FROM_B : WIDE_FROM_A, px, py);
@@ -136,8 +138,9 @@ static void compose(const mdrt_vdp *v, int line, int M, int what, uint8_t *idx, 
         }
         plane_line(v, line, ta, hsa, 0, width, M, &a);
         for (int x = w0; x < w1; x++) {
-            uint16_t e = vword(v, tw + (uint32_t)(((line >> 3) * wcells + (x >> 3)) << 1));
-            int c = tile_pixel(v, e, x & 7, line & 7);
+            uint32_t ea = tw + (uint32_t)(((line >> 3) * wcells + (x >> 3)) << 1);
+            uint16_t e = vword(v, ea);
+            int c = xbank_cell_pixel(v, ea, e, x & 7, line & 7);
             a.col[x + M] = (uint8_t)(c ? (((e >> 13) & 3) << 4) | c : 0);
             a.pri[x + M] = (uint8_t)(e >> 15);
             a.at[x + M] = WIDE_AT(WIDE_FROM_WINDOW, x, line);
@@ -188,8 +191,9 @@ int wide_hi_line(const mdrt_vdp *v, int line, uint8_t *hi)
         if (v->s.reg[17] & 0x80) { w0 = wx; w1 = width; } else { w0 = 0; w1 = wx; }
     }
     for (int x = w0; x < w1; x++) {
-        uint16_t e = vword(v, tw + (uint32_t)(((line >> 3) * wcells + (x >> 3)) << 1));
-        int c = tile_pixel(v, e, x & 7, line & 7);
+        uint32_t ea = tw + (uint32_t)(((line >> 3) * wcells + (x >> 3)) << 1);
+        uint16_t e = vword(v, ea);
+        int c = xbank_cell_pixel(v, ea, e, x & 7, line & 7);
         a.col[x] = (uint8_t)(c ? (((e >> 13) & 3) << 4) | c : 0);
         a.pri[x] = (uint8_t)(e >> 15);
     }
@@ -426,7 +430,7 @@ static int bars_screen(const mdrt_vdp *v)
  * (a run of the window plane's cells) nearer one side than the other is taken off the window plane (wide_windows: the 256 drawn again
  * without it) and drawn 32 pixels out to that side, into the sides (wide_frame), so it keeps its 4:3 gap (Abdul 2026-12-03) */
 static mdrt_vdp W;                                        /* (the VDP with the windows taken off or moved: wide_windows) */
-static struct { int on; uint16_t e[28][32]; int8_t dir[28][32]; } RW;   /* (the replay's moved cells: their map words, the way they go) */
+static struct { int on; uint16_t e[28][32]; uint32_t a[28][32]; int8_t dir[28][32]; } RW;   /* (the replay's moved cells: their map words, the way they go) */
 static int rw_screen(const mdrt_vdp *v)
 {
     return mdrt_vdp_height(v) == 224 && frame_replay_sides(mdrt_vdp_width(v))
@@ -440,11 +444,9 @@ static const mdrt_vdp *rw_windows(const mdrt_vdp *v, int *from, int *to)
     static int stack[28 * 32];
     for (int r = 0; r < 28; r++)
         for (int x = 0; x < 32; x++) {
-            uint16_t e = vword(v, tw + (uint32_t)((r * 32 + x) << 1));
-            const uint8_t *t = v->s.vram + ((uint32_t)(e & 0x7FF) << 5);
-            occ[r][x] = 0;
+            uint32_t ea = tw + (uint32_t)((r * 32 + x) << 1);
+            occ[r][x] = (uint8_t)xbank_cell_drawn(v, ea, vword(v, ea));   /* (a second-bank tile too: xbank.h) */
             lab[r][x] = -1;
-            for (int k = 0; k < 32 && !occ[r][x]; k++) occ[r][x] = t[k] != 0;
         }
     int dirs[64], n = 0, moved = 0;
     for (int r = 0; r < 28; r++)
@@ -481,6 +483,7 @@ static const mdrt_vdp *rw_windows(const mdrt_vdp *v, int *from, int *to)
             if (lab[r][x] < 0 || !dirs[lab[r][x]]) continue;
             uint32_t a = tw + (uint32_t)((r * 32 + x) << 1);
             RW.e[r][x] = vword(v, a);
+            RW.a[r][x] = a;
             RW.dir[r][x] = (int8_t)dirs[lab[r][x]];
             W.s.vram[a & 0xFFFF] = 0x07; W.s.vram[(a + 1) & 0xFFFF] = 0xFF;   /* (the blank the replay fills its window plane with) */
             if (r * 8 < *from) *from = r * 8;
@@ -499,7 +502,7 @@ static void rw_draw(const mdrt_vdp *v, uint32_t *out, int opitch, int M, int w, 
             uint16_t e = RW.e[y >> 3][x];
             if (!RW.dir[y >> 3][x]) continue;
             for (int px = 0; px < 8; px++) {
-                int c = tile_pixel(v, e, px, y & 7), ox = M + x * 8 + px + 32 * RW.dir[y >> 3][x];
+                int c = xbank_cell_pixel(v, RW.a[y >> 3][x], e, px, y & 7), ox = M + x * 8 + px + 32 * RW.dir[y >> 3][x];
                 uint32_t rgb;
                 int b = btnicons_rw_px(y >> 3, x, px, y & 7, &rgb);   /* (Button icons: a PlayStation's or an Xbox's) */
                 if (b == 1) continue;
@@ -688,6 +691,7 @@ const mdrt_vdp *wide_windows(const mdrt_vdp *v, int *from, int *to)
                 uint32_t a = ta + (uint32_t)(pc_of[r][x] << 1), b = ta + (uint32_t)((row + ((pc + 4 * dir) & (pw - 1))) << 1);
                 W.s.vram[b & 0xFFFF] = v->s.vram[a & 0xFFFF];
                 W.s.vram[(b + 1) & 0xFFFF] = v->s.vram[(a + 1) & 0xFFFF];
+                xbank_copy(a, b);                         /* (a second-bank cell moved with it: xbank.h) */
             }
     uint32_t sat = (uint32_t)(v->s.reg[5] & 0x7E) << 9;
     for (int e = 0, k = 0; k < 80; k++) {                 /* (the sprites, as the VDP walks them) */

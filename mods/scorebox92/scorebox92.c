@@ -9,9 +9,11 @@
  * 2026-12-14: was "redmean"), the tile's line the one with the least summed distance: the ROM's scoreBox92.js snapTiles. The
  * logo snapped is first made firm (score92_box: scoreBox92.js boxLogo), so a thin line keeps its colour, not grey. No palette changes, nothing per frame.
  *
- * setupice: the two logos' 8 tiles go into VRAM right after the team blocks and ExtraChars (the screen's free tiles from there:
- * referees, the face off's close-up, the replay) starts 8 tiles later, so the logos' first tile is ExtraChars - 8 while the rink
- * is up. printscores1: after the score box's frame, sb92_draw writes the logos' map cells and the scores. */
+ * setupice: the two logos' 8 tiles go into the native port's second tile bank (native/xbank.h), not VRAM. In VRAM, after the team
+ * blocks, they pushed ExtraChars (the screen's free tiles from there: referees, the face off's close-up, the replay) 8 tiles on,
+ * and the close-up's 179 tiles then ran past $5FF into plane B's map at $600: a garbled tile beside a player's leg. (The ROM moved
+ * them to $6D8 for the same reason, NHL94Genesis #376; here a whole-circle crest and the PC benches' men can take every free tile.)
+ * printscores1: after the score box's frame, sb92_draw writes the logos' map cells (through xbank_word) and the scores. */
 #include <math.h>
 #include <string.h>
 #include "game.h"
@@ -156,8 +158,8 @@ static uint32_t key_now(void)
     return h | 1;
 }
 
-/* the two logos' tiles and attributes; load: put the tiles at VRAM tile first (home) and first + 4 (visitors) */
-static void make(uint16_t first, int load)
+/* the two logos' tiles and attributes, at the second bank's tile first (home) and first + 4 (visitors) */
+static void make(uint16_t first)
 {
     uint32_t pal = ART(Rinktilelist) + rd32(rom_ptr(ART(Rinktilelist)));
     uint16_t rink[16], crowd[16], c[16];
@@ -170,17 +172,15 @@ static void make(uint16_t first, int load)
         team_colours(team, away, c);
         snap(box, c, rink, crowd, 2 + away, tiles, away ? attr_away : attr_home, shown);
         score92_made(away, first + 4 * away, rgb, tiles, away ? attr_away : attr_home, shown);   /* (the host's full-colour logo over it: score92color.h) */
-        if (!load) continue;
-        Vmaddr((uint16_t)((first + 4 * away) << 5));
-        for (int i = 0; i < 128; i += 2) vdp_data(rd16(tiles + i));
+        xbank_tiles(first + 4 * away, tiles, 4);
     }
     made_key = key_now();
 }
 
 uint16_t sb92_load(uint16_t c)
 {
-    make(c, 1);
-    return (uint16_t)(c + 8);
+    make(XBANK_SCORE92);
+    return c;
 }
 
 static void logo(uint16_t col, uint16_t tile, const uint16_t a[4])
@@ -189,14 +189,14 @@ static void logo(uint16_t col, uint16_t tile, const uint16_t a[4])
         g.printx = col;
         g.printy = (uint16_t)(0x18 + row);
         xyVmMap();
-        for (int k = 0; k < 2; k++) vdp_data((uint16_t)(a[row * 2 + k] | (tile + row * 2 + k)));
+        for (int k = 0; k < 2; k++) vdp_data(xbank_word((uint16_t)(a[row * 2 + k] | (tile + row * 2 + k))));
     }
 }
 
 void sb92_draw(void)
 {
-    if (made_key != key_now()) make((uint16_t)(g.ExtraChars - 8), 0);               /* (a state loaded: its VRAM has the tiles, the map words made again) */
-    uint16_t saved = g.disflags, first = (uint16_t)(g.ExtraChars - 8);
+    if (made_key != key_now()) make(XBANK_SCORE92);      /* (the teams or their colours changed: a highlight, a state loaded) */
+    uint16_t saved = g.disflags, first = XBANK_SCORE92;
     g.disflags |= HI(dfng);
     g.printm = 0;
     logo(0x18, (uint16_t)(first + 4), attr_away);        /* (visitors on the left: their away logo) */

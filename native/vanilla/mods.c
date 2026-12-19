@@ -86,6 +86,7 @@ uint32_t season_save_bytes(void) { return 0x8000u; }
 uint32_t season_linedata(void) { return 0x7EF6u; }
 void crowd_ice_fix(const uint8_t *from, const uint8_t *to) { (void)from; (void)to; }   /* (the cartridge's line 2) */
 void pcs_bench_rows(const uint8_t *from, const uint8_t *to) { (void)from; (void)to; }  /* (one bench copy, the cartridge's) */
+int pcs_bench_cell(uint16_t want, uint16_t got, int maprow) { (void)want; (void)got; (void)maprow; return 0; }
 void pcs_bench_anim(void) {}
 int pcs_bench_men(void) { return 0; }
 const uint8_t *ice_full_header(uint32_t *gfx) { (void)gfx; return NULL; }   /* (the cartridge's crest) */
@@ -93,6 +94,8 @@ uint16_t ice_full_load(const uint8_t *h, uint32_t gfx, uint16_t start) { (void)h
 void ice_full_rows(const uint8_t *h, const uint8_t *from, const uint8_t *to) { (void)h; (void)from; (void)to; }
 uint32_t pcs_home_nib(void) { return 0; }
 void ice_full_icon(uint32_t map, uint16_t printx, uint16_t printy) { (void)map; (void)printx; (void)printy; }
+int ice_full_cell(uint16_t want, uint16_t got, int col, int row, int rev) { (void)want; (void)got; (void)col; (void)row; (void)rev; return 0; }
+int ice_full_cells(int rev, uint16_t *cells, int max) { (void)rev; (void)cells; (void)max; return 0; }
 
 /* mods/nose4web/overtime/overtime.c: the cartridge's overtime, 5 on 5 (no NOSE4Web row, no league rule) */
 int n4w_ot_fewer(void) { return 0; }

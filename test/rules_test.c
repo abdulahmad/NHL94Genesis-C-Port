@@ -378,6 +378,8 @@ int (*rosters_ice_rule)(void);
 int rosters_fourth_line(uint16_t team, uint8_t f4[3]) { (void)team; (void)f4; return 0; }   /* (mods/fourlines/lines4.c: no roster set here) */
 int score92_logo(uint16_t team, uint8_t rgb[16 * 16 * 3]) { (void)team; memset(rgb, 0, 16 * 16 * 3); return -1; }   /* (mods/scorebox92/scorebox92.c: no roster set here) */
 int score92_box(uint16_t team, uint8_t rgb[16 * 16 * 3]) { (void)team; memset(rgb, 0, 16 * 16 * 3); return -1; }
+void xbank_tiles(int first, const uint8_t *data, int n) { (void)first; (void)data; (void)n; }   /* (native/xbank.h: no second tile bank here) */
+uint16_t xbank_word(uint16_t w) { return (uint16_t)(w & 0xF800); }
 void score92_made(int side, int first, const uint8_t rgb[16 * 16 * 3], const uint8_t tiles[128], const uint16_t attrs[4], const uint8_t shown[16 * 16 * 3]) { (void)side; (void)first; (void)rgb; (void)tiles; (void)attrs; (void)shown; }   /* (score92color.h: no host here) */
 const char *rosters_error(void) { return ""; }
 

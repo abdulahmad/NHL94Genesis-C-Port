@@ -52,6 +52,8 @@ void vdpstack_draw(const vdpstack_view *view, uint8_t *idx, uint8_t *what, uint8
 int vdpstack_hi_line(int line, uint8_t *hi);
 /* the VDP of the last vdpstack_use (NULL: none yet) */
 const struct mdrt_vdp *vdpstack_vdp(void);
+/* this picture's line: which pixels of plane B (1) and plane A or the window (2) are a second-bank tile's (xbank.h), or NULL: none */
+const uint8_t *vdpstack_xline(int line);
 /* a test's (NHL94_TEST_VDPSTACK): this picture's views against mdrt_vdp_render of changed copies */
 void vdpstack_test(const struct mdrt_vdp *v);
 

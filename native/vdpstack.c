@@ -5,6 +5,7 @@
 #include <string.h>
 #include "mdrt/vdp.h"
 #include "layerorder.h"
+#include "xbank.h"
 
 #define LW 320
 #define LH 240
@@ -14,6 +15,7 @@ static const mdrt_vdp *cur;
 static int width, height, disp, lcb;
 static uint8_t back_idx;
 static uint8_t pb[LH][LW], pa[LH][LW];
+static uint8_t xm[LH][LW], xl[LH];     /* (a pixel from the second tile bank: 1 plane B's, 2 plane A's or the window's; xl: the line has one) */
 /* a line's sprites in link order, all of them (the limits are a view's: a hidden sprite does not count) */
 struct spr { uint8_t e, sw, sh, xzero; int16_t x, y; uint16_t tile; };
 static struct spr spr[80];
@@ -28,22 +30,29 @@ static int tile_pixel(const mdrt_vdp *v, uint16_t e, int x, int y)
     uint8_t b = v->s.vram[(uint32_t)((e & 0x7FF) << 5) + (uint32_t)(y << 2) + (uint32_t)(x >> 1)];
     return (x & 1) ? (b & 0xF) : (b >> 4);
 }
-static void scroll_plane(const mdrt_vdp *v, int line, uint32_t table, int hscroll, int plane, int bug_x, uint8_t *out)
+static void scroll_plane(const mdrt_vdp *v, int line, uint32_t table, int hscroll, int plane, int bug_x, uint8_t *out, int xbit)
 {
     static const int cells[4] = { 32, 64, 32, 128 };
     int w = cells[v->s.reg[16] & 3], h = cells[(v->s.reg[16] >> 4) & 3];
     int fine = hscroll & 15;
     int left = (width == 320) ? (v->s.vsram[38] & v->s.vsram[39]) : 0;
     int percol = v->s.reg[11] & 4;
-    int px0 = -1, py0 = -1;
+    int px0 = -1, py0 = -1, xt = -1;
     uint16_t e = 0;
     for (int x = 0; x < width; x++) {
         int vs = v->s.vsram[plane];
         if (percol) vs = x < fine ? left : v->s.vsram[(((x - fine) >> 4) * 2 + plane) % 40];
         int py = (line + vs) & (h * 8 - 1);
         int px = (x - hscroll + (bug_x && x >= bug_x && x < bug_x + fine ? 16 : 0)) & (w * 8 - 1);
-        if ((px >> 3) != px0 || (py >> 3) != py0) { px0 = px >> 3; py0 = py >> 3; e = vword(v, table + (uint32_t)((py0 * w + px0) << 1)); }
-        int c = tile_pixel(v, e, px & 7, py & 7);
+        if ((px >> 3) != px0 || (py >> 3) != py0) {
+            px0 = px >> 3; py0 = py >> 3;
+            uint32_t a = table + (uint32_t)((py0 * w + px0) << 1);
+            e = vword(v, a);
+            xt = xbank_tile_at(v, a, e);
+        }
+        int c;
+        if (xt >= 0) { c = xbank_pixel(xt, e, px & 7, py & 7); xm[line][x] |= (uint8_t)xbit; xl[line] = 1; }
+        else c = tile_pixel(v, e, px & 7, py & 7);
         out[x] = (uint8_t)((c ? (((e >> 13) & 3) << 4) | c : 0) | ((e >> 15) ? PRI : 0));
     }
 }
@@ -79,11 +88,15 @@ void vdpstack_frame(const mdrt_vdp *v)
             if (wx > width) wx = width;
             if (v->s.reg[17] & 0x80) { w0 = wx; w1 = width; } else { w0 = 0; w1 = wx; }
         }
-        scroll_plane(v, line, tb, hsb, 1, 0, pb[line]);
-        scroll_plane(v, line, ta, hsa, 0, (w0 == 0 && w1 > 0 && w1 < width) ? w1 : 0, pa[line]);
+        if (xl[line]) { memset(xm[line], 0, sizeof xm[line]); xl[line] = 0; }
+        scroll_plane(v, line, tb, hsb, 1, 0, pb[line], 1);
+        scroll_plane(v, line, ta, hsa, 0, (w0 == 0 && w1 > 0 && w1 < width) ? w1 : 0, pa[line], 2);
         for (int x = w0; x < w1; x++) {
-            uint16_t e = vword(v, tw + (uint32_t)(((line >> 3) * wcells + (x >> 3)) << 1));
-            int c = tile_pixel(v, e, x & 7, line & 7);
+            uint32_t a = tw + (uint32_t)(((line >> 3) * wcells + (x >> 3)) << 1);
+            uint16_t e = vword(v, a);
+            int xt = xbank_tile_at(v, a, e), c;
+            if (xt >= 0) { c = xbank_pixel(xt, e, x & 7, line & 7); xm[line][x] |= 2; xl[line] = 1; }
+            else { c = tile_pixel(v, e, x & 7, line & 7); if (xl[line]) xm[line][x] &= (uint8_t)~2; }
             pa[line][x] = (uint8_t)((c ? (((e >> 13) & 3) << 4) | c : 0) | ((e >> 15) ? PRI : 0) | WIN);
         }
     }
@@ -115,6 +128,7 @@ void vdpstack_frame(const mdrt_vdp *v)
 }
 
 const mdrt_vdp *vdpstack_vdp(void) { return cur; }
+const uint8_t *vdpstack_xline(int line) { return cur && disp && line >= 0 && line < height && xl[line] ? xm[line] : NULL; }
 static const mdrt_vdp *alias[4];
 void vdpstack_next(void) { gen++; }
 void vdpstack_use(const mdrt_vdp *v)
