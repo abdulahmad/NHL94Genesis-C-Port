@@ -191,6 +191,16 @@ static void bench_floor(const mdrt_vdp *vdp, uint32_t *pic, int w, int h, int pi
     }
 }
 
+/* the face-off close-up's takers from Abdul's whole face-off map, each jersey colour in his jersey's own NHL 95 PC colours (RULE_FACEOFF_PC
+ * 2: mods/pcsprites/host/pcsprites.c), under the skin tones, the crest and the faces */
+static void fo_full(const mdrt_vdp *vdp, uint32_t *pic, int w, int h, int pitch)
+{
+    if (!pcs_fo_full_on() || w > 320 || h > 240) return;
+    layerorder_begin("face-off jerseys", LO_MEN | LO_RECOLOUR, pic, pitch);
+    pcs_fo_full_present(vdp, pic, w, h, pitch);
+    layerorder_end(pic, pitch, NULL);
+}
+
 /* the face-off close-up's crest in the logo's own colours (RULE_FACEOFF_PC 2: mods/pcsprites/host/pcsprites.c) */
 static void fo_crest(const mdrt_vdp *vdp, uint32_t *pic, int w, int h, int pitch)
 {
@@ -225,9 +235,10 @@ void pclayers_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uin
     sm_update(vdp);
     frame_set_fade_rink(fade_rink);
     int ext = ext_layers_begin(&vdp, &px, &pitch_px, pic, w, h, pitch);   /* (an extension's pictures this frame: native/ext.h) */
-    int layers = ext || whiteice_on() || benchfloor_on() || rinklines_on() || benchstaff_on() || skintone_on() || pcs_fo_crest_on() || pcs_fo_face_on();
+    int layers = ext || whiteice_on() || benchfloor_on() || rinklines_on() || benchstaff_on() || skintone_on() || pcs_fo_full_on() || pcs_fo_crest_on() || pcs_fo_face_on();
     if (!fade_on || !(layers || sm_on) || w > 320 || h > 240) {
         ext_layers(EXT_LAYERS_UNDER_WHITE, vdp, px, pitch_px, pic, w, h, pitch);
+        fo_full(vdp, pic, w, h, pitch);
         skin_tones(vdp, pic, w, h, pitch);
         fo_crest(vdp, pic, w, h, pitch);
         fo_face(vdp, pic, w, h, pitch);
@@ -258,6 +269,7 @@ void pclayers_present(const mdrt_vdp *vdp, const uint16_t *px, int pitch_px, uin
     vdpstack_alias(&u);                                          /* (the same layers, the colours without the fade) */
     fade_on = 0;                                                 /* (the layers as without the fade) */
     ext_layers(EXT_LAYERS_UNDER_WHITE, &u, upx, 320, upic, w, h, 320);
+    fo_full(&u, upic, w, h, 320);
     skin_tones(&u, upic, w, h, 320);
     fo_crest(&u, upic, w, h, 320);
     fo_face(&u, upic, w, h, 320);

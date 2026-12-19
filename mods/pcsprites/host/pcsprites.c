@@ -176,3 +176,54 @@ void pcs_fo_face_present(const mdrt_vdp *v, uint32_t *pic, int w, int h, int pit
             pic[(long)y * pitch + x] = col[f >> 4 & 1][(f & 15) - 1];
         }
 }
+
+/* sprite table entry e's pixel at the screen's (x, y) -> its place in the close-up's chars (char from start x 64 + row x 8 +
+ * column, as the VDP draws it: the entry's size, link order and flips), -1 not one of the 179 */
+static int fo_char_px(const mdrt_vdp *v, unsigned sat, int e, int x, int y, uint16_t start)
+{
+    unsigned o = (sat + (unsigned)e * 8) & 0xFFFF;
+    int sy = (v->sat[e * 8] << 8 | v->sat[e * 8 + 1]) & 0x3FF, sz = v->sat[e * 8 + 2];
+    unsigned tw = (unsigned)v->s.vram[(o + 4) & 0xFFFF] << 8 | v->s.vram[(o + 5) & 0xFFFF];
+    int sx = (v->s.vram[(o + 6) & 0xFFFF] << 8 | v->s.vram[(o + 7) & 0xFFFF]) & 0x1FF;
+    int cw = ((sz >> 2) & 3) + 1, ch = (sz & 3) + 1, dx = x - (sx - 128), dy = y - (sy - 128);
+    if (dx < 0 || dy < 0 || dx >= cw * 8 || dy >= ch * 8) return -1;
+    if (tw & 0x0800) dx = cw * 8 - 1 - dx;                       /* (h flip) */
+    if (tw & 0x1000) dy = ch * 8 - 1 - dy;                       /* (v flip) */
+    int t = (int)((tw & 0x7FF) + (unsigned)(dx / 8) * (unsigned)ch + (unsigned)(dy / 8)) - start;
+    return t < 0 || t >= 179 ? -1 : t * 64 + (dy & 7) * 8 + (dx & 7);
+}
+
+/* RULE_FACEOFF_PC 2: the close-up's takers in Abdul's whole face-off map, in full colour (pcs_fo_full: each jersey pixel's NHL 95 PC
+ * colour number and whose), each in his jersey's own NHL 95 PC colours, where the cartridge's tiles have the template's slot for it.
+ * Traced as the crest (each sprite pixel to its char), first of the close-up's layers: the skin tones, the crest and the faces go
+ * over it. Under a fade, faded as the cartridge's colours (pclayers_faded) */
+int pcs_fo_full_on(void)
+{
+    uint16_t start;
+    return pcs_fo_full(&start) != NULL;
+}
+void pcs_fo_full_present(const mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch)
+{
+    uint16_t start;
+    const uint8_t *map = pcs_fo_full(&start);
+    if (!map || w > 320 || h > 240 || !(v->s.reg[1] & 0x40)) return;
+    uint32_t col[2][48];
+    for (int s = 0; s < 2; s++)
+        for (int k = 0; k < 48; k++) {
+            uint32_t c = pcs_fo_colour(s, 0x90 + k);
+            col[s][k] = c ? pclayers_faded(c) : 0;
+        }
+    static uint8_t ent[320 * 240], idx[320 * 240], wh[320 * 240];
+    vdpstack_use(v);
+    vdpstack_draw(NULL, idx, wh, ent, 0, h);
+    unsigned sat = (unsigned)(mdrt_vdp_reg(v, 5) & (mdrt_vdp_width(v) == 320 ? 0x7E : 0x7F)) << 9;
+    for (int y = 0; y < h; y++)
+        for (int x = 0; x < w; x++) {
+            int e = ent[y * 320 + x];
+            if (e == 0xFF || !idx[y * 320 + x] || (wh[y * 320 + x] & 7) != VS_S) continue;
+            int p = fo_char_px(v, sat, e, x, y, start);
+            if (p < 0 || !map[p]) continue;
+            uint32_t c = col[map[p] >> 6 & 1][map[p] & 63];
+            if (c) pic[(long)y * pitch + x] = c;
+        }
+}

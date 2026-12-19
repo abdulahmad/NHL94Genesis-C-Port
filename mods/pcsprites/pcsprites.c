@@ -77,8 +77,9 @@ static struct {
     uint8_t *folog, *fojt;                 /* (optional: its logical colours and each jersey's table, used in place of pcsfo.bin's) */
     uint8_t *focrf;                        /* (optional: each jersey's full-colour crest, RULE_FACEOFF_PC 2: pcs_fo_crest) */
     uint8_t *foface;                       /* (optional: NHL 95 PC's face shading on the close-up's takers: pcs_fo_face) */
+    uint8_t *focol;                        /* (optional: each jersey's NHL 95 PC colours $80-$BF, r g b: pcs_fo_full) */
     size_t nteams_b, nalts_b, njname_b, nalut_b, nanthem_b, nacrest_b, ntpl_b, nlut_b, nilut_b, nfolut_b, nclut_b, ncrest_b, nbox_b, nboxc_b, ncrowd_b,
-           ngeom_b, nlst_b, npool_b, nbanks_b, nfo_b, nfomap_b, nfocr_b, nfopak_b, nfolog_b, nfojt_b, nfocrf_b, nfoface_b;
+           ngeom_b, nlst_b, npool_b, nbanks_b, nfo_b, nfomap_b, nfocr_b, nfopak_b, nfolog_b, nfojt_b, nfocrf_b, nfoface_b, nfocol_b;
     uint8_t **img;                 /* per base template: its tiles laid out (the window), and per piece where its tiles start */
     uint32_t *imgn, **off;
 } D;
@@ -129,7 +130,7 @@ static int inc_value(const char *dir, const char *name)
 static void unload(void)
 {
     uint8_t **all[] = { &D.teams, &D.alts, &D.jname, &D.alut, &D.anthem, &D.acrest, &D.tpl, &D.lut, &D.ilut, &D.folut, &D.clut, &D.crest, &D.box, &D.boxc,
-                        &D.crowd, &D.geom, &D.lst, &D.pool, &D.banks, &D.fo, &D.fomap, &D.focr, &D.fopak, &D.folog, &D.fojt, &D.focrf, &D.foface };
+                        &D.crowd, &D.geom, &D.lst, &D.pool, &D.banks, &D.fo, &D.fomap, &D.focr, &D.fopak, &D.folog, &D.fojt, &D.focrf, &D.foface, &D.focol };
     for (unsigned i = 0; i < sizeof all / sizeof all[0]; i++) { free(*all[i]); *all[i] = NULL; }
     if (D.img) for (int t = 0; t < D.nbase; t++) { free(D.img[t]); free(D.off[t]); }
     free(D.img); free(D.off); free(D.imgn);
@@ -163,6 +164,7 @@ static int load(const char *dir)
         { "pcsfo.bin", &D.fo, &D.nfo_b, 0 }, { "pcsfomap.bin", &D.fomap, &D.nfomap_b, 0 }, { "pcsfocr.bin", &D.focr, &D.nfocr_b, 0 }, { "pcsfopak.bin", &D.fopak, &D.nfopak_b, 0 },
         { "pcsfolog.bin", &D.folog, &D.nfolog_b, 0 }, { "pcsfojt.bin", &D.fojt, &D.nfojt_b, 0 },
         { "pcsfocrf.bin", &D.focrf, &D.nfocrf_b, 0 }, { "pcsfoface.bin", &D.foface, &D.nfoface_b, 0 },
+        { "pcsfocol.bin", &D.focol, &D.nfocol_b, 0 },
         { "pcsilut.bin", &D.ilut, &D.nilut_b, 0 },
     };
     for (unsigned i = 0; i < sizeof f / sizeof f[0]; i++) {
@@ -822,6 +824,8 @@ static struct { uint16_t start; int8_t set[2], copy; int16_t copied; } FO;   /* 
                                                                          * -1 none; copy: the visitor drawn packed, copied his frame there) */
 static uint32_t fo_rgb[FO_TILES][64];   /* (RULE_FACEOFF_PC 2: pcs_fo_crest) */
 static uint8_t fo_face[FO_TILES][64];    /* (the Close-up faces row: pcs_fo_face) */
+static uint8_t fo_pc[FO_TILES][64];      /* (RULE_FACEOFF_PC 2, the whole map in full colour: pcs_fo_full) */
+static int16_t fo_jer[2] = { -1, -1 };   /* (pcs_fo_full: the jersey each side's chars were given) */
 
 /* the close-up in each jersey's own colours (Abdul 2026-12-12: a template's slots hold no yoke, upper arm or pants of their own) */
 static int fo_logical(void) { return D.folog && D.fojt && D.nfolog_b >= (size_t)FO_BLOCK * 64 && D.nfojt_b >= (size_t)D.njerseys * 128; }
@@ -917,6 +921,8 @@ uint16_t pcs_load_fo(uint32_t tiles, uint16_t start)
     FO.start = start;
     memset(fo_rgb, 0, sizeof fo_rgb);
     memset(fo_face, 0, sizeof fo_face);
+    memset(fo_pc, 0, sizeof fo_pc);
+    fo_jer[0] = fo_jer[1] = -1;
     FO.set[0] = FO.set[1] = FO.copy = -1;
     FO.copied = 0;
     if (!on() || !pair_table()) return DecompressGraphicsPlain(tiles, start);
@@ -968,8 +974,10 @@ const uint32_t *pcs_fo_crest(uint16_t *start)
  * given a set's tiles, read by the picture (mods/pcsprites/host/pcsprites.c pcs_fo_face_present) through each taker's skin tone */
 static int fo_face_have(void) { return D.foface && D.nfoface_b >= 2; }
 /* chars t now hold block place pl (frames 1-6's, from 0) of side s's set (s -1: none) */
+static void fo_pc_set(int t, int pl, int s);
 static void fo_face_set(int t, int pl, int s)
 {
+    fo_pc_set(t, pl, s);
     memset(fo_face[t], 0, sizeof fo_face[t]);
     if (s < 0 || !fo_face_have() || pl < 0 || pl >= FO_BLOCK) return;
     for (size_t at = 0; at + 4 <= D.nfoface_b && be16(D.foface + at) != 0xFFFF; at += 4) {
@@ -984,12 +992,46 @@ const uint8_t *pcs_fo_face(uint16_t *start)
     return &fo_face[0][0];
 }
 
+/* RULE_FACEOFF_PC 2, the whole close-up in full colour (Abdul 2026-12-19: "stored as the full colour expanded sprite", not made per
+ * template): his face-off map itself, each pixel's NHL 95 PC colour number (pcsfolog.bin), drawn in the taker's jersey's own NHL 95
+ * PC colours (pcsfocol.bin). The cartridge's tiles stay as they are (the picture without this layer: each colour in the template's
+ * slot, a part the template has none of merged into another). For each of the close-up's chars, which pixels are a jersey colour
+ * ($90-$BF) and whose: 0 none, else 0x80 | side << 6 | (colour - $90), set as the chars are given a set's tiles, read by the
+ * picture (mods/pcsprites/host/pcsprites.c pcs_fo_full_present). Faces, sticks and black stay the cartridge's (and the Skin tones
+ * and Close-up faces rows'); the crest goes over it */
+static int fo_pc_have(void) { return fo_full() && fo_logical() && D.focol && D.nfocol_b >= (size_t)D.njerseys * 192; }
+static void fo_pc_set(int t, int pl, int s)
+{
+    memset(fo_pc[t], 0, sizeof fo_pc[t]);
+    if (s < 0 || s > 1 || !fo_pc_have() || pl < 0 || pl >= FO_BLOCK) return;
+    const uint8_t *lg = D.folog + (size_t)pl * 64;
+    for (int i = 0; i < 64; i++) {
+        int id = lg[i] & 63;                              /* (fo7.py _PCV: 2 + n; $90-$BF are n 5 .. 52) */
+        if (id >= 7 && id <= 54) fo_pc[t][i] = (uint8_t)(0x80 | s << 6 | (id - 7));
+    }
+}
+const uint8_t *pcs_fo_full(uint16_t *start)
+{
+    if (!on() || !fo_have() || !fo_pc_have()) return NULL;
+    *start = FO.start;
+    return &fo_pc[0][0];
+}
+/* side s's jersey's NHL 95 PC colour v ($80-$BF) -> 0xRRGGBB, 0 none */
+uint32_t pcs_fo_colour(int s, int v)
+{
+    if (s < 0 || s > 1 || fo_jer[s] < 0 || v < 0x80 || v > 0xBF || !fo_pc_have() || fo_jer[s] >= D.njerseys) return 0;
+    const uint8_t *c = D.focol + (size_t)fo_jer[s] * 192 + (size_t)(v - 0x80) * 3;
+    return 0xFF000000u | (uint32_t)c[0] << 16 | (uint32_t)c[1] << 8 | c[2];
+}
+
 /* checkfo, before it draws: each taker's set in his own template (once a change), the visitor's frame packed when both are of one hand */
 void pcs_fo_men(struct Vid *v)
 {
     if (!on() || !fo_have()) return;
     struct side sd[2];
     if (!side_now(0, &sd[0]) || !side_now(1, &sd[1])) return;
+    fo_jer[0] = (int16_t)sd[0].jersey;
+    fo_jer[1] = (int16_t)sd[1].jersey;
     int fr[2], want[2];
     for (int k = 0; k < 2; k++) {
         fr[k] = (int16_t)g.fomen[k].frame;
