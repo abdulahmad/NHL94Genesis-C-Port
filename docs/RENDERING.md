@@ -145,6 +145,24 @@ priority plane pixel here" for the men's masks. `NHL94_TEST_VDPSTACK` checks eve
 changed copy each frame (0 pixels differ). **A layer that needs the picture another way asks `vdpstack`, never
 `mdrt_vdp_render` of a copy.**
 
+## The second tile bank: `native/xbank.c`
+
+The cartridge's VRAM holds 2048 tiles and a map word names one by 11 bits. On the rink, a whole-circle crest, the PC benches'
+men and the NHL 92 score box together take every free tile; a mod that put more there pushed the game's own (the face off's
+close-up, 234 tiles from ExtraChars) into plane B's map. So a mod's own tiles go into a second bank of 2048 that only the native
+port has, and never into the cartridge's VRAM:
+
+- The mod puts its tiles in the bank (`xbank_tiles`, each mod its own range: `XBANK_SCORE92`) and writes a map cell through
+  `xbank_word`: VRAM gets the cell's attributes with tile 0, the bank remembers the address, that word and its tile. The cell shows
+  the bank's tile while VRAM still holds that word there; whatever the game writes over it ends it. The game never sees the bank.
+- The one renderer draws it: `vdpstack` builds its planes with the bank's tiles, and `xbank_fix`, the first step of
+  `compose_layers`, puts those pixels into the game's picture by the VDP's priority rules. Anything else that reads plane tiles
+  itself asks `xbank_cell_pixel` / `xbank_cell_drawn` (the 16:9 sides and moved windows in `wide.c`, square pixels); a copy of the VDP
+  that moves a cell calls `xbank_copy`. A layer that only reads `vdpstack` needs nothing.
+- A state carries the bank (the `NHL ` part, after the HAL's clock; an older state loads with it empty).
+
+Before giving a mod VRAM tiles on the rink, give it bank tiles instead.
+
 ## Square pixels (an extension's option: `ext_square`)
 
 With it on, the rink's screens (play, the instant replay and its reverse angle, the pause and penalty screens and their fades)

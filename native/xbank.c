@@ -47,6 +47,33 @@ int xbank_tile_at(const mdrt_vdp *v, uint32_t addr, uint16_t e)
     return tile_at[a] - 1;
 }
 
+void xbank_copy(uint32_t src, uint32_t dst)
+{
+    unsigned s = (src & 0xFFFE) >> 1, d = (dst & 0xFFFE) >> 1;
+    if (!tile_at[s] || s == d) return;
+    if (!tile_at[d]) { ncells++; if (nlist < 256) list[nlist++] = (uint16_t)d; }
+    word_at[d] = word_at[s];
+    tile_at[d] = tile_at[s];
+}
+
+int xbank_cell_pixel(const mdrt_vdp *v, uint32_t addr, uint16_t e, int x, int y)
+{
+    int t = tile_at[(addr & 0xFFFE) >> 1] ? xbank_tile_at(v, addr, e) : -1;
+    if (t >= 0) return xbank_pixel(t, e, x, y);
+    if (e & 0x0800) x = 7 - x;
+    if (e & 0x1000) y = 7 - y;
+    uint8_t b = v->s.vram[(uint32_t)((e & 0x7FF) << 5) + (uint32_t)(y << 2) + (uint32_t)(x >> 1)];
+    return (x & 1) ? (b & 0xF) : (b >> 4);
+}
+
+int xbank_cell_drawn(const mdrt_vdp *v, uint32_t addr, uint16_t e)
+{
+    int t = tile_at[(addr & 0xFFFE) >> 1] ? xbank_tile_at(v, addr, e) : -1;
+    const uint8_t *p = t >= 0 ? tiles + 32 * t : v->s.vram + ((uint32_t)(e & 0x7FF) << 5);
+    for (int k = 0; k < 32; k++) if (p[k]) return 1;
+    return 0;
+}
+
 int xbank_pixel(int t, uint16_t e, int x, int y)
 {
     if (e & 0x0800) x = 7 - x;

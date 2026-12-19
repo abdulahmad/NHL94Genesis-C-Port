@@ -33,6 +33,13 @@ void xbank_tiles(int first, const uint8_t *data, int n);
 uint16_t xbank_word(uint16_t w);
 /* the bank tile that the cell at VRAM address addr shows (e: the word VRAM holds there), or -1 */
 int xbank_tile_at(const struct mdrt_vdp *v, uint32_t addr, uint16_t e);
+/* the cell at dst (a copy of the VDP that moved the word at src there: wide.c's 16:9 windows) shows what src's does */
+void xbank_copy(uint32_t src, uint32_t dst);
+/* a plane cell's pixel x, y (0-7, before e's flips): e the word VRAM holds at addr; the bank's tile when the cell shows one, else
+ * VRAM's. The one tile lookup for a layer that reads plane tiles itself */
+int xbank_cell_pixel(const struct mdrt_vdp *v, uint32_t addr, uint16_t e, int x, int y);
+/* whether the cell at addr (e the word there) shows any pixel: its tile, the bank's or VRAM's, not all 0 */
+int xbank_cell_drawn(const struct mdrt_vdp *v, uint32_t addr, uint16_t e);
 /* pixel x, y (0-7, before e's flips) of bank tile t: its colour index 0-15 */
 int xbank_pixel(int t, uint16_t e, int x, int y);
 /* whether any cell shows a bank tile (nothing to do when none) */

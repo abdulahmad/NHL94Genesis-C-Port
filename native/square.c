@@ -9,6 +9,7 @@
 #include "compose.h"
 #include "whiteice.h"
 #include "view.h"
+#include "xbank.h"
 #include "game.h"
 
 #define T SQUARE_TOP
@@ -32,12 +33,7 @@ static void wr(mdrt_vdp *v, uint32_t a, uint16_t x) { a &= 0xFFFE; v->s.vram[a] 
 #define COLS 40
 static struct { int8_t lab[ROWS][COLS]; int pa[ROWS][COLS]; uint8_t win[ROWS][COLS]; int y0[64], y1[64], x0[64], x1[64], dy[64], dx[64], n; uint16_t blank; } O;
 
-static int drawn_tile(const mdrt_vdp *v, uint16_t e)
-{
-    const uint8_t *t = v->s.vram + ((uint32_t)(e & 0x7FF) << 5);
-    for (int k = 0; k < 32; k++) if (t[k]) return 1;
-    return 0;
-}
+static int drawn_tile(const mdrt_vdp *v, uint32_t a) { return xbank_cell_drawn(v, a, rd(v, a)); }   /* (a second-bank tile too: xbank.h) */
 
 static int o_width;                                       /* (the scanned VDP's width) */
 /* -> 0 when plane A cannot be moved by whole cells (a scroll not on a cell) */
@@ -60,11 +56,11 @@ static int scan(const mdrt_vdp *v)
             occ[r][c] = 0;
             if (c >= cols) continue;
             O.win[r][c] = r < wrows;
-            if (O.win[r][c]) { O.pa[r][c] = r * (width == 320 ? 64 : 32) + c; occ[r][c] = drawn_tile(v, rd(v, tw + (uint32_t)(O.pa[r][c] << 1))); continue; }
+            if (O.win[r][c]) { O.pa[r][c] = r * (width == 320 ? 64 : 32) + c; occ[r][c] = drawn_tile(v, tw + (uint32_t)(O.pa[r][c] << 1)); continue; }
             if (sh & 7) return 0;
             int pc = (c - sh / 8) & (pw - 1), pr = (r + vsa / 8) & (ph - 1);
             O.pa[r][c] = pr * pw + pc;
-            occ[r][c] = drawn_tile(v, rd(v, ta + (uint32_t)(O.pa[r][c] << 1)));
+            occ[r][c] = drawn_tile(v, ta + (uint32_t)(O.pa[r][c] << 1));
         }
     }
     static int stack[ROWS * COLS];
@@ -133,6 +129,7 @@ static void move_overlays(const mdrt_vdp *v, mdrt_vdp *S)
                 uint32_t b = O.win[r][c] ? tw + (uint32_t)((O.pa[r][c] + down * wcols) << 1)
                                          : ta + (uint32_t)(((((O.pa[r][c] / pw) + down) & (ph - 1)) * pw + O.pa[r][c] % pw) << 1);
                 wr(S, b, rd(v, a));
+                xbank_copy(a, b);                         /* (a second-bank cell moved with it: xbank.h) */
             }
     if (wrows) {                                          /* (the window's rows past the cartridge's: its blank, but where a cell moved) */
         int more = wrows >= ROWS ? 2 : 0;
@@ -350,11 +347,8 @@ static int cell_px(int r, int c, int px, int py)
     int width = mdrt_vdp_width(o);
     uint32_t base = O.win[r][c] ? (width == 320 ? (uint32_t)(o->s.reg[3] & 0x3C) << 10 : (uint32_t)(o->s.reg[3] & 0x3E) << 10)
                                 : (uint32_t)(o->s.reg[2] & 0x38) << 10;
-    uint16_t e = rd(o, base + (uint32_t)(O.pa[r][c] << 1));
-    if (e & 0x800) px = 7 - px;
-    if (e & 0x1000) py = 7 - py;
-    uint8_t b = o->s.vram[(((uint32_t)(e & 0x7FF) << 5) + (uint32_t)(py * 4 + px / 2)) & 0xFFFF];
-    return (px & 1 ? b & 15 : b >> 4) != 0;
+    uint32_t a = base + (uint32_t)(O.pa[r][c] << 1);
+    return xbank_cell_pixel(o, a, rd(o, a), px, py) != 0;   /* (a second-bank tile too: xbank.h) */
 }
 
 static void paste(uint32_t *out, int opitch, int ow, int w)
