@@ -146,6 +146,25 @@ void NI ice_full_rows(const uint8_t *h, const uint8_t *from, const uint8_t *to)
     }
 }
 
+/* plane B's cell got where the rink's map (the forward one, or the reverse angle's: rev) has want, at the map's column col and row:
+ * 1 when the crest made it so (one of its patches there, or a rink char it took pointed at the copy at HOLD), so a host layer that
+ * tells the rink by its map (native/logocolor.c) still knows the rink with a whole-circle crest on */
+int NI ice_full_cell(uint16_t want, uint16_t got, int col, int row, int rev)
+{
+    const uint8_t *h = ice_full_header(NULL);
+    if (!h) return 0;
+    uint16_t first, extra = extra_of(h, base_now(), &first);
+    int16_t t = (int16_t)((want & 0x7FF) - first);
+    if (extra && t >= 0 && (uint16_t)t < extra && got == (uint16_t)((want & 0xF800) | (uint16_t)(t + HOLD))) return 1;
+    uint16_t n;
+    const uint8_t *p = patches(h, rev, &n);
+    for (; n; n--, p += 4) {
+        uint16_t d = (uint16_t)(le(p) - g.maps[1].vram);
+        if ((int)(d >> 7) == row && (int)((d & 0x7F) >> 1) == col) return 1;
+    }
+    return 0;
+}
+
 /* ShowReplayIcon draws the replay icon from the rink's own map and tiles (8 x 4 cells at $20, $55), not through the DMA list: those
  * of its cells that name a rink char the crest took get the copy at HOLD, as XIceRows does for the rink's rows */
 void NI ice_full_icon(uint32_t map, uint16_t printx, uint16_t printy)

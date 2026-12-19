@@ -453,7 +453,7 @@ static int hscroll_b(const mdrt_vdp *v, int line)
 }
 
 /* plane B's rows on the screen are list's rows at this scroll (three of them: the top, the middle, the bottom) */
-static int rink_rows(const mdrt_vdp *v, const struct planes *P, int vs, int h, uint32_t list)
+static int rink_rows(const mdrt_vdp *v, const struct planes *P, int vs, int h, uint32_t list, int rev)
 {
     if (!list || list + 8 > rom_limit) return 0;
     uint32_t map = list + rd32(rom_ptr(list) + 4);
@@ -467,7 +467,10 @@ static int rink_rows(const mdrt_vdp *v, const struct planes *P, int vs, int h, u
         uint32_t a = map + 4 + (uint32_t)row * (uint32_t)perrow * 2;
         if ((a < ROM_SIZE && a + (uint32_t)perrow * 2 > ROM_SIZE) || a + (uint32_t)perrow * 2 > rom_limit) return 0;
         const uint8_t *r = rom_ptr(a);
-        for (int c = 0; c < n; c++) if (entry_at(v, P, WIDE_FROM_B, c, row) != rd16(r + c * 2)) return 0;
+        for (int c = 0; c < n; c++) {
+            uint16_t got = entry_at(v, P, WIDE_FROM_B, c, row), want = rd16(r + c * 2);
+            if (got != want && !ice_full_cell(want, got, c, row, rev)) return 0;   /* (a whole-circle crest's cells: still the rink) */
+        }
     }
     return 1;
 }
@@ -497,8 +500,8 @@ static int ice_now(const mdrt_vdp *v, int want, int h, struct ice *I)
     if (vs >= 1024) vs -= 2048;
     I->vs = vs;
     int flag = frame_reverse();                 /* (the angle the game says: its map tried first) */
-    if (rink_rows(v, &I->P, vs, h, flag ? ART(RevRinkTilelist) : ART(Rinktilelist))) I->rev = flag;
-    else if (rink_rows(v, &I->P, vs, h, flag ? ART(Rinktilelist) : ART(RevRinkTilelist))) I->rev = !flag;
+    if (rink_rows(v, &I->P, vs, h, flag ? ART(RevRinkTilelist) : ART(Rinktilelist), flag)) I->rev = flag;
+    else if (rink_rows(v, &I->P, vs, h, flag ? ART(Rinktilelist) : ART(RevRinkTilelist), !flag)) I->rev = !flag;
     else return 0;
     I->text = (want & 2) && (want & 4) && F->has_text;
     I->lined = (want & 8) && F->line_w;
