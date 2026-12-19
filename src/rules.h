@@ -640,14 +640,20 @@ size_t cpu_state_save(uint8_t *out);
 void cpu_state_load(const uint8_t *in);
 extern int cpu_bench_team, cpu_bench_seed;
 void pass_cpu_drop(struct SortObj *q);           /* (an extension's NHL 95 PC drop pass to q for the computer: dopass then passes to him) */
-/* RULE_SCORE92 (mods/scorebox92/scorebox92.c): setupice's tiles from c (the two logos, 8 tiles) -> the next free tile; printscores1's box
- * inside its frame. score92_logo (mods/scorebox92/host/scorebox92.c): team's logo, 16 x 16 RGB over black; -1 none (black) */
+/* RULE_SCORE92 (mods/scorebox92/scorebox92.c): setupice's call with the next free tile c (the two logos' 8 tiles go into the native
+ * port's second tile bank, not VRAM: c comes back as it was); printscores1's box inside its frame. score92_logo (mods/scorebox92/host/scorebox92.c): team's logo, 16 x 16 RGB over black; -1 none (black) */
 uint16_t sb92_load(uint16_t c);
 void sb92_draw(void);
+/* the native port's second tile bank (native/xbank.h): a mod's own tiles there, not in the cartridge's VRAM. xbank_tiles: tiles
+ * first .. first + n - 1 = data (32 bytes a tile); xbank_word: the map word about to be written at the VDP's address shows bank
+ * tile (w & 0x7FF) with w's attributes, the word to write back */
+#define XBANK_SCORE92 0                 /* (the NHL 92 score box's two logos: 8 tiles) */
+void xbank_tiles(int first, const uint8_t *data, int n);
+uint16_t xbank_word(uint16_t w);
 int score92_logo(uint16_t team, uint8_t rgb[16 * 16 * 3]);
 int score92_box(uint16_t team, uint8_t rgb[16 * 16 * 3]);   /* (the same made firm for the snap: scoreBox92.js boxLogo) */
 /* score92_made (mods/scorebox92/host/scorebox92.c): side's (0 home, 1 visitors) logo made: its full-colour picture, its 4 tiles
- * as put in VRAM at tile first, their map words, and the Genesis colour each pixel was given (the host's full-colour logo over
+ * as put in the second tile bank at tile first, their map words, and the Genesis colour each pixel was given (the host's full-colour logo over
  * them: score92color.h) */
 void score92_made(int side, int first, const uint8_t rgb[16 * 16 * 3], const uint8_t tiles[128], const uint16_t attrs[4], const uint8_t shown[16 * 16 * 3]);
 /* RULE_PCSPRITES (mods/pcsprites/pcsprites.c, the ROM's mods/pcsprites in C): the jersey templates' data (the ROM build's output/pcs files,

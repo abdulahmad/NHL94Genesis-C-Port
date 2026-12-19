@@ -297,10 +297,11 @@ int score92_box(uint16_t team, uint8_t rgb[16 * 16 * 3]) { return logo_of(team, 
 /* ---- the logos in full colour (score92color.h) --------------------------------------------------------------------------------
  * Abdul 2026-12-14 ("why isn't native using native scorebox logo"): the game's logo is the full-colour one snapped to the
  * Genesis's palette lines, a line for each 8 x 8 tile, so a colour no line has is lost (Florida's navy and tan). Here the game's
- * tiles are found where the screen shows them (their own place in VRAM, and the same bytes there as made) and the full-colour
+ * tiles are found where the screen shows them (the cells that show their second-bank tiles, native/xbank.h) and the full-colour
  * picture's pixel goes there instead. Its fade: the game's colours on the screen against the ones the tiles were given. */
 #include "score92color.h"
 #include "wide.h"
+#include "xbank.h"
 
 static int full_on;
 void score92_full_set(int on) { __atomic_store_n(&full_on, on, __ATOMIC_RELAXED); }
@@ -329,8 +330,8 @@ void score92_made(int side, int first, const uint8_t rgb[16 * 16 * 3], const uin
 
 static uint16_t vword(const mdrt_vdp *v, uint32_t a) { a &= 0xFFFE; return (uint16_t)(v->s.vram[a] << 8 | v->s.vram[a + 1]); }
 
-/* plane's map entry at its cell (cx, cy) */
-static uint16_t entry(const mdrt_vdp *v, int plane, int cx, int cy)
+/* plane's map entry at its cell (cx, cy), and its VRAM address */
+static uint16_t entry(const mdrt_vdp *v, int plane, int cx, int cy, uint32_t *at)
 {
     static const int cells[4] = { 32, 64, 32, 128 };
     int pw = cells[v->s.reg[16] & 3], ph = cells[(v->s.reg[16] >> 4) & 3], w = pw, h = ph;
@@ -344,19 +345,20 @@ static uint16_t entry(const mdrt_vdp *v, int plane, int cx, int cy)
     }
     cx = (cx % w + w) % w;
     cy = (cy % h + h) % h;
-    return vword(v, base + (uint32_t)(cy * w + cx) * 2);
+    *at = base + (uint32_t)(cy * w + cx) * 2;
+    return vword(v, *at);
 }
 
 void score92_present(const mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch)
 {
-    if (!score92_full_on() || rules[RULE_SCORE92] != 1 || !(v->s.reg[1] & 0x40)) return;
+    if (!score92_full_on() || rules[RULE_SCORE92] != 1 || !(v->s.reg[1] & 0x40) || !xbank_any()) return;
     static struct made M[2];
     lock();
     memcpy(M, made_now, sizeof M);
     unlock();
     int any = 0;
     for (int s = 0; s < 2; s++) {                         /* (its tiles where it put them, and still as it made them) */
-        if (!M[s].ok || M[s].first < 0 || (M[s].first + 4) * 32 > 0x10000 || memcmp(v->s.vram + 32 * M[s].first, M[s].tiles, 128)) M[s].ok = 0;
+        if (!M[s].ok || M[s].first < 0 || M[s].first + 4 > XBANK_TILES) M[s].ok = 0;
         any |= M[s].ok;
     }
     if (!any) return;
@@ -374,8 +376,10 @@ void score92_present(const mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch)
             int p = WIDE_AT_PLANE(at[x]);
             if (!p) continue;                             /* (a sprite or the backdrop: not the logo) */
             int px = WIDE_AT_X(at[x]), py = WIDE_AT_Y(at[x]);
-            uint16_t e = entry(v, p, px >> 3, py >> 3);
-            int c = e & 0x7FF;
+            uint32_t ea;
+            uint16_t e = entry(v, p, px >> 3, py >> 3, &ea);
+            int c = xbank_tile_at(v, ea, e);
+            if (c < 0) continue;
             for (int s = 0; s < 2; s++) {
                 int t = c - M[s].first;
                 if (!M[s].ok || t < 0 || t > 3 || (e & 0x6000) != (M[s].attrs[t] & 0x6000)) continue;

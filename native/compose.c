@@ -12,6 +12,7 @@
 #include "ext.h"
 #include "layerorder.h"
 #include "vdpstack.h"
+#include "xbank.h"
 
 static void compose_layers_(const mdrt_vdp *v, const uint16_t *px, int stride, uint32_t *pic, int w, int h);
 const mdrt_vdp *compose_windows(const mdrt_vdp *v, const uint16_t **px, int *pitch, int w, int h)
@@ -39,6 +40,7 @@ static void compose_layers_(const mdrt_vdp *v, const uint16_t *px, int stride, u
     for (int y = 0; y < h && y < 240; y++)
         for (int x = 0; x < w && x < 320; x++) pic[y * 320 + x] = 0xFF000000u | mdrt_vdp_rgb(px[(long)y * stride + x], MDRT_RGB_GPGX);
     vdpstack_next();                                    /* (the VDP's layers apart, once, for the layers that ask: vdpstack.h) */
+    xbank_fix(v, pic, w, h, 320);                       /* (the game's picture whole: the cells a mod gave a second-bank tile, xbank.h) */
     if (w <= 320 && h <= 240) vdpstack_test(v);
     layerorder_frame(v, w, h);                          /* (a test's: each pixel's depth, each layer's kept to it: layerorder.h) */
     ext_compose(EXT_COMPOSE_BEGIN, v, px, stride, pic, w, h, 320);   /* (an extension's layers at each stage: native/ext.h) */

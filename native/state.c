@@ -21,6 +21,7 @@
 #include "game.h"
 #include "native.h"
 #include "z80.h"
+#include "xbank.h"
 
 static mdrt *m;
 static const char *file;                /* --state: a save's or load's when the platform names none */
@@ -106,12 +107,14 @@ static size_t nhl_save(void *user, uint8_t *out)
         o = put16(o, (uint16_t)assign_d2); o = put16(o, (uint16_t)(assign_d2 >> 16));
         o = put16(o, le_player); put16(o, le_attr);
     }
-    return 10 + native_hal_save(out ? out + 10 : NULL);
+    size_t n = 10 + native_hal_save(out ? out + 10 : NULL);
+    return n + xbank_save(out ? out + n : NULL);          /* (the second tile bank's cells and tiles: xbank.h) */
 }
 static int nhl_load(void *user, const uint8_t *in, size_t size)
 {
     (void)user;
-    if (size < 10 || native_hal_load(in + 10, size - 10)) return -1;
+    size_t hal = native_hal_save(NULL);
+    if (size < 10 + hal || native_hal_load(in + 10, hal) || xbank_load(in + 10 + hal, size - 10 - hal)) return -1;
     elapsed = (int16_t)get16(&in);
     assign_d2 = get16(&in); assign_d2 |= (uint32_t)get16(&in) << 16;
     le_player = get16(&in); le_attr = get16(&in);
