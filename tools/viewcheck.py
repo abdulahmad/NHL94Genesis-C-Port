@@ -71,7 +71,8 @@ INI = 'play_mode=0\nplayers=1\nteam1=26\nteam2=16\nperiod_length=0\ngoalies=0\nu
 SIDE = 'the rink side on has none'
 FEATURES = [
     {'name': 'white ice', 'on': ['--white-ice'], 'keys': ['white_ice']},
-    {'name': 'bench floor', 'on': ['--pc-bench-floor'], 'keys': ['bench_floor'], 'not': {'pause': SIDE, 'penalty': SIDE}},
+    {'name': 'bench floor', 'on': ['--pc-bench-floor'], 'keys': ['bench_floor'],
+     'not': {'pause': SIDE, 'penalty': SIDE, 'play 4:3': 'no bench in view in the 4:3 play frames'}},
     {'name': 'puck shadow', 'on': ['--puck-shadow'], 'keys': ['puck_shadow'],   # (the puck's shadow in the players' colour: mods/puckshadow/host)
      'small': {v: "drawn: the puck's shadow is one 8 x 8 tile, 5 to 17 pixels of it on the ice" for v in ('play', 'replay', 'reverse')},
      'not': {v: "the puck is not on screen in this check's side-on frames" for v in ('penalty', 'pause')}},
@@ -95,8 +96,10 @@ FEATURES = [
      'small': {'penalty': "drawn: the penalty screen's one fallen man, 12 pixels of face with the cartridge's sprites, 28 with PC sprites"}},
     {'name': 'centre ice crest', 'on': ['--rule', 'ice_crest=3'], 'keys': ['ice_crest'],   # (a roster set's whole circle: needs ROSTER_SET
      'not': {'pause': SIDE, 'penalty': SIDE}},                                              #  with art/ice/full, mods/expansion/icefull.c)
-    {'name': 'green fan', 'on': ['--rule', 'fixes_3=16'], 'keys': ['fix_greenfan'],
-     'not': {v: SIDE for v in ('play', 'pause', 'replay', 'reverse')}},
+    {'name': 'green fan', 'on': ['--rule', 'fixes_3=16'], 'keys': ['fix_greenfan'],   # (two map cells of the side-on rink: the
+     'not': {v: 'only the side-on rink has it' for v in ('play', 'replay', 'reverse')},  #  penalty screen and the pause both show it)
+     'whole': {v: "one fan, 8 x 16, whole inside the 4:3 edge (IceRinkHor's column 2): nothing of it to go on into the side"
+               for v in ('penalty', 'pause')}},
     {'name': 'button icons', 'on': ['--button-icons', '2'], 'keys': ['button_icons'],   # (the instant replay's panel and its options
      'not': {v: 'no button named on the rink there (the line box shows only with line changes on, at a change)'   # box; the line
              for v in ('play', 'penalty', 'pause')}},                                    # box and the menus' texts: btnicons_test)   # (the players, box men and benches in the
@@ -460,6 +463,8 @@ def judge(feat, s43, s169):
             ins, outs = v[3], v[4]
             if feat.get('slides') and w in ('replay', 'reverse'):
                 out['16:9', w + ' sides'] = ('n/a', 'it slides over the rink as the camera moves: two camera places do not show the same of it')
+            elif w in feat.get('whole', {}):   # (a thing near the 4:3 edge but whole inside it: no seam to check)
+                out['16:9', w + ' sides'] = ('n/a', feat['whole'][w])
             elif ins < MIN:
                 out['16:9', w + ' sides'] = ('n/a', 'nothing of it at the 4:3 edge in these frames')
             elif outs < SEAM * ins:
