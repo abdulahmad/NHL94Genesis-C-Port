@@ -469,7 +469,8 @@ static int rink_rows(const mdrt_vdp *v, const struct planes *P, int vs, int h, u
         const uint8_t *r = rom_ptr(a);
         for (int c = 0; c < n; c++) {
             uint16_t got = entry_at(v, P, WIDE_FROM_B, c, row), want = rd16(r + c * 2);
-            if (got != want && !ice_full_cell(want, got, c, row, rev)) return 0;   /* (a whole-circle crest's cells: still the rink) */
+            if (got != want && !ice_full_cell(want, got, c, row, rev) && !pcs_bench_cell(want, got, row))
+                return 0;                                /* (a whole-circle crest's cells, the PC benches' cells: still the rink) */
         }
     }
     return 1;

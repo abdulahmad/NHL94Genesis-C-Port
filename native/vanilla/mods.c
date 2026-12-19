@@ -86,6 +86,7 @@ uint32_t season_save_bytes(void) { return 0x8000u; }
 uint32_t season_linedata(void) { return 0x7EF6u; }
 void crowd_ice_fix(const uint8_t *from, const uint8_t *to) { (void)from; (void)to; }   /* (the cartridge's line 2) */
 void pcs_bench_rows(const uint8_t *from, const uint8_t *to) { (void)from; (void)to; }  /* (one bench copy, the cartridge's) */
+int pcs_bench_cell(uint16_t want, uint16_t got, int maprow) { (void)want; (void)got; (void)maprow; return 0; }
 void pcs_bench_anim(void) {}
 int pcs_bench_men(void) { return 0; }
 const uint8_t *ice_full_header(uint32_t *gfx) { (void)gfx; return NULL; }   /* (the cartridge's crest) */

@@ -706,6 +706,25 @@ void pcs_bench_rows(const uint8_t *from, const uint8_t *to)
     }
 }
 
+/* plane B's cell got where the rink's map row maprow has want: 1 when pcs_bench_rows put it there (a bench cell at its own char), so a
+ * host layer that tells the rink by its map (native/logocolor.c) still knows the rink with the benches drawn */
+int pcs_bench_cell(uint16_t want, uint16_t got, int maprow)
+{
+    if (!on() || !BN.on || (g.sflags & HI(sfhor)) || (got & 0xF800) != (want & 0xF800)) return 0;
+    uint16_t line = (uint16_t)((want >> 13) & 3);
+    if (line < 2) return 0;
+    int rev = BN.rev;
+    uint16_t t = (uint16_t)((want & 0x7FF) - g.rinkvrcset);
+    int top = (line == 3) != rev ? 30 : 47, row = ((maprow & 31) - top) & 31;
+    int cls = row < 5 ? row : row < 8 ? 5 : row - 2;
+    for (int col = 0; col < 2; col++) {
+        int k = cls < 9 ? cls * 2 + col : BN_CLS - 1;
+        if (k >= BN_CLS || t != bench_t[rev][k]) continue;
+        return (got & 0x7FF) == bench_ch[line == 3][k];
+    }
+    return 0;
+}
+
 static int bn_rand(int n)
 {
     if (!BN.rnd) BN.rnd = 0x5EEDBE7Cu;

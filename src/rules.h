@@ -672,6 +672,7 @@ const uint8_t *pcs_crowd_frames(int16_t fr);
 #define PCS_BENCH_VRAM 0x6C5                     /* (the benches' PC men, 26 chars: VRAM $D8A0-$DBDF, past a full-circle crest's
                                                   * hold copy at $69C, at most 41 chars) */
 void pcs_bench_rows(const uint8_t *from, const uint8_t *to);   /* (after dodmalist: the bench cells at their own chars) */
+int pcs_bench_cell(uint16_t want, uint16_t got, int maprow);   /* (plane B's got where the rink's map has want: a bench cell it moved) */
 void pcs_bench_anim(void);                                     /* (setvideo: the bench men move) */
 int pcs_bench_men(void);                                      /* (the benches show the PC's men: mods/benchstaff/host/benchstaff.c leaves the goalie to it) */
 const uint8_t *pcs_far(uint32_t addr);
