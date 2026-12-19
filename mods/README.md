@@ -20,6 +20,7 @@ is the cartridge's: `make VANILLA=1` leaves these folders out and `native/vanill
 | [fadehold/](fadehold/) | fadehold | Black until the face-off is drawn |
 | [matchupsync/](matchupsync/) | matchupsync | Matchup pictures without colour flashes |
 | [penname/](penname/) | penname | Long names fit the penalty line |
+| [puckshadow/](puckshadow/) | puckshadow | Puck shadow |
 | [extrabuttons/](extrabuttons/) | none (native port only) | Extra buttons |
 | [fight/](fight/) | fight | Fighting |
 | [fourlines/](fourlines/) | fourlines | Lines |
