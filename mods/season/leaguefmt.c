@@ -233,7 +233,14 @@ static void rules_read(const char *dir, int *dots, int *hybrid, int *rink, int *
     *dots = *hybrid = 0;
     *rink = *arenas = *lines = -1;
     *ot = 0;
-    if (!dir || !*dir) return;
+    if (!dir || !*dir || *dir == '@') {                   /* (the 1993-94 rosters: the cartridge's, the Sega CD's and the built-in 1993-94 sets
+                                                           * have no format.ini; their own: arena rinks and solid lines, as the ROM's
+                                                           * Recommended with them, Abdul 2026-12-14. The Cartridge and Sega CD presets
+                                                           * pick the cartridge's rink and markings themselves) */
+        *rink = 1;
+        *arenas = 1;
+        return;
+    }
     snprintf(path, sizeof path, "%s/format.ini", dir);
     FILE *f = fopen(path, "r");
     if (!f) return;
