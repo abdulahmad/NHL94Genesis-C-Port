@@ -1127,8 +1127,9 @@ static void crowd_apply(void)
     segacd_set_crowd_vol(crowd_vol_of(CD_CROWD_CARTVOL), crowd_vol_of(CD_CROWD_CDVOL));
     segacd_set_organ(ob_game_get(&host, CD_ORGAN));                    /* (the rink organ: its own row, Abdul 2026-11-30) */
 }
-#define EXT_ROWS_MAX 64                                   /* (an extension's rows after this game's own: native/ext.h) */
+#define EXT_ROWS_MAX 128                                  /* (an extension's rows after this game's own: native/ext.h) */
 static ob_game_opt cd_opts[CD_OPTS + EXT_ROWS_MAX];
+_Static_assert(CD_OPTS + EXT_ROWS_MAX <= OB_GAME_OPTS_MAX, "the Game page must hold this game's rows and an extension's (overbar.h OB_GAME_OPTS_MAX)");
 /* the Game rows that are the ROM's mods (game_page_init's row_mods[]) and the Cartridge preset's values, for frontend_mod_on */
 struct row_mod { const char *key, *mod; };
 static const struct row_mod *rm_tab;
@@ -1885,8 +1886,14 @@ static void game_page_init(void)
     fight_cheat_hook = native_fight_cheat_take;
     debugcodes_init(debug_offline);           /* (debug: FIGHT typed, mods/fight/fight.c's checkfight) */
     ext_n = ext_rows(&ext_r);                             /* (an extension's rows, after this game's own: native/ext.h) */
-    if (ext_n > EXT_ROWS_MAX) ext_n = EXT_ROWS_MAX;
-    if (CD_OPTS + ext_n > OB_GAME_OPTS_MAX) ext_n = OB_GAME_OPTS_MAX - CD_OPTS;
+    if (ext_n > EXT_ROWS_MAX) {                           /* (rows past a cap are not on the page and never applied: say so, never quietly) */
+        fprintf(stderr, "frontend: %d extension rows, only %d fit (EXT_ROWS_MAX): the rest are not applied\n", ext_n, EXT_ROWS_MAX);
+        ext_n = EXT_ROWS_MAX;
+    }
+    if (CD_OPTS + ext_n > OB_GAME_OPTS_MAX) {
+        fprintf(stderr, "frontend: %d Game rows, only %d fit (OB_GAME_OPTS_MAX): the rest are not applied\n", CD_OPTS + ext_n, OB_GAME_OPTS_MAX);
+        ext_n = OB_GAME_OPTS_MAX - CD_OPTS;
+    }
     if (ext_n < 0) ext_n = 0;
     for (int k = 0; k < ext_n; k++) {
         const ext_row *xr = &ext_r[k];
