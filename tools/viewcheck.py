@@ -74,7 +74,7 @@ FEATURES = [
     {'name': 'white ice', 'on': ['--white-ice'], 'keys': ['white_ice']},
     {'name': 'bench floor', 'on': ['--pc-bench-floor'], 'keys': ['bench_floor'],
      'not': {'pause': SIDE, 'penalty': SIDE},
-     'small': {'play 4:3': "the bench sits at the 4:3 edge in play: a strip of it shows in some frames and none in others, either is right"}},
+     'small': {'play 4:3': "the bench sits at the 4:3 edge in play: a strip of it shows in some frames and none in others, either is right"}, 'edge': True},   # (at the rink's left edge with the benches: 16:9 shows most of it in the side)
     {'name': 'puck shadow', 'on': ['--puck-shadow'], 'keys': ['puck_shadow'],   # (the puck's shadow in the players' colour: mods/puckshadow/host)
      'small': {v: "drawn: the puck's shadow is one 8 x 8 tile, 5 to 17 pixels of it on the ice" for v in ('play', 'replay', 'reverse')},
      'not': {v: "the puck is not on screen in this check's side-on frames" for v in ('penalty', 'pause')}},
