@@ -15,7 +15,8 @@ Then, for each option:
 
   seen      it draws in every view (or its entry says why it has nothing to draw there: "not": {view: reason}; a key
             "view 4:3" or "view 16:9" says it for that shape of picture alone; "small": {view: reason} for a view where it
-            draws so few pixels that whether it reaches the count depends on the sprites in use);
+            draws so few pixels that whether it reaches the count depends on the sprites in use, or that only some frames
+            show: drawn or not, either is right; "view 4:3" keys work there too);
   fades     while a view fades in or out it still draws (a frame part way: at least FADE of its steady amount), and what of
             it stands out from the picture beside it still does (something see-through simply not drawn still "differs"
             from the cartridge's solid one, so differing is not enough);
@@ -72,7 +73,8 @@ SIDE = 'the rink side on has none'
 FEATURES = [
     {'name': 'white ice', 'on': ['--white-ice'], 'keys': ['white_ice']},
     {'name': 'bench floor', 'on': ['--pc-bench-floor'], 'keys': ['bench_floor'],
-     'not': {'pause': SIDE, 'penalty': SIDE, 'play 4:3': 'no bench in view in the 4:3 play frames'}},
+     'not': {'pause': SIDE, 'penalty': SIDE},
+     'small': {'play 4:3': "the bench sits at the 4:3 edge in play: a strip of it shows in some frames and none in others, either is right"}, 'edge': True},   # (at the rink's left edge with the benches: 16:9 shows most of it in the side)
     {'name': 'puck shadow', 'on': ['--puck-shadow'], 'keys': ['puck_shadow'],   # (the puck's shadow in the players' colour: mods/puckshadow/host)
      'small': {v: "drawn: the puck's shadow is one 8 x 8 tile, 5 to 17 pixels of it on the ice" for v in ('play', 'replay', 'reverse')},
      'not': {v: "the puck is not on screen in this check's side-on frames" for v in ('penalty', 'pause')}},
@@ -422,8 +424,8 @@ def judge(feat, s43, s169):
     for asp, s in (('4:3', s43), ('16:9', s169)):
         for w in VIEWS:
             n, top = per(s, w, 'steady'), most(s, w)
-            k = w + ' ' + asp if w + ' ' + asp in no else w   # (a reason for one shape of picture alone: "play 4:3")
             sm = feat.get('small', {})
+            k = w + ' ' + asp if w + ' ' + asp in no or w + ' ' + asp in sm else w   # (a reason for one shape of picture alone: "play 4:3")
             if k in sm and top is not None:   # (drawn, but so few pixels that the count depends on the sprites in use: either is right)
                 out[asp, w] = ('OK' if top >= MIN else 'n/a', sm[k] + ' (%d px)' % top)
                 continue
