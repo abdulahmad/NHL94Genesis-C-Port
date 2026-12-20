@@ -3,12 +3,12 @@
 ROM's menu, NHL9X Studio, the native port and NHL Classic).
 
 The port's exe prints its Game page tree with each row's choice in Cartridge, Sega CD and Recommended (NHL94_GAME_TREE=presets,
-no cartridge needed); native/mods_catalog.json has the ROM's presets (cartridge, recommended-classic, recommended-current, ...);
+no cartridge needed); native/mods_catalog.json has the ROM's presets (cartridge, recommended, ...);
 native/frontend.c row_mods[] says which ROM mod a row is. For every row that is a ROM mod:
 
   - Cartridge: an on/off row is off (or League's): the ROM's cartridge preset has no mods.
-  - Recommended: the row is set away from the cartridge's choice when, and only when, the ROM's Recommended (either era) has
-    the mod; League's rows follow the roster set and are not compared.
+  - Recommended: the row is set away from the cartridge's choice when, and only when, the ROM's Recommended has
+    the mod (with any league's extras); League's rows follow the roster set and are not compared.
 
 Differences kept on purpose are listed in KNOWN with why; the check fails on any other, and on a KNOWN one that has
 gone (so the list stays true).
@@ -48,7 +48,10 @@ def dump(exe):
 
 def compare(vals, cat):
     P = {p['name']: set(p.get('mods', [])) for p in cat['presets']}
-    rec = P.get('recommended-classic', set()) | P.get('recommended-current', set())
+    rec = set()                                            # (Recommended's mods with every league's extras: one preset since 2026-12-14)
+    for p in cat['presets']:
+        if p['name'].startswith('recommended'):
+            rec |= set(p.get('mods', [])) | {m for ms in (p.get('whenLeague') or {}).values() for m in ms}
     found = {}
     for key, mod in mods_tree.row_mods():
         if key not in vals or mod in getattr(mods_tree, 'NOT_HERE', set()):
