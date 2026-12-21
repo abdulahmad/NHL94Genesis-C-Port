@@ -353,7 +353,7 @@ static int cell_px(int r, int c, int px, int py)
 /* rgb: the copy with its overlays in place, every layer drawn on it (square_compose): what is drawn on an overlay (the face off
  * window's jerseys and faces, the score box's logos, the replay panel's buttons) goes with it (make squareviewcheck 2026-12-21: from
  * the copy's raw picture, white ice alone, they were lost) */
-static void paste(uint32_t *out, int opitch, int ow, int w, const uint32_t *rgb)
+static void paste(uint32_t *out, int opitch, int ow, int w, const uint32_t *rgb, const uint32_t *without)
 {
     static uint16_t pa[320 * 240], ph_[320 * 240];
     square_render(&S, pa, 320);
@@ -366,7 +366,8 @@ static void paste(uint32_t *out, int opitch, int ow, int w, const uint32_t *rgb)
                 if (y < 0 || x < 0) continue;
                 int i = y * 320 + x, ox = x0 + x + O.dx[k], r = (y - O.dy[k]) >> 3, c = x >> 3;
                 int cell = r >= 0 && r < ROWS && c < COLS && O.lab[r][c] == k;   /* (the overlay's own cells' drawn pixels, and what is drawn on them) */
-                if ((!(cell && cell_px(r, c, x & 7, (y - O.dy[k]) & 7)) && pa[i] == ph_[i]) || ox < 0 || ox >= ow) continue;
+                if ((!(cell && cell_px(r, c, x & 7, (y - O.dy[k]) & 7)) && pa[i] == ph_[i] && rgb[i] == without[i]) || ox < 0 || ox >= ow) continue;   /* (or a layer's
+                                                                  * pixel on it past its drawn pixels: a button icon's edge) */
                 out[(long)y * opitch + ox] = rgb[i];
                 moved_mask[y][ox] = 1;
             }
@@ -406,7 +407,7 @@ int square_compose(const mdrt_vdp *v, int wide, uint32_t *pic, uint32_t *out, in
     square_render(base, px, 320);
     compose_layers(base, px, 320, pic, w, 240);
     ow = wide_frame_to(base, pic, w, 240, 320, out, opitch, W);
-    if (sideways) paste(out, opitch, ow, w, with);
+    if (sideways) paste(out, opitch, ow, w, with, pic);
     if (shown) *shown = base;
     composing = 0;
     return ow;
