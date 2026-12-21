@@ -1957,7 +1957,7 @@ static void game_page_init(void)
     pv[0][CD_SKINTONES] = pv[1][CD_SKINTONES] = 0; pv[2][CD_SKINTONES] = 1;   /* (each player's own skin: on in Recommended, Abdul 2026-12-12) */
     pv[0][CD_PUCKSHADOW] = pv[1][CD_PUCKSHADOW] = 0; pv[2][CD_PUCKSHADOW] = 1;   /* (the ROM's puckshadow: on in Recommended, Abdul 2026-12-15) */
     pv[0][CD_GLOVEFIX] = pv[1][CD_GLOVEFIX] = pv[2][CD_GLOVEFIX] = 0;   /* (the ROM's glovefix: off in every preset, as the ROM's) */
-    pv[0][CD_EYEFIX] = pv[1][CD_EYEFIX] = pv[2][CD_EYEFIX] = 0;   /* (the ROM's eyefix: off in every preset, as the ROM's) */
+    pv[0][CD_EYEFIX] = pv[1][CD_EYEFIX] = 0; pv[2][CD_EYEFIX] = 1;   /* (the ROM's eyefix: on in Recommended, Abdul 2026-12-21) */
     pv[0][CD_SB92COLOUR] = pv[1][CD_SB92COLOUR] = 0; pv[2][CD_SB92COLOUR] = 1;   /* (the score box's logos in full colour in Recommended, Abdul 2026-12-14) */
     pv[0][CD_FOFACES] = pv[1][CD_FOFACES] = 0; pv[2][CD_FOFACES] = 1;   /* (NHL 95 PC's close-up faces: PC in Recommended, Abdul 2026-12-13) */
     pv[0][CD_BTNICONS] = pv[1][CD_BTNICONS] = 0; pv[2][CD_BTNICONS] = 3;   /* (the Genesis's in the originals, the pad in use in Recommended) */   /* (the cartridge's markings in every preset) */

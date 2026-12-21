@@ -391,6 +391,7 @@
    "section": "rink-players",
    "source": "Our own (Abdul 2026-12-21: the stock sprites' eyes should be black)",
    "code": "EYEFIX",
+   "recommended": true,
    "runs": {
     "rom": true
    }
@@ -3138,7 +3139,8 @@
     "nose4webstickshots",
     "nose4webweightfix",
     "nose4webrocketpass",
-    "puckshadow"
+    "puckshadow",
+    "eyefix"
    ],
    "whenLeague": {
     "cartridge": [

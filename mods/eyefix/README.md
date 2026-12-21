@@ -1,7 +1,7 @@
 # Black eyes
 
 - The NHL 94 Genesis ROM's mod: eyefix (Black eyes and mouths).
-- Game page row: Black eyes (Players), off in every preset. Command line: `--black-eyes`. Host side only, as Glove fixes: it
+- Game page row: Black eyes (Players), on in the Recommended preset (Abdul 2026-12-21), off in Cartridge and Sega CD. Command line: `--black-eyes`. Host side only, as Glove fixes: it
   writes the pixels into the port's copy of the ROM in memory after the cartridge's check at power on (and puts the stock bytes
   back before each power on, so the check sees them), so it lives in `host/` and is built as native/ is.
 
