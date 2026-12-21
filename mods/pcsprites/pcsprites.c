@@ -1071,7 +1071,7 @@ static void full_note(unsigned c, const uint8_t *bytes, const uint8_t *pc, int s
 void pcs_piece_sent(int sc, uint16_t pfr, const uint8_t *piece, uint32_t src, uint16_t ch0, uint16_t count)
 {
     if (!on() || !fr_have()) return;
-    int h = (piece[7] & 3) + 1, side = sc >= 6, xo, yo, w, hh;   /* (PCS_SC_GLOVES: the home side) */
+    int h = (piece[7] & 3) + 1, side = sc >= 6, xo = 0, yo = 0, w = 0, hh = 0;   /* (PCS_SC_GLOVES: the home side) */
     int16_t xx = (int16_t)be16(piece), yy = (int16_t)be16(piece + 2);
     const uint8_t *pic = full_pic(pfr, &xo, &yo, &w, &hh);
     for (int i = 0; i < count; i++) {
