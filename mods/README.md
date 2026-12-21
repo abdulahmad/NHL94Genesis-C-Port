@@ -24,6 +24,7 @@ is the cartridge's: `make VANILLA=1` leaves these folders out and `native/vanill
 | [extrabuttons/](extrabuttons/) | none (native port only) | Extra buttons |
 | [fight/](fight/) | fight | Fighting |
 | [fourlines/](fourlines/) | fourlines | Lines |
+| [eyefix/](eyefix/) | eyefix | Black eyes |
 | [glovefix/](glovefix/) | glovefix | Glove fixes |
 | [ice-white/](ice-white/) | ice-white | White ice |
 | [moves/](moves/) | fakeshot, droppass, shotblock | Fake shot, Drop pass, Shot blocking |

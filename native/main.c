@@ -109,6 +109,7 @@
 #include "fight93.h"
 #include "puckshadow.h"
 #include "glovefix.h"
+#include "eyefix.h"
 #include "cardcolor.h"
 #include "deluxetitle.h"
 #include "layerorder.h"
@@ -1295,6 +1296,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--pc-bench-floor")) benchfloor_set(1);
         else if (!strcmp(argv[i], "--puck-shadow")) puckshadow_set(1);   /* (the Game page's Puck shadow: the players' shadow colour) */
         else if (!strcmp(argv[i], "--glove-fix")) glovefix_set(1);   /* (the Game page's Glove fixes) */
+        else if (!strcmp(argv[i], "--black-eyes")) eyefix_set(1);   /* (the Game page's Black eyes) */
         else if (!strcmp(argv[i], "--skin-tones")) skintone_set(1);   /* (the Game page's Skin tones) */
         else if (!strcmp(argv[i], "--closeup-faces")) pcs_fo_face_set(1);   /* (the Game page's Close-up faces at PC) */
         else if (!strcmp(argv[i], "--score-box-full")) score92_full_set(1);   /* (the Game page's Score box logos: full colour) */

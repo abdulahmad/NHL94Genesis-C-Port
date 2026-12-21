@@ -386,6 +386,16 @@
    }
   },
   {
+   "name": "eyefix",
+   "title": "Black eyes and mouths",
+   "section": "rink-players",
+   "source": "Our own (Abdul 2026-12-21: the stock sprites' eyes should be black)",
+   "code": "EYEFIX",
+   "runs": {
+    "rom": true
+   }
+  },
+  {
    "name": "fadehold",
    "title": "Black until the face-off is drawn",
    "section": "fixes",
