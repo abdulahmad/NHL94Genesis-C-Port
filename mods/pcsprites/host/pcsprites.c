@@ -16,6 +16,7 @@
 #include "rules.h"
 #include "skintone.h"
 #include "layers.h"
+#include "wide.h"
 #include "../pcsprites.h"
 
 static const char *pcs_dir(int k)
@@ -226,4 +227,122 @@ void pcs_fo_full_present(const mdrt_vdp *v, uint32_t *pic, int w, int h, int pit
             uint32_t c = col[map[p] >> 6 & 1][map[p] & 63];
             if (c) pic[(long)y * pitch + x] = c;
         }
+}
+
+/* ---- the jerseys in full colour (the Game page's Colours: full colour; mods/pcsprites/pcsprites.c pcs_full_chars) ----
+ * Each sprite pixel is traced to its char as the VDP draws it (the entry's size, flips, link order: vdpstack), the char checked to
+ * still hold the bytes addframe2 sent there, and its pixel's place in the frame's NHL 95 PC picture read: a jersey colour ($90-$BF)
+ * gets the jersey's own NHL 95 PC colour, faded as the cartridge's colours are (pclayers_faded). The rest stays as drawn. */
+static SDL_atomic_t full_row;
+void pcs_full_set(int on) { SDL_AtomicSet(&full_row, on != 0); }
+int pcs_full_on(void) { return SDL_AtomicGet(&full_row) && RULE(RULE_PCSPRITES) && pcs_full_chars() != NULL; }
+
+/* this picture's chars: 1 when video RAM still holds what addframe2 sent (checked once a picture) */
+static uint8_t full_ok[2048];
+static void full_check(const mdrt_vdp *v, const struct pcs_fchar *fc)
+{
+    for (int c = 0; c < 2048; c++)
+        full_ok[c] = fc[c].hash && fc[c].hash == pcs_tile_hash(v->s.vram + (unsigned)c * 32);
+}
+/* sprite table entry e at the screen's (x, y) (sides: x may be outside the screen): its colour (0 none of ours), *drawn the entry's
+ * pixel there (0 clear) */
+static uint32_t full_px(const mdrt_vdp *v, unsigned sat, int e, int x, int y, const struct pcs_fchar *fc, int *drawn)
+{
+    unsigned o = (sat + (unsigned)e * 8) & 0xFFFF;
+    int sy = (v->sat[e * 8] << 8 | v->sat[e * 8 + 1]) & 0x3FF, sz = v->sat[e * 8 + 2];
+    unsigned tw = (unsigned)v->s.vram[(o + 4) & 0xFFFF] << 8 | v->s.vram[(o + 5) & 0xFFFF];
+    int sx = (v->s.vram[(o + 6) & 0xFFFF] << 8 | v->s.vram[(o + 7) & 0xFFFF]) & 0x1FF;
+    int cw = ((sz >> 2) & 3) + 1, ch = (sz & 3) + 1, dx = x - (sx - 128), dy = y - (sy - 128);
+    *drawn = 0;
+    if (dx < 0 || dy < 0 || dx >= cw * 8 || dy >= ch * 8) return 0;
+    if (tw & 0x0800) dx = cw * 8 - 1 - dx;
+    if (tw & 0x1000) dy = ch * 8 - 1 - dy;
+    unsigned c = ((tw & 0x7FF) + (unsigned)(dx / 8) * (unsigned)ch + (unsigned)(dy / 8)) & 0x7FF;
+    uint8_t b = v->s.vram[c * 32 + (dy & 7) * 4 + (dx & 7) / 2];
+    *drawn = (dx & 1 ? b & 15 : b >> 4) != 0;
+    if (!*drawn || !full_ok[c] || ((tw >> 13) & 3) < 2) return 0;   /* (a team's line only: 2 home, 3 visitors) */
+    const struct pcs_fchar *f = &fc[c];
+    int pv = f->pc[(dy & 7) * 8 + (dx & 7)];
+    if (pv < 0x90 || pv > 0xBF) return 0;
+    uint32_t col = pcs_side_colour(f->side, pv);
+    return col ? pclayers_faded(col) : 0;
+}
+/* plane B's pixel at the screen's (x, y) (x may be outside the screen: the 16:9 sides): its colour (0 none of ours). The seated
+ * bench men are plane B's chars (pcs_bench_*): the plane's map word there, its char and flips, by plane B's scroll */
+static uint32_t full_plane_px(const mdrt_vdp *v, int x, int y, const struct pcs_fchar *fc)
+{
+    uint32_t ht = (uint32_t)(v->s.reg[13] & 0x3F) << 10;
+    int mode = v->s.reg[11] & 3, l = mode == 3 ? y : mode == 2 ? (y & ~7) : 0;
+    uint32_t o = (ht + (uint32_t)l * 4 + 2) & 0xFFFF;
+    int hs = (v->s.vram[o] << 8 | v->s.vram[(o + 1) & 0xFFFF]) & 0x3FF, vs = v->s.vsram[1] & 0x3FF;
+    static const int cells[4] = { 32, 64, 64, 128 };
+    int pw = cells[v->s.reg[16] & 3], ph = cells[(v->s.reg[16] >> 4) & 3];
+    int px = (x - hs) & (pw * 8 - 1), py = (y + vs) & (ph * 8 - 1);
+    uint32_t a = (((uint32_t)(v->s.reg[4] & 7) << 13) + (uint32_t)((py >> 3) * pw + (px >> 3)) * 2) & 0xFFFF;
+    unsigned e = (unsigned)v->s.vram[a] << 8 | v->s.vram[(a + 1) & 0xFFFF], c = e & 0x7FF;
+    if (!full_ok[c] || ((e >> 13) & 3) < 2) return 0;
+    int dx = e & 0x0800 ? 7 - (px & 7) : px & 7, dy = e & 0x1000 ? 7 - (py & 7) : py & 7;
+    int pv = fc[c].pc[dy * 8 + dx];
+    if (pv < 0x90 || pv > 0xBF) return 0;
+    uint32_t col = pcs_side_colour(fc[c].side, pv);
+    return col ? pclayers_faded(col) : 0;
+}
+
+void pcs_full_present(const mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch)
+{
+    const struct pcs_fchar *fc = pcs_full_chars();
+    if (pclayers_vdp()) v = pclayers_vdp();               /* (without the cartridge's men an extension's own pictures replace) */
+    if (!fc || !SDL_AtomicGet(&full_row) || w > 320 || h > 240 || !(v->s.reg[1] & 0x40)) return;
+    full_check(v, fc);
+    static uint8_t ent[320 * 240], idx[320 * 240], wh[320 * 240];
+    vdpstack_use(v);
+    vdpstack_draw(NULL, idx, wh, ent, 0, h);
+    unsigned sat = (unsigned)(mdrt_vdp_reg(v, 5) & (mdrt_vdp_width(v) == 320 ? 0x7E : 0x7F)) << 9;
+    for (int y = 0; y < h; y++)
+        for (int x = 0; x < w; x++) {
+            int e = ent[y * 320 + x], drawn, k = wh[y * 320 + x] & 7;
+            if (!idx[y * 320 + x]) continue;
+            uint32_t c = k == VS_S && e != 0xFF ? full_px(v, sat, e, x, y, fc, &drawn) : k == VS_B && !(v->s.reg[11] & 4) ? full_plane_px(v, x, y, fc) : 0;
+            if (c) pic[(long)y * pitch + x] = c;
+        }
+}
+/* the instant replay's 16:9 sides (wide_frame, out M + w + M wide): the same past the screen's edges. The sides' sprites are the
+ * VDP's sprite line (wide.c): the first entry in link order with a pixel there is the one shown */
+void pcs_full_sides(const mdrt_vdp *vdp, uint32_t *out, int opitch, int M, int w, int h)
+{
+    const struct pcs_fchar *fc = pcs_full_chars();
+    if (!fc || !SDL_AtomicGet(&full_row) || M <= 0 || M > 64 || !(vdp->s.reg[1] & 0x40) || pclayers_fade_now.black) return;
+    const mdrt_vdp *v = pclayers_sides_vdp();
+    if (!v) v = pclayers_vdp();                           /* (as wide_frame draws them: without the men an extension replaced) */
+    if (!v) v = vdp;
+    full_check(v, fc);
+    unsigned sat = (unsigned)(mdrt_vdp_reg(v, 5) & (mdrt_vdp_width(v) == 320 ? 0x7E : 0x7F)) << 9;
+    int order[80], n = 0, e = 0;
+    do {                                                  /* (the link order) */
+        order[n++] = e;
+        e = v->sat[e * 8 + 3] & 0x7F;
+    } while (e && e < 80 && n < 80);
+    static uint8_t ia[WIDE_MAX_W], ib[WIDE_MAX_W], pb[WIDE_MAX_W];
+    for (int y = 0; y < h; y++) {
+        wide_line(v, y, M, WIDE_S, ia);
+        wide_line(v, y, M, WIDE_ALL, ib);
+        wide_line(v, y, M, WIDE_B, pb);
+        uint32_t *o = out + (long)y * opitch;
+        for (int kk = 0; kk < 2 * M; kk++) {
+            int x = kk < M ? kk : w + kk;                  /* (out's column; the screen's is x - M) */
+            if (!ia[x] && ib[x] && ib[x] == pb[x] && !(v->s.reg[11] & 4) && o[x] == pclayers_rgb(vdp, ib[x])) {   /* (plane B showing: the seated bench men) */
+                uint32_t c = full_plane_px(v, x - M, y, fc);
+                if (c) o[x] = c;
+                continue;
+            }
+            if (!ia[x] || o[x] != pclayers_rgb(vdp, ia[x])) continue;   /* (no sprite, or something in front of it) */
+            for (int k = 0; k < n; k++) {
+                int drawn;
+                uint32_t c = full_px(v, sat, order[k], x - M, y, fc, &drawn);
+                if (!drawn) continue;
+                if (c) o[x] = c;
+                break;
+            }
+        }
+    }
 }

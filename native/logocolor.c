@@ -29,7 +29,8 @@ static struct tile *tiles;           /* every full-colour picture's tiles, each 
 static int ntiles;
 static uint64_t known_gen = ~0ull;
 static int known_any;
-static int on;                       /* (the options: 1 the logos, logocolor_set; 2 the centre ice, logocolor_ice; 4 its arena text; 8 its red line) */
+static int on;                       /* (the options: 1 the logos, logocolor_set; 2 the centre ice, logocolor_ice; 4 its arena text; 8 its red line;
+                                      * 16 | 32 the Colours row, logocolor_colours: 32 the logos, 16 the game's own crest in full colour) */
 /* each picture's cells (kind, team): its size in cells, those not of one colour (which the game's own picture shows), and of
  * those the ones no other team's picture of its kind has (the cells that tell one team's picture from another's) */
 #define CELLS 256                            /* (ROSTERS_FULL_ICE: 16 x 16 cells) */
@@ -40,6 +41,10 @@ void logocolor_set(int v) { set_bit(1, v); }
 void logocolor_ice(int v) { set_bit(2, v); }
 void logocolor_ice_text(int v) { set_bit(4, v); }
 void logocolor_ice_line(int v) { set_bit(8, v); }
+/* the Colours row: and the PC sprites' jerseys in their NHL 95 PC colours (mods/pcsprites/host), here so that an extension with
+ * its own logocolor.c, whose men and benches are its own pictures, leaves them out */
+void logocolor_colours(int v) { set_bit(16 | 32, v); pcs_full_set(v); }
+int logocolor_colours_on(void) { return (__atomic_load_n(&on, __ATOMIC_RELAXED) & 32) != 0; }
 
 static uint64_t key_of(const uint8_t b[32])
 {
@@ -485,16 +490,27 @@ struct ice {
     uint32_t ice_u;                     /* the ice's colour without the game's fade (white ice too) */
     uint8_t isice[64];                  /* the colour indices that are the bare ice */
     int y0, y1;                         /* the screen's lines the picture or the line can be on */
+    const uint32_t *pic;                /* the picture (NULL: only the red line): rw x rh round the middle */
+    int rw, rh, ring, whole;            /* (ring: it has the faceoff circle, the Realistic centre ice; whole: the game draws the
+                                         * whole circle, the set's art/ice/full, all of it ours) */
 };
 
 /* -> 1 with I set when the rink is on the screen this frame and the home team has a picture for it */
 static int ice_now(const mdrt_vdp *v, int want, int h, struct ice *I)
 {
-    if (!(want & (2 | 8)) || !(v->s.reg[1] & 0x40) || (v->s.reg[11] & 4)) return 0;
+    if (!(want & (2 | 8 | 16)) || !(v->s.reg[1] & 0x40) || (v->s.reg[11] & 4)) return 0;
     int home = (int)team_struct(0)->tmteam;             /* (the home team's: #291) */
     if (home < 0 || home >= ROSTERS_MAX) return 0;
     const struct rosters_full *F = rosters_full_colour(home, NULL);
-    if (!F || !F->has_ice || !F->ice_rw) return 0;
+    if (!F) return 0;
+    /* the picture: the Realistic centre ice (2: the extension's row), else the game's own crest in full colour (16: the Colours
+     * row, Abdul 2026-12-21): the set's whole circle (art/ice/rgba) when the game's crest is the whole circle, else its upright or
+     * turned crest (art/logos/crest, art/logos/turned), the game's own size and place */
+    I->pic = NULL; I->rw = I->rh = I->ring = I->whole = 0;
+    if ((want & 2) && F->has_ice && F->ice_rw) { I->pic = F->ice; I->rw = F->ice_rw; I->rh = F->ice_rh; I->ring = 1; }
+    else if ((want & 16) && F->ice_whole && F->has_ice && F->ice_rw) { I->pic = F->ice; I->rw = F->ice_rw; I->rh = F->ice_rh; I->ring = I->whole = 1; }
+    else if ((want & 16) && F->has_crest) { I->pic = F->crest; I->rw = F->ice_w; I->rh = F->ice_h; }
+    if (!I->pic && !((want & 8) && F->line_w)) return 0;
     I->v = v; I->F = F;
     planes_of(v, &I->P);
     int vs = v->s.vsram[1] & 0x7FF;
@@ -504,17 +520,18 @@ static int ice_now(const mdrt_vdp *v, int want, int h, struct ice *I)
     if (rink_rows(v, &I->P, vs, h, flag ? ART(RevRinkTilelist) : ART(Rinktilelist), flag)) I->rev = flag;
     else if (rink_rows(v, &I->P, vs, h, flag ? ART(Rinktilelist) : ART(RevRinkTilelist), !flag)) I->rev = !flag;
     else return 0;
-    I->text = (want & 2) && (want & 4) && F->has_text;
+    I->text = I->ring && ((want & 4) || I->whole) && F->has_text;   /* (the whole circle has the arena's name in it) */
     I->lined = (want & 8) && F->line_w;
     I->lp = I->lined ? line_period(F) : 0;               /* (the line's period: its pattern past the picture's ends) */
     I->bd = v->s.reg[7] & 0x3F;                          /* (the bare ice is the backdrop) */
     I->ice_u = pclayers_unfaded(v, I->bd);
     for (int i = 0; i < 64; i++) I->isice[i] = i == I->bd || pclayers_unfaded(v, i) == I->ice_u;
-    I->y0 = ICE_CY - F->ice_rh / 2 - 1 - vs;
-    I->y1 = ICE_CY + F->ice_rh / 2 + 1 - vs;
+    int rh = I->pic ? I->rh : ROSTERS_LINE_H;
+    I->y0 = ICE_CY - rh / 2 - 1 - vs;
+    I->y1 = ICE_CY + rh / 2 + 1 - vs;
     if (I->y0 < 0) I->y0 = 0;
     if (I->y1 > h) I->y1 = h;
-    return I->y0 < I->y1 && ((want & 2) || I->lined);
+    return I->y0 < I->y1 && (I->pic || I->lined);
 }
 
 /* the pixel of the rink at plane B's (rx, ry), which shows colour index ci of the rink (its plane's or the backdrop's, nothing in
@@ -529,25 +546,25 @@ static int ice_pixel(const struct ice *I, int want, int rx, int ry, int ci, uint
     const struct rosters_full *F = I->F;
     int ax = rx, ay = ry;                                /* (the plane's own place: the reverse angle's rink is turned, the plane is not) */
     if (I->rev) rx = 2 * ICE_CX - 1 - rx, ry = 2 * ICE_CY - 1 - ry;
-    int dx = rx - (ICE_CX - F->ice_rw / 2), dy = ry - (ICE_CY - F->ice_rh / 2);
-    int inside = (want & 2) && dx >= 0 && dx < F->ice_rw && dy >= 0 && dy < F->ice_rh;
+    int dx = rx - (ICE_CX - I->rw / 2), dy = ry - (ICE_CY - I->rh / 2);
+    int inside = I->pic && dx >= 0 && dx < I->rw && dy >= 0 && dy < I->rh;
     int lrow = I->lined && ry >= ICE_CY - ROSTERS_LINE_H / 2 && ry < ICE_CY + ROSTERS_LINE_H / 2 && rx >= LINE_L && rx <= LINE_R;
-    int ox = F->ice_rw / 2 - F->ice_w / 2, oy = F->ice_rh / 2 - F->ice_h / 2;   /* (the game's own centre ice in the picture) */
-    int own = inside && dx >= ox && dx < ox + F->ice_w && dy >= oy && dy < oy + F->ice_h;   /* (all ours) */
+    int ox = I->rw / 2 - F->ice_w / 2, oy = I->rh / 2 - F->ice_h / 2;   /* (the game's own centre ice in the picture) */
+    int own = inside && (I->whole || (dx >= ox && dx < ox + F->ice_w && dy >= oy && dy < oy + F->ice_h));   /* (all ours) */
     int ice = I->isice[ci & 63];
-    if (inside && !I->lined && (own || ice)) {           /* (the game's red line on, through the picture: the game's own centre
+    if (inside && I->ring && !I->lined && (own || ice)) {   /* (the Realistic centre ice only: the game's upright crest covers its line) */           /* (the game's red line on, through the picture: the game's own centre
                                                          * ice covers it, so the rink's line from beside the circle, its
                                                          * 8-pixel pattern, Abdul: 'the centre of the centre ice looks broken') */
         int lc = plane_index(I->v, &I->P, WIDE_FROM_B, LINE_COL + (ax & 7), ay);
         if (lc && reddish(pclayers_unfaded(I->v, lc))) { *out = pclayers_faded(pclayers_unfaded(I->v, lc)); return 1; }
     }
     if (!inside && !lrow) return 0;
-    float ex = (dx + 0.5f - F->ice_rw / 2.0f) / 42, ey = (dy + 0.5f - F->ice_rh / 2.0f) / 34, e = ex * ex + ey * ey;
-    int ring = inside && e > 0.80f && e < 1.13f && !ice;   /* (the game's faceoff circle: ours over it) */
+    float ex = (dx + 0.5f - I->rw / 2.0f) / 42, ey = (dy + 0.5f - I->rh / 2.0f) / 34, e = ex * ex + ey * ey;
+    int ring = I->ring && inside && e > 0.80f && e < 1.13f && !ice;   /* (the game's faceoff circle: ours over it) */
     if (!own && !ring && !lrow && !ice) return 0;        /* (a line: over the picture) */
-    uint32_t c = inside ? F->ice[dy * F->ice_rw + dx] : 0, t = inside && I->text ? F->text[dy * F->ice_rw + dx] : 0;
+    uint32_t c = inside ? I->pic[dy * I->rw + dx] : 0, t = inside && I->text ? F->text[dy * I->rw + dx] : 0;
     if (!(c >> 24) && !(t >> 24) && !own && !ring && !lrow) return 0;   /* (the picture's clear: the ice as it is) */
-    uint32_t o = over(c, I->ice_u, FADE);
+    uint32_t o = over(c, I->ice_u, I->ring && !I->whole ? FADE : 256);   /* (the game's own crest or whole circle in full colour: as solid as the game's) */
     if (t >> 24) o = over(t, o, 256);                    /* (the lettering solid, not faded: Abdul 2026-11-29) */
     if (lrow) {
         int lx = rx - ICE_CX + F->line_w / 2, lp = I->lp;
@@ -575,7 +592,7 @@ void logocolor_present(const mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch
     v = rink_vdp(v);
     if (w > 320) w = 320;
     if (h > 240) h = 240;
-    if (want & 1) logos_present(v, v0, drawn, pic, w, h, pitch);
+    if (want & (1 | 32)) logos_present(v, v0, drawn, pic, w, h, pitch);
     struct ice I;
     if (!ice_now(v, want, h, &I)) return;
     static uint8_t idx[WIDE_MAX_W];

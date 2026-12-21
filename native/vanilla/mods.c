@@ -125,6 +125,7 @@ void score92_present(const mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch) 
 const char *(*pcs_dir_hook)(int k);
 const uint8_t *pcs_frames(int sc, uint16_t fr, uint16_t art_fr, uint16_t *pfr) { (void)sc; (void)fr; (void)art_fr; (void)pfr; return NULL; }
 uint32_t pcs_piece_src(int sc, const uint8_t *piece) { (void)sc; (void)piece; return 0; }
+void pcs_piece_sent(int sc, uint16_t pfr, const uint8_t *piece, uint32_t src, uint16_t ch0, uint16_t count) { (void)sc; (void)pfr; (void)piece; (void)src; (void)ch0; (void)count; }
 void pcs_colours(void) {}
 uint16_t pcs_load_home(uint32_t gfx, uint16_t start) { return DecompressGraphicsPlain(gfx, start); }
 uint16_t pcs_load_fo(uint32_t tiles, uint16_t start) { return DecompressGraphicsPlain(tiles, start); }

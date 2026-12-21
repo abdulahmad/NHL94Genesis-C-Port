@@ -137,6 +137,10 @@ void pcs_fo_full_present(const struct mdrt_vdp *v, uint32_t *pic, int w, int h, 
 int pcs_fo_crest_on(void) { return 0; }
 void pcs_fo_crest_present(const struct mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch) { (void)v; (void)pic; (void)w; (void)h; (void)pitch; }
 void pcs_fo_face_set(int on) { (void)on; }
+void pcs_full_set(int on) { (void)on; }
+int pcs_full_on(void) { return 0; }
+void pcs_full_present(const struct mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch) { (void)v; (void)pic; (void)w; (void)h; (void)pitch; }
+void pcs_full_sides(const struct mdrt_vdp *v, uint32_t *out, int opitch, int M, int w, int h) { (void)v; (void)out; (void)opitch; (void)M; (void)w; (void)h; }
 int pcs_fo_face_on(void) { return 0; }
 void pcs_fo_face_present(const struct mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch) { (void)v; (void)pic; (void)w; (void)h; (void)pitch; }
 int pcs_fo_face_at(const struct mdrt_vdp *v, int e, int x, int y) { (void)v; (void)e; (void)x; (void)y; return -1; }

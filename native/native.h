@@ -165,6 +165,10 @@ int pcs_fo_full_on(void);                   /* RULE_FACEOFF_PC 2: the close-up's
 void pcs_fo_full_present(const struct mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch);
 int pcs_fo_crest_on(void);                  /* RULE_FACEOFF_PC 2: the close-up's crest in full colour (mods/pcsprites/host/pcsprites.c) */
 void pcs_fo_crest_present(const struct mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch);
+void pcs_full_set(int on);                 /* the Game page's Colours: 1 the PC sprites' jerseys in their NHL 95 PC colours (mods/pcsprites/host/pcsprites.c) */
+int pcs_full_on(void);
+void pcs_full_present(const struct mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch);
+void pcs_full_sides(const struct mdrt_vdp *v, uint32_t *out, int opitch, int M, int w, int h);
 void pcs_fo_face_set(int on);               /* the Game page's Close-up faces: 0 the cartridge's, 1 NHL 95 PC's (mods/pcsprites/host/pcsprites.c) */
 int pcs_fo_face_on(void);                    /* (on, and the close-up has its PC face data: RULE_FACEOFF_PC) */
 void pcs_fo_face_present(const struct mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch);
@@ -292,7 +296,9 @@ struct rosters_full {
     uint32_t logo[ART_LOGO * ART_LOGO], ice[ROSTERS_FULL_ICE];   /* ARGB; ice: ice_rw x ice_rh, centred on the game's centre ice */
     uint32_t text[ROSTERS_FULL_ICE];                              /* (the arena's name round it: as ice, art/ice/text) */
     uint32_t line[ROSTERS_LINE_W * ROSTERS_LINE_H];               /* (the season's centre red line, art/ice/line: line_w x 6) */
+    uint32_t crest[ROSTERS_FULL_ICE];                             /* (the game's own crest in full colour, ice_w x ice_h: art/logos/crest or turned) */
     int ice_w, ice_h, ice_rw, ice_rh, has_logo, has_ice, has_text, line_w; /* (ice_w x ice_h: the game's own centre ice, ice_px) */
+    int has_crest, ice_whole;                                     /* (ice_whole: the game's centre ice is the set's whole circle) */
 };
 const struct rosters_full *rosters_full_colour(int team, uint64_t *gen);
 #define ART_PHOTO_BYTES (8 + 2 + 36 * 24)

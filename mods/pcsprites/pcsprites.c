@@ -79,9 +79,11 @@ static struct {
     uint8_t *focrf;                        /* (optional: each jersey's full-colour crest, RULE_FACEOFF_PC 2: pcs_fo_crest) */
     uint8_t *foface;                       /* (optional: NHL 95 PC's face shading on the close-up's takers: pcs_fo_face) */
     uint8_t *focol;                        /* (optional: each jersey's NHL 95 PC colours $80-$BF, r g b: pcs_fo_full) */
+    uint8_t *frpc, *boxpc, *bnuppc;        /* (optional: each frame's NHL 95 PC picture, the box men's and the stand-up bench men's chars
+                                            * as NHL 95 PC colours: the Colours row's full colour, pcs_full_*) */
     uint8_t *bnup, *bnups, *bnupl;         /* (optional: the stand-up bench men per template, their pieces, each frame's tiles: pcs_arena_draw) */
     size_t nteams_b, nalts_b, njname_b, nalut_b, nanthem_b, nacrest_b, ntpl_b, nlut_b, nilut_b, nfolut_b, nclut_b, ncrest_b, nbox_b, nboxc_b, ncrowd_b,
-           ngeom_b, nlst_b, npool_b, nbanks_b, nfo_b, nfomap_b, nfocr_b, nfopak_b, nfolog_b, nfojt_b, nfocrf_b, nfoface_b, nfocol_b, nbnup_b, nbnups_b, nbnupl_b;
+           ngeom_b, nlst_b, npool_b, nbanks_b, nfo_b, nfomap_b, nfocr_b, nfopak_b, nfolog_b, nfojt_b, nfocrf_b, nfoface_b, nfocol_b, nfrpc_b, nboxpc_b, nbnuppc_b, nbnup_b, nbnups_b, nbnupl_b;
     uint8_t **img;                 /* per base template: its tiles laid out (the window), and per piece where its tiles start */
     uint32_t *imgn, **off;
 } D;
@@ -132,7 +134,7 @@ static int inc_value(const char *dir, const char *name)
 static void unload(void)
 {
     uint8_t **all[] = { &D.teams, &D.alts, &D.jname, &D.alut, &D.anthem, &D.acrest, &D.tpl, &D.lut, &D.ilut, &D.folut, &D.clut, &D.crest, &D.box, &D.boxc,
-                        &D.crowd, &D.geom, &D.lst, &D.pool, &D.banks, &D.fo, &D.fomap, &D.focr, &D.fopak, &D.folog, &D.fojt, &D.focrf, &D.foface, &D.focol,
+                        &D.crowd, &D.geom, &D.lst, &D.pool, &D.banks, &D.fo, &D.fomap, &D.focr, &D.fopak, &D.folog, &D.fojt, &D.focrf, &D.foface, &D.focol, &D.frpc, &D.boxpc, &D.bnuppc,
                         &D.bnup, &D.bnups, &D.bnupl };
     for (unsigned i = 0; i < sizeof all / sizeof all[0]; i++) { free(*all[i]); *all[i] = NULL; }
     if (D.img) for (int t = 0; t < D.nbase; t++) { free(D.img[t]); free(D.off[t]); }
@@ -167,7 +169,8 @@ static int load(const char *dir)
         { "pcsfo.bin", &D.fo, &D.nfo_b, 0 }, { "pcsfomap.bin", &D.fomap, &D.nfomap_b, 0 }, { "pcsfocr.bin", &D.focr, &D.nfocr_b, 0 }, { "pcsfopak.bin", &D.fopak, &D.nfopak_b, 0 },
         { "pcsfolog.bin", &D.folog, &D.nfolog_b, 0 }, { "pcsfojt.bin", &D.fojt, &D.nfojt_b, 0 },
         { "pcsfocrf.bin", &D.focrf, &D.nfocrf_b, 0 }, { "pcsfoface.bin", &D.foface, &D.nfoface_b, 0 },
-        { "pcsfocol.bin", &D.focol, &D.nfocol_b, 0 },
+        { "pcsfocol.bin", &D.focol, &D.nfocol_b, 0 }, { "pcsfrpc.bin", &D.frpc, &D.nfrpc_b, 0 },
+        { "pcsboxpc.bin", &D.boxpc, &D.nboxpc_b, 0 }, { "pcsbnuppc.bin", &D.bnuppc, &D.nbnuppc_b, 0 },
         { "pcsilut.bin", &D.ilut, &D.nilut_b, 0 },
         { "pcsbnup.bin", &D.bnup, &D.nbnup_b, 0 }, { "pcsbnups.bin", &D.bnups, &D.nbnups_b, 0 }, { "pcsbnupl.bin", &D.bnupl, &D.nbnupl_b, 0 },
     };
@@ -273,6 +276,8 @@ static int have(void)
 const char *pcs_status(void) { have(); return D.why; }
 
 static int on(void) { return RULE(RULE_PCSPRITES) && have(); }
+static int fr_have(void);
+static void full_note(unsigned c, const uint8_t *bytes, const uint8_t *pc, int side);
 
 /* ---- a team's jersey (PcsJersey, PcsPick) ---- */
 
@@ -403,7 +408,9 @@ static void box_load(void)
             continue;
         }
         const uint8_t *b = D.box + (size_t)s.tpl * 14 * 32;
+        uint8_t sent[14 * 32];
         for (int i = 0; i < 8 * 16; i++) vdp_data((uint16_t)be16(b + 2 * i));   /* side view: 8 chars as they are */
+        memcpy(sent, b, 8 * 32);
         b += 8 * 32;
         const uint8_t *c = D.boxc;
         for (int i = 0; i < 6 * 16; i++) {                /* front view: the crest's pixels through the jersey's table */
@@ -414,7 +421,10 @@ static void box_load(void)
                 out = (uint16_t)(out | v << (12 - 4 * p));
             }
             vdp_data(out);
+            sent[8 * 32 + 2 * i] = (uint8_t)(out >> 8); sent[8 * 32 + 2 * i + 1] = (uint8_t)out;
         }
+        if (fr_have() && D.boxpc && D.nboxpc_b >= 14 * 64)   /* (the Colours row's full colour: each char's NHL 95 PC colours) */
+            for (int k = 0; k < 14; k++) full_note(PCS_BOX_VRAM + (unsigned)(side * 14 + k), sent + k * 32, D.boxpc + k * 64, side);
     }
     g.disflags = saved;
 }
@@ -555,6 +565,7 @@ static const uint8_t bench_goal_pc[32 * 16] = {
     0xFF,0xFF,0xFF,0xFF,0xFF,0x08,0x08,0x08,0x08,0x08,0x08,0xFF,0xFF,0xFF,0xFF,0xFF,
     0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,
 };
+static int bench_side;                            /* the bench being built: 0 home (bench_comp's chars noted for the full colour) */
 static const uint8_t *bench_goal;                 /* the goalie's chars (as the man's 8: down, then across) for the bench being built; NULL none */
 static int gk_pose, gk_fr, gk_tk;                  /* his pads: pose 0 / 1 (B), AdamCatalyst's cycle of 10 frames of 5 PC ticks */
 static const uint8_t gk_poses[10] = { 0, 1, 1, 0, 1, 1, 1, 1, 0, 1 };
@@ -613,6 +624,20 @@ static int bench_px(const uint8_t *man, int k, int mx, int my, int mk, int kind,
     return (mx & 1) ? b & 15 : b >> 4;
 }
 
+/* the same pixel as an NHL 95 PC colour (bench_man_pc, the backup goalie's gk_pc): the Colours row's full colour; 0xFF none */
+static int bench_pcv(int k, int mx, int my, int mk, int kind)
+{
+    if (k == mk && kind == 1 && bench_bottle(mx, my)) return 0xFF;
+    int goal = k == 8 && bench_goal;
+    if (!goal && my == 30 && RULE(RULE_BENCHSTAFF)) return 0xFF;
+    if (k == mk && my >= 2 && my <= 7 && mx >= 8 && mx <= 12) {
+        if (kind == 2) mx = 20 - mx;
+        else if (kind == 3) { if (my > 2) my--; else if (k) return 0xFF; }
+    }
+    if (mx < 0 || mx > 15 || my < 0 || my > 31) return 0xFF;
+    return goal ? gk_pc(mx, my, gk_pose) : bench_man_pc[my * 16 + mx];
+}
+
 static int bench_light(const struct side *s)
 {
     int best = 1, bl = -1;
@@ -632,6 +657,8 @@ static void bench_man_row(const uint8_t *man, int bx, int by, int rev, int k, in
 static void bench_comp(const uint8_t *bg, int by0, int bx, int rev, const uint8_t *man, const uint8_t *lut, uint16_t ch, int mk, int kind, int light)
 {
     int ice = rev ? 0 : 1, col = bx >> 3;
+    uint8_t sent[32], pcv[64];
+    memset(pcv, 0xFF, sizeof pcv);
     Vmaddr((uint16_t)(ch << 5));
     for (int y = 0; y < 8; y++) {
         int by = by0 + y;
@@ -650,14 +677,16 @@ static void bench_comp(const uint8_t *bg, int by0, int bx, int rev, const uint8_
             uint8_t mr[8];
             const uint8_t *src = (k == 8 && bench_goal) ? bench_goal : man;
             bench_man_row(src, bx, by, rev, k, mk, kind, light, mr);
-            for (int x = 0; x < 8; x++) if (mr[x]) pix[x] = mr[x];
+            for (int x = 0; x < 8; x++)
+                if (mr[x]) { pix[x] = mr[x]; pcv[y * 8 + x] = (uint8_t)bench_pcv(k, rev ? bx + x : 15 - (bx + x), my, mk, kind); }
         }
         uint16_t w = 0;
         for (int x = 0; x < 8; x++) {
             w = (uint16_t)(w << 4 | pix[x]);
-            if ((x & 3) == 3) { vdp_data(w); w = 0; }
+            if ((x & 3) == 3) { vdp_data(w); sent[y * 4 + (x >> 2) * 2] = (uint8_t)(w >> 8); sent[y * 4 + (x >> 2) * 2 + 1] = (uint8_t)w; w = 0; }
         }
     }
+    if (fr_have()) full_note(ch, sent, pcv, bench_side);    /* (the Colours row's full colour: each man's NHL 95 PC colours) */
 }
 
 /* one class's char of one bench, with man mk moving (kind; 0 = still) */
@@ -668,6 +697,7 @@ static void bench_one(int side, int k, int mk, int kind)
     uint32_t tiles = rev ? ART(RevRinkTiles) : ART(Rinktiles);
     if (!side_now(side, &sd) || bench_t[rev][k] >= m16(tiles)) return;
     bench_goal = bench_goalie(D.box + (size_t)sd.tpl * 14 * 32);
+    bench_side = side;
     bench_comp(rom_ptr(tiles + 2 + (uint32_t)bench_t[rev][k] * 32), bench_y[k], bench_x(rev, k), rev, D.box + (size_t)sd.tpl * 14 * 32,
                sd.lut, bench_ch[side][k], mk, kind, bench_light(&sd));
 }
@@ -1000,6 +1030,70 @@ const uint8_t *pcs_fo_face(uint16_t *start)
     return &fo_face[0][0];
 }
 
+/* ---- the jerseys in full colour (the Game page's Colours: full colour, Abdul 2026-12-21: "native port should definitely default
+ * to full color rendering for everything ... all of the jersey templates") ----
+ * The cartridge's chars stay the template's (16 colours a team, NHL 95 PC's jersey parts merged into its slots: the Genesis colours,
+ * as the ROM draws them). pcsfrpc.bin (the ROM's gen7.py) has each frame's NHL 95 PC picture as the templates were cut from it, at
+ * the frame's hotspot. As addframe2 sends a piece's tiles (pcs_piece_sent), each char it fills is noted with the frame, the char's
+ * place in the frame and the side, with a hash of the bytes sent; the picture (mods/pcsprites/host pcs_full_present) traces each
+ * sprite pixel to its char, checks the char still holds those bytes (video RAM is the truth: a char written since by anything else
+ * is left alone), and gives a jersey pixel ($90-$BF, the jersey's own 48 colours) the jersey's NHL 95 PC colour (pcsfocol.bin).
+ * Skin, sticks, black, the crest and the referee stay the cartridge's (the Skin tones row draws the faces). Nothing of the game's. */
+#define FR_CHARS 2048
+static struct pcs_fchar fch[FR_CHARS];
+static int fr_have(void) { return D.frpc && D.nfrpc_b >= 6 && !memcmp(D.frpc, "PCFR", 4) && D.focol && D.nfocol_b >= (size_t)D.njerseys * 192; }
+uint32_t pcs_tile_hash(const uint8_t *b)
+{
+    uint32_t h = 2166136261u;
+    for (int i = 0; i < 32; i++) h = (h ^ b[i]) * 16777619u;
+    return h | 1;                                         /* (0: never noted) */
+}
+/* frame fr's NHL 95 PC picture: its pixels (w x h, 0xFF clear) and its hotspot, NULL none */
+static const uint8_t *full_pic(unsigned fr, int *xo, int *yo, int *w, int *h)
+{
+    unsigned n = be16(D.frpc + 4);
+    if (fr >= n || 6 + (size_t)(n + 1) * 4 > D.nfrpc_b) return NULL;
+    uint32_t o = (uint32_t)be16(D.frpc + 6 + fr * 4) << 16 | be16(D.frpc + 8 + fr * 4);
+    if ((size_t)o + 8 > D.nfrpc_b) return NULL;
+    const uint8_t *r = D.frpc + o;
+    *xo = (int16_t)be16(r); *yo = (int16_t)be16(r + 2); *w = be16(r + 4); *h = be16(r + 6);
+    if (!*w || !*h || (size_t)o + 8 + (size_t)*w * *h > D.nfrpc_b) return NULL;
+    return r + 8;
+}
+/* char c given these 32 bytes, its pixels these NHL 95 PC colours (NULL: none of ours), of side's jersey */
+static void full_note(unsigned c, const uint8_t *bytes, const uint8_t *pc, int side)
+{
+    struct pcs_fchar *f = &fch[c & (FR_CHARS - 1)];
+    f->hash = pc && bytes ? pcs_tile_hash(bytes) : 0;
+    f->side = (uint8_t)side;
+    if (pc) memcpy(f->pc, pc, 64);
+}
+void pcs_piece_sent(int sc, uint16_t pfr, const uint8_t *piece, uint32_t src, uint16_t ch0, uint16_t count)
+{
+    if (!on() || !fr_have()) return;
+    int h = (piece[7] & 3) + 1, side = sc >= 6, xo = 0, yo = 0, w = 0, hh = 0;   /* (PCS_SC_GLOVES: the home side) */
+    int16_t xx = (int16_t)be16(piece), yy = (int16_t)be16(piece + 2);
+    const uint8_t *pic = full_pic(pfr, &xo, &yo, &w, &hh);
+    for (int i = 0; i < count; i++) {
+        uint8_t pc[64];
+        int x0 = xx + (i / h) * 8 + xo, y0 = yy + (i % h) * 8 + yo;
+        for (int p = 0; p < 64; p++) {
+            int x = x0 + (p & 7), y = y0 + (p >> 3);
+            pc[p] = pic && x >= 0 && y >= 0 && x < w && y < hh ? pic[y * w + x] : 0xFF;
+        }
+        full_note(ch0 + (unsigned)i, rom_far(src + (uint32_t)i * 32), pic ? pc : NULL, side);
+    }
+}
+const struct pcs_fchar *pcs_full_chars(void) { return on() && fr_have() ? fch : NULL; }
+/* side s's jersey (as the game has it now): its NHL 95 PC colour v ($80-$BF) -> 0xFFRRGGBB, 0 none */
+uint32_t pcs_side_colour(int s, int v)
+{
+    struct side sd;
+    if (s < 0 || s > 1 || v < 0x80 || v > 0xBF || !fr_have() || !side_now(s, &sd) || sd.jersey >= D.njerseys) return 0;
+    const uint8_t *c = D.focol + (size_t)sd.jersey * 192 + (size_t)(v - 0x80) * 3;
+    return 0xFF000000u | (uint32_t)c[0] << 16 | (uint32_t)c[1] << 8 | c[2];
+}
+
 /* RULE_FACEOFF_PC 2, the whole close-up in full colour (Abdul 2026-12-19: "stored as the full colour expanded sprite", not made per
  * template): his face-off map itself, each pixel's NHL 95 PC colour number (pcsfolog.bin), drawn in the taker's jersey's own NHL 95
  * PC colours (pcsfocol.bin). The cartridge's tiles stay as they are (the picture without this layer: each colour in the template's
@@ -1209,11 +1303,15 @@ int pcs_arena_draw(uint8_t **sat, uint16_t *link)
         uint16_t saved = g.disflags;
         g.disflags |= HI(dfng);
         Vmaddr((uint16_t)(g.arenaanimchars * 32));
+        unsigned sentc = g.arenaanimchars;                /* (the char each tile goes to: one after another) */
         for (; l + 3 < le; l += 4) {                      /* (runs: bench, first cartridge tile, count) */
             int side = l[0] != 0;
             for (int t = l[1]; t < l[1] + l[2]; t++) {
                 const uint8_t *b = ok[side] && t < PCS_BNUP_TILES ? D.bnup + ((size_t)sd[side].tpl * PCS_BNUP_TILES + (size_t)t) * 32 : NULL;
                 for (int k = 0; k < 16; k++) vdp_data(b ? (uint16_t)be16(b + 2 * k) : 0);
+                if (fr_have() && b && D.bnuppc && D.nbnuppc_b >= (size_t)PCS_BNUP_TILES * 64)   /* (the Colours row's full colour) */
+                    full_note(sentc, b, D.bnuppc + (size_t)t * 64, side);
+                sentc++;
             }
         }
         g.disflags = saved;

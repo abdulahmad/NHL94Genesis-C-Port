@@ -596,7 +596,7 @@ void addframe2(int16_t x, int16_t y, struct SpriteHead *o, struct Vid *v)
     int16_t d5;
     uint16_t art_fr = fr;                                     /* (a player lying bleeding: NHLPA 93's injured frames, fight.c) */
     if (spr_sc >= 0 && spr_sc < 12 && fr >= SYM_SPFinjury1 && fr < SYM_SPFinjury1 + 12 && fight_bleeding(sortobj((uint16_t)spr_sc))) art_fr = (uint16_t)(FIGHT_BLEED_ART + fr - SYM_SPFinjury1);
-    uint16_t pfr;
+    uint16_t pfr = 0;
     const uint8_t *pcs = pcs_frames(spr_sc, fr, art_fr, &pfr);   /* (RULE_PCSPRITES: his team's jersey template, mods/pcsprites/pcsprites.c) */
     if (pcs) {
         unsigned idx = pfr * 2u;
@@ -629,6 +629,7 @@ void addframe2(int16_t x, int16_t y, struct SpriteHead *o, struct Vid *v)
                 d3 = (uint16_t)(d3 + prev_count);
                 if (!pcs) src = tiles + ((int32_t)(int16_t)tile << 5);
                 dma_entry(v, src, (uint16_t)(count << 4), (uint16_t)((d3 + o->VRchar) << 5));
+                if (pcs) pcs_piece_sent(spr_sc, pfr, a2, src, (uint16_t)(d3 + o->VRchar), count);   /* (the jerseys in full colour: mods/pcsprites) */
             }
             prev_tile = tile;
             prev_src = src;

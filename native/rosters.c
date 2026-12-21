@@ -164,6 +164,10 @@ struct team {
      * game's centre ice): drawn over the game's own, pixel for pixel, blended into what is behind them (logocolor.c) */
     uint32_t logo_rgba[ART_LOGO * ART_LOGO], ice_rgba[ICE_MAX];
     int has_logo_rgba, has_ice_rgba, ice_rgba_w, ice_rgba_h;
+    /* its centre ice crest in full colour, the game's own crest's size and place (art/logos/crest/ABBR.png, or art/logos/turned
+     * with the turned crest: NHL9XStudio tools/league-logos.py makes them with the crests): the Colours row's full colour */
+    uint32_t crest_rgba[ICE_MAX];
+    int has_crest_rgba;
     /* the arena's name round its centre ice (art/ice/text/ABBR.png, as big as ice/rgba) and the season's centre red line
      * (art/ice/line/ABBR.png, up to 256 x 4, centred on the centre dot): the Centre ice arena text and Centre red line options */
     uint32_t ice_text[ICE_MAX], ice_line[ROSTERS_LINE_W * ROSTERS_LINE_H];
@@ -1091,6 +1095,14 @@ static int read_art(const char *dir, struct folder *L)
             T->has_ice = 1;
             T->ice_full = rosters_ice_whole(ik);
         }
+        T->has_crest_rgba = 0;
+        if (T->has_ice && !T->ice_full && T->ice_w * T->ice_h <= ICE_MAX) {   /* (the crest in full colour: the game's own crest's size) */
+            if ((r = art_png(dir, strcmp(ik, "ice/turned") ? "logos/crest" : "logos/turned", T->abbr, &p, 0, 0)) < 0) return -1;
+            if (r) {                                      /* (another size: not this crest's, left out) */
+                if (p.width == T->ice_w && p.height == T->ice_h) { memcpy(T->crest_rgba, p.rgba, sizeof(uint32_t) * (size_t)(T->ice_w * T->ice_h)); T->has_crest_rgba = 1; }
+                mdrt_png_free(&p);
+            }
+        }
         if ((r = art_png(dir, "logos/rgba", T->abbr, &p, ART_LOGO, ART_LOGO)) < 0) return -1;
         if (r) { memcpy(T->logo_rgba, p.rgba, sizeof(uint32_t) * ART_LOGO * ART_LOGO); T->has_logo_rgba = 1; mdrt_png_free(&p); }
         if ((r = art_png(dir, "ice/rgba", T->abbr, &p, 0, 0)) < 0) return -1;
@@ -1118,7 +1130,7 @@ static void full_colour(const struct folder *L, struct tables *T)
     const struct romsrc *cs = cart_src();
     for (int t = 0; t < L->teams; t++) {
         const struct team *M = &L->t[t];
-        if (!M->has_logo_rgba && !M->has_ice_rgba) continue;
+        if (!M->has_logo_rgba && !M->has_ice_rgba && !M->has_crest_rgba) continue;
         if (!T->full && !(T->full = calloc(ROSTERS_MAX, sizeof *T->full))) return;
         struct rosters_full *F = &T->full[t];
         uint16_t pal[16];
@@ -1141,6 +1153,12 @@ static void full_colour(const struct folder *L, struct tables *T)
             F->has_ice = 1;
             if ((F->has_text = M->has_ice_text)) memcpy(F->text, M->ice_text, sizeof(uint32_t) * (size_t)(M->ice_rgba_w * M->ice_rgba_h));
             if ((F->line_w = M->ice_line_w)) memcpy(F->line, M->ice_line, sizeof(uint32_t) * (size_t)(F->line_w * ROSTERS_LINE_H));
+            F->ice_whole = M->ice_full;
+        }
+        if (M->has_crest_rgba && M->ice_w * M->ice_h <= ROSTERS_FULL_ICE) {   /* (the game's own crest in full colour: over its own cells) */
+            memcpy(F->crest, M->crest_rgba, sizeof(uint32_t) * (size_t)(M->ice_w * M->ice_h));
+            if (!F->has_ice) { F->ice_w = M->ice_w; F->ice_h = M->ice_h; }
+            F->has_crest = F->ice_w == M->ice_w && F->ice_h == M->ice_h;
         }
     }
 }
