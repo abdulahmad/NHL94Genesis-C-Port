@@ -15,3 +15,6 @@ sprites on (the Recommended preset, drawn from their own templates) it has no ef
 - `host/glovefix.h`: its Game page switch and those two calls.
 - `host/glovefix_pixels.inc`: the ROM mod's list as C, made by `gen_pixels.py`.
 - `gen_pixels.py`: `python3 -I mods/glovefix/gen_pixels.py ../NHL94Genesis/mods/glovefix/pixels.txt` remakes the .inc from the ROM's list.
+
+The writer in `host/glovefix.c` also carries the Black eyes row's list (mods/eyefix/): each list its own switch, the stock bytes
+with every list that is on applied in turn.
