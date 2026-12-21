@@ -291,6 +291,7 @@ static uint32_t full_plane_px(const mdrt_vdp *v, int x, int y, const struct pcs_
 void pcs_full_present(const mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch)
 {
     const struct pcs_fchar *fc = pcs_full_chars();
+    if (pclayers_vdp()) v = pclayers_vdp();               /* (without the cartridge's men an extension's own pictures replace) */
     if (!fc || !SDL_AtomicGet(&full_row) || w > 320 || h > 240 || !(v->s.reg[1] & 0x40)) return;
     full_check(v, fc);
     static uint8_t ent[320 * 240], idx[320 * 240], wh[320 * 240];
@@ -312,6 +313,7 @@ void pcs_full_sides(const mdrt_vdp *vdp, uint32_t *out, int opitch, int M, int w
     const struct pcs_fchar *fc = pcs_full_chars();
     if (!fc || !SDL_AtomicGet(&full_row) || M <= 0 || M > 64 || !(vdp->s.reg[1] & 0x40) || pclayers_fade_now.black) return;
     const mdrt_vdp *v = pclayers_sides_vdp();
+    if (!v) v = pclayers_vdp();                           /* (as wide_frame draws them: without the men an extension replaced) */
     if (!v) v = vdp;
     full_check(v, fc);
     unsigned sat = (unsigned)(mdrt_vdp_reg(v, 5) & (mdrt_vdp_width(v) == 320 ? 0x7E : 0x7F)) << 9;

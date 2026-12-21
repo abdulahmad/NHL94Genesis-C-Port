@@ -1293,7 +1293,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--ice-text")) logocolor_ice_text(1);   /* (its Centre ice arena text) */
         else if (!strcmp(argv[i], "--ice-line")) logocolor_ice_line(1);   /* (its Centre red line: Realistic) */
         else if (!strcmp(argv[i], "--full-logos")) logocolor_set(1);   /* (the Game page's Full-colour logos) */
-        else if (!strcmp(argv[i], "--colours")) { logocolor_colours(1); pcs_full_set(1); }   /* (the Game page's Colours: full colour) */
+        else if (!strcmp(argv[i], "--colours")) logocolor_colours(1);   /* (the Game page's Colours: full colour) */
         else if (!strcmp(argv[i], "--pc-full-colour")) pcs_full_set(1);   /* (its PC sprites' jerseys alone) */
         else if (!strcmp(argv[i], "--pc-bench-floor")) benchfloor_set(1);
         else if (!strcmp(argv[i], "--puck-shadow")) puckshadow_set(1);   /* (the Game page's Puck shadow: the players' shadow colour) */

@@ -1325,8 +1325,7 @@ static void roster_rows(const char *dir)
  * PC sprites' jerseys in their NHL 95 PC colours (mods/pcsprites/host) */
 static void colours_apply(int value)
 {
-    logocolor_colours(value);
-    pcs_full_set(value);
+    logocolor_colours(value);                            /* (the jerseys too: logocolor.c) */
 }
 
 static void fixes_from_rows(void)

@@ -41,7 +41,9 @@ void logocolor_set(int v) { set_bit(1, v); }
 void logocolor_ice(int v) { set_bit(2, v); }
 void logocolor_ice_text(int v) { set_bit(4, v); }
 void logocolor_ice_line(int v) { set_bit(8, v); }
-void logocolor_colours(int v) { set_bit(16 | 32, v); }
+/* the Colours row: and the PC sprites' jerseys in their NHL 95 PC colours (mods/pcsprites/host), here so that an extension with
+ * its own logocolor.c, whose men and benches are its own pictures, leaves them out */
+void logocolor_colours(int v) { set_bit(16 | 32, v); pcs_full_set(v); }
 int logocolor_colours_on(void) { return (__atomic_load_n(&on, __ATOMIC_RELAXED) & 32) != 0; }
 
 static uint64_t key_of(const uint8_t b[32])
