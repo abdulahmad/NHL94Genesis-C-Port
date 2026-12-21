@@ -85,6 +85,8 @@ FEATURES = [
     {'name': 'score box logos', 'on': ['--score-box-full'], 'keys': ['score_box_logos'],   # (the full-colour logos over the game's own, with
      'not': {v: "the cartridge shows no score box there (it comes back with play)" for v in ('penalty', 'pause', 'replay', 'reverse')}},   #  score box 92 on: mods/scorebox92/host)
     {'name': 'pc sprites', 'on': ['--rule', 'pc_sprites=1'], 'keys': ['pc_sprites']},
+    {'name': 'colours', 'on': ['--colours'], 'keys': ['picture_colours']},   # (full colour: the logos, the centre ice (a roster set's art/*/rgba)
+                                                                           #  and the PC sprites' jerseys, men and box men: logocolor.c, mods/pcsprites/host)
     {'name': 'bench goalie', 'on': ['--rule', 'bench_staff=1'], 'keys': ['bench_staff'],   # (the last bench man
      'not': {'pause': SIDE, 'penalty': SIDE, 'play 4:3': 'no bench in view in the 4:3 play frames',
              'reverse fades': "the widened bench's dark stairs at the screen's foot: black on the cartridge too mid-fade"}, 'edge': True},                                              #  as the backup goalie: needs the pcs data)

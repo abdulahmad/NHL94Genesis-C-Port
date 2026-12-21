@@ -13,6 +13,11 @@ void logocolor_ice(int on);
 void logocolor_ice_text(int on);
 /* the Game page's "Centre red line" Realistic: with it, the season's own centre red line (art/ice/line) in place of the game's */
 void logocolor_ice_line(int on);
+/* the Game page's Colours (full colour, Abdul 2026-12-21): the roster set's logos in full colour, and the game's own centre ice crest
+ * as the set has it in full colour (art/logos/crest or art/logos/turned at the crest's size and place, art/ice/rgba for the whole
+ * circle); either is on with the logos' and the Realistic rows' own bits too */
+void logocolor_colours(int on);
+int logocolor_colours_on(void);       /* (1: the Colours row is at full colour: an extension's own logo row has nothing left to do) */
 
 /* the frame pic (w x h, ARGB, rows pitch apart) with the roster set's full-colour logos and centre ice; nothing to the game */
 void logocolor_present(const mdrt_vdp *v, uint32_t *pic, int w, int h, int pitch);

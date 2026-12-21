@@ -201,7 +201,16 @@ on or off, and each machine in an online game can set it for itself. Nothing of 
   set has them, 16 x 16 at the game's own pixels in all their colours, over the game's Genesis-colour tiles wherever the screen
   shows them, faded with the game (mods/scorebox92/host/scorebox92.c `score92_present`). *Genesis colours* is the cartridge's
   picture, where a colour none of the team's, crowd's or rink's palette lines has is lost (Florida's navy and tan). *full colour*
-  in Recommended. Headless: `--score-box-full`.
+  in every preset and to start (Abdul 2026-12-21). Headless: `--score-box-full`.
+- **Colours** (picture only, each machine its own; *full colour* to start and in Recommended, *Genesis colours* in Cartridge and
+  Sega CD): *full colour* draws what the cartridge has in 16 colours in the roster set's own full colour, over the game's tiles
+  (Abdul 2026-12-21: "native port should definitely default to full color rendering for everything"): the team logos (menus,
+  scoreboard: art/logos/rgba), the centre ice crest (art/logos/crest, art/logos/turned with the turned crest, art/ice/rgba with the
+  whole circle: the game's own crest's size and place, native/logocolor.c), and with PC player sprites every jersey colour of the
+  skaters, goalies, penalty box men and bench men in its NHL 95 PC colour where the jersey template merged NHL 95 PC's parts into its
+  16 slots (the ROM build's pcsfrpc.bin, pcsboxpc.bin, pcsbnuppc.bin and pcsfocol.bin; mods/pcsprites/host `pcs_full_present`).
+  *Genesis colours* is what a real cartridge shows (the NHL 94 Genesis ROM's mods): for testing against the ROM. The Score box
+  logos, Face-off close-up and Colour player photos rows choose their own. Headless: `--colours` (`--pc-full-colour`: the jerseys alone).
 - **PC player sprites**: the players in NHL 95 PC's pictures, as the NHL 94 Genesis ROM's pcsprites mod draws them on a real
   cartridge (mods/pcsprites/pcsprites.c, the ROM's src/pcsprites/pcs94.asm in C): each jersey in one of a few shared jersey templates with its
   own 15 colours, a crest sprite per player in the jersey's colours, the penalty box men, the face off's close-up and the benches in
