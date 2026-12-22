@@ -4,7 +4,8 @@
  * (play, the instant replay and its reverse angle, the pause and penalty screens, their fades) are 240 lines: 8 more of the
  * rink above and 8 below, and as wide as a 4:3 screen of square pixels needs (320), or a 16:9 one (426). The VDP is drawn
  * again in its 30 row mode (V30) from a copy: plane B (the rink) and the rink's sprites 8 lower (0 to 16, and sideways, where
- * that keeps the frame inside the rink's picture: ext_square_bounds), plane A's and the window's overlays at their gaps to their
+ * that keeps the frame inside the rink's picture: ext_square_bounds, else the cartridge's 384 pixel map, past which a 16:9
+ * frame's sides are black), plane A's and the window's overlays at their gaps to their
  * own edge (the top ones where they are, the bottom ones 16 lower), the sprites inside them with them, the off-screen arrows at
  * their edges. The pause and penalty screens: all 8 lower, black bars above and below. Every layer of ours then draws on the taller picture from the copy, as on the cartridge's.
  * Only the picture: the game is not changed (but for the wide view's 320 rink, which the 4:3 picture needs as 16:9 does). */

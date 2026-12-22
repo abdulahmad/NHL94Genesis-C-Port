@@ -10,6 +10,8 @@
 #include "view.h"
 #include "xbank.h"
 #include "game.h"
+#include "rom.h"
+#include "rosters.h"
 
 #define T SQUARE_TOP
 #define SPLIT 14                /* plane A's rows from here down are the bottom overlays (the clock and score boxes...): 16 lower */
@@ -173,11 +175,25 @@ static int16_t ent_dx[80], ent_dy[80];                   /* (each sprite table e
 static int sign11(int x) { x &= 0x7FF; return x >= 1024 ? x - 2048 : x; }
 static int sign10(int x) { x &= 0x3FF; return x >= 512 ? x - 1024 : x; }
 static int clampi(int x, int lo, int hi) { return lo > hi ? (lo + hi) / 2 : x < lo ? lo : x > hi ? hi : x; }
+static int map_w;                                         /* (the cartridge's map's width the frame keeps to: 0 when the extension's picture is drawn) */
+/* the cartridge's rink map's width in pixels: its header's cells a row (48: 384 pixels, plane B's columns 0 to 47; the plane's
+ * 48 to 63 are never written, so a frame wider than the map, the 426 of 16:9, saw stale tiles past it: make squareviewcheck
+ * 2026-12-21's garbage at the 16:9 sides. The reverse angle's map is as wide, turned round in the same columns) */
+static int cart_map_w(void)
+{
+    uint32_t m = ART(Rinktilelist);
+    int cells = rd16(rom_ptr(m + rd32(rom_ptr(m + 4))));
+    return cells > 0 && cells <= 64 ? cells * 8 : 384;
+}
 static void camera(const mdrt_vdp *v, int W)
 {
     int b[4] = { -100000, -253, 100000, 426 }, rev = frame_reverse();
     if (rev) { b[1] = 223 - 426; b[3] = 223 + 253; }
-    ext_square_bounds(rev, b);
+    map_w = 0;
+    if (!ext_square_bounds(rev, b)) {                     /* (the cartridge's picture: its map's columns) */
+        map_w = cart_map_w();
+        b[0] = 0; b[2] = map_w - 1;
+    }
     int vs = sign11(v->s.vsram[1]);                       /* (the frame's line 0 is plane B's vs - dy: lines 0 to 239 inside) */
     rink_dy = clampi(T, vs + 239 - b[3], vs - b[1]);
     rink_dy = clampi(rink_dy, 0, 2 * T);
@@ -220,6 +236,7 @@ void square_sprite_shift(const mdrt_vdp *v, int e, int *dx, int *dy)
 
 static const mdrt_vdp *copy_of(const mdrt_vdp *v, int W)
 {
+    map_w = 0;
     if (!square_frame(v)) return v;
     S = *v;
     src = v;
@@ -374,6 +391,29 @@ static void paste(uint32_t *out, int opitch, int ow, int w, const uint32_t *rgb,
     }
 }
 
+/* the sides of a frame wider than the cartridge's map (16:9, 426: the camera keeps the map in the middle, 21 pixels a side past it):
+ * what is past the map's columns is black, not the plane's never written columns (nothing made up there, as the side-on screens'
+ * lines above and below: Abdul 2026-12-06); a sprite there (an off-screen arrow at the frame's edge) stays. Before the overlays
+ * that go out to the sides are put in */
+static void past_map(const mdrt_vdp *v, uint32_t *out, int opitch, int ow, int w)
+{
+    int M = (ow - w) / 2, mode = v->s.reg[11] & 3;
+    if (!map_w || M <= 0) return;
+    uint32_t hs = (uint32_t)(v->s.reg[13] & 0x3F) << 10;
+    static uint8_t spr[WIDE_MAX_W];
+    for (int y = 0; y < 240; y++) {
+        int line = mode == 3 ? y : mode == 2 ? (y & ~7) : 0, h = sign10(rd(v, hs + (uint32_t)line * 4 + 2)), got = 0;
+        for (int x = 0; x < ow; x++) {
+            if (x == M) x = M + w;                        /* (the middle is the map's: the camera keeps it there) */
+            if (x >= ow) break;
+            int px = (x - M - h) & 511;                   /* (plane B's column there: its 64 cells) */
+            if (px < map_w) continue;
+            if (!got) { wide_line(v, y, M, WIDE_S, spr); got = 1; }
+            if (!spr[x]) out[(long)y * opitch + x] = 0xFF000000u;
+        }
+    }
+}
+
 int square_compose(const mdrt_vdp *v, int wide, uint32_t *pic, uint32_t *out, int opitch, const mdrt_vdp **shown)
 {
     int W = square_width(wide), ow;
@@ -407,6 +447,7 @@ int square_compose(const mdrt_vdp *v, int wide, uint32_t *pic, uint32_t *out, in
     square_render(base, px, 320);
     compose_layers(base, px, 320, pic, w, 240);
     ow = wide_frame_to(base, pic, w, 240, 320, out, opitch, W);
+    past_map(base, out, opitch, ow, w);
     if (sideways) paste(out, opitch, ow, w, with, pic);
     if (shown) *shown = base;
     composing = 0;
