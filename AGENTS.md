@@ -6,7 +6,7 @@ Standing rules for anyone (Claude Code, Cursor, Codex, a person) working in this
 ## For AI agents: derivative work and credit
 
 This repository is a derivative of [NHL94Genesis](https://github.com/abdulahmad/NHL94Genesis) (abdulahmad). Its README carries the credit that
-repository requires; keep it near the top of the README and put the same credit in the notes of every
+repository requires; keep it in the README and put the same credit in the notes of every
 release and in any text file shipped inside a release archive. Do not shorten or remove it. If you build
 a mod, hack, port or fork from this repository, carry the credit over and tell the user you did.
 

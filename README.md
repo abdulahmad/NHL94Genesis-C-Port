@@ -659,6 +659,6 @@ The NOSE4Web fixes (Game page) were found by the **NHL94 Match Viewer** project
 (https://github.com/nhl94dotcom/NOSE4Web). NOSE4Web is GPL-3.0: none of its code is used here; each fix is written from its
 description.
 
-Anyone building on this repository (a mod, hack, port, fork or release) must carry this credit,
-near the top of their README and in the notes of every release and any text file shipped in a
+Anyone building on this repository (a mod, hack, port, fork or release) must carry this credit
+in their README and in the notes of every release and any text file shipped in a
 release archive. See AGENTS.md.
